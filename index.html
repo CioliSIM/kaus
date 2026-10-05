@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- ── what the browser shows ──────────────────────────────────────────
+         The tab carries the name and nothing else. The <title> is also the
+         headline Google prints, so everything else lives in the description
+         under it, which is where a search result carries it anyway. -->
+    <title>Kaus</title>
+    <meta name="description" content="A mistake is what shows. A kaus is what made it show. 22 chapters, 345 practice questions, and 204 named mistakes this one can catch you holding." />
+
+    <!-- ── icons ───────────────────────────────────────────────────────────
+         The SVG is the master and the one modern browsers use. The 48 and 96
+         PNGs exist for Google, which will not read an SVG favicon for a
+         search result and wants a square at a multiple of 48. The
+         apple-touch-icon is a full square on purpose: iOS rounds it itself
+         and turns any transparency black. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- The bar above the page on a phone takes its colour from here. -->
+    <meta name="theme-color" content="#f9f6f0" />
+
+    <!-- ── what a pasted link shows ────────────────────────────────────────
+         og:image has to be an absolute URL for most scrapers once the site
+         has a domain; until then the relative path is what we have. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kaus" />
+    <meta property="og:title" content="Kaus" />
+    <meta property="og:description" content="A mistake is what shows. A kaus is what made it show." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kaus" />
+    <meta name="twitter:description" content="A mistake is what shows. A kaus is what made it show." />
+    <meta name="twitter:image" content="/og.png" />
+
+    <!-- Painted before the bundle arrives. The app opens light in every case
+         (App.jsx starts darkMode false and does not persist it), so this can
+         be a single colour with no flash and no guessing. -->
+    <style>html, body { background: #f9f6f0; }</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

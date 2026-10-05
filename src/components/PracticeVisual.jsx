@@ -1,0 +1,1292 @@
+import { motion } from "framer-motion"
+
+// ── PracticeVisual ───────────────────────────────────────────────────────────
+// A small library of generic, topic-flavored, gently animated diagrams shown
+// above the question text in Practice. These are DECORATIVE: they never try
+// to plot a specific question's actual numbers (parsing question text for
+// coefficients would be fragile and could render something that looks
+// "wrong" for a specific question). Instead each tag gets one honest,
+// always-correct generic shape for its topic (a real parabola, a real
+// rotating unit circle, a real tangent line to a real curve) so nothing ever
+// contradicts the math a student is about to read.
+//
+// Keyed purely by the `tag` string on a question's `visual` field. Unknown
+// or missing tags fall back to VGeneric rather than crashing the session.
+
+// Same warm/sage/sand palette as PracticeSession's P() helper, duplicated
+// here rather than imported so this file has no dependency on
+// PracticeSession's internals and can never create an import cycle.
+function P(dark) {
+  return {
+    ink:  dark ? "#e8e0d4" : "#1a1814",
+    ink2: dark ? "#9e9080" : "#4a4540",
+    bg2:  dark ? "#181510" : "#f2ede4",
+    bdr:  dark ? "#2a2620" : "#ddd5c8",
+    card: dark ? "#1a1714" : "#ffffff",
+    warm: dark ? "#d4703a" : "#c8602a",
+    sage: dark ? "#4a8070" : "#2d5a4e",
+    sand: dark ? "#b89848" : "#a8893e",
+  }
+}
+
+function hash(str) {
+  let h = 0
+  const s = String(str ?? "seed")
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0
+  return Math.abs(h)
+}
+// Deterministic 0..1 pseudo-random from a seed and index, so the same
+// question always renders the same decorative layout instead of jittering
+// on every re-render (React re-renders this component often; Math.random()
+// here would make the diagram visibly "jump" each time).
+function rnd(seed, i) { return (hash(`${seed}-${i}`) % 977) / 977 }
+function deg(a) { return (a * Math.PI) / 180 }
+
+// A set of N+1 angle steps around a full circle (0..360 inclusive), used to
+// animate a rotating radius or vector by tweening an SVG element's cx/cy or
+// x2/y2 attributes through these positions. Framer Motion interpolates
+// numeric SVG attributes given as arrays, so this gives a smooth, cheap
+// rotation loop with no per-frame JS at all.
+function angleSteps(n = 12) {
+  const out = []
+  for (let i = 0; i <= n; i++) out.push(deg((360 / n) * i))
+  return out
+}
+
+const VB = "0 0 240 150"
+function Frame({ children }) {
+  return (
+    <svg viewBox={VB} width="96%" height="96%" style={{ display: "block", overflow: "visible" }}>
+      {children}
+    </svg>
+  )
+}
+
+// ── Individual diagrams ──────────────────────────────────────────────────────
+
+function VParabola({ pal }) {
+  const cx = 120, cy = 118
+  const path = `M ${cx - 92} ${cy - 4} Q ${cx} ${cy - 118} ${cx + 92} ${cy - 4}`
+  return (
+    <Frame>
+      <line x1={10} y1={cy} x2={230} y2={cy} stroke={pal.bdr} strokeWidth={1.5} />
+      <motion.path d={path} fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+        transition={{ duration: 2.2, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
+      {[cx - 74, cx + 74].map((x, i) => (
+        <motion.circle initial={{opacity:0.75}} key={i} cx={x} cy={cy} r={5.5} fill={pal.sage}
+          animate={{ scale: [1, 1.5, 1], opacity: [0.75, 1, 0.75] }}
+          transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.3 }} />
+      ))}
+    </Frame>
+  )
+}
+
+function VNumberline({ pal }) {
+  const y = 75
+  return (
+    <Frame>
+      <line x1={20} y1={y} x2={220} y2={y} stroke={pal.ink2} strokeWidth={2} />
+      {Array.from({ length: 9 }).map((_, i) => (
+        <line key={i} x1={20 + i * 25} y1={y - 6} x2={20 + i * 25} y2={y + 6} stroke={pal.ink2} strokeWidth={1.5} />
+      ))}
+      <motion.rect initial={{width:75}} y={y - 11} height={22} rx={11} fill={pal.sage} opacity={0.32}
+        animate={{ x: [45, 115, 45], width: [75, 95, 75] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.circle initial={{cx:45}} cy={y} r={5.5} fill={pal.warm}
+        animate={{ cx: [45, 115, 45] }} transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VIntersectingLines({ pal }) {
+  return (
+    <Frame>
+      <line x1={20} y1={28} x2={220} y2={122} stroke={pal.warm} strokeWidth={3.5} strokeLinecap="round" />
+      <line x1={20} y1={122} x2={220} y2={28} stroke={pal.sage} strokeWidth={3.5} strokeLinecap="round" />
+      <motion.circle initial={{opacity:0.7}} cx={120} cy={75} r={6} fill={pal.sand}
+        animate={{ scale: [1, 1.7, 1], opacity: [0.7, 1, 0.7] }}
+        transition={{ duration: 1.5, repeat: Infinity }} />
+    </Frame>
+  )
+}
+
+function VWavyCurve({ pal }) {
+  const path = "M 20 100 C 65 15, 100 145, 145 55 S 205 95, 220 45"
+  return (
+    <Frame>
+      <motion.path d={path} fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+        transition={{ duration: 2.4, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VFunctionMachine({ pal }) {
+  const boxX = 90, boxY = 40, boxW = 60, boxH = 68
+  return (
+    <Frame>
+      <defs>
+        <marker id="fmArrow" markerWidth={8} markerHeight={8} refX={6} refY={3} orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill={pal.ink2} />
+        </marker>
+      </defs>
+      <line x1={18} y1={74} x2={boxX - 6} y2={74} stroke={pal.ink2} strokeWidth={2} markerEnd="url(#fmArrow)" />
+      <line x1={boxX + boxW + 6} y1={74} x2={222} y2={74} stroke={pal.ink2} strokeWidth={2} markerEnd="url(#fmArrow)" />
+      <rect x={boxX} y={boxY} width={boxW} height={boxH} rx={12} fill={pal.warm} opacity={0.88} />
+      <text x={boxX + boxW / 2} y={boxY + boxH / 2 + 7} textAnchor="middle" fontSize={22} fill="#fff"
+        fontFamily="'Fraunces',serif">f</text>
+      <motion.circle initial={{cx:18,cy:74}} r={6} fill={pal.sand}
+        animate={{ cx: [18, boxX - 6, boxX + boxW / 2, boxX + boxW + 6, 222], cy: 74 }}
+        transition={{ duration: 2.6, repeat: Infinity, times: [0, 0.22, 0.5, 0.78, 1], ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VSequenceDots({ pal }) {
+  const n = 7, startX = 26, gap = 27, y = 75
+  return (
+    <Frame>
+      {Array.from({ length: n }).map((_, i) => (
+        <motion.circle initial={{opacity:0}} key={i} cx={startX + i * gap} cy={y} r={8}
+          fill={i % 2 === 0 ? pal.warm : pal.sage}
+          animate={{ scale: [0, 1.15, 1, 1], opacity: [0, 1, 1, 0.35] }}
+          transition={{ duration: n * 0.5, repeat: Infinity, times: [0, 0.08, 0.15, 0.9], delay: i * 0.5 }} />
+      ))}
+    </Frame>
+  )
+}
+
+function VApproachingPoint({ pal }) {
+  const cx = 20, cy = 118, sx = 9, sy = 62
+  const fy = x => cy - (1 - 1 / (x + 1)) * sy
+  const xs = []
+  for (let i = 1; i <= 44; i++) xs.push(i * 0.5)
+  const path = "M " + xs.map(x => `${cx + x * sx},${fy(x)}`).join(" L ")
+  const samples = [1, 3, 6, 10, 15, 19]
+  const dxs = samples.map(x => cx + x * sx)
+  const dys = samples.map(fy)
+  const targetX = cx + 19 * sx
+  return (
+    <Frame>
+      <line x1={cx} y1={cy} x2={cx + 210} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <line x1={targetX} y1={8} x2={targetX} y2={cy} stroke={pal.warm} strokeDasharray="4 4" strokeWidth={1.5} opacity={0.55} />
+      <path d={path} fill="none" stroke={pal.sage} strokeWidth={3} />
+      <motion.circle initial={{cx:dxs,cy:dys}} r={5.5} fill={pal.warm}
+        animate={{ cx: dxs, cy: dys }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} />
+      <circle cx={targetX} cy={dys[dys.length - 1]} r={4} fill={pal.sand} opacity={0.55} />
+    </Frame>
+  )
+}
+
+function VUnitCircle({ pal }) {
+  const cx = 120, cy = 78, R = 54
+  const steps = angleSteps(16)
+  const xs = steps.map(a => cx + R * Math.cos(a))
+  const ys = steps.map(a => cy - R * Math.sin(a))
+  return (
+    <Frame>
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke={pal.bdr} strokeWidth={1.5} />
+      <line x1={cx - R - 10} y1={cy} x2={cx + R + 10} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <line x1={cx} y1={cy - R - 10} x2={cx} y2={cy + R + 10} stroke={pal.bdr} strokeWidth={1} />
+      <motion.line initial={{x1:xs,y1:ys,x2:xs,y2:Array(xs.length).fill(cy)}} stroke={pal.sage} strokeDasharray="3 3" strokeWidth={1.5}
+        animate={{ x1: xs, y1: ys, x2: xs, y2: Array(xs.length).fill(cy) }}
+        transition={{ duration: 7, repeat: Infinity, ease: "linear" }} />
+      <motion.line initial={{x1:xs,y1:ys,x2:Array(xs.length).fill(cx),y2:ys}} stroke={pal.sand} strokeDasharray="3 3" strokeWidth={1.5}
+        animate={{ x1: xs, y1: ys, x2: Array(xs.length).fill(cx), y2: ys }}
+        transition={{ duration: 7, repeat: Infinity, ease: "linear" }} />
+      <motion.line initial={{x2:xs,y2:ys}} x1={cx} y1={cy} stroke={pal.warm} strokeWidth={3}
+        animate={{ x2: xs, y2: ys }} transition={{ duration: 7, repeat: Infinity, ease: "linear" }} />
+      <motion.circle initial={{cx:xs,cy:ys}} r={5} fill={pal.warm}
+        animate={{ cx: xs, cy: ys }} transition={{ duration: 7, repeat: Infinity, ease: "linear" }} />
+    </Frame>
+  )
+}
+
+function VCoordinatePlane({ pal }) {
+  const cx = 120, cy = 78
+  const ticks = [-3, -2, -1, 0, 1, 2, 3]
+  const pts = [{ x: cx + 40, y: cy - 30 }, { x: cx - 55, y: cy + 20 }, { x: cx + 15, y: cy + 35 }]
+  const colors = [pal.warm, pal.sage, pal.sand]
+  return (
+    <Frame>
+      {ticks.map(i => (
+        <g key={i}>
+          <line x1={cx + i * 25} y1={10} x2={cx + i * 25} y2={140} stroke={pal.bdr} strokeWidth={1} />
+          <line x1={10} y1={cy + i * 20} x2={230} y2={cy + i * 20} stroke={pal.bdr} strokeWidth={1} />
+        </g>
+      ))}
+      <line x1={10} y1={cy} x2={230} y2={cy} stroke={pal.ink2} strokeWidth={2} />
+      <line x1={cx} y1={10} x2={cx} y2={140} stroke={pal.ink2} strokeWidth={2} />
+      {pts.map((p, i) => (
+        <motion.circle key={i} cx={p.x} cy={p.y} r={6} fill={colors[i]}
+          animate={{ scale: [1, 1.35, 1] }} transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.3 }} />
+      ))}
+    </Frame>
+  )
+}
+
+function VLogCurve({ pal }) {
+  const cx = 18, cy = 122, sx = 30, sy = 28
+  const fx = x => cx + x * sx
+  const fy = x => cy - Math.log(x) * sy
+  const xs = []
+  for (let i = 1; i <= 48; i++) xs.push(0.12 + (i / 48) * 6.4)
+  const path = "M " + xs.map(x => `${fx(x)},${fy(x)}`).join(" L ")
+  const samples = [0.2, 0.6, 1.2, 2, 3.2, 5, 6.4]
+  const dxs = samples.map(fx), dys = samples.map(fy)
+  return (
+    <Frame>
+      <line x1={cx} y1={cy} x2={cx + 205} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <line x1={cx} y1={10} x2={cx} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <path d={path} fill="none" stroke={pal.sage} strokeWidth={3} />
+      <motion.circle initial={{cx:dxs,cy:dys}} r={5.5} fill={pal.warm}
+        animate={{ cx: dxs, cy: dys }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VGroupingDots({ pal, seed }) {
+  const n = 9
+  const scattered = Array.from({ length: n }, (_, i) => ({
+    x: 30 + rnd(seed, i) * 180, y: 25 + rnd(seed, i + 50) * 95,
+  }))
+  const centers = [{ x: 72, y: 78 }, { x: 168, y: 78 }]
+  const colors = [pal.warm, pal.sage, pal.sand]
+  return (
+    <Frame>
+      {scattered.map((p, i) => {
+        const c = centers[i % 2]
+        const a = deg((360 / Math.ceil(n / 2)) * Math.floor(i / 2))
+        const cxp = c.x + 16 * Math.cos(a), cyp = c.y + 16 * Math.sin(a)
+        return (
+          <motion.circle initial={{cx:p.x,cy:p.y}} key={i} r={6.5} fill={colors[i % 3]}
+            animate={{ cx: [p.x, cxp, p.x], cy: [p.y, cyp, p.y] }}
+            transition={{ duration: 5, repeat: Infinity, times: [0, 0.55, 1], ease: "easeInOut", delay: i * 0.06 }} />
+        )
+      })}
+    </Frame>
+  )
+}
+
+function VSpinner({ pal }) {
+  const cx = 120, cy = 80, R = 54
+  const colors = [pal.warm, pal.sage, pal.sand, pal.warm, pal.sage, pal.sand]
+  const n = colors.length
+  const slices = []
+  for (let i = 0; i < n; i++) {
+    const a0 = deg((360 / n) * i - 90), a1 = deg((360 / n) * (i + 1) - 90)
+    const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0)
+    const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1)
+    slices.push(`M ${cx} ${cy} L ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1} Z`)
+  }
+  return (
+    <Frame>
+      <motion.g style={{ transformOrigin: `${cx}px ${cy}px` }}
+        animate={{ rotate: [0, 360] }} transition={{ duration: 10, repeat: Infinity, ease: "linear" }}>
+        {slices.map((d, i) => (
+          <path key={i} d={d} fill={colors[i]} opacity={0.85} stroke={pal.card} strokeWidth={1.5} />
+        ))}
+      </motion.g>
+      <circle cx={cx} cy={cy} r={6} fill={pal.ink} />
+      <path d={`M ${cx} ${cy - R - 10} L ${cx - 7} ${cy - R + 5} L ${cx + 7} ${cy - R + 5} Z`} fill={pal.ink} />
+    </Frame>
+  )
+}
+
+function VComplexPlane({ pal }) {
+  const cx = 120, cy = 80, R = 50
+  const steps = angleSteps(10)
+  const xs = steps.map(a => cx + R * Math.cos(a))
+  const ys = steps.map(a => cy - R * Math.sin(a))
+  return (
+    <Frame>
+      <line x1={20} y1={cy} x2={220} y2={cy} stroke={pal.ink2} strokeWidth={1.5} />
+      <line x1={cx} y1={15} x2={cx} y2={145} stroke={pal.ink2} strokeWidth={1.5} />
+      <text x={206} y={cy - 6} fontSize={11} fill={pal.ink2} fontFamily="'DM Mono',monospace">Re</text>
+      <text x={cx + 6} y={24} fontSize={11} fill={pal.ink2} fontFamily="'DM Mono',monospace">Im</text>
+      <motion.line initial={{x2:xs,y2:ys}} x1={cx} y1={cy} stroke={pal.warm} strokeWidth={3}
+        animate={{ x2: xs, y2: ys }} transition={{ duration: 6, repeat: Infinity, ease: "linear" }} />
+      <motion.circle initial={{cx:xs,cy:ys}} r={5.5} fill={pal.sand}
+        animate={{ cx: xs, cy: ys }} transition={{ duration: 6, repeat: Infinity, ease: "linear" }} />
+    </Frame>
+  )
+}
+
+function VTriangleConstruction({ pal }) {
+  const A = { x: 40, y: 120 }, B = { x: 190, y: 120 }, C = { x: 118, y: 26 }
+  const path = `M ${A.x} ${A.y} L ${B.x} ${B.y} L ${C.x} ${C.y} Z`
+  return (
+    <Frame>
+      <motion.path d={path} fill="none" stroke={pal.warm} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+        transition={{ duration: 2.6, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
+      <motion.path initial={{opacity:0}} d={`M ${A.x + 24} ${A.y - 3} A 24 24 0 0 1 ${A.x + 12} ${A.y - 22}`}
+        fill="none" stroke={pal.sage} strokeWidth={2.5}
+        animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 2.6, repeat: Infinity, times: [0, 0.6, 0.9, 1] }} />
+      <motion.path initial={{opacity:0}} d={`M ${B.x - 24} ${B.y - 3} A 24 24 0 0 0 ${B.x - 12} ${B.y - 22}`}
+        fill="none" stroke={pal.sand} strokeWidth={2.5}
+        animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 2.6, repeat: Infinity, times: [0, 0.6, 0.9, 1] }} />
+    </Frame>
+  )
+}
+
+function VNumberWheel({ pal }) {
+  const cx = 120, cy = 78, R = 54, n = 8
+  const angles = Array.from({ length: n }, (_, i) => deg(-90 + (360 / n) * i))
+  const pts = angles.map(a => ({ x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }))
+  const hx = pts.map(p => p.x); hx.push(pts[0].x)
+  const hy = pts.map(p => p.y); hy.push(pts[0].y)
+  const times = hx.map((_, i) => i / (hx.length - 1))
+  return (
+    <Frame>
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke={pal.bdr} strokeWidth={1.5} />
+      <motion.circle initial={{cx:hx,cy:hy}} r={13} fill={pal.warm} opacity={0.32}
+        animate={{ cx: hx, cy: hy }} transition={{ duration: 6, repeat: Infinity, ease: "linear", times }} />
+      {pts.map((p, i) => (
+        <text key={i} x={p.x} y={p.y + 4} textAnchor="middle" fontSize={12}
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{i}</text>
+      ))}
+    </Frame>
+  )
+}
+
+function VGrowthCurve({ pal }) {
+  const cx = 15, cy = 132, sx = 9
+  const fy = x => cy - Math.min(118, 4 * Math.pow(1.25, x))
+  const xs = []
+  for (let i = 0; i <= 22; i++) xs.push(i)
+  const path = "M " + xs.map(x => `${cx + x * sx},${fy(x)}`).join(" L ")
+  const samples = [0, 4, 8, 12, 16, 20]
+  const dxs = samples.map(x => cx + x * sx), dys = samples.map(fy)
+  return (
+    <Frame>
+      <line x1={cx} y1={cy} x2={cx + 205} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <line x1={cx} y1={8} x2={cx} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <path d={path} fill="none" stroke={pal.warm} strokeWidth={3} />
+      <motion.circle initial={{cx:dxs,cy:dys}} r={5.5} fill={pal.sand}
+        animate={{ cx: dxs, cy: dys }} transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VTracingPoint({ pal }) {
+  const cx = 120, cy = 78, ax = 82, ay = 54, n = 48
+  const ts = Array.from({ length: n + 1 }, (_, i) => (i / n) * 2 * Math.PI)
+  const xs = ts.map(t => cx + ax * Math.sin(2 * t))
+  const ys = ts.map(t => cy + ay * Math.sin(3 * t))
+  const path = "M " + xs.map((x, i) => `${x},${ys[i]}`).join(" L ") + " Z"
+  return (
+    <Frame>
+      <path d={path} fill="none" stroke={pal.bdr} strokeWidth={1.5} />
+      <motion.circle initial={{cx:xs,cy:ys}} r={6} fill={pal.warm}
+        animate={{ cx: xs, cy: ys }} transition={{ duration: 6, repeat: Infinity, ease: "linear" }} />
+    </Frame>
+  )
+}
+
+function VCube3D({ pal }) {
+  const size = 64, half = size / 2
+  const face = (transform, bg) => ({
+    position: "absolute", width: size, height: size, left: 0, top: 0,
+    background: bg, opacity: 0.6, border: `1.5px solid ${pal.ink2}`, transform,
+  })
+  return (
+    <div style={{ perspective: 480, width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <motion.div
+        style={{ position: "relative", width: size, height: size, transformStyle: "preserve-3d" }}
+        animate={{ rotateY: [0, 360] }}
+        initial={{ rotateX: 18 }}
+        transition={{ duration: 9, repeat: Infinity, ease: "linear" }}>
+        <div style={{ ...face(`translateZ(${half}px)`, pal.warm), transform: `rotateX(18deg) translateZ(${half}px)` }} />
+        <div style={face(`rotateX(18deg) rotateY(180deg) translateZ(${half}px)`, pal.warm)} />
+        <div style={face(`rotateX(18deg) rotateY(90deg) translateZ(${half}px)`, pal.sage)} />
+        <div style={face(`rotateX(18deg) rotateY(-90deg) translateZ(${half}px)`, pal.sage)} />
+        <div style={face(`rotateX(108deg) translateZ(${half}px)`, pal.sand)} />
+        <div style={face(`rotateX(-72deg) translateZ(${half}px)`, pal.sand)} />
+      </motion.div>
+    </div>
+  )
+}
+
+function VProofChain({ pal }) {
+  const n = 4, boxW = 42, gap = 13, startX = 16, y = 65
+  return (
+    <Frame>
+      <defs>
+        <marker id="pcArrow" markerWidth={8} markerHeight={8} refX={6} refY={3} orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill={pal.ink2} />
+        </marker>
+      </defs>
+      {Array.from({ length: n - 1 }).map((_, i) => {
+        const x1 = startX + i * (boxW + gap) + boxW
+        const x2 = x1 + gap
+        return <path key={i} d={`M ${x1} ${y} L ${x2} ${y}`} stroke={pal.ink2} strokeWidth={2} markerEnd="url(#pcArrow)" />
+      })}
+      {Array.from({ length: n }).map((_, i) => (
+        <motion.rect initial={{fill:pal.bg2}} key={i} x={startX + i * (boxW + gap)} y={y - 17} width={boxW} height={34} rx={8}
+          stroke={pal.sage} strokeWidth={2}
+          animate={{ fill: [pal.bg2, pal.sage, pal.bg2] }}
+          transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.5, times: [0, 0.5, 1] }} />
+      ))}
+    </Frame>
+  )
+}
+
+function VTrophyGrid({ pal }) {
+  const cols = 4, rows = 3, cell = 32, startX = 48, startY = 24
+  const cells = []
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ r, c })
+  const seqIdx = [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11]
+  const hx = seqIdx.map(i => startX + cells[i].c * cell)
+  const hy = seqIdx.map(i => startY + cells[i].r * cell)
+  return (
+    <Frame>
+      {cells.map((c, i) => (
+        <rect key={i} x={startX + c.c * cell} y={startY + c.r * cell} width={cell} height={cell}
+          fill={(c.r + c.c) % 2 === 0 ? pal.card : pal.bg2} stroke={pal.bdr} strokeWidth={1} />
+      ))}
+      <motion.rect width={cell} height={cell} fill={pal.warm} opacity={0.55} rx={5}
+        animate={{ x: hx, y: hy }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VTangentLine({ pal }) {
+  const cx = 15, cy = 95, sx = 32, sy = 26
+  const fx = x => cx + x * sx
+  const fy = x => cy - Math.sin(x) * sy
+  const pts = []
+  for (let i = 0; i <= 48; i++) { const x = (i / 48) * (2 * Math.PI); pts.push(`${fx(x)},${fy(x)}`) }
+  const path = "M " + pts.join(" L ")
+
+  const tVals = [0.3, 1.6, 3.2, 4.8, 6.0]
+  const len = 44
+  const x1s = [], y1s = [], x2s = [], y2s = []
+  for (const t of tVals) {
+    const slope = Math.cos(t) // real derivative of sin(x)
+    const px = fx(t), py = fy(t)
+    const dx = 1, dy = -slope * (sy / sx)
+    const norm = Math.sqrt(dx * dx + dy * dy)
+    const ux = (dx / norm) * len, uy = (dy / norm) * len
+    x1s.push(px - ux); y1s.push(py - uy); x2s.push(px + ux); y2s.push(py + uy)
+  }
+  return (
+    <Frame>
+      <line x1={cx} y1={cy} x2={cx + 2 * Math.PI * sx + 8} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <path d={path} fill="none" stroke={pal.sage} strokeWidth={3} />
+      <motion.line initial={{x1:x1s,y1:y1s,x2:x2s,y2:y2s}} stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
+        animate={{ x1: x1s, y1: y1s, x2: x2s, y2: y2s }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.circle initial={{cx:tVals.map(fx),cy:tVals.map(fy)}} r={4.5} fill={pal.warm}
+        animate={{ cx: tVals.map(fx), cy: tVals.map(fy) }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }} />
+    </Frame>
+  )
+}
+
+function VAreaUnderCurve({ pal }) {
+  const cx = 20, cy = 120, sx = 62, sy = 76
+  const xs = []
+  for (let i = 0; i <= 24; i++) xs.push((i / 24) * Math.PI)
+  const curvePts = xs.map(x => `${cx + x * sx},${cy - Math.sin(x) * sy}`)
+  const curvePath = "M " + curvePts.join(" L ")
+  const areaPath = curvePath + ` L ${cx + Math.PI * sx} ${cy} L ${cx} ${cy} Z`
+  return (
+    <Frame>
+      <line x1={cx} y1={cy} x2={cx + Math.PI * sx + 12} y2={cy} stroke={pal.bdr} strokeWidth={1} />
+      <motion.path initial={{opacity:0}} d={areaPath} fill={pal.sand}
+        animate={{ opacity: [0, 0.42, 0.42, 0] }}
+        transition={{ duration: 3.4, repeat: Infinity, times: [0, 0.4, 0.8, 1] }} />
+      <path d={curvePath} fill="none" stroke={pal.sage} strokeWidth={3} />
+    </Frame>
+  )
+}
+
+function VGeneric({ pal }) {
+  return (
+    <Frame>
+      <motion.circle cx={120} cy={76} r={38} fill="none" stroke={pal.sand} strokeWidth={3}
+        animate={{ scale: [1, 1.08, 1], rotate: [0, 8, -8, 0] }} transition={{ duration: 3.4, repeat: Infinity }} />
+      <text x={120} y={86} textAnchor="middle" fontSize={34} fontFamily="'Fraunces',serif" fill={pal.warm}>π</text>
+    </Frame>
+  )
+}
+
+const TAG_RENDERERS = {
+  "parabola": VParabola,
+  "numberline": VNumberline,
+  "intersecting-lines": VIntersectingLines,
+  "wavy-curve": VWavyCurve,
+  "function-machine": VFunctionMachine,
+  "sequence-dots": VSequenceDots,
+  "approaching-point": VApproachingPoint,
+  "unit-circle": VUnitCircle,
+  "coordinate-plane": VCoordinatePlane,
+  "log-curve": VLogCurve,
+  "grouping-dots": VGroupingDots,
+  "spinner": VSpinner,
+  "complex-plane": VComplexPlane,
+  "triangle-construction": VTriangleConstruction,
+  "number-wheel": VNumberWheel,
+  "growth-curve": VGrowthCurve,
+  "tracing-point": VTracingPoint,
+  "cube3d": VCube3D,
+  "proof-chain": VProofChain,
+  "trophy-grid": VTrophyGrid,
+  "tangent-line": VTangentLine,
+  "area-under-curve": VAreaUnderCurve,
+}
+
+// Colorful, gently animated, rendered ABOVE the question text. A `tag` that
+// is missing or unrecognized (any of the 22 exact strings above) falls back
+// to VGeneric rather than rendering nothing or crashing: a bad or absent tag
+// must never be able to blank the practice screen.
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// THE VIZ ENGINE
+// ═══════════════════════════════════════════════════════════════════════════
+// The comment at the top of this file describes the older renderers, which
+// were told never to plot a question's real numbers because parsing
+// coefficients out of question TEXT would be fragile. That reasoning was
+// sound and the conclusion was wrong. The answer to "parsing text is
+// fragile" is not "draw something generic", it is "stop parsing": every
+// question carries its own `viz` spec, written beside the question, and the
+// picture is computed from that.
+//
+// So "Solve x²−9=0" draws y = x²−9, crossing at exactly −3 and 3, with its
+// vertex at (0,−9), and "Discriminant of x²+2x+5=0" draws a parabola that
+// visibly misses the axis, which IS the answer to that question. The diagram
+// stops being decoration and becomes the thing being asked about.
+//
+// A spec is data, not a drawing, so it can be checked: every f is evaluated,
+// every claimed root is verified to actually sit on the curve, and every
+// mark is confirmed to be inside the window, offline, for every question in
+// the bank. A hand-drawn SVG per question could not be checked by anything
+// but eyes.
+//
+// `viz` is optional. A question without one falls back to its `visual` tag,
+// so the migration can never leave a blank frame.
+
+const PAD = { l: 24, r: 14, t: 14, b: 22 }
+const W = 240, H = 150
+
+// Maps maths coordinates onto the 240×150 viewBox. Given only an x window it
+// derives the y window from the function itself, so an author never has to
+// guess a sensible height and can never cut the interesting part off.
+function makeScale({ xmin, xmax, ymin, ymax }) {
+  const px = (x) => PAD.l + ((x - xmin) / (xmax - xmin)) * (W - PAD.l - PAD.r)
+  const py = (y) => H - PAD.b - ((y - ymin) / (ymax - ymin)) * (H - PAD.t - PAD.b)
+  return { px, py, xmin, xmax, ymin, ymax }
+}
+
+function autoWindow(fns, xmin, xmax, extraY = []) {
+  const ys = [...extraY]
+  for (const f of fns) {
+    if (typeof f !== "function") continue
+    for (let i = 0; i <= 120; i++) {
+      const y = f(xmin + ((xmax - xmin) * i) / 120)
+      if (Number.isFinite(y) && Math.abs(y) < 1e6) ys.push(y)
+    }
+  }
+  if (!ys.length) return { ymin: -1, ymax: 1 }
+  let lo = Math.min(...ys), hi = Math.max(...ys)
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1 }
+  const pad = (hi - lo) * 0.16
+  return { ymin: lo - pad, ymax: hi + pad }
+}
+
+// Samples a function into an SVG path, breaking the path wherever the value
+// leaves the window or stops being finite. Without the break, a vertical
+// asymptote is drawn as a near-vertical LINE joining +∞ to −∞, which is the
+// single most common way a plotted rational function tells a lie.
+function samplePath(f, S, steps = 220) {
+  let d = "", pen = false
+  for (let i = 0; i <= steps; i++) {
+    const x = S.xmin + ((S.xmax - S.xmin) * i) / steps
+    const y = f(x)
+    const inside = Number.isFinite(y) && y >= S.ymin - (S.ymax - S.ymin) && y <= S.ymax + (S.ymax - S.ymin)
+    if (!inside) { pen = false; continue }
+    const X = S.px(x), Y = S.py(Math.max(S.ymin - 40, Math.min(S.ymax + 40, y)))
+    d += (pen ? " L " : " M ") + X.toFixed(2) + " " + Y.toFixed(2)
+    pen = true
+  }
+  return d
+}
+
+function niceTicks(lo, hi, want = 5) {
+  const span = hi - lo
+  if (!(span > 0)) return []
+  const raw = span / want
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)))
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw) || mag * 10
+  const out = []
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) {
+    if (Math.abs(t) < step / 1000) t = 0
+    out.push(Number(t.toFixed(6)))
+  }
+  return out
+}
+
+function fmt(v) {
+  if (!Number.isFinite(v)) return ""
+  if (Math.abs(v) < 1e-9) return "0"
+  const r = Math.round(v * 100) / 100
+  return String(r)
+}
+
+// ── Axes, drawn once and shared by every graph kind ─────────────────────────
+// Numbered, because an unnumbered axis cannot say that a root is at 3 rather
+// than at 2, and saying that is the entire job here.
+// `hideX` carries the x positions (in viewBox units) of the marks the caller
+// is about to draw. Without it a root at −5 gets a label from the mark AND a
+// label from the axis tick underneath it, the same number twice, two lines
+// apart. The tick steps aside for the mark, which is the one that belongs to
+// the question.
+function Axes({ S, pal, xticks = true, yticks = true, hideX = [] }) {
+  const y0 = S.ymin <= 0 && S.ymax >= 0 ? S.py(0) : null
+  const x0 = S.xmin <= 0 && S.xmax >= 0 ? S.px(0) : null
+  const tx = xticks ? niceTicks(S.xmin, S.xmax, 5) : []
+  const ty = yticks ? niceTicks(S.ymin, S.ymax, 4) : []
+  return (
+    <g>
+      {tx.map(t => (
+        <line key={`gx${t}`} x1={S.px(t)} y1={PAD.t} x2={S.px(t)} y2={H - PAD.b}
+          stroke={pal.bdr} strokeWidth={0.7} opacity={0.55}/>
+      ))}
+      {ty.map(t => (
+        <line key={`gy${t}`} x1={PAD.l} y1={S.py(t)} x2={W - PAD.r} y2={S.py(t)}
+          stroke={pal.bdr} strokeWidth={0.7} opacity={0.55}/>
+      ))}
+      {y0 !== null && <line x1={PAD.l} y1={y0} x2={W - PAD.r} y2={y0} stroke={pal.ink2} strokeWidth={1.6}/>}
+      {x0 !== null && <line x1={x0} y1={PAD.t} x2={x0} y2={H - PAD.b} stroke={pal.ink2} strokeWidth={1.6}/>}
+      {tx.filter(t => Math.abs(t) > 1e-9)
+         .filter(t => !hideX.some(mx => Math.abs(S.px(t) - mx) < 11))
+         .map(t => (
+        <text key={`lx${t}`} x={S.px(t)} y={(y0 !== null ? y0 : H - PAD.b) + 10} textAnchor="middle"
+          fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+      ))}
+      {ty.filter(t => Math.abs(t) > 1e-9).map(t => (
+        <text key={`ly${t}`} x={(x0 !== null ? x0 : PAD.l) - 4} y={S.py(t) + 2.6} textAnchor="end"
+          fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+      ))}
+    </g>
+  )
+}
+
+function Dot({ S, pal, m, i }) {
+  const col = m.color === "sage" ? pal.sage : m.color === "sand" ? pal.sand : pal.warm
+  const X = S.px(m.x), Y = S.py(m.y ?? 0)
+  return (
+    <g>
+      <motion.circle cx={X} cy={Y} r={4.6} fill={m.open ? (pal.card) : col}
+        stroke={col} strokeWidth={2}
+        initial={{ scale: 0 }} animate={{ scale: [1, 1.28, 1] }}
+        transition={{ duration: 1.8, repeat: Infinity, delay: 0.25 + i * 0.22 }}/>
+      {m.label != null && (
+        <text x={X} y={Y - 8} textAnchor="middle" fontSize={8.5} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={col}>{m.label}</text>
+      )}
+    </g>
+  )
+}
+
+// ── plot ────────────────────────────────────────────────────────────────────
+// The workhorse. One or two curves over a real window, with the points that
+// matter marked and labelled, optional shading under or between them, and an
+// optional tangent, which covers parabolas, cubics, rationals, exponentials,
+// logs, trig, limits, derivatives and integrals without a kind each.
+function VizPlot({ spec, pal, dark }) {
+  const { f, g, xmin = -5, xmax = 5, marks = [], shade, area, tangentAt,
+          vlines = [], hlines = [], dashG } = spec
+  const fns = [f, g].filter(Boolean)
+  const extra = [...marks.map(m => m.y).filter(Number.isFinite),
+                 ...(Number.isFinite(spec.ymin) ? [spec.ymin] : []),
+                 ...(Number.isFinite(spec.ymax) ? [spec.ymax] : []), 0]
+  const auto = autoWindow(fns, xmin, xmax, extra)
+  const S = makeScale({ xmin, xmax,
+    ymin: Number.isFinite(spec.ymin) ? spec.ymin : auto.ymin,
+    ymax: Number.isFinite(spec.ymax) ? spec.ymax : auto.ymax })
+
+  let areaD = ""
+  const A = area || (shade ? { from: shade.from, to: shade.to } : null)
+  if (A && typeof f === "function") {
+    const a = Math.max(xmin, A.from), b = Math.min(xmax, A.to)
+    const base = S.py(Math.max(S.ymin, Math.min(S.ymax, 0)))
+    areaD = `M ${S.px(a).toFixed(2)} ${base.toFixed(2)}`
+    for (let i = 0; i <= 90; i++) {
+      const x = a + ((b - a) * i) / 90
+      const y = Math.max(S.ymin, Math.min(S.ymax, f(x)))
+      areaD += ` L ${S.px(x).toFixed(2)} ${S.py(y).toFixed(2)}`
+    }
+    areaD += ` L ${S.px(b).toFixed(2)} ${base.toFixed(2)} Z`
+  }
+
+  let tanD = ""
+  if (Number.isFinite(tangentAt) && typeof f === "function") {
+    const h = (xmax - xmin) / 4000
+    const x0 = tangentAt, y0 = f(x0), m = (f(x0 + h) - f(x0 - h)) / (2 * h)
+    if (Number.isFinite(y0) && Number.isFinite(m)) {
+      tanD = `M ${S.px(xmin)} ${S.py(y0 + m * (xmin - x0))} L ${S.px(xmax)} ${S.py(y0 + m * (xmax - x0))}`
+    }
+  }
+
+  // Only marks that carry a label can hide a tick; an unlabelled dot is not
+  // competing for the same space.
+  const labelledX = marks.filter(m => m.label != null && Number.isFinite(m.x)).map(m => S.px(m.x))
+  return (
+    <Frame>
+      <Axes S={S} pal={pal} hideX={labelledX}/>
+      {areaD && <path d={areaD} fill={pal.sage} opacity={dark ? 0.26 : 0.18}/>}
+      {vlines.map((x, i) => (
+        <line key={`v${i}`} x1={S.px(x)} y1={PAD.t} x2={S.px(x)} y2={H - PAD.b}
+          stroke={pal.sand} strokeWidth={1.6} strokeDasharray="4 3"/>
+      ))}
+      {hlines.map((y, i) => (
+        <line key={`h${i}`} x1={PAD.l} y1={S.py(y)} x2={W - PAD.r} y2={S.py(y)}
+          stroke={pal.sand} strokeWidth={1.6} strokeDasharray="4 3"/>
+      ))}
+      {tanD && <path d={tanD} fill="none" stroke={pal.sand} strokeWidth={2} strokeDasharray="5 3"/>}
+      {typeof g === "function" && (
+        <path d={samplePath(g, S)} fill="none" stroke={pal.sage} strokeWidth={2.6}
+          strokeLinecap="round" strokeDasharray={dashG ? "6 4" : undefined}/>
+      )}
+      {typeof f === "function" && (
+        <motion.path d={samplePath(f, S)} fill="none" stroke={pal.warm} strokeWidth={3.2}
+          strokeLinecap="round" strokeLinejoin="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+          transition={{ duration: 1.1, ease: "easeInOut" }}/>
+      )}
+      {marks.map((m, i) => <Dot key={`m${i}`} S={S} pal={pal} m={m} i={i}/>)}
+    </Frame>
+  )
+}
+
+// ── numberline ──────────────────────────────────────────────────────────────
+// Inequalities, domains, absolute value: the answer to those questions IS an
+// interval, so it is drawn as one, with open and closed ends distinguished
+// because that distinction is usually the whole question.
+function VizNumberline({ spec, pal }) {
+  const { xmin = -6, xmax = 6, points = [], intervals = [] } = spec
+  const S = makeScale({ xmin, xmax, ymin: -1, ymax: 1 })
+  const y = S.py(0)
+  const ticks = niceTicks(xmin, xmax, 6)
+  return (
+    <Frame>
+      <line x1={PAD.l} y1={y} x2={W - PAD.r} y2={y} stroke={pal.ink2} strokeWidth={2}/>
+      {ticks.map(t => (
+        <g key={`t${t}`}>
+          <line x1={S.px(t)} y1={y - 5} x2={S.px(t)} y2={y + 5} stroke={pal.ink2} strokeWidth={1.4}/>
+          <text x={S.px(t)} y={y + 17} textAnchor="middle" fontSize={8}
+            fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+        </g>
+      ))}
+      {intervals.map((iv, i) => {
+        const a = Math.max(xmin, iv.from == null ? xmin : iv.from)
+        const b = Math.min(xmax, iv.to == null ? xmax : iv.to)
+        return (
+          <motion.rect key={`iv${i}`} x={S.px(a)} y={y - 9} width={Math.max(0, S.px(b) - S.px(a))} height={18}
+            rx={9} fill={pal.sage} opacity={0.3}
+            initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ transformOrigin: `${S.px(a)}px ${y}px` }}
+            transition={{ duration: 0.6, delay: 0.15 + i * 0.12 }}/>
+        )
+      })}
+      {points.map((pt, i) => (
+        <g key={`p${i}`}>
+          <circle cx={S.px(pt.x)} cy={y} r={5.2}
+            fill={pt.open ? pal.card : pal.warm} stroke={pal.warm} strokeWidth={2.2}/>
+          {pt.label != null && (
+            <text x={S.px(pt.x)} y={y - 12} textAnchor="middle" fontSize={8.5} fontWeight={700}
+              fontFamily="'DM Mono',monospace" fill={pal.warm}>{pt.label}</text>
+          )}
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
+// ── unitcircle ──────────────────────────────────────────────────────────────
+function VizUnitCircle({ spec, pal }) {
+  const { angle = 30, showSin = true, showCos = true } = spec
+  const cx = 120, cy = 76, R = 52
+  const a = deg(angle)
+  const X = cx + R * Math.cos(a), Y = cy - R * Math.sin(a)
+  return (
+    <Frame>
+      <line x1={cx - 70} y1={cy} x2={cx + 70} y2={cy} stroke={pal.bdr} strokeWidth={1.4}/>
+      <line x1={cx} y1={cy - 70} x2={cx} y2={cy + 70} stroke={pal.bdr} strokeWidth={1.4}/>
+      <circle cx={cx} cy={cy} r={R} fill="none" stroke={pal.ink2} strokeWidth={1.8}/>
+      {showCos && <line x1={cx} y1={Y} x2={X} y2={Y} stroke={pal.sage} strokeWidth={2.4}/>}
+      {showSin && <line x1={X} y1={cy} x2={X} y2={Y} stroke={pal.sand} strokeWidth={2.4}/>}
+      <motion.line x1={cx} y1={cy} x2={X} y2={Y} stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }}/>
+      <circle cx={X} cy={Y} r={4.6} fill={pal.warm}/>
+      <text x={cx + 14} y={cy - 6} fontSize={8.5} fontFamily="'DM Mono',monospace"
+        fontWeight={700} fill={pal.warm}>{angle}°</text>
+      <text x={X} y={Y - 9} textAnchor="middle" fontSize={8} fontFamily="'DM Mono',monospace"
+        fill={pal.ink2}>({fmt(Math.cos(a))}, {fmt(Math.sin(a))})</text>
+    </Frame>
+  )
+}
+
+// ── complexplane ────────────────────────────────────────────────────────────
+function VizComplexPlane({ spec, pal }) {
+  const { points = [], showModulus = false } = spec
+  const all = points.flatMap(p => [Math.abs(p.re), Math.abs(p.im)])
+  const R = Math.max(1, ...all) * 1.35
+  const S = makeScale({ xmin: -R, xmax: R, ymin: -R, ymax: R })
+  return (
+    <Frame>
+      <Axes S={S} pal={pal}/>
+      {points.map((p, i) => (
+        <g key={`z${i}`}>
+          {showModulus && (
+            <line x1={S.px(0)} y1={S.py(0)} x2={S.px(p.re)} y2={S.py(p.im)}
+              stroke={pal.sand} strokeWidth={1.8} strokeDasharray="4 3"/>
+          )}
+          <motion.circle cx={S.px(p.re)} cy={S.py(p.im)} r={5} fill={pal.warm}
+            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.15 + i * 0.15 }}/>
+          <text x={S.px(p.re)} y={S.py(p.im) - 8} textAnchor="middle" fontSize={8.5} fontWeight={700}
+            fontFamily="'DM Mono',monospace" fill={pal.warm}>
+            {p.label ?? `${fmt(p.re)}${p.im >= 0 ? "+" : "−"}${fmt(Math.abs(p.im))}i`}
+          </text>
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
+// ── sequence ────────────────────────────────────────────────────────────────
+function VizSequence({ spec, pal }) {
+  const { terms = [], highlight = [] } = spec
+  const n = terms.length || 1
+  const lo = Math.min(0, ...terms), hi = Math.max(0, ...terms)
+  const S = makeScale({ xmin: 0.4, xmax: n + 0.6, ymin: lo - (hi - lo || 1) * 0.2, ymax: hi + (hi - lo || 1) * 0.2 })
+  return (
+    <Frame>
+      <Axes S={S} pal={pal} yticks/>
+      {terms.map((v, i) => {
+        const on = highlight.includes(i)
+        return (
+          <g key={`s${i}`}>
+            <line x1={S.px(i + 1)} y1={S.py(0)} x2={S.px(i + 1)} y2={S.py(v)}
+              stroke={on ? pal.warm : pal.bdr} strokeWidth={2}/>
+            <motion.circle cx={S.px(i + 1)} cy={S.py(v)} r={on ? 5 : 3.6}
+              fill={on ? pal.warm : pal.sage}
+              initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1 + i * 0.09 }}/>
+            <text x={S.px(i + 1)} y={S.py(v) - 8} textAnchor="middle" fontSize={8}
+              fontFamily="'DM Mono',monospace" fill={on ? pal.warm : pal.ink2}>{fmt(v)}</text>
+          </g>
+        )
+      })}
+    </Frame>
+  )
+}
+
+// ── probability ─────────────────────────────────────────────────────────────
+// Real proportions. A spinner whose sectors do not match the stated chances
+// is a diagram that contradicts its own question.
+function VizProbability({ spec, pal }) {
+  const { outcomes = [] } = spec
+  const total = outcomes.reduce((t, o) => t + (o.p || 0), 0) || 1
+  const cx = 78, cy = 74, R = 48
+  const cols = [pal.warm, pal.sage, pal.sand, pal.ink2]
+  let acc = 0
+  return (
+    <Frame>
+      {outcomes.map((o, i) => {
+        const a0 = (acc / total) * Math.PI * 2 - Math.PI / 2
+        acc += o.p || 0
+        const a1 = (acc / total) * Math.PI * 2 - Math.PI / 2
+        const large = a1 - a0 > Math.PI ? 1 : 0
+        const d = `M ${cx} ${cy} L ${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)} ` +
+                  `A ${R} ${R} 0 ${large} 1 ${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)} Z`
+        return (
+          <motion.path key={`o${i}`} d={d} fill={cols[i % cols.length]} opacity={0.82}
+            stroke={pal.card} strokeWidth={1.6}
+            initial={{ opacity: 0 }} animate={{ opacity: 0.82 }} transition={{ delay: 0.1 + i * 0.12 }}/>
+        )
+      })}
+      {outcomes.map((o, i) => (
+        <g key={`lg${i}`}>
+          <rect x={148} y={26 + i * 18} width={10} height={10} rx={3} fill={cols[i % cols.length]}/>
+          <text x={163} y={35 + i * 18} fontSize={8.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+            {o.label} {Math.round((o.p / total) * 100)}%
+          </text>
+        </g>
+      ))}
+    </Frame>
+  )
+}
+
+// ── dots ────────────────────────────────────────────────────────────────────
+// Counting problems, with the real n and the real k: choosing 3 from 7 shows
+// seven dots and three of them picked out, not a generic cluster.
+function VizDots({ spec, pal }) {
+  const { n = 6, k = 0, chosen = null, label = null } = spec
+  const N = Math.max(1, Math.min(24, n))
+  const cols = Math.min(8, Math.max(4, Math.ceil(Math.sqrt(N * 1.6))))
+  const rows = Math.ceil(N / cols)
+  const pickSet = new Set(chosen || Array.from({ length: Math.min(k, N) }, (_, i) => i))
+  const gx = 30, gy = 34, dx = Math.min(24, (W - 2 * gx) / Math.max(1, cols - 1) || 24), dy = 24
+  return (
+    <Frame>
+      {Array.from({ length: N }).map((_, i) => {
+        const r = Math.floor(i / cols), c = i % cols
+        const on = pickSet.has(i)
+        return (
+          <motion.circle key={`d${i}`} cx={gx + c * dx} cy={gy + r * dy + (rows < 2 ? 22 : 0)} r={on ? 8 : 6.5}
+            fill={on ? pal.warm : "none"} stroke={on ? pal.warm : pal.ink2} strokeWidth={2}
+            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.06 * i }}/>
+        )
+      })}
+      {label && (
+        <text x={W / 2} y={H - 16} textAnchor="middle" fontSize={9.5} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{label}</text>
+      )}
+    </Frame>
+  )
+}
+
+// ── triangle ────────────────────────────────────────────────────────────────
+// Built from the real side lengths, so a 3-4-5 is drawn right-angled because
+// it IS right-angled, not because the drawing was told to look that way.
+function VizTriangle({ spec, pal }) {
+  const { a = 3, b = 4, c = 5, labels = {} } = spec
+  const Ax = 0, Ay = 0, Bx = c, By = 0
+  const cosA = Math.max(-1, Math.min(1, (b * b + c * c - a * a) / (2 * b * c)))
+  const Cx = b * cosA, Cy = b * Math.sin(Math.acos(cosA))
+  const xs = [Ax, Bx, Cx], ys = [Ay, By, Cy]
+  const lo = Math.min(...xs), hi = Math.max(...xs)
+  const vlo = Math.min(...ys), vhi = Math.max(...ys)
+  const spanX = Math.max(hi - lo, 1e-6), spanY = Math.max(vhi - vlo, 1e-6)
+  const k = Math.min((W - PAD.l - PAD.r) / spanX, (H - PAD.t - PAD.b) / spanY) * 0.84
+  const ox = PAD.l + ((W - PAD.l - PAD.r) - spanX * k) / 2
+  const oy = H - PAD.b - ((H - PAD.t - PAD.b) - spanY * k) / 2
+  const P2 = (x, y) => [ox + (x - lo) * k, oy - (y - vlo) * k]
+  const [ax, ay] = P2(Ax, Ay), [bx, by] = P2(Bx, By), [cx2, cy2] = P2(Cx, Cy)
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+  return (
+    <Frame>
+      <motion.polygon points={`${ax},${ay} ${bx},${by} ${cx2},${cy2}`}
+        fill={pal.sage} fillOpacity={0.16} stroke={pal.warm} strokeWidth={3} strokeLinejoin="round"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}/>
+      {[[mid([bx, by], [cx2, cy2]), labels.a ?? a],
+        [mid([ax, ay], [cx2, cy2]), labels.b ?? b],
+        [mid([ax, ay], [bx, by]), labels.c ?? c]].map(([pt, txt], i) => (
+        <text key={`tl${i}`} x={pt[0]} y={pt[1] - 4} textAnchor="middle" fontSize={9} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{txt}</text>
+      ))}
+    </Frame>
+  )
+}
+
+// ── solid3d ─────────────────────────────────────────────────────────────────
+function VizSolid({ spec, pal }) {
+  const { shape = "cube", w = 3, d = 3, h = 3, label = null } = spec
+  const k = 26 / Math.max(w, d, h, 1) * 1.5
+  const W2 = w * k, D2 = d * k * 0.5, H2 = h * k
+  const x = 120 - (W2 + D2) / 2, y = 96
+  const body = shape === "cylinder" || shape === "sphere" || shape === "cone"
+  return (
+    <Frame>
+      {body ? (
+        shape === "sphere" ? (
+          <circle cx={120} cy={74} r={Math.min(46, h * k / 2 + 14)} fill={pal.warm} fillOpacity={0.2}
+            stroke={pal.warm} strokeWidth={3}/>
+        ) : shape === "cone" ? (
+          <polygon points={`120,${y - H2} ${120 - W2 / 2},${y} ${120 + W2 / 2},${y}`}
+            fill={pal.warm} fillOpacity={0.2} stroke={pal.warm} strokeWidth={3}/>
+        ) : (
+          <g>
+            <rect x={120 - W2 / 2} y={y - H2} width={W2} height={H2} fill={pal.warm} fillOpacity={0.18}
+              stroke={pal.warm} strokeWidth={3}/>
+            <ellipse cx={120} cy={y - H2} rx={W2 / 2} ry={D2 / 2} fill={pal.card}
+              stroke={pal.warm} strokeWidth={3}/>
+            <ellipse cx={120} cy={y} rx={W2 / 2} ry={D2 / 2} fill="none" stroke={pal.warm} strokeWidth={3}/>
+          </g>
+        )
+      ) : (
+        <g>
+          <polygon points={`${x},${y} ${x + W2},${y} ${x + W2},${y - H2} ${x},${y - H2}`}
+            fill={pal.warm} fillOpacity={0.2} stroke={pal.warm} strokeWidth={2.6}/>
+          <polygon points={`${x},${y - H2} ${x + W2},${y - H2} ${x + W2 + D2},${y - H2 - D2} ${x + D2},${y - H2 - D2}`}
+            fill={pal.sage} fillOpacity={0.22} stroke={pal.warm} strokeWidth={2.6}/>
+          <polygon points={`${x + W2},${y} ${x + W2 + D2},${y - D2} ${x + W2 + D2},${y - H2 - D2} ${x + W2},${y - H2}`}
+            fill={pal.sand} fillOpacity={0.22} stroke={pal.warm} strokeWidth={2.6}/>
+        </g>
+      )}
+      {label && (
+        <text x={120} y={H - 14} textAnchor="middle" fontSize={9.5} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{label}</text>
+      )}
+    </Frame>
+  )
+}
+
+// ── parametric ──────────────────────────────────────────────────────────────
+function VizParametric({ spec, pal }) {
+  const { x, y, tmin = 0, tmax = 6.283, marks = [] } = spec
+  const pts = []
+  for (let i = 0; i <= 260; i++) {
+    const t = tmin + ((tmax - tmin) * i) / 260
+    const X = x(t), Y = y(t)
+    if (Number.isFinite(X) && Number.isFinite(Y)) pts.push([X, Y])
+  }
+  if (!pts.length) return <Frame/>
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1])
+  const padX = (Math.max(...xs) - Math.min(...xs) || 1) * 0.18
+  const padY = (Math.max(...ys) - Math.min(...ys) || 1) * 0.18
+  const S = makeScale({ xmin: Math.min(...xs) - padX, xmax: Math.max(...xs) + padX,
+                        ymin: Math.min(...ys) - padY, ymax: Math.max(...ys) + padY })
+  const d = pts.map((p, i) => `${i ? "L" : "M"} ${S.px(p[0]).toFixed(2)} ${S.py(p[1]).toFixed(2)}`).join(" ")
+  return (
+    <Frame>
+      <Axes S={S} pal={pal}/>
+      <motion.path d={d} fill="none" stroke={pal.warm} strokeWidth={3.2} strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: "easeInOut" }}/>
+      {marks.map((t, i) => (
+        <Dot key={`pm${i}`} S={S} pal={pal} i={i}
+          m={{ x: x(typeof t === "number" ? t : t.t), y: y(typeof t === "number" ? t : t.t),
+               label: typeof t === "number" ? null : t.label }}/>
+      ))}
+    </Frame>
+  )
+}
+
+// ── A picture for logic ──────────────────────────────────────────────────────
+// Nothing else in the kit draws an implication, and bolting a parabola onto
+// "if P then Q" would be decoration, which this file refuses to do. This is
+// the one picture logic actually has. "If P then Q" is P sitting wholly
+// inside Q, and once it is drawn that way four separate exam topics stop
+// being separate. The contrapositive is the same picture read from outside
+// in. The converse fails because Q has room that P does not fill. P is
+// sufficient because landing in it lands in Q; Q is necessary because
+// leaving it leaves P. And affirming the consequent is one dot, placed in Q
+// outside P, which is the whole fallacy in one mark on a page.
+//
+// spec: { kind:"implication", p:"n even", q:"n² even",
+//         iff:false,            // true draws them as one region, not nested
+//         dot:"gap" | "p" | "outside" | null,
+//         note:"..." }
+function VizImplication({ spec, pal }) {
+  const { p = "P", q = "Q", iff = false, dot = null, note = null } = spec
+  const cx = W / 2, cy = 58
+  const QRX = 76, QRY = 40
+  const PRX = iff ? 70 : 34, PRY = iff ? 36 : 22
+  const pcx = iff ? cx : cx - 20
+  // fillOpacity, not opacity: framer animates opacity to 1 on entry and would
+  // otherwise wipe out a flat opacity attribute and paint both regions solid.
+  return (
+    <Frame>
+      <motion.ellipse cx={cx} cy={cy} rx={QRX} ry={QRY}
+        fill={pal.sage} fillOpacity={0.15} stroke={pal.sage} strokeWidth={1.8}
+        initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5 }} style={{ transformOrigin: `${cx}px ${cy}px` }}/>
+      <motion.ellipse cx={pcx} cy={cy} rx={PRX} ry={PRY}
+        fill={pal.warm} fillOpacity={0.2} stroke={pal.warm} strokeWidth={2}
+        strokeDasharray={iff ? "5 3" : undefined}
+        initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5, delay: 0.18 }}
+        style={{ transformOrigin: `${pcx}px ${cy}px` }}/>
+
+      {/* the one dot that names the case being argued about: inside P, in the
+          gap between P and Q, or outside Q altogether */}
+      {dot && (
+        <motion.circle
+          cx={dot === "p" ? pcx : dot === "gap" ? cx + 46 : cx + QRX + 18}
+          cy={dot === "outside" ? cy - QRY - 6 : cy}
+          r={4.6} fill={pal.sand} stroke={pal.ink} strokeWidth={1.4}
+          initial={{ scale: 0 }} animate={{ scale: 1 }}
+          transition={{ delay: 0.55, type: "spring", stiffness: 340, damping: 16 }}/>
+      )}
+
+      {/* Legend under the shapes rather than labels inside them: the regions
+          are small and tinted, and coloured text on its own tint is the one
+          thing guaranteed to be unreadable. */}
+      <g>
+        <rect x={PAD.l} y={112} width={11} height={9} rx={2.5}
+          fill={pal.warm} fillOpacity={0.35} stroke={pal.warm} strokeWidth={1.4}/>
+        <text x={PAD.l + 16} y={120} fontSize={8.4} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={pal.ink}>{p}</text>
+        <rect x={cx + 14} y={112} width={11} height={9} rx={2.5}
+          fill={pal.sage} fillOpacity={0.3} stroke={pal.sage} strokeWidth={1.4}/>
+        <text x={cx + 30} y={120} fontSize={8.4} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={pal.ink}>{q}</text>
+      </g>
+
+      {note && (
+        <text x={cx} y={140} textAnchor="middle" fontSize={7.8}
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{note}</text>
+      )}
+    </Frame>
+  )
+}
+
+// ── The shape of a proof by contradiction ────────────────────────────────────
+// Not a Venn diagram: contradiction is not about regions, it is about one
+// assumption being made to produce a statement and its own negation. So the
+// picture is the structure itself. The opposite is assumed at the top,
+// followed down, and it arrives at two boxes that cannot both be true. The
+// ⊥ under them is where the assumption dies, and the only thing left
+// standing is what was to be proved.
+//
+// spec: { kind:"contradiction", assume:"√2 = a/b in lowest terms",
+//         left:"a is even", right:"b is even", note:"..." }
+function VizContradiction({ spec, pal }) {
+  const { assume = "assume the opposite", left = "R", right = "not R", note = null } = spec
+  const cx = W / 2
+  const boxW = 88, boxH = 22
+  const lx = cx - boxW - 6, rx = cx + 6
+  const topY = 20, midY = 66
+  return (
+    <Frame>
+      <motion.rect x={cx - 92} y={topY} width={184} height={boxH} rx={6}
+        fill={pal.warm} fillOpacity={0.16} stroke={pal.warm} strokeWidth={1.8}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}/>
+      <text x={cx} y={topY + 15} textAnchor="middle" fontSize={8.2} fontWeight={700}
+        fontFamily="'DM Mono',monospace" fill={pal.ink}>{assume}</text>
+
+      {[[lx + boxW / 2, left], [rx + boxW / 2, right]].map(([x, label], i) => (
+        <g key={i}>
+          <motion.line x1={cx} y1={topY + boxH} x2={x} y2={midY} stroke={pal.ink2}
+            strokeWidth={1.4} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+            transition={{ duration: 0.45, delay: 0.25 + i * 0.1 }}/>
+          {/* opacity only: framer reads `y` on a motion element as a
+              transform offset rather than the SVG attribute, so animating
+              it here slid both boxes a whole midY down the frame and left
+              their labels behind. */}
+          <motion.rect x={x - boxW / 2} y={midY} width={boxW} height={boxH} rx={6}
+            fill={pal.sage} fillOpacity={0.16} stroke={pal.sage} strokeWidth={1.6}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ duration: 0.35, delay: 0.45 + i * 0.1 }}/>
+          <text x={x} y={midY + 15} textAnchor="middle" fontSize={8.2} fontWeight={700}
+            fontFamily="'DM Mono',monospace" fill={pal.ink}>{label}</text>
+        </g>
+      ))}
+
+      <motion.text x={cx} y={midY + 46} textAnchor="middle" fontSize={17} fontWeight={800}
+        fontFamily="'DM Mono',monospace" fill={pal.warm}
+        initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: 0.85, type: "spring", stiffness: 300, damping: 16 }}>⊥</motion.text>
+      <text x={cx} y={midY + 62} textAnchor="middle" fontSize={7.6}
+        fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+        {note || "both cannot hold, so the assumption goes"}
+      </text>
+    </Frame>
+  )
+}
+
+// ── Induction, as the thing everyone already pictures ────────────────────────
+// A base case that does nothing on its own and a step that does nothing on
+// its own: together they knock the whole row down. The first domino is
+// tipped, the arrows are the step, and the greyed one at the end is the part
+// nobody checks by hand and never has to.
+// spec: { kind:"dominoes", n:6, note:"..." }
+function VizDominoes({ spec, pal }) {
+  const { n = 6, note = null } = spec
+  const y = 44, h = 44, wBox = 11
+  const gap = (W - PAD.l - PAD.r - wBox) / (n - 1)
+  return (
+    <Frame>
+      {Array.from({ length: n }).map((_, i) => {
+        const x = PAD.l + i * gap
+        const last = i === n - 1
+        return (
+          <g key={i}>
+            <motion.rect x={x} y={y} width={wBox} height={h} rx={2.5}
+              fill={i === 0 ? pal.warm : pal.sage} fillOpacity={last ? 0.14 : 0.3}
+              stroke={i === 0 ? pal.warm : pal.sage} strokeWidth={1.6}
+              strokeDasharray={last ? "4 3" : undefined}
+              initial={{ rotate: 0, opacity: 0 }}
+              animate={{ rotate: i === 0 ? -22 : 0, opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.1 + i * 0.07 }}
+              style={{ transformOrigin: `${x + wBox}px ${y + h}px` }}/>
+            {i < n - 1 && (
+              <motion.line x1={x + wBox + 2} y1={y + h / 2} x2={x + gap - 2} y2={y + h / 2}
+                stroke={pal.ink2} strokeWidth={1.2} strokeDasharray="3 2"
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+                transition={{ duration: 0.3, delay: 0.3 + i * 0.07 }}/>
+            )}
+          </g>
+        )
+      })}
+      <text x={PAD.l + 5} y={y - 8} fontSize={8} fontWeight={700}
+        fontFamily="'DM Mono',monospace" fill={pal.warm}>base case</text>
+      <text x={W - PAD.r} y={y - 8} textAnchor="end" fontSize={8} fontWeight={700}
+        fontFamily="'DM Mono',monospace" fill={pal.ink2}>never checked by hand</text>
+      <text x={W / 2} y={y + h + 24} textAnchor="middle" fontSize={7.8}
+        fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+        {note || "one push, plus each one tipping the next"}
+      </text>
+    </Frame>
+  )
+}
+
+const VIZ_KINDS = {
+  plot: VizPlot,
+  numberline: VizNumberline,
+  unitcircle: VizUnitCircle,
+  complexplane: VizComplexPlane,
+  sequence: VizSequence,
+  probability: VizProbability,
+  dots: VizDots,
+  triangle: VizTriangle,
+  solid: VizSolid,
+  parametric: VizParametric,
+  implication: VizImplication,
+  contradiction: VizContradiction,
+  dominoes: VizDominoes,
+}
+
+export function renderViz(spec, pal, dark) {
+  const R = VIZ_KINDS[spec && spec.kind]
+  if (!R) return null
+  return R({ spec, pal, dark })
+}
+
+
+export default function PracticeVisual({ tag, viz, dark, seed }) {
+  const pal = P(dark)
+  let content = null
+  // A question's own spec wins. The topic tag stays as the fallback so a
+  // question that has not been given a spec yet still shows something rather
+  // than a hole, and so does a spec that throws.
+  if (viz && VIZ_KINDS[viz.kind]) {
+    try {
+      content = renderViz(viz, pal, dark)
+    } catch (e) {
+      console.warn("PracticeVisual: viz spec failed, falling back to tag:", viz.kind, e)
+      content = null
+    }
+  }
+  if (!content) {
+    const Renderer = TAG_RENDERERS[tag] || VGeneric
+    try {
+      // Called directly (not as `<Renderer/>`) so a thrown error is caught
+      // right here, synchronously. Letting it flow through as a lazily
+      // rendered JSX element would defer the throw into React's own render
+      // phase, past this try/catch.
+      content = Renderer({ pal, dark, seed })
+    } catch (e) {
+      console.warn("PracticeVisual render failed for tag:", tag, e)
+      content = VGeneric({ pal, dark, seed })
+    }
+  }
+  return (
+    // A fixed pixel height across the full column letterboxes the picture:
+    // every diagram here is drawn on a 240 by 150 viewBox, so on a wide
+    // column the drawing shrinks to a fraction of its box and sits in a
+    // field of empty background. The box is the shape of what it holds, and
+    // it is centred.
+    <div style={{
+      width: "100%", maxWidth: 620, aspectRatio: "1.74 / 1", margin: "0 auto 1.5rem",
+      borderRadius: 18, overflow: "hidden",
+      background: dark ? "linear-gradient(160deg,#1c1712,#161310)" : "linear-gradient(160deg,#fcf9f3,#f0eade)",
+      border: `1.5px solid ${pal.bdr}`,
+      boxShadow: dark ? "none" : "0 4px 16px rgba(60,40,20,0.06)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+    }}>
+      {content}
+    </div>
+  )
+}
