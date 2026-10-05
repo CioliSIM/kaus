@@ -6,6 +6,8 @@ import { PiSays } from "./Coach"
 import { getMisconception } from "./misconceptions"
 import { getTrapQuestions } from "./Module"
 import { CLAIM_IDS } from "./claims"
+import KausMark from "./KausMark"
+import { textSafe } from "./PlayCard"
 
 // ── MisconceptionsPanel ───────────────────────────────────────────────────────
 // What the model has to say, said out loud.
@@ -309,6 +311,10 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
   const warm = darkMode ? "#d4703a" : "#c8602a"
   const sage = darkMode ? "#4e9e7e" : "#2D5A4E"
   const sand = darkMode ? "#c9a227" : "#a8893e"
+  // An accent mixed for a fill is too light to carry text on paper, so the
+  // text forms are taken once and used wherever an accent becomes a word.
+  const warmT = textSafe(warm, darkMode)
+  const sageT = textSafe(sage, darkMode)
 
   // Colour carries state and nothing else. Hashing the belief id into a hue
   // puts a live belief in the colour of a state it is not in and lets two
@@ -413,21 +419,73 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
     </div>
   )
 
+  // The state nearly every reader meets first, and for a while the only one
+  // the page has. A dashed rectangle around a paragraph said the right thing
+  // in the wrong register: it reads as a slot waiting to be filled, when what
+  // it is actually describing is the rule that decides what ever gets in. The
+  // rule has two halves, so it is set as two, with the panel built the way
+  // every other panel in the app is built rather than as a placeholder.
   if (live.length === 0 && retired.length === 0) {
+    const NEVER = ["being slow", "opening a hint", "an ordinary miss next door"]
     return (
       <Shell>
-        <div style={{ background:card, border:`1.5px dashed ${bdr}`, borderRadius:16,
-                      padding:"1.4rem 1.5rem" }}>
-          <div style={{ fontSize:"1.3rem", color:ink, lineHeight:1.6, marginBottom:"0.55rem",
-                        fontFamily:SERIF, fontWeight:700 }}>
-            Nothing here yet, and that is the honest state rather than a compliment.
+        <style>{`
+          .mp-why { display:grid; grid-template-columns:1fr; gap:0; }
+          .mp-why > :first-child { border-bottom:1px solid ${bdr}; }
+          @media (min-width:720px) {
+            .mp-why { grid-template-columns:1fr 1fr; }
+            .mp-why > :first-child { border-bottom:none; border-right:1px solid ${bdr}; }
+          }
+        `}</style>
+        <div style={{ borderRadius:24, border:`1px solid ${bdr}`, overflow:"hidden",
+                      background:card,
+                      boxShadow: darkMode ? "none" : "0 12px 34px rgba(26,24,20,0.06)" }}>
+          <div style={{ padding:"2rem 1.7rem 1.7rem", textAlign:"center",
+                        background: darkMode ? `linear-gradient(160deg, ${sage}1a, ${card} 72%)`
+                                             : `linear-gradient(160deg, ${sage}12, ${card} 72%)` }}>
+            <KausMark color={sageT} size={2.9} style={{ marginBottom:"1rem" }} />
+            <div style={{ fontFamily:SERIF, fontSize:"clamp(1.42rem,4.4vw,1.85rem)",
+                          fontWeight:700, color:ink, lineHeight:1.3, letterSpacing:"-0.02em",
+                          maxWidth:620, margin:"0 auto 0.7rem" }}>
+              Nothing here yet, and that is the honest state{" "}
+              <span style={{ color:sageT, fontStyle:"italic" }}>rather than a compliment.</span>
+            </div>
+            <div style={{ fontSize:"1.1rem", color:ink2, lineHeight:1.6, maxWidth:580,
+                          margin:"0 auto" }}>
+              Every wrong option in Kaus is a named mistake rather than a plausible-looking
+              number, so the one you pick says what you were thinking and not merely that you
+              were wrong.
+            </div>
           </div>
-          <div style={{ fontSize:"1.18rem", color:ink2, lineHeight:1.7 }}>
-            Every wrong option in Kaus is a named mistake rather than a plausible-looking
-            number, so picking one tells this page what you were thinking and not just that
-            you were wrong. That is the only way anything lands here. Being slow does not do
-            it, opening a hint does not do it, and neither does an ordinary miss on the
-            question next door.
+          <div className="mp-why" style={{ borderTop:`1px solid ${bdr}` }}>
+            <div style={{ padding:"1.3rem 1.5rem 1.4rem",
+                          background: darkMode ? `${sage}0e` : `${sage}09` }}>
+              <div style={{ ...MONO, fontSize:"0.87rem", fontWeight:800, letterSpacing:"0.15em",
+                            textTransform:"uppercase", color:sageT, marginBottom:"0.75rem" }}>
+                what never lands here
+              </div>
+              {NEVER.map(t => (
+                <div key={t} style={{ display:"flex", alignItems:"baseline", gap:"0.6rem",
+                                      marginBottom:"0.45rem" }}>
+                  <span aria-hidden="true" style={{ width:6, height:6, borderRadius:999,
+                                                    background:sage, flex:"0 0 auto",
+                                                    transform:"translateY(-0.25em)" }} />
+                  <span style={{ fontSize:"1.06rem", color:ink, lineHeight:1.5 }}>{t}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ padding:"1.3rem 1.5rem 1.4rem",
+                          background: darkMode ? `${warm}12` : `${warm}0b` }}>
+              <div style={{ ...MONO, fontSize:"0.87rem", fontWeight:800, letterSpacing:"0.15em",
+                            textTransform:"uppercase", color:warmT, marginBottom:"0.75rem" }}>
+                what does
+              </div>
+              <div style={{ fontSize:"1.06rem", color:ink, lineHeight:1.6 }}>
+                Choosing the option that{" "}
+                <b style={{ color:warmT }}>one particular idea, and nothing else</b>, would
+                make you choose. That pick names the idea, and the idea gets a card here.
+              </div>
+            </div>
           </div>
         </div>
       </Shell>

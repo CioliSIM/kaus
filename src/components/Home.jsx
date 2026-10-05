@@ -2775,6 +2775,30 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 banner sitting above both columns. */}
             <KausName warm={warm} sage={sage} darkMode={darkMode}/>
 
+            {/* The promise, directly under the name, before anything else is
+                claimed. It is built as a contrast, so it is set as one: the
+                first half is what every other app already does and sits in
+                the quieter ink, the second half is the only sentence here
+                that nothing else says and carries the colour. The same
+                device labels the two halves of the line on the share image,
+                so a reader arriving from a pasted link meets the shape
+                twice. Set below the display heading that follows it, since
+                two statements competing at the same size is neither. */}
+            <motion.p
+              initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }}
+              transition={{ duration:0.55, delay:0.12, ease:[0.22,0.61,0.36,1] }}
+              style={{ fontFamily:"'Fraunces',serif", fontWeight:500,
+                       fontSize:"clamp(1.26rem,3.9vw,1.62rem)", lineHeight:1.42,
+                       letterSpacing:"-0.012em", color:ink2, maxWidth:600,
+                       margin:"0 0 1.5rem" }}>
+              Most math apps tell you{" "}
+              <span style={{ color:warmT, fontWeight:700 }}>what you got wrong</span>.
+              <br/>
+              <span style={{ color:ink }}>This one tells you{" "}
+                <span style={{ color:sageT, fontWeight:700 }}>what in your reasoning
+                made that answer look right</span>.</span>
+            </motion.p>
+
             {/* Nothing leads this eyebrow: an accent rule in front of it
                 reads worse than the line on its own. */}
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", letterSpacing:"0.2em",

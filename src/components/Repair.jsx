@@ -27,10 +27,12 @@ import { getMisconception, offeredBy, tagForOption } from "./misconceptions"
 import { getBeliefs, recordPick } from "./useMisconceptions"
 import { getTrapQuestions } from "./Module"
 import { getRepair } from "./repairs"
-import { CHAPTERS } from "./skillChapters"
+import { CHAPTERS, CAT_COLOR } from "./skillChapters"
 import PracticeVisual from "./PracticeVisual"
 import Coach, { PiSays } from "./Coach"
 import BackPill from "./BackPill"
+import KausMark from "./KausMark"
+import { textSafe } from "./PlayCard"
 import SignLine from "./repairs/SignLine"
 import ParabolaLab from "./repairs/ParabolaLab"
 import VietaLab from "./repairs/VietaLab"
@@ -94,6 +96,12 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
   const sand = darkMode ? "#c9a227" : "#a8893e"
   const bad = darkMode ? "#cf6a5e" : "#a3362c"
   const paper = darkMode ? "#0f0e0c" : "#f9f6f0"
+  // An accent mixed for a fill is too light to carry text on paper, so the
+  // text forms of the three are taken once here and used wherever an accent
+  // becomes a word rather than a background.
+  const warmT = textSafe(warm, darkMode)
+  const sageT = textSafe(sage, darkMode)
+  const sandT = textSafe(sand, darkMode)
 
   const [tick, setTick] = useState(0)
   const [sel, setSel] = useState(openId)
@@ -116,110 +124,126 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
   const acts = rep && rep.machine ? 3 : 2
 
   // ── the index ──────────────────────────────────────────────────────────────
+  // What the reader lands on when the file is opened with no cause chosen.
+  //
+  // A plain list is the wrong shape for this page. Four identical cards say the
+  // same thing about a cause caught once and a cause caught six times, and that
+  // difference is the reason a file is kept at all. So the band at the top
+  // carries the counts at a size that can be read before anything is clicked,
+  // every card carries its own tally, its own chapter and its own weight, and
+  // the cards sit in a grid that uses the width a wide screen actually has.
   if (!entry || !mis) {
+    const caught = all.reduce((n, b) => n + Math.max(1, b.hits || 0), 0)
+    const GROUPS = [
+      { one: "open cause", many: "open causes", list: live, col: warm, closed: false },
+      { one: "closed cause", many: "closed causes", list: closed, col: sage, closed: true },
+    ]
     return (
-      <div style={{ maxWidth: 940, margin: "0 auto", padding: "1.5rem 1.1rem 4rem" }}>
-        <BackPill onClick={goHome} hue={warm} dark={darkMode} style={{ minHeight: 44 }}>
-          Home
-        </BackPill>
+      <div>
+        <style>{`
+          .rf-head { display:grid; grid-template-columns:1fr; gap:1.5rem; align-items:start; }
+          @media (min-width:900px) { .rf-head { grid-template-columns:1fr 302px; gap:2.4rem; } }
+          .rf-grid { display:grid; grid-template-columns:1fr; gap:1.1rem; }
+          @media (min-width:1000px) { .rf-grid { grid-template-columns:1fr 1fr; } }
+          .rf-why { display:grid; grid-template-columns:1fr; gap:0; }
+          .rf-why > :first-child { border-bottom:1px solid ${bdr}; }
+          @media (min-width:720px) {
+            .rf-why { grid-template-columns:1fr 1fr; }
+            .rf-why > :first-child { border-bottom:none; border-right:1px solid ${bdr}; }
+          }
+          .rf-card .rf-go { transition:transform 0.18s ease; }
+          .rf-card:hover .rf-go { transform:translateX(5px); }
+          @media (prefers-reduced-motion:reduce) {
+            .rf-card .rf-go { transition:none; }
+          }
+        `}</style>
 
-        <div style={{ ...MONO, fontSize: "1rem", fontWeight: 800, letterSpacing: "0.18em",
-                      textTransform: "uppercase", color: warm, margin: "1.4rem 0 0.5rem" }}>
-          the file Pi keeps on you
-        </div>
-        <h1 style={{ fontFamily: SERIF, fontSize: "clamp(2.1rem,7vw,3rem)", fontWeight: 700,
-                     color: ink, margin: "0 0 0.9rem", letterSpacing: "-0.025em",
-                     lineHeight: 1.08 }}>
-          Every one of these,<br />
-          <span style={{ color: warm, fontStyle: "italic" }}>taken apart.</span>
-        </h1>
-        <div style={{ fontSize: "clamp(1.14rem,3.4vw,1.28rem)", color: ink2, lineHeight: 1.7,
-                      maxWidth: 740, marginBottom: "1.6rem" }}>
-          A cause is not a question you got wrong. It is{" "}
-          <b style={{ color: ink }}>a step in the way you reason</b>, caught in the act, and
-          every one of them opens into the same three rooms: the cause and what it makes you
-          do, a machine where you can watch it fail with your own hands, and a retest with
-          real questions that counts.
-        </div>
+        {/* The band. The page had none, and a heading sitting on bare paper with
+            nine hundred pixels of nothing to its right reads as an unfinished
+            screen rather than a quiet one. The wash is the one the home page
+            uses behind its own title, so arriving here is a move within one
+            place instead of a jump to another. */}
+        <div style={{ position: "relative", overflow: "hidden",
+                      borderBottom: `1px solid ${bdr}`,
+                      background: darkMode
+                        ? `radial-gradient(1100px 440px at 10% -12%, ${warm}30, transparent 68%),
+                           radial-gradient(820px 380px at 86% 4%, ${sand}22, transparent 66%),
+                           ${paper}`
+                        : `radial-gradient(1100px 440px at 10% -12%, ${warm}2e, transparent 68%),
+                           radial-gradient(820px 380px at 86% 4%, ${sand}1e, transparent 66%),
+                           ${paper}` }}>
+          <div style={{ maxWidth: 1060, margin: "0 auto", padding: "1.5rem 1.1rem 2.4rem" }}>
+            <BackPill onClick={goHome} hue={warm} dark={darkMode} style={{ minHeight: 44 }}>
+              Home
+            </BackPill>
 
-        {all.length === 0 ? (
-          <div style={{ borderRadius: 18, border: `1.5px dashed ${bdr}`, background: card,
-                        padding: "1.5rem 1.6rem" }}>
-            <div style={{ fontFamily: SERIF, fontSize: "1.35rem", fontWeight: 700, color: ink,
-                          lineHeight: 1.5, marginBottom: "0.6rem" }}>
-              The file is empty, and that is the honest state rather than a compliment.
-            </div>
-            <div style={{ fontSize: "1.18rem", color: ink2, lineHeight: 1.7 }}>
-              Nothing lands here for being slow, for using a hint, or for an ordinary miss.
-              Only one thing opens a cause: choosing an option that nothing except a
-              particular idea would make you choose.
+            <div className="rf-head" style={{ marginTop: "1.5rem" }}>
+              <div>
+                <div style={{ ...MONO, display: "flex", alignItems: "center", gap: "0.5rem",
+                              fontSize: "0.97rem", fontWeight: 800, letterSpacing: "0.17em",
+                              textTransform: "uppercase", color: warmT,
+                              marginBottom: "0.6rem" }}>
+                  <KausMark color={warmT} size={0.9} />
+                  the file Pi keeps on you
+                </div>
+                <h1 style={{ fontFamily: SERIF, fontSize: "clamp(2.1rem,6.4vw,3.05rem)",
+                             fontWeight: 700, color: ink, margin: "0 0 0.9rem",
+                             letterSpacing: "-0.028em", lineHeight: 1.06 }}>
+                  Every one of these,<br />
+                  <span style={{ color: warmT, fontStyle: "italic" }}>taken apart.</span>
+                </h1>
+                <div style={{ fontSize: "clamp(1.1rem,3.2vw,1.22rem)", color: ink2,
+                              lineHeight: 1.65, maxWidth: 620 }}>
+                  A cause is not a question you got wrong. It is{" "}
+                  <b style={{ color: ink }}>a step in the way you reason</b>, caught in the
+                  act, and every one of them opens into the same three rooms: the cause and
+                  what it makes you do, a machine where you can watch it fail with your own
+                  hands, and a retest with real questions that counts.
+                </div>
+              </div>
+
+              <FileTally open={live.length} closed={closed.length} caught={caught}
+                card={card} bdr={bdr} ink={ink} ink2={ink2}
+                warmT={warmT} sageT={sageT} sandT={sandT} dark={darkMode} />
             </div>
           </div>
-        ) : (
-          <>
-            {[["open causes", live, warm], ["closed causes", closed, sage]].map(([label, list, col]) =>
-              list.length === 0 ? null : (
-                <div key={label} style={{ marginBottom: "2rem" }}>
-                  <div style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800,
-                                letterSpacing: "0.16em", textTransform: "uppercase", color: col,
-                                marginBottom: "0.8rem" }}>
-                    {list.length} {label}
-                  </div>
-                  <div style={{ display: "grid", gap: "1rem" }}>
-                    {list.map((b, i) => {
-                      const m = getMisconception(b.id)
-                      const r = getRepair(b.id)
-                      const ch = m.fix && m.fix.mod
-                      const chName = (CHAPTERS[ch] && CHAPTERS[ch].short) || null
-                      const hits = Math.max(1, b.hits || 0)
-                      return (
-                        <motion.button key={b.id} initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: Math.min(i, 6) * 0.05 }}
-                          whileHover={{ y: -2 }}
-                          onClick={() => { setSel(b.id); setAct(1) }}
-                          style={{ textAlign: "left", width: "100%", cursor: "pointer",
-                                   fontFamily: "inherit", background: card,
-                                   border: `1.5px solid ${col}44`, borderLeft: `6px solid ${col}`,
-                                   borderRadius: 18, padding: "1.1rem 1.25rem 1.2rem",
-                                   opacity: label === "closed" ? 0.8 : 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem",
-                                        flexWrap: "wrap", marginBottom: "0.6rem" }}>
-                            <span style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800,
-                                           letterSpacing: "0.12em", textTransform: "uppercase",
-                                           color: "#fff", background: col, borderRadius: 999,
-                                           padding: "0.24rem 0.7rem" }}>
-                              {label === "closed" ? `closed ${ago(b.retiredAt)}`
-                                : `caught ${hits} ${hits === 1 ? "time" : "times"}`}
-                            </span>
-                            {chName && (
-                              <span style={{ ...MONO, fontSize: "0.92rem", color: ink2 }}>
-                                {chName}
-                              </span>
-                            )}
-                            <span style={{ ...MONO, fontSize: "0.88rem", color: ink2,
-                                           marginLeft: "auto", whiteSpace: "nowrap" }}>
-                              {r && r.machine ? "3 acts" : "2 acts"}
-                            </span>
-                          </div>
-                          <div style={{ fontFamily: SERIF,
-                                        fontSize: "clamp(1.18rem,3.8vw,1.36rem)", fontWeight: 700,
-                                        color: ink, lineHeight: 1.4,
-                                        textDecoration: label === "closed" ? "line-through" : "none" }}>
-                            {m.you}
-                          </div>
-                          <div style={{ ...MONO, fontSize: "1rem", fontWeight: 800, color: col,
-                                        marginTop: "0.7rem" }}>
-                            open the repair →
-                          </div>
-                        </motion.button>
-                      )
-                    })}
-                  </div>
+        </div>
+
+        <div style={{ maxWidth: 1060, margin: "0 auto", padding: "2.1rem 1.1rem 4rem" }}>
+          {all.length === 0 ? (
+            <EmptyFile card={card} bdr={bdr} ink={ink} ink2={ink2} paper={paper}
+              warm={warm} sage={sage} warmT={warmT} sageT={sageT} dark={darkMode} />
+          ) : (
+            GROUPS.map(g => g.list.length === 0 ? null : (
+              <div key={g.many} style={{ marginBottom: "2.4rem" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.65rem",
+                              marginBottom: "1.05rem" }}>
+                  <span style={{ fontFamily: SERIF, fontSize: "1.7rem", fontWeight: 700,
+                                 color: textSafe(g.col, darkMode), lineHeight: 1,
+                                 letterSpacing: "-0.03em" }}>
+                    {g.list.length}
+                  </span>
+                  <span style={{ ...MONO, fontSize: "0.93rem", fontWeight: 800,
+                                 letterSpacing: "0.16em", textTransform: "uppercase",
+                                 color: textSafe(g.col, darkMode) }}>
+                    {g.list.length === 1 ? g.one : g.many}
+                  </span>
+                  <span aria-hidden="true"
+                    style={{ flex: 1, height: 1, background: bdr, minWidth: 20 }} />
                 </div>
-              ))}
-          </>
-        )}
+                <div className="rf-grid">
+                  {g.list.map((b, i) => (
+                    <CauseCard key={b.id} b={b} m={getMisconception(b.id)} r={getRepair(b.id)}
+                      ord={i + 1} col={g.col} colT={textSafe(g.col, darkMode)} closed={g.closed}
+                      card={card} bdr={bdr} ink={ink} ink2={ink2} sand={sand}
+                      dark={darkMode} delay={Math.min(i, 6) * 0.05}
+                      onOpen={() => { setSel(b.id); setAct(1) }} />
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     )
   }
@@ -323,6 +347,194 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
             {act === 1 && acts === 3 ? "Take it apart yourself →" : "Prove it →"}
           </motion.button>
         )}
+      </div>
+    </div>
+  )
+}
+
+// ── the tally ────────────────────────────────────────────────────────────────
+// Three numbers, set large. The page used to carry them as one mono line of
+// uppercase at the size of a caption, which left the single most informative
+// thing on the screen looking like a label on something else.
+function FileTally({ open, closed, caught, card, bdr, ink, ink2, warmT, sageT, sandT, dark }) {
+  const rows = [
+    ["open causes", open, warmT, "still shaping answers"],
+    ["closed for good", closed, sageT, "cleared across separate days"],
+    ["times caught", caught, sandT, "picks that named one of them"],
+  ]
+  return (
+    <div style={{ background: card, border: `1px solid ${bdr}`, borderRadius: 20,
+                  padding: "1.05rem 1.15rem 0.55rem",
+                  boxShadow: dark ? "none" : "0 12px 32px rgba(26,24,20,0.07)" }}>
+      <div style={{ ...MONO, fontSize: "0.84rem", fontWeight: 800, letterSpacing: "0.16em",
+                    textTransform: "uppercase", color: ink2, marginBottom: "0.35rem" }}>
+        the tally
+      </div>
+      {rows.map(([label, n, col, note], i) => (
+        <div key={label} style={{ display: "flex", alignItems: "center", gap: "0.9rem",
+                                  padding: "0.72rem 0",
+                                  borderTop: i ? `1px solid ${bdr}` : "none" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: "1.01rem", fontWeight: 700, color: ink, lineHeight: 1.3 }}>
+              {label}
+            </div>
+            <div style={{ fontSize: "0.9rem", color: ink2, lineHeight: 1.45 }}>{note}</div>
+          </div>
+          <div style={{ fontFamily: SERIF, fontSize: "2.1rem", fontWeight: 700,
+                        color: n ? col : ink2, opacity: n ? 1 : 0.45,
+                        lineHeight: 1, letterSpacing: "-0.035em",
+                        fontVariantNumeric: "tabular-nums" }}>
+            {n}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ── one card in the index ────────────────────────────────────────────────────
+// The sentence is the card. Everything else on it answers a question the reader
+// would otherwise have to open the cause to ask: which chapter it came out of,
+// how often it has been caught, and whether there is a machine inside or only
+// the reading and the retest.
+function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand,
+                     dark, delay, onOpen }) {
+  const hits = Math.max(1, b.hits || 0)
+  const ch = m.fix && m.fix.mod
+  const chapter = CHAPTERS[ch] || null
+  const chName = (chapter && chapter.short) || null
+  // The chapter wears its own category colour, the one the chapter grid on the
+  // home page already gives it, so a file of four causes out of four different
+  // parts of mathematics looks like four different parts of mathematics. The
+  // state colour stays on the rail and the tally, where it belongs: category is
+  // a property of the chapter, open or closed is a property of this cause.
+  const catC = (chapter && CAT_COLOR[chapter.cat]) || sand
+  const catT = textSafe(catC, dark)
+  const acts = r && r.machine ? 3 : 2
+  const marks = Math.min(hits, 7)
+  return (
+    <motion.button className="rf-card" initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }} transition={{ delay }} whileHover={{ y: -3 }}
+      onClick={onOpen}
+      style={{ textAlign: "left", width: "100%", cursor: "pointer", fontFamily: "inherit",
+               display: "flex", flexDirection: "column", gap: "0.75rem",
+               background: dark ? `linear-gradient(145deg, ${col}1c, ${card} 62%)`
+                                : `linear-gradient(145deg, ${col}14, ${card} 62%)`,
+               border: `1.5px solid ${col}3a`, borderLeft: `6px solid ${col}`,
+               borderRadius: 18, padding: "1.05rem 1.2rem 1.15rem",
+               boxShadow: dark ? "none" : "0 6px 20px rgba(26,24,20,0.05)" }}>
+
+      {/* the spine: where it came from and what is inside it */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
+        <span style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, color: colT,
+                       opacity: 0.75, letterSpacing: "0.04em" }}>
+          {String(ord).padStart(2, "0")}
+        </span>
+        {chName && (
+          <span style={{ ...MONO, fontSize: "0.86rem", fontWeight: 700, color: catT,
+                         background: dark ? `${catC}26` : `${catC}18`,
+                         border: `1px solid ${catC}44`, borderRadius: 999,
+                         padding: "0.18rem 0.6rem", whiteSpace: "nowrap" }}>
+            {chName}
+          </span>
+        )}
+        <span style={{ ...MONO, fontSize: "0.84rem", color: ink2, marginLeft: "auto",
+                       border: `1px solid ${bdr}`, borderRadius: 999,
+                       padding: "0.18rem 0.58rem", whiteSpace: "nowrap" }}>
+          {acts === 3 ? "3 acts · machine" : "2 acts"}
+        </span>
+      </div>
+
+      <div style={{ fontFamily: SERIF, fontSize: "clamp(1.16rem,3.6vw,1.3rem)", fontWeight: 700,
+                    color: ink, lineHeight: 1.38, letterSpacing: "-0.012em",
+                    textDecoration: closed ? "line-through" : "none",
+                    textDecorationColor: closed ? `${col}88` : undefined,
+                    opacity: closed ? 0.82 : 1 }}>
+        {m.you}
+      </div>
+
+      {/* the weight, then the way in */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap",
+                    marginTop: "auto", paddingTop: "0.25rem" }}>
+        {!closed && (
+          <span aria-hidden="true" style={{ display: "inline-flex", gap: 3 }}>
+            {Array.from({ length: marks }).map((_, k) => (
+              <span key={k} style={{ width: 6, height: 15, borderRadius: 2, background: col }} />
+            ))}
+          </span>
+        )}
+        <span style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, color: colT }}>
+          {closed ? `closed ${ago(b.retiredAt)}`
+            : `caught ${hits} ${hits === 1 ? "time" : "times"}`}
+        </span>
+        <span className="rf-go" style={{ ...MONO, fontSize: "0.93rem", fontWeight: 800,
+                                         color: colT, marginLeft: "auto",
+                                         paddingLeft: "0.9rem", whiteSpace: "nowrap" }}>
+          open the repair →
+        </span>
+      </div>
+    </motion.button>
+  )
+}
+
+// ── the empty file ───────────────────────────────────────────────────────────
+// The state almost every reader sees first, and it used to be one dashed
+// rectangle holding a paragraph. The two panels split the paragraph along the
+// line it was already drawing: the things that never open a cause, and the one
+// thing that does.
+function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark }) {
+  const NEVER = ["being slow", "using a hint", "an ordinary miss"]
+  return (
+    <div style={{ borderRadius: 24, border: `1px solid ${bdr}`, overflow: "hidden",
+                  background: card,
+                  boxShadow: dark ? "none" : "0 12px 34px rgba(26,24,20,0.06)" }}>
+      <div style={{ padding: "2rem 1.7rem 1.7rem", textAlign: "center",
+                    background: dark
+                      ? `linear-gradient(160deg, ${sage}1a, ${card} 72%)`
+                      : `linear-gradient(160deg, ${sage}12, ${card} 72%)` }}>
+        <KausMark color={sageT} size={2.9} style={{ marginBottom: "1rem" }} />
+        <div style={{ fontFamily: SERIF, fontSize: "clamp(1.42rem,4.4vw,1.85rem)",
+                      fontWeight: 700, color: ink, lineHeight: 1.3, letterSpacing: "-0.02em",
+                      maxWidth: 620, margin: "0 auto 0.7rem" }}>
+          The file is empty, and that is the honest state{" "}
+          <span style={{ color: sageT, fontStyle: "italic" }}>rather than a compliment.</span>
+        </div>
+        <div style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.6, maxWidth: 560,
+                      margin: "0 auto" }}>
+          Nothing has named a step in your reasoning yet, which is not the same as nothing
+          having gone wrong.
+        </div>
+      </div>
+
+      <div className="rf-why" style={{ borderTop: `1px solid ${bdr}` }}>
+        <div style={{ padding: "1.3rem 1.5rem 1.4rem",
+                      background: dark ? `${sage}0e` : `${sage}09` }}>
+          <div style={{ ...MONO, fontSize: "0.87rem", fontWeight: 800, letterSpacing: "0.15em",
+                        textTransform: "uppercase", color: sageT, marginBottom: "0.75rem" }}>
+            what never opens one
+          </div>
+          {NEVER.map(t => (
+            <div key={t} style={{ display: "flex", alignItems: "baseline", gap: "0.6rem",
+                                  marginBottom: "0.45rem" }}>
+              <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999,
+                                                background: sage, flex: "0 0 auto",
+                                                transform: "translateY(-0.25em)" }} />
+              <span style={{ fontSize: "1.06rem", color: ink, lineHeight: 1.5 }}>{t}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ padding: "1.3rem 1.5rem 1.4rem",
+                      background: dark ? `${warm}12` : `${warm}0b` }}>
+          <div style={{ ...MONO, fontSize: "0.87rem", fontWeight: 800, letterSpacing: "0.15em",
+                        textTransform: "uppercase", color: warmT, marginBottom: "0.75rem" }}>
+            what does
+          </div>
+          <div style={{ fontSize: "1.06rem", color: ink, lineHeight: 1.6 }}>
+            Choosing an option that{" "}
+            <b style={{ color: warmT }}>nothing except one particular idea</b> would make you
+            choose. That pick names the idea, and the idea gets a file.
+          </div>
+        </div>
       </div>
     </div>
   )

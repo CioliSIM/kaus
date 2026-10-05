@@ -1,0 +1,6 @@
+# Kaus. Everything here is meant to be found.
+User-agent: *
+Allow: /
+
+# No sitemap line yet: it needs the absolute URL the site will live at, and
+# a sitemap pointing at the wrong host is worse than none.

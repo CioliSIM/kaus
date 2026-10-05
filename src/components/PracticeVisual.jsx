@@ -569,6 +569,8 @@ const TAG_RENDERERS = {
 
 const PAD = { l: 24, r: 14, t: 14, b: 22 }
 const W = 240, H = 150
+const FS = 8.5   // the size a mark label is set in
+const LBL = 11   // how far the label clears the dot
 
 // Maps maths coordinates onto the 240×150 viewBox. Given only an x window it
 // derives the y window from the function itself, so an author never has to
@@ -627,22 +629,88 @@ function niceTicks(lo, hi, want = 5) {
   return out
 }
 
+// An axis in the money chapter runs to a thousand million, and the digits of
+// that written out are wider than the whole left margin: the number is drawn
+// off the side of the plot and the reader sees it cut in half. Past ten
+// thousand the magnitude is therefore carried by a suffix, which is how the
+// amount would be written anywhere outside a spreadsheet anyway.
+const SUFFIX = [[1e9, "B"], [1e6, "M"], [1e4, "k"]]
 function fmt(v) {
   if (!Number.isFinite(v)) return ""
   if (Math.abs(v) < 1e-9) return "0"
+  for (const [unit, tag] of SUFFIX) {
+    if (Math.abs(v) >= unit) {
+      const scaled = Math.round((v / unit) * 10) / 10
+      return (unit === 1e4 ? String(Math.round(v / 1e3)) : String(scaled)) + tag
+    }
+  }
   const r = Math.round(v * 100) / 100
   return String(r)
+}
+
+// Where a mark's label actually lands, worked out once so that the axis can
+// step out of its way and the mark can draw it in exactly the same place.
+// The width is estimated from the character count rather than measured, which
+// is what an SVG with no layout pass allows: the face is monospaced here, so a
+// character count IS the width, and the constant is that face's advance at the
+// size the labels are set in.
+function labelBox(S, m, force) {
+  const X = S.px(m.x), Y = S.py(m.y ?? 0)
+  const w = String(m.label).length * 5.1 + 2
+  // A mark near the ceiling has nowhere above it: the label would be drawn
+  // outside the plot and clipped, so it goes under the dot instead. `force`
+  // overrides that when the caller has found a reason to send it the other
+  // way, and the floor is checked as well so the override cannot push a label
+  // off the bottom edge.
+  const below = force === "below" ? Y + LBL + FS < H - PAD.b
+    : force === "above" ? Y - LBL - FS < PAD.t
+    : Y - LBL - FS < PAD.t
+  const ty = below ? Y + LBL + FS - 2 : Y - LBL
+  let anchor = "middle", tx = X
+  if (X - w / 2 < PAD.l) { anchor = "start"; tx = PAD.l }
+  else if (X + w / 2 > W - PAD.r) { anchor = "end"; tx = W - PAD.r }
+  const x1 = anchor === "start" ? tx : anchor === "end" ? tx - w : tx - w / 2
+  return { tx, ty, anchor, below, x1, x2: x1 + w, y1: ty - FS + 1.5, y2: ty + 2.5 }
+}
+
+const hits = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2
+
+// Every word a figure writes over its own drawing goes through here, and it
+// does the two things a bare <text> cannot. It keeps the word inside the box:
+// a label centred on a point near the right edge is otherwise drawn past it
+// and cut off by the frame, which was happening to the long ones. And it
+// paints the glyphs twice, once as a thick stroke in the surface colour and
+// then as the fill, so a label that lands on a curve, a grid line or another
+// label stays readable instead of merging into it.
+function VLabel({ x, y, fill, pal, size = 8.5, weight = 700, anchor = "middle", children }) {
+  const txt = Array.isArray(children) ? children.join("") : String(children ?? "")
+  const w = txt.length * size * 0.6 + 2
+  let tx = x, a = anchor
+  if (a === "middle") {
+    if (x - w / 2 < 2) { a = "start"; tx = 2 }
+    else if (x + w / 2 > W - 2) { a = "end"; tx = W - 2 }
+  } else if (a === "start" && x + w > W - 2) { a = "end"; tx = W - 2 }
+  else if (a === "end" && x - w < 2) { a = "start"; tx = 2 }
+  const ty = Math.max(size, Math.min(H - 3, y))
+  return (
+    <text x={tx} y={ty} textAnchor={a} fontSize={size} fontWeight={weight}
+      fontFamily="'DM Mono',monospace" fill={fill} stroke={pal.card} strokeWidth={size * 0.3}
+      strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
+      {children}
+    </text>
+  )
 }
 
 // ── Axes, drawn once and shared by every graph kind ─────────────────────────
 // Numbered, because an unnumbered axis cannot say that a root is at 3 rather
 // than at 2, and saying that is the entire job here.
-// `hideX` carries the x positions (in viewBox units) of the marks the caller
-// is about to draw. Without it a root at −5 gets a label from the mark AND a
-// label from the axis tick underneath it, the same number twice, two lines
-// apart. The tick steps aside for the mark, which is the one that belongs to
-// the question.
-function Axes({ S, pal, xticks = true, yticks = true, hideX = [] }) {
+// `hide` carries the boxes the caller's own mark labels are about to occupy.
+// Without it a root at −5 gets a label from the mark AND a label from the axis
+// tick underneath it, the same number twice, two lines apart, and a vertex
+// label long enough to reach the vertical axis lands on top of whatever number
+// the axis has written there. The tick steps aside for the mark, which is the
+// one that belongs to the question.
+function Axes({ S, pal, xticks = true, yticks = true, hide = [] }) {
   const y0 = S.ymin <= 0 && S.ymax >= 0 ? S.py(0) : null
   const x0 = S.xmin <= 0 && S.xmax >= 0 ? S.px(0) : null
   const tx = xticks ? niceTicks(S.xmin, S.xmax, 5) : []
@@ -659,32 +727,51 @@ function Axes({ S, pal, xticks = true, yticks = true, hideX = [] }) {
       ))}
       {y0 !== null && <line x1={PAD.l} y1={y0} x2={W - PAD.r} y2={y0} stroke={pal.ink2} strokeWidth={1.6}/>}
       {x0 !== null && <line x1={x0} y1={PAD.t} x2={x0} y2={H - PAD.b} stroke={pal.ink2} strokeWidth={1.6}/>}
-      {tx.filter(t => Math.abs(t) > 1e-9)
-         .filter(t => !hideX.some(mx => Math.abs(S.px(t) - mx) < 11))
-         .map(t => (
-        <text key={`lx${t}`} x={S.px(t)} y={(y0 !== null ? y0 : H - PAD.b) + 10} textAnchor="middle"
-          fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
-      ))}
-      {ty.filter(t => Math.abs(t) > 1e-9).map(t => (
-        <text key={`ly${t}`} x={(x0 !== null ? x0 : PAD.l) - 4} y={S.py(t) + 2.6} textAnchor="end"
-          fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
-      ))}
+      {tx.filter(t => Math.abs(t) > 1e-9).map(t => {
+        const X = S.px(t), Y = (y0 !== null ? y0 : H - PAD.b) + 10
+        const w = fmt(t).length * 5.1 + 2
+        const box = { x1: X - w / 2, x2: X + w / 2, y1: Y - 6, y2: Y + 2.5 }
+        if (hide.some(b => hits(box, b))) return null
+        return (
+          <text key={`lx${t}`} x={X} y={Y} textAnchor="middle"
+            fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+        )
+      })}
+      {ty.filter(t => Math.abs(t) > 1e-9).map(t => {
+        const X = (x0 !== null ? x0 : PAD.l) - 4, Y = S.py(t) + 2.6
+        const w = fmt(t).length * 5.1 + 2
+        const box = { x1: X - w, x2: X, y1: Y - 6, y2: Y + 2.5 }
+        if (hide.some(b => hits(box, b))) return null
+        return (
+          <text key={`ly${t}`} x={X} y={Y} textAnchor="end"
+            fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+        )
+      })}
     </g>
   )
 }
 
-function Dot({ S, pal, m, i }) {
+function Dot({ S, pal, m, i, box: given }) {
   const col = m.color === "sage" ? pal.sage : m.color === "sand" ? pal.sand : pal.warm
   const X = S.px(m.x), Y = S.py(m.y ?? 0)
+  const box = given || (m.label != null ? labelBox(S, m) : null)
   return (
     <g>
       <motion.circle cx={X} cy={Y} r={4.6} fill={m.open ? (pal.card) : col}
         stroke={col} strokeWidth={2}
         initial={{ scale: 0 }} animate={{ scale: [1, 1.28, 1] }}
         transition={{ duration: 1.8, repeat: Infinity, delay: 0.25 + i * 0.22 }}/>
-      {m.label != null && (
-        <text x={X} y={Y - 8} textAnchor="middle" fontSize={8.5} fontWeight={700}
-          fontFamily="'DM Mono',monospace" fill={col}>{m.label}</text>
+      {box && (
+        // The label is painted twice: once as a thick stroke in the surface
+        // colour, then as the fill on top of it. A vertex label sits by
+        // definition where the curve is flattest, which is to say on the
+        // curve, and without the halo the two run through each other and
+        // neither can be read.
+        <text x={box.tx} y={box.ty} textAnchor={box.anchor} fontSize={FS} fontWeight={700}
+          fontFamily="'DM Mono',monospace" fill={col} stroke={pal.card} strokeWidth={2.6}
+          strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
+          {m.label}
+        </text>
       )}
     </g>
   )
@@ -732,10 +819,27 @@ function VizPlot({ spec, pal, dark }) {
 
   // Only marks that carry a label can hide a tick; an unlabelled dot is not
   // competing for the same space.
-  const labelledX = marks.filter(m => m.label != null && Number.isFinite(m.x)).map(m => S.px(m.x))
+  // Two marked points close together write their labels on the same line, and
+  // on a box this size that line is almost always long enough to carry both.
+  // So the labels are laid out here rather than inside each mark: the first
+  // keeps the side it asked for, and any later one that lands on an earlier
+  // box is sent to the other side of its own dot. A label that cannot fit
+  // either way stays where it was, since a label drawn over another is still
+  // readable and a label drawn outside the plot is not.
+  const labelled = marks.filter(m => m.label != null && Number.isFinite(m.x))
+  const labelBoxes = []
+  for (const m of labelled) {
+    let box = labelBox(S, m)
+    if (labelBoxes.some(b => hits(box, b))) {
+      const flip = labelBox(S, m, box.below ? "above" : "below")
+      if (!labelBoxes.some(b => hits(flip, b))) box = flip
+    }
+    labelBoxes.push(box)
+  }
+  const boxFor = new Map(labelled.map((m, i) => [m, labelBoxes[i]]))
   return (
     <Frame>
-      <Axes S={S} pal={pal} hideX={labelledX}/>
+      <Axes S={S} pal={pal} hide={labelBoxes}/>
       {areaD && <path d={areaD} fill={pal.sage} opacity={dark ? 0.26 : 0.18}/>}
       {vlines.map((x, i) => (
         <line key={`v${i}`} x1={S.px(x)} y1={PAD.t} x2={S.px(x)} y2={H - PAD.b}
@@ -756,7 +860,7 @@ function VizPlot({ spec, pal, dark }) {
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
           transition={{ duration: 1.1, ease: "easeInOut" }}/>
       )}
-      {marks.map((m, i) => <Dot key={`m${i}`} S={S} pal={pal} m={m} i={i}/>)}
+      {marks.map((m, i) => <Dot key={`m${i}`} S={S} pal={pal} m={m} i={i} box={boxFor.get(m)}/>)}
     </Frame>
   )
 }
@@ -776,8 +880,9 @@ function VizNumberline({ spec, pal }) {
       {ticks.map(t => (
         <g key={`t${t}`}>
           <line x1={S.px(t)} y1={y - 5} x2={S.px(t)} y2={y + 5} stroke={pal.ink2} strokeWidth={1.4}/>
-          <text x={S.px(t)} y={y + 17} textAnchor="middle" fontSize={8}
-            fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+          <VLabel x={S.px(t)} y={y + 17} size={8} weight={400} fill={pal.ink2} pal={pal}>
+            {fmt(t)}
+          </VLabel>
         </g>
       ))}
       {intervals.map((iv, i) => {
@@ -795,8 +900,7 @@ function VizNumberline({ spec, pal }) {
           <circle cx={S.px(pt.x)} cy={y} r={5.2}
             fill={pt.open ? pal.card : pal.warm} stroke={pal.warm} strokeWidth={2.2}/>
           {pt.label != null && (
-            <text x={S.px(pt.x)} y={y - 12} textAnchor="middle" fontSize={8.5} fontWeight={700}
-              fontFamily="'DM Mono',monospace" fill={pal.warm}>{pt.label}</text>
+            <VLabel x={S.px(pt.x)} y={y - 12} fill={pal.warm} pal={pal}>{pt.label}</VLabel>
           )}
         </g>
       ))}
@@ -820,10 +924,10 @@ function VizUnitCircle({ spec, pal }) {
       <motion.line x1={cx} y1={cy} x2={X} y2={Y} stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }}/>
       <circle cx={X} cy={Y} r={4.6} fill={pal.warm}/>
-      <text x={cx + 14} y={cy - 6} fontSize={8.5} fontFamily="'DM Mono',monospace"
-        fontWeight={700} fill={pal.warm}>{angle}°</text>
-      <text x={X} y={Y - 9} textAnchor="middle" fontSize={8} fontFamily="'DM Mono',monospace"
-        fill={pal.ink2}>({fmt(Math.cos(a))}, {fmt(Math.sin(a))})</text>
+      <VLabel x={cx + 14} y={cy - 6} anchor="start" fill={pal.warm} pal={pal}>{`${angle}\u00b0`}</VLabel>
+      <VLabel x={X} y={Y - 9} size={8} weight={400} fill={pal.ink2} pal={pal}>
+        {`(${fmt(Math.cos(a))}, ${fmt(Math.sin(a))})`}
+      </VLabel>
     </Frame>
   )
 }
@@ -834,9 +938,27 @@ function VizComplexPlane({ spec, pal }) {
   const all = points.flatMap(p => [Math.abs(p.re), Math.abs(p.im)])
   const R = Math.max(1, ...all) * 1.35
   const S = makeScale({ xmin: -R, xmax: R, ymin: -R, ymax: R })
+  // Two numbers with the same real part write their labels in the same column,
+  // and when their imaginary parts are close the two lines land on each other.
+  // The layout is therefore worked out here, before anything is drawn: a label
+  // that would land on an earlier one is sent under its own point instead, and
+  // the finished boxes are handed to the axis so its own numbers step aside
+  // for them the way they do on a plot.
+  const text = p => p.label ?? `${fmt(p.re)}${p.im >= 0 ? "+" : "\u2212"}${fmt(Math.abs(p.im))}i`
+  const boxes = [], ys = new Map()
+  for (const p of points) {
+    const X = S.px(p.re), Y = S.py(p.im)
+    const w = String(text(p)).length * 5.1 + 2
+    const above = { x1: X - w / 2, x2: X + w / 2, y1: Y - 15, y2: Y - 5 }
+    const below = { x1: X - w / 2, x2: X + w / 2, y1: Y + 5, y2: Y + 15 }
+    const use = boxes.some(b => hits(above, b)) && !boxes.some(b => hits(below, b))
+      ? below : above
+    boxes.push(use)
+    ys.set(p, use === below ? Y + 14 : Y - 8)
+  }
   return (
     <Frame>
-      <Axes S={S} pal={pal}/>
+      <Axes S={S} pal={pal} hide={boxes}/>
       {points.map((p, i) => (
         <g key={`z${i}`}>
           {showModulus && (
@@ -845,10 +967,7 @@ function VizComplexPlane({ spec, pal }) {
           )}
           <motion.circle cx={S.px(p.re)} cy={S.py(p.im)} r={5} fill={pal.warm}
             initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.15 + i * 0.15 }}/>
-          <text x={S.px(p.re)} y={S.py(p.im) - 8} textAnchor="middle" fontSize={8.5} fontWeight={700}
-            fontFamily="'DM Mono',monospace" fill={pal.warm}>
-            {p.label ?? `${fmt(p.re)}${p.im >= 0 ? "+" : "−"}${fmt(Math.abs(p.im))}i`}
-          </text>
+          <VLabel x={S.px(p.re)} y={ys.get(p)} fill={pal.warm} pal={pal}>{text(p)}</VLabel>
         </g>
       ))}
     </Frame>
@@ -873,8 +992,8 @@ function VizSequence({ spec, pal }) {
             <motion.circle cx={S.px(i + 1)} cy={S.py(v)} r={on ? 5 : 3.6}
               fill={on ? pal.warm : pal.sage}
               initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1 + i * 0.09 }}/>
-            <text x={S.px(i + 1)} y={S.py(v) - 8} textAnchor="middle" fontSize={8}
-              fontFamily="'DM Mono',monospace" fill={on ? pal.warm : pal.ink2}>{fmt(v)}</text>
+            <VLabel x={S.px(i + 1)} y={S.py(v) - 8} size={8} weight={400}
+              fill={on ? pal.warm : pal.ink2} pal={pal}>{fmt(v)}</VLabel>
           </g>
         )
       })}
@@ -888,7 +1007,25 @@ function VizSequence({ spec, pal }) {
 function VizProbability({ spec, pal }) {
   const { outcomes = [] } = spec
   const total = outcomes.reduce((t, o) => t + (o.p || 0), 0) || 1
-  const cx = 78, cy = 74, R = 48
+  // The legend has to hold whatever the question hands it, and the questions
+  // hand it two extremes: a couple of outcomes with sentences for names, and a
+  // dozen with single digits. Fixed rows at a fixed size served neither, so the
+  // long names were drawn off the right edge and the twelfth row off the
+  // bottom. Row height is therefore whatever divides the space there is, the
+  // type is set to match it, and a name wider than the column it gets is cut
+  // rather than drawn outside the figure.
+  const n = Math.max(1, outcomes.length)
+  const TOP = 20, BOT = H - 8, LX = 128
+  const row = Math.min(18, (BOT - TOP) / n)
+  const fs = Math.max(5.4, Math.min(8.5, row - 7))
+  const room = Math.max(4, Math.floor((W - 4 - (LX + 13)) / (fs * 0.6)))
+  const line = o => {
+    const pct = ` ${Math.round((o.p / total) * 100)}%`
+    const name = String(o.label ?? "")
+    const max = room - pct.length
+    return (name.length > max ? name.slice(0, Math.max(1, max - 1)) + "\u2026" : name) + pct
+  }
+  const cx = 66, cy = 74, R = 46
   const cols = [pal.warm, pal.sage, pal.sand, pal.ink2]
   let acc = 0
   return (
@@ -908,9 +1045,11 @@ function VizProbability({ spec, pal }) {
       })}
       {outcomes.map((o, i) => (
         <g key={`lg${i}`}>
-          <rect x={148} y={26 + i * 18} width={10} height={10} rx={3} fill={cols[i % cols.length]}/>
-          <text x={163} y={35 + i * 18} fontSize={8.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-            {o.label} {Math.round((o.p / total) * 100)}%
+          <rect x={LX} y={TOP + i * row} width={Math.min(10, row - 3)} height={Math.min(10, row - 3)}
+            rx={3} fill={cols[i % cols.length]}/>
+          <text x={LX + 13} y={TOP + i * row + Math.min(9, row - 4)} fontSize={fs}
+            fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+            {line(o)}
           </text>
         </g>
       ))}
@@ -940,8 +1079,7 @@ function VizDots({ spec, pal }) {
         )
       })}
       {label && (
-        <text x={W / 2} y={H - 16} textAnchor="middle" fontSize={9.5} fontWeight={700}
-          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{label}</text>
+        <VLabel x={W / 2} y={H - 16} size={9.5} fill={pal.ink2} pal={pal}>{label}</VLabel>
       )}
     </Frame>
   )
@@ -965,16 +1103,27 @@ function VizTriangle({ spec, pal }) {
   const P2 = (x, y) => [ox + (x - lo) * k, oy - (y - vlo) * k]
   const [ax, ay] = P2(Ax, Ay), [bx, by] = P2(Bx, By), [cx2, cy2] = P2(Cx, Cy)
   const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+  // A side label belongs beside its own side, not on it, and the direction
+  // that means is away from the middle of the triangle. Placed at the bare
+  // midpoint, the labels of two sides that meet at a sharp angle are written
+  // one on top of the other; pushed out along the line from the centroid,
+  // they separate by construction, whatever shape the sides make.
+  const gx = (ax + bx + cx2) / 3, gy = (ay + by + cy2) / 3
+  const outward = pt => {
+    const dx = pt[0] - gx, dy = pt[1] - gy, L = Math.hypot(dx, dy) || 1
+    return [pt[0] + (dx / L) * 10, pt[1] + (dy / L) * 10 + 3]
+  }
   return (
     <Frame>
       <motion.polygon points={`${ax},${ay} ${bx},${by} ${cx2},${cy2}`}
         fill={pal.sage} fillOpacity={0.16} stroke={pal.warm} strokeWidth={3} strokeLinejoin="round"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}/>
-      {[[mid([bx, by], [cx2, cy2]), labels.a ?? a],
-        [mid([ax, ay], [cx2, cy2]), labels.b ?? b],
-        [mid([ax, ay], [bx, by]), labels.c ?? c]].map(([pt, txt], i) => (
-        <text key={`tl${i}`} x={pt[0]} y={pt[1] - 4} textAnchor="middle" fontSize={9} fontWeight={700}
-          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{txt}</text>
+      {[[outward(mid([bx, by], [cx2, cy2])), labels.a ?? a],
+        [outward(mid([ax, ay], [cx2, cy2])), labels.b ?? b],
+        [outward(mid([ax, ay], [bx, by])), labels.c ?? c]].map(([pt, txt], i) => (
+        <VLabel key={`tl${i}`} x={pt[0]} y={pt[1]} size={9} fill={pal.ink2} pal={pal}>
+          {txt}
+        </VLabel>
       ))}
     </Frame>
   )
@@ -1016,8 +1165,7 @@ function VizSolid({ spec, pal }) {
         </g>
       )}
       {label && (
-        <text x={120} y={H - 14} textAnchor="middle" fontSize={9.5} fontWeight={700}
-          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{label}</text>
+        <VLabel x={120} y={H - 14} size={9.5} fill={pal.ink2} pal={pal}>{label}</VLabel>
       )}
     </Frame>
   )
@@ -1039,15 +1187,31 @@ function VizParametric({ spec, pal }) {
   const S = makeScale({ xmin: Math.min(...xs) - padX, xmax: Math.max(...xs) + padX,
                         ymin: Math.min(...ys) - padY, ymax: Math.max(...ys) + padY })
   const d = pts.map((p, i) => `${i ? "L" : "M"} ${S.px(p[0]).toFixed(2)} ${S.py(p[1]).toFixed(2)}`).join(" ")
+  // Same layout pass the plot kind runs, for the same reason: two marks close
+  // together on a loop write their labels on one line unless one of them is
+  // sent to the other side of its own dot.
+  const pmarks = marks.map(t => ({
+    x: x(typeof t === "number" ? t : t.t), y: y(typeof t === "number" ? t : t.t),
+    label: typeof t === "number" ? null : t.label,
+  }))
+  const pboxes = new Map()
+  const taken = []
+  for (const m of pmarks) {
+    if (m.label == null || !Number.isFinite(m.x)) continue
+    let box = labelBox(S, m)
+    if (taken.some(b => hits(box, b))) {
+      const flip = labelBox(S, m, box.below ? "above" : "below")
+      if (!taken.some(b => hits(flip, b))) box = flip
+    }
+    taken.push(box); pboxes.set(m, box)
+  }
   return (
     <Frame>
-      <Axes S={S} pal={pal}/>
+      <Axes S={S} pal={pal} hide={[...pboxes.values()]}/>
       <motion.path d={d} fill="none" stroke={pal.warm} strokeWidth={3.2} strokeLinecap="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: "easeInOut" }}/>
-      {marks.map((t, i) => (
-        <Dot key={`pm${i}`} S={S} pal={pal} i={i}
-          m={{ x: x(typeof t === "number" ? t : t.t), y: y(typeof t === "number" ? t : t.t),
-               label: typeof t === "number" ? null : t.label }}/>
+      {pmarks.map((m, i) => (
+        <Dot key={`pm${i}`} S={S} pal={pal} i={i} m={m} box={pboxes.get(m)}/>
       ))}
     </Frame>
   )

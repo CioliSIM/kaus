@@ -46,6 +46,11 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   const sage = darkMode ? "#4e9e7e" : "#2D5A4E"
   const warm = darkMode ? "#d4703a" : "#C8602A"
   const sand = darkMode ? "#c9a227" : "#A8893E"
+  const wash = darkMode
+    ? `radial-gradient(1100px 460px at 8% -14%, ${warm}2a, transparent 66%),
+       radial-gradient(820px 400px at 88% 2%, ${sand}1e, transparent 64%), ${bg}`
+    : `radial-gradient(1100px 460px at 8% -14%, ${warm}26, transparent 66%),
+       radial-gradient(820px 400px at 88% 2%, ${sand}18, transparent 64%), ${bg}`
 
   // Which belief is on trial. The reader's own, strongest first, and only
   // one that has a trial written for it. Nothing is invented: if the model
@@ -194,7 +199,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
 
   if (!id) {
     return (
-      <Shell bg={bg} ink={ink} goHome={goHome}>
+      <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
         <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.6rem,5vw,2.2rem)", fontWeight: 700, lineHeight: 1.2 }}>
           Nothing of yours is on trial yet.
         </h1>
@@ -208,7 +213,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   }
 
   return (
-    <Shell bg={bg} ink={ink} goHome={goHome}>
+    <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
       <div style={{ fontFamily: MONO, fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.16em",
                     textTransform: "uppercase", color: warm, marginBottom: "0.6rem" }}>
         Kaus thinks you believe this
@@ -422,9 +427,15 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   )
 }
 
-function Shell({ bg, ink, goHome, children }) {
+// The page is one column of text over a single flat colour, and on a wide
+// screen that reads as a document that failed to load rather than a page that
+// chose to be quiet. The wash is the one the home page puts behind its own
+// title: it gives the top of the column something to sit against and costs
+// the reading nothing.
+function Shell({ bg, ink, goHome, wash, children }) {
   return (
-    <div style={{ minHeight: "100vh", background: bg, color: ink, fontFamily: "'Inter',sans-serif" }}>
+    <div style={{ minHeight: "100vh", color: ink, fontFamily: "'Inter',sans-serif",
+                  background: wash || bg }}>
       <div style={{ maxWidth: 860, margin: "0 auto", padding: "1.1rem clamp(1rem,4vw,1.8rem) 4rem" }}>
         <button onClick={goHome}
           style={{ background: "none", border: "1.5px solid rgba(128,120,108,0.4)", borderRadius: 11,

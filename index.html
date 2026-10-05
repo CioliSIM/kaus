@@ -48,6 +48,29 @@
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- ── no script ───────────────────────────────────────────────────────
+         Every chapter here is something the reader does rather than reads, so
+         there is no static version of the page to fall back to. What a
+         scraper or a reader with scripting off gets is therefore the honest
+         statement of what the page is and what it needs, set in the page's
+         own colours so it does not arrive as unstyled browser default. -->
+    <noscript>
+      <div style="max-width:40rem;margin:4rem auto;padding:0 1.25rem;
+                  font-family:Georgia,'Times New Roman',serif;color:#1a1814;line-height:1.6">
+        <h1 style="font-size:2rem;margin:0 0 0.6rem;letter-spacing:-0.02em">Kaus</h1>
+        <p style="font-size:1.1rem;color:#4a4540;margin:0 0 1rem">
+          Most math apps tell you what you got wrong. This one tells you what in your
+          reasoning made that answer look right.
+        </p>
+        <p style="font-size:1rem;color:#4a4540;margin:0">
+          Every chapter is worked rather than read: you drag the curve, you choose the
+          option, and the page answers what you did. None of that can happen without
+          JavaScript, so there is nothing useful to show here until it is turned on.
+        </p>
+      </div>
+    </noscript>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
