@@ -3,16 +3,14 @@ import { motion, AnimatePresence } from "framer-motion"
 import { carryOver } from "./kausStorage"
 
 // ─────────────────────────────────────────────────────────────────────────────
-// KOKORO TTS: a neural voice that runs entirely in the browser inside a
-// Web Worker, with no API key, no server and no character limit. The model
-// is large, roughly 82MB, so the worker is only started when something
-// actually speaks; the browser caches the download after the first load.
+// THE VOICE: the browser's own SpeechSynthesis, and nothing else. It costs no
+// download, it works offline once the page is open, and no text leaves the
+// page to reach it. A neural model running in a worker was tried instead and
+// removed: the smallest build of it is 86MB over the wire before the first
+// word, which is a price a reader pays without being asked.
 //
-// The worker script is loaded from `/KokoroWorker.js` in `public/`. If it is
-// missing, fails to start, or never posts back `ready`, `_workerReady` stays
-// false and every line falls through to the browser SpeechSynthesis path, so
-// the voice keeps working without the model. The fallback is the reason the
-// synth call is wrapped in a timeout rather than awaited indefinitely.
+// The engine is fragile in specific ways, and the code below exists to work
+// around each of them rather than to drive it.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Playback speed per mood (controls pacing and energy)
@@ -25,88 +23,12 @@ const MOOD_SPEED = {
   idle:      0.93,  // warm, unhurried
 }
 
-let _worker      = null
-let _workerReady = false
-let _pendingId   = 0
-let _pending     = {}
-let _currentSrc  = null
-let _audioCtx    = null
 
 let _userGestured = false
 if (typeof window !== "undefined") {
   const _markGesture = () => { _userGestured = true }
   window.addEventListener("pointerdown", _markGesture, { once: false, passive: true })
   window.addEventListener("keydown", _markGesture, { once: false, passive: true })
-}
-
-function getAudioCtx() {
-  if (!_userGestured) return null
-  if (!_audioCtx || _audioCtx.state === "closed")
-    _audioCtx = new (window.AudioContext || window.webkitAudioContext)()
-  return _audioCtx
-}
-
-function initWorker() {
-  if (_worker) return
-  try {
-    _worker = new Worker("/KokoroWorker.js", { type: "module" })
-    _worker.onmessage = ({ data }) => {
-      if (data.type === "ready")  { _workerReady = true; return }
-      if (data.type === "audio" && _pending[data.id]) {
-        _pending[data.id].resolve({ audio: data.audio, sampleRate: data.sampleRate })
-        delete _pending[data.id]
-      }
-      if (data.type === "error" && _pending[data.id]) {
-        _pending[data.id].reject(new Error(data.message))
-        delete _pending[data.id]
-      }
-    }
-    _worker.onerror = e => console.warn("Kokoro worker error:", e?.message ?? "(no details)")
-  } catch (e) {
-    console.warn("Kokoro worker unavailable:", e.message)
-  }
-}
-
-// Worker is initialised lazily on first piSpeak call, not at page load
-
-async function synthesise(text) {
-  if (!_worker) initWorker()
-  if (!_worker) throw new Error("no worker")
-  return new Promise((resolve, reject) => {
-    const id = ++_pendingId
-    _pending[id] = { resolve, reject }
-    _worker.postMessage({ id, text, voice: "am_adam" })
-    // The neural path gives up after 3s instead of waiting out a long
-    // timeout. A worker that hangs produces dead air, and by the time a
-    // slow one resolves the reader has moved on, which is indistinguishable
-    // from a coach that never speaks. Failing fast drops through to the Web
-    // Speech fallback while the line can still be heard.
-    setTimeout(() => {
-      if (_pending[id]) {
-        delete _pending[id]
-        console.warn("[Coach] Kokoro synth timed out, falling back to Web Speech")
-        reject(new Error("timeout"))
-      }
-    }, 3000)
-  })
-}
-
-async function playFloat32(float32, sampleRate, speed) {
-  const ctx = getAudioCtx()
-  if (!ctx) return
-  if (ctx.state === "suspended") await ctx.resume()
-  const buf = ctx.createBuffer(1, float32.length, sampleRate)
-  buf.copyToChannel(float32, 0)
-  if (_currentSrc) { try { _currentSrc.stop() } catch {} _currentSrc = null }
-  const src = ctx.createBufferSource()
-  src.buffer = buf
-  src.playbackRate.value = speed || 1
-  src.connect(ctx.destination)
-  _currentSrc = src
-  return new Promise(resolve => {
-    src.onended = () => { _currentSrc = null; resolve() }
-    src.start()
-  })
 }
 
 function getBestVoice(voices) {
@@ -254,19 +176,6 @@ let _speechGen   = 0   // bumped by stopSpeaking and by a priority
                         // bails instead of continuing to talk over whatever
                         // interrupted it.
 
-// Neither speech engine can be trusted to pause on sentence-final
-// punctuation on its own, and running the periods together destroys the
-// sense of a line. The neural path therefore splits on sentence boundaries
-// here and a real pause is inserted between the pieces; the browser path
-// does not split (see `_drainQueue`). The punctuation has to be followed by
-// whitespace or the end of the string, so a decimal like "3.5" is not taken
-// for a boundary.
-function splitSentences(text) {
-  if (!text) return []
-  const parts = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [text]
-  return parts.map(s => s.trim()).filter(Boolean)
-}
-
 // Every engine behind `_speakOne` simply DROPS characters it has no phoneme
 // for, so a line written with real notation reaches the ear as a mangled
 // fragment unless the notation is turned into words first.
@@ -343,15 +252,6 @@ function speakable(text) {
   return out.replace(/\s{2,}/g, " ").replace(/\s+([.,!?;:])/g, "$1").trim()
 }
 
-// Starting the worker cannot be gated on `_workerReady`. That flag is only
-// ever set by the worker's own "ready" message, so a worker that is never
-// created can never set it, and the gate deadlocks with the browser fallback
-// carrying every line. The kick is unconditional and happens the first time
-// anything tries to speak.
-function ensureWorkerStarted() {
-  if (!_worker) initWorker()
-}
-
 // Every place that waits for a line to finish also needs a fallback for the
 // case where speech never reports back (autoplay blocked, engine error), and
 // a fallback timer with a cap fires while a long line is still playing,
@@ -377,17 +277,6 @@ export function estimateSpeechMs(text) {
 }
 
 async function _speakOne(text, mood, speed, onStart) {
-  ensureWorkerStarted()
-  if (_workerReady) {
-    try {
-      const { audio, sampleRate } = await synthesise(text)
-      onStart?.()
-      await playFloat32(audio, sampleRate, speed)
-      return
-    } catch (e) {
-      console.warn("Kokoro failed, using Web Speech:", e.message)
-    }
-  }
   await new Promise(resolve => webSpeechFallback(text, mood, resolve, onStart))
 }
 
@@ -412,15 +301,14 @@ async function _drainQueue() {
   // Math notation becomes words on the way to the voice engine only; the
   // on-screen bubble keeps the real symbols (see `speakable`).
   //
-  // The sentence split applies ONLY to the neural path. That engine
-  // synthesises a buffer per call and does better on short chunks. The
-  // browser's SpeechSynthesis does not: chunking hands a fragile engine a
+  // A line is spoken as ONE utterance. Chunking it hands a fragile engine a
   // fresh utterance every couple of seconds, and every one of those handoffs
-  // is a chance for Chrome to swallow the rest of the line. It already
-  // pauses correctly at the punctuation inside a line, so it gets the whole
-  // line as ONE utterance and is left alone until it finishes.
+  // is a chance for Chrome to swallow the rest of the line. It already pauses
+  // correctly at the punctuation inside a line, so it gets the whole line and
+  // is left alone until it finishes. The loop below survives from a second
+  // engine that did want short chunks, and runs once.
   const spoken = speakable(text)
-  const sentences = _workerReady ? splitSentences(spoken) : [spoken]
+  const sentences = [spoken]
   for (let i = 0; i < sentences.length; i++) {
     if (gen !== _speechGen) { release(); return } // interrupted mid-speech
     await _speakOne(sentences[i], mood, speed, announce)
@@ -438,7 +326,6 @@ export async function piSpeak(text, mood = "idle", onEnd, priority = false, onSt
     // High priority (e.g. welcome): clear queue and interrupt
     _speechGen++
     _speechQueue = []
-    if (_currentSrc) { try { _currentSrc.stop() } catch {} _currentSrc = null }
     if (window.speechSynthesis) window.speechSynthesis.cancel()
     _isSpeaking = false
   }
@@ -452,7 +339,6 @@ export function stopSpeaking() {
   _speechGen++               // tell any in-flight sentence loop to stop
   _speechQueue = []          // clear the queue, nothing else should play
   _isSpeaking = false
-  if (_currentSrc) { try { _currentSrc.stop() } catch {} _currentSrc = null }
   if (window.speechSynthesis) window.speechSynthesis.cancel()
 }
 

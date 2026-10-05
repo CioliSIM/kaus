@@ -414,7 +414,7 @@ export function CoachGuide({ open, dark, beats = [], onDone, onBeatChange }) {
     setCoachOverlayVisible(false)
     return () => setCoachOverlayVisible(true)
   }, [open])
-  // The voice engine (Kokoro TTS with a Web Speech fallback, see Coach.jsx)
+  // The voice engine (the browser's own SpeechSynthesis, see Coach.jsx)
   // only speaks when a component passes it BOTH `message` and `autoSpeak`,
   // so a guide built with `autoSpeak={false}` and no `message` is mute.
   //

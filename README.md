@@ -5,9 +5,10 @@ reasoning made that answer look right.
 
 Twenty-two chapters, from quadratics to integrals. React 19, Vite,
 framer-motion. No backend: every answer is graded in the reader's own browser,
-and everything the app learns about them stays there too. The only traffic
-that leaves the page is a feedback message, if the reader chooses to send one,
-and the neural voice model, if they turn the voice on.
+and everything the app learns about them stays there too. The only traffic that
+leaves the page is a feedback message, if the reader chooses to send one. Even
+the voice is the browser's own, so nothing the coach says is sent anywhere to
+be spoken.
 
 ---
 
