@@ -213,7 +213,7 @@ Design decisions live next to the code they govern, in
 | `_EXPLANATION_STANDARD.md` | The explanation kit, hints, coach lines, layout |
 | `_VOICE_STANDARD.md` | Who is talking, and the read-aloud test |
 | `_REACHABILITY_STANDARD.md` | Read the mount, not the file |
-| `../../DELTA_POSITION.md` | Where this sits in the field, and what to build next |
+| `_COMMENT_STANDARD.md` | What a comment explains, and what it never records |
 
 ---
 
@@ -254,10 +254,16 @@ the ceiling is low.
 
 ## How this was built
 
-Kaus was written over many iterations by one author working with an AI
-assistant. The standards documents above are the record of what was decided and
-why, and the section immediately above is the record of what was abandoned.
-Anything in this repository can be asked about: the Elo parameters, the
-retirement rule, why the belief model refuses timing as evidence, why the
-dispute path is allowed to settle in one answer when the ordinary path takes
-three days.
+School hands you formulas to memorize, aimed at nothing beyond that topic's
+exercises and the test at the end of it. Nothing sticks, because nothing was
+ever asked to mean anything.
+
+Math isn't the hard, boring subject school makes it look like. It's fun and
+simple once it's explained well, and it describes every phenomenon in the
+universe, so being in control of it means having some mastery over the laws
+that run the world. And when you're really working through something, your
+mind locks onto the reasoning so hard it can't wander anywhere else. Everything
+in here is built to give people that.
+
+I designed how it teaches and wrote the standards above. The code was written
+with an AI assistant working to them. Ask me about any of it.
