@@ -2187,7 +2187,29 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
 // which living language still carries the full word; everybody is moved by
 // being told the sound has been in their mouth their whole life, which is
 // true, because the k sits inside BECAUSE where nobody ever looks.
-function KausHeadline({ ink, ink2, card, warm, sand, sage, darkMode }) {
+// The name, and only the name. What the word MEANS is a separate section far
+// down the page: a reader who has just arrived has no reason to care about the
+// etymology of a word they met four seconds ago, and a lexicon entry in front
+// of the first screen answers "what does this name mean" before anything has
+// answered "what is this". The name opens the page, the entry waits until the
+// page has earned the question.
+function KausName({ warm, sage, darkMode }) {
+  const warmT = textSafe(warm, darkMode), sageT = textSafe(sage, darkMode)
+  return (
+    <motion.h1
+      initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }}
+      transition={{ duration:0.55, ease:[0.22,0.61,0.36,1] }}
+      style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(3.6rem,13vw,6rem)",
+               fontWeight:600, margin:"0 0 1.15rem", lineHeight:1,
+               letterSpacing:"-0.03em", display:"flex", alignItems:"baseline",
+               gap:"0.17em", flexWrap:"wrap" }}>
+      <span style={{ color:sageT }}>Kaus</span>
+      <KausMark color={warmT} size={0.44} draw style={{ transform:"translateY(-0.3em)" }} />
+    </motion.h1>
+  )
+}
+
+function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
   const SERIF = "'Fraunces',serif"
   const MONO  = "'DM Mono',monospace"
   const warmT = textSafe(warm, darkMode), sandT = textSafe(sand, darkMode),
@@ -2258,15 +2280,6 @@ function KausHeadline({ ink, ink2, card, warm, sand, sage, darkMode }) {
   return (
     <div style={{ position:"relative", textAlign:"left", marginBottom:"2.7rem",
                   width:"100%", minWidth:0 }}>
-
-      {/* ── 1 · the name ───────────────────────────────────── */}
-      <motion.h1 {...rise(0)}
-        style={{ fontFamily:SERIF, fontSize:"clamp(3.6rem,13vw,6rem)", fontWeight:600,
-                 margin:"0 0 1.15rem", lineHeight:1, letterSpacing:"-0.03em",
-                 display:"flex", alignItems:"baseline", gap:"0.17em", flexWrap:"wrap" }}>
-        <span style={{ color:sageT }}>Kaus</span>
-        <KausMark color={warmT} size={0.44} draw style={{ transform:"translateY(-0.3em)" }} />
-      </motion.h1>
 
       {/* ── 2 · the entry ──────────────────────────────────── */}
       {/* A lexicon entry announces that a word is being defined; it does
@@ -2743,7 +2756,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           something to look at besides scrolling through text. */}
       <div style={{ position:"relative", overflow:"hidden", marginBottom:"2.8rem" }}>
         {/* Soft glow blobs, decorative and aria-hidden, the same device
-            other cards on this page use. KausHeadline mounts straight
+            other cards on this page use. The name mounts straight
             inside this relative container and shares this exact background,
             so it has no card of its own. */}
         <div aria-hidden="true" style={{
@@ -2760,7 +2773,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             {/* The name is the literal opening line of this column, left
                 aligned with everything under it, rather than a centred
                 banner sitting above both columns. */}
-            <KausHeadline ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
+            <KausName warm={warm} sage={sage} darkMode={darkMode}/>
 
             {/* Nothing leads this eyebrow: an accent rule in front of it
                 reads worse than the line on its own. */}
@@ -3352,6 +3365,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       {/* Why this exists, then an honest ask for feedback, deliberately the
           last two things on the page and in that order: explain the why
           first, then invite the reader to help shape what comes next. */}
+      <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
       <FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       <PageFooter ink2={ink2} bdr={bdr} warm={warm} darkMode={darkMode}/>
