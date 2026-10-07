@@ -4,6 +4,9 @@ import { getDiagnosisItem } from "./Module"
 import { getMisconception } from "./misconceptions"
 import { getLiveBeliefs, recordDiagnosis } from "./useMisconceptions"
 import { PiSays } from "./Coach"
+import Panel, { chipMaths } from "./Panel"
+import PracticeVisual from "./PracticeVisual"
+import { textSafe } from "./PlayCard"
 
 // ── ReadTheMistake ───────────────────────────────────────────────────────────
 // Every question in this project, in every chapter, asks the same thing of
@@ -44,6 +47,8 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
   const warm = darkMode ? "#d4703a" : "#c8602a"
   const sage = darkMode ? "#4e9e7e" : "#2D5A4E"
   const bad  = darkMode ? "#d1604b" : "#b5442f"
+  const sand = darkMode ? "#c9a227" : "#a8893e"
+  const sandT = textSafe(sand, darkMode)
 
   const [seen, setSeen] = useState([])
   const [item, setItem] = useState(null)
@@ -213,14 +218,6 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
             side. The difference between them is the whole lesson, and it is worth more than
             the answer was.</> }
 
-  const StepLabel = ({ n, children, col }) => (
-    <div style={{ display:"flex", alignItems:"center", gap:"0.6rem", marginBottom:"0.5rem" }}>
-      <span style={{ ...MONO, fontSize:"1.05rem", fontWeight:800, color:col || warm,
-                     opacity:0.5 }}>{n}</span>
-      <span style={{ ...MONO, fontSize:"1rem", fontWeight:800, letterSpacing:"0.15em",
-                     textTransform:"uppercase", color: col || ink2 }}>{children}</span>
-    </div>
-  )
 
   return (
     <div style={{ marginBottom:"2.5rem" }}>
@@ -230,11 +227,13 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
                      color:ink, margin:0, letterSpacing:"-0.02em", lineHeight:1.1 }}>
           Read the mistake
         </h2>
-        <span style={{ ...MONO, fontSize:"1.02rem", fontWeight:800, color:"#fff",
-                       background:warm, borderRadius:999, padding:"0.26rem 0.8rem",
-                       letterSpacing:"0.1em", whiteSpace:"nowrap" }}>
-          {score.right} OF {score.total} NAMED
-        </span>
+        {score.total > 0 && (
+          <span style={{ ...MONO, fontSize:"1.02rem", fontWeight:800, color:"#fff",
+                         background:warm, borderRadius:999, padding:"0.26rem 0.8rem",
+                         letterSpacing:"0.1em", whiteSpace:"nowrap" }}>
+            {score.right} OF {score.total} NAMED
+          </span>
+        )}
       </div>
 
       <motion.div key={round} initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }}
@@ -251,27 +250,47 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
           </PiSays>
         </div>
 
-        <StepLabel n="01">the question</StepLabel>
-        <div style={{ fontFamily:SERIF, fontSize:"clamp(1.42rem,4.4vw,1.72rem)", fontWeight:700,
-                      color:ink, lineHeight:1.38, marginBottom:"1.3rem" }}>
-          {item.question}
-        </div>
+        {/* The question had no container at all: it sat between two captions
+            on bare paper, so the one sentence the whole drill turns on read as
+            a subheading rather than as the question. The three steps are now
+            three panels in the colour of what they are, the maths inside the
+            question is set on its own chips the way the chapters set it, and
+            the instruction that used to be a caption is the heading of the
+            block that answers it. */}
+        <Panel label="the question" col={sand} mark="1" card={card} dark={darkMode}>
+          {(item.visual || item.viz) && (
+            <div style={{ marginBottom:"1rem" }}>
+              <PracticeVisual tag={item.visual} viz={item.viz} dark={darkMode}
+                seed={item.skill || item.key} />
+            </div>
+          )}
+          <div style={{ fontFamily:SERIF, fontSize:"clamp(1.42rem,4.4vw,1.72rem)", fontWeight:700,
+                        color:ink, lineHeight:1.4 }}>
+            {chipMaths(item.question, sandT, darkMode)}
+          </div>
+        </Panel>
 
-        <StepLabel n="02" col={bad}>what they answered</StepLabel>
-        <div style={{ display:"flex", alignItems:"center", gap:"0.9rem", flexWrap:"wrap",
-                      borderRadius:14, padding:"0.95rem 1.15rem", marginBottom:"1.4rem",
-                      background: darkMode ? `${bad}1c` : `${bad}0d`,
-                      border:`1.5px solid ${bad}55` }}>
-          <span style={{ ...MONO, fontSize:"clamp(1.3rem,4.2vw,1.6rem)", fontWeight:800,
-                         color:ink, minWidth:0, overflowWrap:"anywhere" }}>
+        <Panel label="what they answered" col={bad} mark="✕" card={card} dark={darkMode}>
+          <div style={{ ...MONO, fontSize:"clamp(1.34rem,4.4vw,1.68rem)", fontWeight:800,
+                        color:ink, overflowWrap:"anywhere", letterSpacing:"-0.01em" }}>
             {item.wrong}
-          </span>
-          <span style={{ fontSize:"1.08rem", color:ink2, fontStyle:"italic", minWidth:0 }}>
-            and they had a reason
+          </div>
+          <div style={{ fontSize:"1.05rem", color:ink2, lineHeight:1.55, marginTop:"0.5rem" }}>
+            Not a slip. Somebody worked that out, and one of the three below is what
+            they were working from.
+          </div>
+        </Panel>
+
+        <div style={{ display:"flex", alignItems:"center", gap:"0.65rem", flexWrap:"wrap",
+                      marginBottom:"0.85rem" }}>
+          <span aria-hidden="true" style={{ width:24, height:24, borderRadius:8, flexShrink:0,
+            background:warm, color:"#fff", display:"grid", placeItems:"center", ...MONO,
+            fontSize:"0.86rem", fontWeight:800 }}>3</span>
+          <span style={{ fontFamily:SERIF, fontSize:"clamp(1.24rem,3.8vw,1.46rem)",
+                         fontWeight:700, color:ink, letterSpacing:"-0.015em" }}>
+            Which idea did that?
           </span>
         </div>
-
-        <StepLabel n="03">which idea did that</StepLabel>
 
         <div style={{ display:"grid", gap:"0.75rem" }}>
           {item.choices.map((id, ci) => {
@@ -285,12 +304,17 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
               <motion.button key={id} whileHover={done ? {} : { x:3 }}
                 whileTap={done ? {} : { scale:0.995 }}
                 onClick={() => choose(id)} disabled={done}
-                style={{ textAlign:"left", border:`2px solid ${col}`, borderRadius:14,
+                style={{ textAlign:"left", borderRadius:14,
+                         border:`1.5px solid ${show ? col : `${warm}3a`}`,
+                         borderLeft:`5px solid ${show ? col : warm}`,
                          padding:"1.05rem 1.15rem", minHeight:64,
                          cursor: done ? "default" : "pointer",
-                         background: !show ? (darkMode ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.014)")
-                           : isTruth ? (darkMode ? `${sage}22` : `${sage}12`)
-                                     : (darkMode ? `${bad}22` : `${bad}12`),
+                         background: !show
+                           ? (darkMode ? `linear-gradient(135deg, ${warm}1a, ${card} 60%)`
+                                       : `linear-gradient(135deg, ${warm}12, ${card} 60%)`)
+                           : isTruth ? (darkMode ? `${sage}26` : `${sage}16`)
+                                     : (darkMode ? `${bad}26` : `${bad}16`),
+                         boxShadow: show || darkMode ? "none" : `0 4px 14px ${warm}14`,
                          opacity: done && !show ? 0.4 : 1,
                          display:"flex", gap:"0.75rem", alignItems:"flex-start",
                          fontFamily:"inherit" }}>
@@ -303,7 +327,7 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
                   {show ? (isTruth ? "\u2713" : "\u2715") : "ABC"[ci]}
                 </span>
                 <span style={{ fontSize:"clamp(1.18rem,3.4vw,1.3rem)", color:ink,
-                               lineHeight:1.52, minWidth:0 }}>
+                               lineHeight:1.52, minWidth:0, fontWeight:600 }}>
                   {m.you}
                 </span>
               </motion.button>
@@ -316,19 +340,55 @@ export default function ReadTheMistake({ darkMode, onOpenFix, onStoreChanged }) 
             <motion.div key={`v${round}`} initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }}
               exit={{ opacity:0, y:-6 }} role="status" aria-live="polite"
               style={{ marginTop:"1.2rem" }}>
-              <div style={{ borderRadius:"0 14px 14px 0", borderLeft:`5px solid ${sage}`,
-                            background: darkMode ? `${sage}12` : `${sage}0a`,
-                            padding:"0.85rem 1.05rem 0.9rem 0.95rem", marginBottom:"1rem" }}>
-                <div style={{ ...MONO, fontSize:"1rem", fontWeight:800,
-                              letterSpacing:"0.15em", textTransform:"uppercase",
-                              color:sage, marginBottom:"0.45rem" }}>
-                  and here is what breaks it
+              {/* The drill opened a question, showed a wrong answer to it, and
+                  then never said what the right one was. Knowing it would have
+                  given nothing away before the pick, since the task is to name
+                  the IDEA rather than to solve, but after the pick its absence
+                  leaves the reader holding a question nobody finished. The two
+                  are set side by side in the same cross and tick this app uses
+                  everywhere an answer is judged. */}
+              {item.correctAnswer != null && (
+                <div style={{ display:"grid", gap:"0.6rem", marginBottom:"1rem" }}>
+                  {[[bad, "✕", "the answer they gave", item.wrong],
+                    [sage, "✓", "the answer that is right", item.correctAnswer]].map(
+                    ([c, glyph, label, val]) => (
+                    <div key={label} style={{ display:"flex", alignItems:"center", gap:"0.8rem",
+                                              flexWrap:"wrap", borderRadius:13,
+                                              border:`1.5px solid ${c}3a`,
+                                              borderLeft:`5px solid ${c}`,
+                                              background: darkMode
+                                                ? `linear-gradient(135deg, ${c}24, ${card} 62%)`
+                                                : `linear-gradient(135deg, ${c}18, ${card} 62%)`,
+                                              padding:"0.72rem 0.95rem" }}>
+                      <span aria-hidden="true" style={{ width:24, height:24, borderRadius:8,
+                        display:"grid", placeItems:"center", flexShrink:0, background:c,
+                        color:"#fff", ...MONO, fontSize:"0.86rem", fontWeight:800 }}>{glyph}</span>
+                      <span style={{ ...MONO, fontSize:"0.84rem", fontWeight:800,
+                                     letterSpacing:"0.13em", textTransform:"uppercase",
+                                     color:textSafe(c, darkMode) }}>
+                        {label}
+                      </span>
+                      <span style={{ ...MONO, fontSize:"clamp(1.12rem,3.4vw,1.28rem)",
+                                     fontWeight:800, color:ink, marginLeft:"auto",
+                                     textAlign:"right", overflowWrap:"anywhere" }}>
+                        {val}
+                      </span>
+                    </div>
+                  ))}
                 </div>
+              )}
+
+              {/* No mark on this one. The tick directly above it already means
+                  "this is the right answer", and a second tick two lines later
+                  means something else, which is one tick too many for a page
+                  whose whole job is telling a wrong thing from a right one. */}
+              <Panel label="and here is what breaks it" col={sage}
+                card={card} dark={darkMode}>
                 <div style={{ fontSize:"clamp(1.18rem,3.5vw,1.3rem)", color:ink,
                               lineHeight:1.68 }}>
-                  {truth.but}
+                  {chipMaths(truth.but, textSafe(sage, darkMode), darkMode)}
                 </div>
-              </div>
+              </Panel>
               <div style={{ display:"flex", gap:"0.7rem", flexWrap:"wrap",
                             alignItems:"center" }}>
                 <motion.button whileHover={{ y:-2 }} whileTap={{ scale:0.97 }} onClick={next}

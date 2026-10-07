@@ -216,7 +216,7 @@ export function ExSteps({dark,steps=[],accent}){
   // it, and the final line, where the answer lands, carries the weight.
   // Numbered boxes make an argument look like an assembly manual, and the
   // digit tells the reader nothing the order of the lines has not said.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last=i===steps.length-1
       return<motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
@@ -303,7 +303,7 @@ function HintButton({hint,dark,accent, onOpen}){
             formula inside a hint reads as a formula. None of it requires
             a call site to change. */}
         <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over directly, and each sentence is a beat
               of its own, which turns a two-sentence hint into two visible
               moves instead of one grey lump. Pi is silent here on
@@ -337,7 +337,7 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                 transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                 style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
               </motion.div>
               <div style={{flex:1,minWidth:0,position:"relative"}}>
                 {many&&<motion.span aria-hidden="true"
@@ -384,21 +384,21 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   return<>
     <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{label}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -409,7 +409,7 @@ function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return(
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
     </div>
   )
 }
@@ -438,7 +438,7 @@ function CoachBridge({dark,bridge,answered}){
 // Two blocks in this file render this markup, here and the
 // inclusion-exclusion predict panel, and they share the rule from here so
 // they cannot drift apart.
-const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 function Takeaway({dark,children}){
   const pal=P(dark)
   if(!children)return null
@@ -713,7 +713,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {/* This is where `coachTip` is rendered: Pi's read of the question,
           under the ask. Destructuring it without rendering it anywhere
           leaves every one of these reads written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="comb-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="comb-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -770,7 +770,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Right":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Right":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       {/* The point leads, the working follows. A wrong pick here is not
           final, because the card stays live and invites another go, so
@@ -1411,38 +1411,8 @@ function COMB_S1({next,dark}){
     {/* First question of the module, so the flavour is a plain
         put-it-to-work, and the hand-over names the two things this slide
         built: the product forming a row at a time in the builder, and the
-        one English word that decides the operator. */}
-    <MCQ dark={dark} topic="and versus or" flavour="work"
-      bridge="That builder spent the last minute showing you a product assembling itself one row at a time. Same move on a menu now, except the word joining the courses is the whole question."
-      coachTip="The same three numbers give a different total depending on the sign between them, and only one word in the prompt says which sign belongs here."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,lineHeight:1.2,
-          marginBottom:"0.45rem",textAlign:"center"}}>
-          <span style={{color:pal.warmT}}>3</span> starters{" · "}
-          <span style={{color:pal.sageT}}>5</span> mains{" · "}
-          <span style={{color:pal.sandT}}>4</span> desserts
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          How many different <b style={{color:pal.viol}}>3-course meals</b> can you order?
-        </div>
-      </>}
-      options={["60, from 3×5×4","12, from 3+5+4","20, from 4×5","15, from 3×5"]}
-      correct={0}
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.viol} items={[
-          {term:"and", does:"Stages stack", note:<>A starter <i>and</i> a main <i>and</i> a dessert: <strong>3 × 5 × 4 = 60</strong>.</>},
-          {term:"or", does:"Sets pool", note:<>One course only, a starter <i>or</i> a dessert: <strong>3 + 4 = 7</strong>.</>},
-        ]}/>
-        <ExNote dark={dark} accent={pal.viol} label="The condition the product needs">
-          The starter you pick never changes how many mains are left. That is what lets the
-          stages multiply, and it is the thing to check before you ever write a ×.
-        </ExNote>
-      </>}
-      takeaway={<>Read the word joining the choices before you reach for an operator: "and" stacks and multiplies, "or" pools and adds.</>}
-      hint="Do you leave the restaurant with all three courses, or with one of them? That single word, and or or, picks the operator for you. Then check the count of mains is the same whichever starter you chose."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question. The builder above had already assembled the product a row at a time, and the one word that picks the operator had just been named. The reading ends when the reading is finished, and Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* The principle is restated with the condition it rests on, which
           is the part worth carrying forward, rather than as a slogan pair
           the cards above already make. */}
@@ -1463,7 +1433,7 @@ function COMB_S1({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="n₁×n₂×...×nₖ · and multiplies, or adds · same count down every branch · tree of possibilities"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -1944,15 +1914,12 @@ function COMB_S2({next,dark}){
         for 5! as a bare line of arithmetic recall. The three wrong
         options are three real misreadings of the symbol, and the topic
         label says so instead of falling back to "Check the idea". */}
-    {/* Flavour "trap": all three distractors are genuine misreadings of
-        the symbol rather than arithmetic slips, and 5×4×3 is the answer
-        to the question this module asks on the NEXT slide. The bridge
-        carries over from the slider, which empties the track on every
-        drag. */}
+    {/* Flavour "trap": all three distractors are genuine misreadings of the
+        symbol rather than arithmetic slips, and 5×4×3 is the answer to the
+        question this module asks on the NEXT slide. */}
     {/* The tip names where the chain starts and where it stops. Not all
         four numbers can be reached from a 5: 720 cannot. */}
     <MCQ dark={dark} topic="Reading the symbol" flavour="trap"
-      bridge="You dragged that chain from one runner up to eight and watched it empty the track every time. The symbol below is that same chain in two characters, and the question is where it stops."
       coachTip="This is not arithmetic. What separates those four is where a factorial's chain is allowed to start and where it is allowed to stop."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:800,
@@ -2488,7 +2455,6 @@ function COMB_S3({next,dark}){
         is not apologising. Every option list in this file follows the
         same rule. */}
     <MCQ dark={dark} topic="Slots that are not alike" flavour="prove"
-      bridge="The card above said to count off your factors and stop rather than build a whole factorial and throw most of it away. Five friends and three places in a photo is the smallest test of that."
       coachTip="The three spots in that frame have names rather than being interchangeable, and that single fact decides the whole question."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,
@@ -3012,41 +2978,8 @@ function COMB_S4({next,dark}){
     {/* Flavour "work": the reveal above has just done the division once,
         with six rows collapsing into one relay team, and this is the same
         collapse on a group of two, which is the whole point of the
-        question. */}
-    <MCQ dark={dark} topic="What the divisor erases" flavour="work"
-      bridge="Six ways of writing one relay team, all divided back out to leave ten teams standing. A handshake is that same collapse with only two names in it, so the divisor should hold no fear."
-      coachTip="Alice before Bob and Bob before Alice is either one handshake or two, and that answer fixes how many times a single pair sits inside the shrinking product."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
-          <span style={{color:pal.viol}}>6</span> people, everyone shakes hands once
-        </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          A handshake is a <b style={{color:pal.viol}}>pair</b>, not an order. How
-          many handshakes, and what did you have to divide away?
-        </div>
-      </>}
-      options={[
-        "15, from 6!/(2!·4!) = 720/48",
-        "30, which is P(6,2)",
-        "12, from 6×2",
-        "36, from 6²",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.viol} steps={[
-          <>Start with the shrinking product: 6 choices for the first hand, 5 for the second, giving <strong>30</strong>.</>,
-          <>But Alice shaking Bob was counted once as (Alice, Bob) and once as (Bob, Alice), so every handshake sits in that list <strong>2! = 2</strong> times.</>,
-          <>Divide the duplication back out: <strong>30 / 2 = 15</strong>.</>,
-        ]}/>
-        <ExFormula dark={dark} accent={pal.viol} formula="C(6,2) = 6! / (2!·4!) = 15"
-          caption={<>The same 15, written the way the textbook writes it. The 2! in the denominator is the double you just erased.</>}/>
-      </>}
-      takeaway={<>A combination is never a new formula. It is a permutation with the orderings you refused to distinguish divided back out, and k! is how many of them there were.</>}
-      hint="Count it first as though the two hands were different jobs, first-shaker and second-shaker. That gives 6 × 5 = 30. Now go looking for Alice and Bob in that list of 30. You will find them twice."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question. The reveal directly above had just collapsed six orderings into one team, which is the same division the question asked for again. The reading ends when the reading is finished, and Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* The slide's one-line summary, tied back to the spine promised on
           the intro slide. */}
       <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
@@ -3066,7 +2999,7 @@ function COMB_S4({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="C=P÷k! · divide out what you refuse to distinguish · take k factors, not n! · C(n,k)=C(n,n-k)"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -3638,19 +3571,14 @@ function COMB_S5({next,dark}){
         emphasised beat rather than part of one flat line with the given
         set and the question. */}
     {/* Flavour "quick": the prompt is one line and one pill, and the
-        whole thing is settled by the slide's own question. The bridge
-        points at the toggle, which is the only control up there. */}
+        whole thing is settled by the slide's own question. */}
     {/* The tip frames the decision without taking it: it says the four
         numbers are all real answers to neighbouring questions and points
         at what chooses between them. Walking the reader from the first
         letter going back on the table to the second slot seeing five is
         the first step of the working, with the prompt's own pill already
         on screen. */}
-    {/* The bridge names the toggle without naming what the toggle did:
-        both of the slide's committed answers are printed below the gate
-        that asks for them, and are reachable by scrolling past it. */}
     <MCQ dark={dark} topic="Does the pool refill?" flavour="quick"
-      bridge="Up there the rule was a toggle you could flip and watch. Down here it is one line buried in the prompt, doing exactly the same job with nothing moving to announce it."
       coachTip="Whether a letter may be used again is the whole of this question, and the pill above the prompt is the only place it is stated."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",fontWeight:800,
@@ -4127,51 +4055,8 @@ function COMB_S6({next,dark}){
         beats in this prompt. */}
     {/* Flavour "work": the slide has just drawn the scoop order and the
         exam equation as one picture, and the question is the first chance
-        to run that translation without the picture being handed over. */}
-    <MCQ dark={dark} topic="Equation as distribution" flavour="work"
-      bridge="Stars, bars, an ice cream counter, and then the claim that an equation on an exam paper is the very same picture wearing algebra. Here is the equation, so go and see whether the picture still fits."
-      coachTip="Two counts come out of that equation: how many identical units, and how many named bins. The row you arrange holds both the units and the fences between them."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,
-          color:pal.viol,lineHeight:1.2,marginBottom:"0.45rem",textAlign:"center"}}>
-          x + y + z = 4
-        </div>
-        <div style={{textAlign:"center",marginBottom:"0.5rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-            letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:pal.viol,
-            padding:"0.3rem 0.85rem",borderRadius:999}}>zero is allowed</span>
-        </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          How many <b style={{color:pal.viol}}>whole-number</b> solutions?
-        </div>
-      </>}
-      options={[
-        "15, from C(3+4−1, 3−1) = C(6,2)",
-        "12, from 4×3",
-        "10, from C(5,2)",
-        "64, from 4³",
-      ]}
-      correct={0}
-      explanation={<>
-        {/* The row IS the solution, so the row goes first; once that
-            lands the rest is arithmetic. Naming k and n and then
-            assembling the row from the definition follows the
-            definition's order, not the reader's. */}
-        <ExSteps dark={dark} accent={pal.viol} steps={[
-          <>A solution is a row. <strong>★★|★|★</strong> is x=2, y=1, z=1, and every solution you could name is one of these rows, exactly once.</>,
-          <>So stop counting solutions and count rows instead. Four stars, plus <strong>2</strong> bars because three bins need two fences, is 6 symbols standing in a line.</>,
-          <>And the row is settled the moment you say which 2 of those 6 places hold the bars: <strong>C(6,2) = 15</strong>.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.viol} label="Why zero costs nothing">
-          The solution x=2, y=0, z=2 is the picture ★★||★★. The empty middle bin is two bars
-          side by side, which is a legal arrangement like any other, so nothing goes missing from the count.
-        </ExNote>
-      </>}
-      takeaway={<>Whole numbers, zero allowed, adding up to something fixed: that shape is always stars and bars. The variables are the bins, the total is the stars, and you are back to a combination you already had.</>}
-      hint="No new formula, and I mean that. The 4 is a pile of identical units, the three variables are the bins they land in, and three bins need two fences between them. Line the units and the fences up in one row and see what is actually left to choose."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question. The slide had just drawn the scoop order and the equation as one picture, so the question only asked for that same translation a second time. The reading ends when the reading is finished, and Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`}}>
@@ -4190,7 +4075,7 @@ function COMB_S6({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="C(n+k-1,n-1) · stars are identical, bins are named · n-1 fences, not n · at least one each → C(k-1,n-1)"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -4489,7 +4374,6 @@ function COMB_S7({next,dark}){
         restated on this one, and the lock is only there to find out
         whether they stuck. */}
     <MCQ dark={dark} topic="Order plus no repeats" flavour="listen"
-      bridge="Two questions, asked in that order, and the grid hands you the formula. Three slides have now said so, and a lock with four dials is where you find out whether it went in."
       coachTip="Change either question (does order matter, may a digit repeat) and the same lock gives a different count. Here the pill answers the second one."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
@@ -4780,7 +4664,7 @@ function COMB_S_IE({next,dark}){
             background:guessNum===34?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(200,96,42,0.12)":"rgba(200,96,42,0.07)"),
             border:`1.5px solid ${guessNum===34?pal.sage:pal.warm}`}}>
           <div style={{marginBottom:"0.6rem"}}>
-            <Coach mood={guessNum===34?"correct":"wrong"} message={predictReaction||(guessNum===34?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood={guessNum===34?"correct":"wrong"} message={predictReaction||(guessNum===34?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>
           {/* Same explanation treatment as the shared question card: it
               shares MCQ_EXPLAIN_CSS, so every <strong> already written
@@ -4877,12 +4761,9 @@ function COMB_S_IE({next,dark}){
         decoy number, the class of 30 that the answer never uses, no
         longer looks as important as the three that matter. The shared ref
         pair from the predict widget above is passed in unchanged. */}
-    {/* Flavour "trap": the class size of 30 is a decoy the answer never
-        touches, and the 18+15 option is the mistake this entire slide
-        exists to prevent. The bridge counts the two times the subtraction
-        has already been made with help on screen. */}
+    {/* Flavour "trap": the class size of 30 is a decoy the answer never touches,
+        and the 18+15 option is the mistake this entire slide exists to prevent. */}
     <MCQ dark={dark} topic="At least one" flavour="trap"
-      bridge="Between the Venn sliders and those moviegoers you have subtracted that overlap twice already. Third time there is no gold circle sitting in the middle to point it out for you."
       coachTip="Not every number given is needed. The sport counts describe players, so the class size sits outside the sum; what matters is how far the two groups overlap."
       q={<>
         <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.5,marginBottom:"0.5rem",textAlign:"center"}}>
@@ -5347,15 +5228,11 @@ function COMB_S8({next,dark}){
     {/* The term being asked about is the whole question, so it is the
         hero of its own prompt, and the hand-over gives the translation
         step rather than a tease. */}
-    {/* Flavour "predict": the triangle builder is a few inches up the
-        page and row 5 is one tap away, so the honest version of this
-        question is to name the coefficient first and only then scroll up
-        and check. The explanation's cross-check against 1 5 10 10 5 1 is
-        exactly that look. The bridge names how the rows are built and
-        which row belongs to which power, and the tip names the confusion
-        over k. */}
+    {/* Flavour "predict": the triangle builder is a few inches up the page and
+        row 5 is one tap away, so the honest version of this question is to name
+        the coefficient first and only then scroll up and check. The explanation's
+        cross-check against 1 5 10 10 5 1 is exactly that look. */}
     <MCQ dark={dark} topic="Reading k off a term" flavour="predict"
-      bridge="The triangle above was built by adding neighbouring pairs, and each row belongs to one power of a plus b. The question below asks which entry along a row a given term is."
       coachTip="Coefficients here count brackets, not positions along a row. Which exponent in the term tells you that count is the thing worth being sure of before picking."
       accent={pal.gold}
       q={<>
@@ -5925,11 +5802,7 @@ function COMB_S9({next,dark}){
       </div>
     </div>
 
-    {/* Flavour "last": final question of the whole module, and the bridge
-        says what the nine slides were for and then that this one wants
-        none of the machinery, which is the takeaway's own point. */}
     <MCQ dark={dark} topic="Shuffles that move everything" flavour="last"
-      bridge="Nine slides of multiplying the stages and dividing out whatever you refused to tell apart, and this last one wants none of it. Three items, six shuffles, small enough to simply look."
       accent={pal.warm}
       coachTip="The condition holds on every item at once, not one at a time, which is what separates it from a count of shuffles that fix one chosen item."
       q={<>

@@ -31,6 +31,7 @@ import { CHAPTERS, CAT_COLOR } from "./skillChapters"
 import PracticeVisual from "./PracticeVisual"
 import Coach, { PiSays } from "./Coach"
 import BackPill from "./BackPill"
+import Panel, { chipMaths } from "./Panel"
 import KausMark from "./KausMark"
 import { textSafe } from "./PlayCard"
 import SignLine from "./repairs/SignLine"
@@ -39,6 +40,10 @@ import VietaLab from "./repairs/VietaLab"
 
 const MONO = { fontFamily: "'DM Mono',monospace" }
 const SERIF = "'Fraunces',serif"
+// The three rooms every cause opens into, in the order they are walked. Named
+// here once because the index card and the stepper inside both print them and
+// they must never drift apart.
+const ROOMS = ["the cause", "the machine", "prove it"]
 
 function ago(iso) {
   if (!iso) return ""
@@ -48,30 +53,6 @@ function ago(iso) {
   if (d < 30) return `${d} days ago`
   if (d < 60) return "last month"
   return `${Math.round(d / 30)} months ago`
-}
-
-// Pull the maths out of a sentence and set it on its own chip. Same rule the
-// beliefs panel uses: nothing is rewritten, the expressions just stop hiding
-// inside the prose.
-const MATHY = /((?:\([^()]{1,26}\)|\b[a-z])(?:[²³ⁿ]|\^\d)?(?:\s*(?:[−+\-±×⋅=≠<>≤≥]|\/)\s*(?:\([^()]{1,26}\)|[−+]?\d+(?:\.\d+)?[a-z]*|[a-z]+)(?:[²³ⁿ]|\^\d)?)+|\([^()]{1,26}\)(?:[²³ⁿ]|\^\d)?)/g
-const isMath = m => /[\d²³ⁿ()]/.test(m) && /[−+\-=×\/≤≥<>()]/.test(m)
-function chipMaths(txt, col, dark) {
-  if (typeof txt !== "string") return txt
-  const out = []
-  let last = 0, mm
-  MATHY.lastIndex = 0
-  while ((mm = MATHY.exec(txt)) !== null) {
-    if (!isMath(mm[0])) continue
-    if (mm.index > last) out.push(txt.slice(last, mm.index))
-    out.push(
-      <span key={mm.index} style={{ display: "inline-block", ...MONO, fontWeight: 800, color: col,
-        whiteSpace: "nowrap", background: dark ? `${col}24` : `${col}14`,
-        border: `1px solid ${col}55`, borderRadius: 7, padding: "0.04em 0.4em",
-        margin: "0 0.08em", lineHeight: 1.35 }}>{mm[0]}</span>)
-    last = mm.index + mm[0].length
-  }
-  if (last < txt.length) out.push(txt.slice(last))
-  return out.length ? out : txt
 }
 
 // Questions this belief can be caught by. mcq only, because act three asks
@@ -184,7 +165,11 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
                               textTransform: "uppercase", color: warmT,
                               marginBottom: "0.6rem" }}>
                   <KausMark color={warmT} size={0.9} />
-                  the file Pi keeps on you
+                  {/* The same label as the card this page opens from, and for
+                      the same reason: naming the keeper makes the record read
+                      as somebody's opinion of the reader rather than as what
+                      the record says. */}
+                  the file on you
                 </div>
                 <h1 style={{ fontFamily: SERIF, fontSize: "clamp(2.1rem,6.4vw,3.05rem)",
                              fontWeight: 700, color: ink, margin: "0 0 0.9rem",
@@ -438,10 +423,17 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
             {chName}
           </span>
         )}
-        <span style={{ ...MONO, fontSize: "0.84rem", color: ink2, marginLeft: "auto",
-                       border: `1px solid ${bdr}`, borderRadius: 999,
-                       padding: "0.18rem 0.58rem", whiteSpace: "nowrap" }}>
-          {acts === 3 ? "3 acts · machine" : "2 acts"}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4,
+                       marginLeft: "auto" }}>
+          {Array.from({ length: marks }).map((_, k) => (
+            <span key={k} aria-hidden="true"
+              style={{ width: 5, height: 14, borderRadius: 2, background: col }} />
+          ))}
+          <span style={{ ...MONO, fontSize: "0.85rem", fontWeight: 800, color: colT,
+                         marginLeft: 4, whiteSpace: "nowrap" }}>
+            {closed ? `closed ${ago(b.retiredAt)}`
+              : `caught ${hits} ${hits === 1 ? "time" : "times"}`}
+          </span>
         </span>
       </div>
 
@@ -453,25 +445,29 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
         {m.you}
       </div>
 
-      {/* the weight, then the way in */}
-      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap",
-                    marginTop: "auto", paddingTop: "0.25rem" }}>
-        {!closed && (
-          <span aria-hidden="true" style={{ display: "inline-flex", gap: 3 }}>
-            {Array.from({ length: marks }).map((_, k) => (
-              <span key={k} style={{ width: 6, height: 15, borderRadius: 2, background: col }} />
-            ))}
+      {/* What is actually behind the card, named. "3 acts · machine" was the
+          file's own vocabulary printed at a reader who has not opened one
+          yet, and "open the repair" does not say what a repair IS. The three
+          rooms say it in three words each, which is also the only honest
+          preview this page is allowed to give: it can say what happens, not
+          what any cause claims. */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap",
+                    marginTop: "auto", paddingTop: "0.3rem" }}>
+        {(acts === 3 ? ROOMS : ROOMS.filter(r => r !== "the machine"))
+          .map((room, k) => (
+          <span key={room} style={{ ...MONO, fontSize: "0.8rem", fontWeight: 700,
+                                    color: ink2, background: dark ? `${col}18` : `${col}0d`,
+                                    border: `1px solid ${col}33`, borderRadius: 999,
+                                    padding: "0.16rem 0.55rem", whiteSpace: "nowrap" }}>
+            <span style={{ color: colT, fontWeight: 800 }}>{k + 1}</span>&nbsp;{room}
           </span>
-        )}
-        <span style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, color: colT }}>
-          {closed ? `closed ${ago(b.retiredAt)}`
-            : `caught ${hits} ${hits === 1 ? "time" : "times"}`}
-        </span>
-        <span className="rf-go" style={{ ...MONO, fontSize: "0.93rem", fontWeight: 800,
-                                         color: colT, marginLeft: "auto",
-                                         paddingLeft: "0.9rem", whiteSpace: "nowrap" }}>
-          open the repair →
-        </span>
+        ))}
+      </div>
+
+      <div className="rf-go" style={{ fontFamily: SERIF, fontSize: "1.02rem", fontWeight: 800,
+                                      color: colT, letterSpacing: "-0.01em",
+                                      paddingTop: "0.15rem" }}>
+        Take it apart &rarr;
       </div>
     </motion.button>
   )
@@ -541,28 +537,29 @@ function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark
 }
 
 // ── act one ──────────────────────────────────────────────────────────────────
+// Two sentences say the same thing when nearly every word of the shorter is
+// in the longer. Measured across the catalogue, twenty of the twenty-five
+// beliefs that carry a short form are restating the correction printed
+// directly above it, word for word in places, which is the page telling the
+// reader the same thing twice and trusting them less each time. The five that
+// genuinely add something still print.
+const SAY = t => String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ")
+  .split(/\s+/).filter(Boolean)
+function restates(short, long) {
+  const A = SAY(short), B = new Set(SAY(long))
+  if (A.length < 3 || A.length > 28 || !B.size) return false
+  return A.filter(w => B.has(w)).length / A.length >= 0.8
+}
+
 function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, onOpenFix }) {
   // the gentlest question in the pool, so the reader looks at the step rather
   // than blaming the question
   const q = traps.length ? traps[traps.length - 1] : null
-  const Block = ({ label, lcol, children, flat }) => (
-    <div style={{ marginBottom: "1.6rem" }}>
-      <div style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.16em",
-                    textTransform: "uppercase", color: lcol, marginBottom: "0.6rem" }}>
-        {label}
-      </div>
-      {flat ? children : (
-        <div style={{ borderRadius: 16, border: `1.5px solid ${bdr}`, background: card,
-                      padding: "1.1rem 1.25rem 1.2rem" }}>
-          {children}
-        </div>
-      )}
-    </div>
-  )
+  const Block = (props) => <Panel card={card} dark={dark} {...props} />
   return (
     <div>
       {rep && rep.chain && (
-        <Block label="what it makes you do" lcol={bad}>
+        <Block label="what it makes you do" col={bad} mark="✕">
           <div style={{ display: "grid", gap: "0.85rem" }}>
             {rep.chain.map((step, i) => (
               <div key={i} style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start" }}>
@@ -583,11 +580,11 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
         </Block>
       )}
 
-      <Block label="what is actually true" lcol={sage}>
+      <Block label="what is actually true" col={sage} mark="✓">
         <div style={{ fontSize: "clamp(1.16rem,3.5vw,1.3rem)", color: ink, lineHeight: 1.68 }}>
           {chipMaths(mis.but, sage, dark)}
         </div>
-        {rep && rep.watch && (
+        {rep && rep.watch && !restates(rep.watch, mis.but) && (
           <div style={{ marginTop: "1rem", paddingTop: "0.9rem",
                         borderTop: `1px dashed ${sage}55`, display: "flex", gap: "0.7rem",
                         alignItems: "flex-start" }}>
@@ -605,7 +602,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
       </Block>
 
       {q && (
-        <Block label="what it does to a real question" lcol={col}>
+        <Block label="what it does to a real question" col={col} mark="?">
           {(q.visual || q.viz) && (
             <div style={{ marginBottom: "1rem" }}>
               <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q} />
@@ -649,10 +646,14 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
 
       {mis.fix && onOpenFix && (
         <button onClick={() => onOpenFix(mis.fix)}
-          style={{ background: "none", border: `1.5px dashed ${col}88`, borderRadius: 12,
-                   padding: "0.7rem 1.15rem", color: col, fontWeight: 700, minHeight: 46,
-                   fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit" }}>
-          Read the slide this comes from →
+          style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem",
+                   background: dark ? `${col}1a` : `${col}0e`,
+                   border: `1.5px solid ${col}66`, borderRadius: 12,
+                   padding: "0.72rem 1.2rem", color: textSafe(col, dark), fontWeight: 700,
+                   minHeight: 46, fontSize: "1.04rem", cursor: "pointer",
+                   fontFamily: "inherit" }}>
+          Read the slide this comes from
+          <span aria-hidden="true" style={{ ...MONO }}>&rarr;</span>
         </button>
       )}
     </div>
@@ -665,16 +666,34 @@ function ActTwo({ rep, ink, ink2, bdr, card, warm, sage, bad, dark }) {
   const common = { dark, ink, ink2, bdr, card, warm, sage, bad }
   return (
     <div>
-      <div style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.16em",
-                    textTransform: "uppercase", color: warm, marginBottom: "0.6rem" }}>
-        now take it apart yourself
-      </div>
-      <div style={{ fontSize: "clamp(1.12rem,3.4vw,1.26rem)", color: ink2, lineHeight: 1.65,
-                    marginBottom: "1.4rem", maxWidth: 760 }}>
-        Nothing in here is a picture of the rule. Every number is computed from where you put
-        your hands, so you are not being shown that the rule holds, you are{" "}
-        <b style={{ color: ink }}>watching it hold</b>. There is one task. It cannot be
-        finished while the belief above is still being used.
+      {/* What stood here was four sentences of position before a single thing
+          had been touched, two of them about what this room is NOT. A reader
+          who has clicked into a room marked "the machine" does not need to be
+          told it is not a picture; they need to be told what to do. So the
+          claim that earns its place is the one the reader can check by doing
+          the task, and it is one line, in the same banner the panels on the
+          other two acts use. */}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem",
+                    borderRadius: 16, marginBottom: "1.4rem",
+                    border: `1.5px solid ${warm}3a`, borderLeft: `5px solid ${warm}`,
+                    background: dark ? `linear-gradient(152deg, ${warm}22, ${card} 58%)`
+                                     : `linear-gradient(152deg, ${warm}18, ${card} 58%)`,
+                    padding: "0.9rem 1.2rem 1rem" }}>
+        <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, flexShrink: 0,
+          background: warm, color: "#fff", display: "grid", placeItems: "center", ...MONO,
+          fontSize: "0.86rem", fontWeight: 800, marginTop: "0.18rem" }}>2</span>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ ...MONO, fontSize: "0.92rem", fontWeight: 800, letterSpacing: "0.15em",
+                        textTransform: "uppercase", color: textSafe(warm, dark),
+                        marginBottom: "0.4rem" }}>
+            take it apart yourself
+          </div>
+          <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.22rem)", color: ink2, lineHeight: 1.6 }}>
+            Every number below is computed from where you put your hands. There is{" "}
+            <b style={{ color: ink }}>one task</b>, and it cannot be finished while the belief
+            above is still being used.
+          </div>
+        </div>
       </div>
       {m.kind === "signline" && (
         <SignLine expr={m.expr} factors={m.factors} task={m.task} {...common} />
@@ -711,6 +730,9 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState(null)
   const [score, setScore] = useState({ right: 0, total: 0 })
+  // One entry per question answered, so the row of dots at the top can say
+  // how the retest is actually going instead of only how far through it is.
+  const [marks, setMarks] = useState([])
   const locked = useRef(false)
   const q = pool[i] || null
 
@@ -730,6 +752,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
     const correct = opt.k === q.correct
     setPicked(opt)
     setScore(s => ({ right: s.right + (correct ? 1 : 0), total: s.total + 1 }))
+    setMarks(m => [...m, correct])
     try {
       recordPick({ offered: offeredBy(q), picked: correct ? null : tagForOption(q, opt.t),
                    correct, qid: q.q })
@@ -783,21 +806,33 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
 
   const done = picked !== null
   const right = done && picked.k === q.correct
+  // The retest was a bare white box with three flat rows in it, which is a
+  // thinner version of a screen this app already does well. It is now built
+  // like the rest of the file: the panel states what it is, the row of dots
+  // says how the retest is going rather than only how far through it is, and
+  // the maths inside the question is set on its own chips the way act one
+  // sets it, so the expression can be found without reading the sentence.
+  const dots = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+      {pool.map((_, k) => {
+        const m = marks[k]
+        const here = k === i
+        return (
+          <span key={k} aria-hidden="true"
+            style={{ width: here ? 20 : 9, height: 9, borderRadius: 999,
+                     background: m === true ? sage : m === false ? bad
+                       : here ? warm : (dark ? `${warm}33` : `${warm}2e`) }}/>
+        )
+      })}
+    </span>
+  )
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between",
-                    gap: "0.6rem", flexWrap: "wrap", marginBottom: "0.8rem" }}>
-        <span style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.16em",
-                       textTransform: "uppercase", color: warm }}>
-          question {i + 1} of {pool.length}
-        </span>
-        <span style={{ ...MONO, fontSize: "0.95rem", color: ink2 }}>
-          this counts, exactly as practice does
-        </span>
-      </div>
-
-      <div style={{ borderRadius: 18, border: `1.5px solid ${bdr}`, background: card,
-                    padding: "1.2rem 1.3rem 1.3rem" }}>
+      <Panel label={`question ${i + 1} of ${pool.length}`} col={warm} mark={i + 1}
+        right={dots} card={card} dark={dark}>
+        <div style={{ ...MONO, fontSize: "0.88rem", color: ink2, marginBottom: "0.9rem" }}>
+          This counts, exactly as practice does.
+        </div>
         {(q.visual || q.viz) && (
           <div style={{ marginBottom: "1rem" }}>
             <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q} />
@@ -805,7 +840,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
         )}
         <div style={{ fontFamily: SERIF, fontSize: "clamp(1.26rem,4vw,1.5rem)", fontWeight: 700,
                       color: ink, lineHeight: 1.4, marginBottom: "1.1rem" }}>
-          {q.q}
+          {chipMaths(q.q, warm, dark)}
         </div>
         <div style={{ display: "grid", gap: "0.7rem" }}>
           {shuffled.map((o, n) => {
@@ -814,13 +849,23 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
             const show = done && (chosen || isRight)
             const c = !show ? bdr : isRight ? sage : bad
             return (
-              <button key={o.k} onClick={() => choose(o)} disabled={done}
-                style={{ textAlign: "left", border: `2px solid ${c}`, borderRadius: 14,
+              // Unanswered, an option is a card with a rail down its edge and a
+              // wash under it, the way every option this app has ever offered
+              // is drawn. A flat outlined row reads as a form field, and a
+              // form field is not something anybody wants to press.
+              <motion.button key={o.k} onClick={() => choose(o)} disabled={done}
+                whileHover={done ? {} : { y: -2 }} whileTap={done ? {} : { scale: 0.99 }}
+                style={{ textAlign: "left", borderRadius: 14,
+                         border: `1.5px solid ${show ? c : `${warm}3a`}`,
+                         borderLeft: `5px solid ${show ? c : warm}`,
                          padding: "1rem 1.1rem", minHeight: 62,
                          cursor: done ? "default" : "pointer", fontFamily: "inherit",
-                         background: !show ? (dark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.014)")
-                           : isRight ? (dark ? `${sage}22` : `${sage}12`)
-                                     : (dark ? `${bad}22` : `${bad}12`),
+                         background: !show
+                           ? (dark ? `linear-gradient(135deg, ${warm}1a, ${card} 60%)`
+                                   : `linear-gradient(135deg, ${warm}12, ${card} 60%)`)
+                           : isRight ? (dark ? `${sage}26` : `${sage}16`)
+                                     : (dark ? `${bad}26` : `${bad}16`),
+                         boxShadow: show || dark ? "none" : `0 4px 14px ${warm}14`,
                          opacity: done && !show ? 0.4 : 1,
                          display: "flex", gap: "0.8rem", alignItems: "center" }}>
                 <span style={{ ...MONO, fontSize: "1.05rem", fontWeight: 800,
@@ -832,10 +877,10 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
                   {show ? (isRight ? "✓" : "✕") : "ABCD"[n]}
                 </span>
                 <span style={{ fontSize: "clamp(1.14rem,3.4vw,1.26rem)", color: ink,
-                               lineHeight: 1.5, minWidth: 0 }}>
+                               lineHeight: 1.5, minWidth: 0, fontWeight: 600 }}>
                   {o.t}
                 </span>
-              </button>
+              </motion.button>
             )
           })}
         </div>
@@ -869,7 +914,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </Panel>
     </div>
   )
 }

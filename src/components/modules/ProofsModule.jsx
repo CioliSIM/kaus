@@ -93,6 +93,11 @@ const CHALLENGE_FLAVOURS={
   listen:  { icon:"👂",  label:"Were you listening?",     rule:"dotted" },
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
+  // Nothing is being put to work in a DecisionProof: there is no finished
+  // argument waiting to be applied. The reader assembles one, a move at a
+  // time, and the banner should say so before the first move rather than
+  // after the last.
+  build:   { icon:"🧩",  label:"Build the proof",         rule:"double" },
 }
 
 function ChallengeHead({dark,accent,topic,flavour="work"}){
@@ -104,23 +109,23 @@ function ChallengeHead({dark,accent,topic,flavour="work"}){
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic&&(
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0e0f12":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule==="solid"
-        ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -132,7 +137,7 @@ function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge)return null
   return(
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         onSpeechEnd={onDone} dark={dark}/>
     </div>
   )
@@ -258,7 +263,11 @@ export function ExSteps({dark,steps=[],accent}){
     // and a numbered box makes every argument look like an assembly manual.
     // The steps hang off one accent rail, each arriving under the one before
     // it, and the final line, where the answer lands, carries the weight.
-    <div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+    // The emphasis inside a step was plain bold, which in a serif paragraph
+    // reads as shouting rather than pointing. It takes the step's own accent
+    // instead, set once here as a custom property so the rule can live in one
+    // stylesheet rather than in every step.
+    <div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
       {steps.map((st,i)=>{
         const last=i===steps.length-1
         return(
@@ -354,7 +363,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
             beside him IS the delivery, and a second voice reading it over the
             challenge coach would be two coaches at once. */}
         <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* The beats are marked by a hairline rail with a dot on each one,
               not by numerals: a small digit in a filled disc is too small to
               read and too heavy to ignore, and it carries no information that
@@ -374,7 +383,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
                 <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                   transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                   style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                  <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                  <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                 </motion.div>
                 <div style={{flex:1,minWidth:0,position:"relative"}}>
                   {many&&(
@@ -684,7 +693,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             commenting on a question the reader has not reached yet. */}
         {/* This render is what makes `coachTip` visible. Destructured without
             it, every one of these reads is written and never seen. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="proof-mcq"/>
+        <CoachRead tip={coachTip} answered={solved||wrong.size>0} dark={dark} col={col} id="proof-mcq"/>
       </div>
 
       <div style={{position:"relative"}}>
@@ -745,7 +754,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           border:`2px solid ${solved?pal.blue:"#c83820"}`,
           boxShadow:solved?`0 6px 22px ${pal.blue}22`:"0 6px 22px rgba(200,56,32,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That one holds.":"Not that link.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That one holds.":"Not that link.")} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         {/* A labeled reasoning header separates this block from the reaction
             above it, and the scoped `.mcq-explain` rule gives every <strong>
@@ -779,7 +788,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
               </motion.div>
             )}
             <div className="mcq-explain" style={{marginTop:takeaway?"1rem":0}}>
-              <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
                 <span style={{fontSize:"1.05rem"}}>📐</span>
                 <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -893,7 +902,7 @@ function DecisionProof({dark,pal,steps,accent,onAllDone,flavour,topic,bridge,coa
               fontSize:"1.15rem",color:pal.ink2,fontStyle:"italic",lineHeight:1.65}}>{s.note}</div>}
           </ProofStep>
           {i===idx-1&&reaction&&<div style={{marginTop:"-0.15rem",paddingLeft:"0.15rem"}}>
-            <Coach mood="correct" message={reaction} size={50} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood="correct" message={reaction} size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>}
         </div>
       ))}
@@ -921,13 +930,10 @@ function DecisionProof({dark,pal,steps,accent,onAllDone,flavour,topic,bridge,coa
                 color:pal.ink,lineHeight:1.65}}>
                 {step.prompt}
               </div>
-              {/* No AskBlock in this arena: the step card IS the ask, so the
-                  written read sits under the prompt it is about, and retires
-                  with the first committed move like the bridge above. */}
               {/* This render is what makes `coachTip` visible. Destructured
                   without it, every one of these reads is written and never
                   seen. */}
-              <CoachRead tip={coachTip} dark={dark} col={accent} id="proof-decision"/>
+              <CoachRead tip={coachTip} answered={idx>0} dark={dark} col={accent} id="proof-decision"/>
               <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
                 {step.options.map((opt,oi)=>{
                   const isWrong=wrong.has(oi)
@@ -949,7 +955,7 @@ function DecisionProof({dark,pal,steps,accent,onAllDone,flavour,topic,bridge,coa
                 })}
               </div>
               {wrong.size>0&&<div>
-                <Coach mood="wrong" message={reaction||"Not that one. Look at the step before it."} size={50} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood="wrong" message={reaction||"Not that one. Look at the step before it."} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>}
             </div>
           </motion.div>
@@ -1418,7 +1424,7 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
             {/* This render is what makes `coachTip` visible. Destructured
                 without it, every one of these reads is written and never
                 seen. */}
-            <CoachRead tip={coachTip} dark={dark} col={pal.gold} id="proof-broken"/>
+            <CoachRead tip={coachTip} answered={guessed!==null} dark={dark} col={pal.gold} id="proof-broken"/>
             <div style={{display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
               {steps.map((s,i)=>(
                 <motion.button key={i} whileHover={{scale:1.05,y:-1,background:dark?"rgba(212,168,32,0.12)":"rgba(212,168,32,0.08)"}} whileTap={{scale:0.94}}
@@ -1443,7 +1449,7 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
                 :(dark?`${pal.red}0e`:`${pal.red}08`),
               border:`1.5px solid ${guessed===4?pal.teal:pal.red}40`}}>
               <div style={{marginBottom:"0.6rem"}}>
-                <Coach mood={guessed===4?"correct":"wrong"} message={reaction||(guessed===4?"That is the one.":"No, and that is a reasonable place to look.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={guessed===4?"correct":"wrong"} message={reaction||(guessed===4?"That is the one.":"No, and that is a reasonable place to look.")} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                 color:pal.ink,lineHeight:1.75}}>
@@ -1811,8 +1817,8 @@ function PR_S1({next,dark}){
             the hand-over says so and points the reader at the one thing
             examples cannot do. */}
         <DecisionProof dark={dark} pal={pal} steps={evenSumSteps} accent={pal.teal}
-          flavour="work" topic="Your first proof"
-          bridge="You have just watched four confirmations lose to a single 9, so examples are off the table from here. Same kind of claim, and this time you make the moves that cover every pair at once."
+          flavour="build" topic="Your first proof"
+          bridge="Four confirmations lost to a single 9, so examples are off the table. Same kind of claim, and this time the moves have to cover every pair at once."
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={<>
             {/* The paragraph that states what the proof the reader just built
@@ -1847,7 +1853,7 @@ function PR_S1({next,dark}){
         turns reading six steps into hunting through them. */}
     <BrokenProof dark={dark} onDone={()=>setStep(3)}
       flavour="trap" topic="The illegal step"
-      bridge="Every line you just committed to was forced by the one above it, which is why that argument holds. Six lines below, and exactly one of them is not forced at all."
+      bridge="Every line you committed to was forced by the one above it, which is why that argument holds. Six lines below, and exactly one is not forced at all."
       correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}/>
     </motion.div>}
 
@@ -1861,7 +1867,6 @@ function PR_S1({next,dark}){
     {step>=3&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
       topic="Evidence vs proof"
       flavour="last"
-      bridge="That is what a broken link looks like from the inside, and the five steps around it were perfectly legal. Below, the question is what an argument must touch before it may say every."
       coachTip="All three of those statements happen to be true. What separates them is whether the reason offered closes the claim or just moves it somewhere else."
       q="Which of these three is a proof that every multiple of 6 is even?"
       options={[
@@ -2510,13 +2515,11 @@ function PR_S2({next,dark}){
     </div>
     </motion.div>}
 
-    {/* `listen` because the slide has already put the two languages side by
-        side and named what "some" and "most" hide; this question only asks
-        whether that landed. The bridge, the recap and the badge all say
-        eight, which is how many symbols the slide teaches and how many the
-        reader can count on screen. The tip names the kind of failure at
-        stake rather than quoting an option or handing over the
-        counterexample, which is the explanation's job. */}
+    {/* `listen` because the slide has already put the two languages side by side
+        and named what "some" and "most" hide; this question only asks whether
+        that landed. The tip names the kind of failure at stake rather than
+        quoting an option or handing over the counterexample, which is the
+        explanation's job. */}
     {/* MCQ option balance. All three options end in a short
         self-description, which is the right shape, but the correct one must
         not end on the question's own word, 'precise', or it matches the
@@ -2525,7 +2528,6 @@ function PR_S2({next,dark}){
     {step>=3&&<MCQ dark={dark}
       topic="Precision in a claim"
       flavour="listen"
-      bridge="Eight symbols and a six-part skeleton, all bought to make a claim readable exactly one way. Now it runs backwards: read the wording and ask what each claim still needs before a proof can open."
       coachTip="There is more than one way for a claim to be unprovable, and only one of them is about being false. Both kinds are sitting in front of you."
       q='Which statement is precisely formed and could begin a valid proof?'
       options={[
@@ -2783,8 +2785,8 @@ function PR_S3({next,dark}){
         {/* The six-part skeleton was named one slide ago; this is the first
             time the reader has to fill it in. */}
         <DecisionProof dark={dark} pal={pal} steps={buildSteps} accent={pal.teal}
-          flavour="work" topic="Direct proof"
-          bridge="You can name the six parts of a proof now, which is not the same as being able to write one. Seven moves from n = 2k+1 to n² odd, and none of them are written for you."
+          flavour="build" topic="Direct proof"
+          bridge="Naming the six parts of a proof is not the same as writing one. Seven moves from n = 2k+1 to n² odd, and none of them are written for you."
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(2)}
@@ -2923,8 +2925,7 @@ function PR_S3({next,dark}){
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
       topic="Opening a direct proof"
       flavour="last"
-      bridge="Encoding the hypothesis is finding the hidden there-exists and giving it a name, and you have now done that for one odd number. This claim hands you two of them at once."
-      coachTip="Every option here is a legal thing to write. The question is whether it is the first line of the proof you were actually asked for."
+      coachTip="A direct proof opens by writing down what the hypothesis hands you. Checking cases and assuming the opposite are both proofs of some kind, just not this one."
       q="To prove 'if m and n are odd, then mn is odd' by direct proof, what should be the first step?"
       options={[
         "Write m = 2j+1 and n = 2k+1 for integers j and k, then compute mn = (2j+1)(2k+1).",
@@ -3264,7 +3265,7 @@ function PR_S4({next,dark}){
             it on trust. */}
         <DecisionProof dark={dark} pal={pal} steps={sqrtSteps} accent={pal.pur}
           flavour="prove" topic="√2 is irrational"
-          bridge="Irrational means no pair of whole numbers can do the job, so there is nothing to compute with until you assume such a pair exists. Lowest terms is the condition that later has nowhere left to go."
+          bridge="Irrational means no pair of whole numbers works, so there is nothing to compute with until you assume one does. Lowest terms is the condition that later has nowhere to go."
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(2)}
@@ -3344,7 +3345,6 @@ function PR_S4({next,dark}){
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
       topic="The job of ¬Q"
       flavour="listen"
-      bridge="Nine steps back you assumed something you did not believe for a second, and then spent the whole proof wrecking it. Worth making sure it is clear why that is allowed."
       coachTip="You have just run this exact move over nine steps. The answer is in what happened to the assumption at the end of it, not in any definition."
       q="In a proof by contradiction, what role does the assumption ¬Q play?"
       options={[
@@ -3828,8 +3828,8 @@ function PR_S5({next,dark}){
         {/* The hand-over goes from the fold-it-in-half picture above to the
             thing that picture cannot do on its own. */}
         <DecisionProof dark={dark} pal={pal} steps={gaussSteps} accent={pal.teal}
-          flavour="work" topic="Gauss by induction"
-          bridge="Folding the row back on itself works for whichever n you dial in up there, which still leaves you with the ones you tried. Anchor it once and let the chain carry it to the rest."
+          flavour="build" topic="Gauss by induction"
+          bridge="Folding the row works for whichever n you dial in, which still only gives you the ones you tried. Anchor it once and let the chain carry the rest."
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(2)}
@@ -3885,7 +3885,6 @@ function PR_S5({next,dark}){
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
       topic="Using the hypothesis"
       flavour="listen"
-      bridge="The hypothesis got spent in exactly one place back there, where k(k+1)/2 went in for the sum. One question on what that assumption was actually buying you."
       coachTip="These three differ only in how far they let one assumption about a single k reach. Settle that for yourself before you read them."
       q="In an induction proof, the inductive hypothesis assumes the statement holds for n = k. What does this assumption allow you to do?"
       options={[
@@ -4157,8 +4156,8 @@ function PR_S6({next,dark}){
             the licence for splitting a proof, and the hand-over says so
             before the first decision. */}
         <DecisionProof dark={dark} pal={pal} accent={pal.teal}
-          flavour="work" topic="Split and cover"
-          bridge="An integer is even or it is odd and there is no third thing it can be, which is the entire licence for cutting a proof in two. Take n² + n through both halves and see that nothing escapes."
+          flavour="build" topic="Split and cover"
+          bridge="An integer is even or odd with no third option, and that is the entire licence for cutting a proof in two. Take n² + n through both halves."
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef} steps={[
           {label:"Claim",phase:"Setup",
            prompt:"n is either even or odd, those are the only two possibilities. What does that suggest as a strategy?",
@@ -4345,7 +4344,7 @@ function PR_S6({next,dark}){
             the reader to distrust. */}
         <DecisionProof dark={dark} pal={pal} steps={absValSteps} accent={pal.gold}
           flavour="prove" topic="|n| ≥ 0"
-          bridge="Routing values one at a time never gets past the values you tried, which slide one told you to distrust. Close it properly: two branches, with no real number left standing outside them."
+          bridge="Testing values one at a time never gets past the values you tried. Close it instead: two branches, with no real number left standing outside them."
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}/>
       </div>
     </div>
@@ -4361,7 +4360,6 @@ function PR_S6({next,dark}){
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
       topic="Choosing the split"
       flavour="last"
-      bridge="Twice now the split was chosen by the claim rather than by you: parity for n² + n, sign for |n|. Below, n² − n, and the work is deciding which property of n this expression actually turns on."
       coachTip="A bad split does not hand you a wrong answer, it hands you a proof with a hole in it. That is what makes one of these easy to wave through."
       q="You want to prove: 'for all integers n, n² − n is always even.' Which case split actually works, using only what you've seen so far?"
       options={[
@@ -4747,7 +4745,6 @@ function PR_S7({next,dark}){
     {step>=2&&<MCQ dark={dark}
       topic="True vs provable"
       flavour="trap"
-      bridge="You have walked both branches yourself and watched each one shut. What Gödel proved is a statement about the reach of proof, not about the reliability of arithmetic."
       coachTip="Consistency is granted in the claim's opening words, so nothing this system proves can be false. The failure being described is of an entirely different kind."
       q="Gödel's incompleteness theorem states that in any consistent formal system capable of arithmetic, there exist statements that are:"
       options={[
@@ -4919,7 +4916,7 @@ function PR_S8({next,dark}){
      claim:"For all n ≥ 1: 1 + 3 + 5 + ... + (2n−1) = n²",
      technique:"Mathematical induction",
      flavour:"listen",
-     bridge:"One row of the compass above was about a claim indexed by n whose k+1 case has the k case sitting inside it. Check whether you spotted which row this one belongs to.",
+     bridge:"One row of the compass was about a claim indexed by n whose k+1 case has the k case sitting inside it. Which row does this one belong to?",
      hint:"The left side is the sum of the first n odd numbers. Base case: n=1. Inductive step: assume it holds for k, prove k+1.",
      guided:[
        {label:"Base case",phase:"Setup",
@@ -5251,7 +5248,7 @@ function PR_S8({next,dark}){
                   :(dark?`${pal.gold}12`:`${pal.gold}08`),
                 border:`1.5px solid ${technique===sel.technique?pal.teal:pal.gold}45`}}>
                 <div style={{marginBottom:"0.6rem"}}>
-                  <Coach mood={technique===sel.technique?"correct":"wrong"} message={techReaction||(technique===sel.technique?"Good instinct.":"Interesting choice.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+                  <Coach mood={technique===sel.technique?"correct":"wrong"} message={techReaction||(technique===sel.technique?"Good instinct.":"Interesting choice.")} size={36} showBubble={true} autoSpeak dark={dark}/>
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,lineHeight:1.65}}>
                   {technique===sel.technique
@@ -5286,7 +5283,7 @@ function PR_S8({next,dark}){
                       {text}
                     </ProofStep>
                     {i===stepIdx-1&&guidedReaction&&<div style={{marginTop:"-0.15rem",paddingLeft:"0.15rem"}}>
-                      <Coach mood="correct" message={guidedReaction} size={50} showBubble={true} autoSpeak dark={dark}/>
+                      <Coach mood="correct" message={guidedReaction} size={36} showBubble={true} autoSpeak dark={dark}/>
                     </div>}
                   </div>
                 ))}
@@ -5335,7 +5332,7 @@ function PR_S8({next,dark}){
                           })}
                         </div>
                         {wrongIdxs.size>0&&<div>
-                          <Coach mood="wrong" message={guidedReaction||"Not that one. Look at the step before it."} size={50} showBubble={true} autoSpeak dark={dark}/>
+                          <Coach mood="wrong" message={guidedReaction||"Not that one. Look at the step before it."} size={36} showBubble={true} autoSpeak dark={dark}/>
                         </div>}
                       </div>
                     </div>
@@ -5384,20 +5381,15 @@ function PR_S8({next,dark}){
         fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
         Here is one nobody has ever proved. Take any positive number. If it's even, halve it.
         If it's odd, triple it and add 1. Repeat. The <strong style={{color:pal.pur}}>Collatz conjecture</strong>{" "}
-        claims you always eventually land on 1, and for every number anyone has ever tried,
-        by hand or by supercomputer, it does. Nobody has proven it always happens.
-        Nobody has found a single number where it fails. Mathematicians have offered real
-        money for a proof either way. The techniques you just used (direct proof, contradiction,
-        induction) are exactly the tools people are still throwing at it. Maybe one day, one of them is yours.
+        claims you always land on 1. Every number anyone has tried, by hand or by supercomputer,
+        does. Nobody has proved it always happens, and nobody has found one where it fails.
+        The three techniques you just used are the ones still being thrown at it.
       </div>
     </motion.div>}
 
-    {/* The last question of the Learn path, and the bridge points at the
-        instinct score the slide has just printed. */}
     {solvedCount===3&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
       topic="Reading the shape"
       flavour="last"
-      bridge="The compass worked because each claim announced itself before any proof opened: already factored, nothing exists, indexed by n. The last question is what that announcement is made of."
       coachTip="These three descriptions differ only in where the work happens: inside the claim, inside the attempts, or in a table learned in advance."
       q="You have seen all three proofs. Which of these best describes what it means to choose the right proof technique?"
       options={[

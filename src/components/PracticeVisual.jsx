@@ -571,6 +571,7 @@ const PAD = { l: 24, r: 14, t: 14, b: 22 }
 const W = 240, H = 150
 const FS = 8.5   // the size a mark label is set in
 const LBL = 11   // how far the label clears the dot
+const DOT = 4.6  // the radius of a mark, which a label beside it must clear
 
 // Maps maths coordinates onto the 240×150 viewBox. Given only an x window it
 // derives the y window from the function itself, so an author never has to
@@ -654,26 +655,75 @@ function fmt(v) {
 // is what an SVG with no layout pass allows: the face is monospaced here, so a
 // character count IS the width, and the constant is that face's advance at the
 // size the labels are set in.
-function labelBox(S, m, force) {
+function labelBox(S, m, place) {
   const X = S.px(m.x), Y = S.py(m.y ?? 0)
   const w = String(m.label).length * 5.1 + 2
   // A mark near the ceiling has nowhere above it: the label would be drawn
-  // outside the plot and clipped, so it goes under the dot instead. `force`
+  // outside the plot and clipped, so it goes under the dot instead. `place`
   // overrides that when the caller has found a reason to send it the other
   // way, and the floor is checked as well so the override cannot push a label
   // off the bottom edge.
-  const below = force === "below" ? Y + LBL + FS < H - PAD.b
-    : force === "above" ? Y - LBL - FS < PAD.t
-    : Y - LBL - FS < PAD.t
-  const ty = below ? Y + LBL + FS - 2 : Y - LBL
-  let anchor = "middle", tx = X
-  if (X - w / 2 < PAD.l) { anchor = "start"; tx = PAD.l }
-  else if (X + w / 2 > W - PAD.r) { anchor = "end"; tx = W - PAD.r }
+  const v = typeof place === "string" ? place : place && place.v
+  const h = (place && typeof place === "object" && place.h) || "center"
+  const below = v === "below" ? Y + LBL + FS < H - PAD.b : Y - LBL - FS < PAD.t
+  // A mark sitting low in the box has no room under it, so above and below
+  // collapse onto the same line and every place a label could take is the same
+  // place. A second line, one label-height further out, is the way past that:
+  // the vertex label of a parabola whose roots are a unit apart goes over the
+  // two root labels rather than through them. It is offered only when it stays
+  // inside the plot, and when it does not the candidate simply repeats the
+  // first line and is scored no better than it.
+  const lift = place && place.row ? FS + 4 : 0
+  let ty = below ? Y + LBL + FS - 2 : Y - LBL
+  if (lift) {
+    const lifted = below ? ty + lift : ty - lift
+    if (lifted - FS > PAD.t && lifted < H - PAD.b + 4) ty = lifted
+  }
+  // Above and below are only two of the places a label can go, and on a dot
+  // that has another dot directly over it they are both spoken for. The third
+  // and fourth are beside it: the label starts clear of the circle and runs
+  // out to one side, which is room the other dot cannot be using.
+  let anchor = h === "right" ? "start" : h === "left" ? "end" : "middle"
+  let tx = h === "right" ? X + DOT + 1 : h === "left" ? X - DOT - 1 : X
+  if (anchor === "middle") {
+    if (X - w / 2 < PAD.l) { anchor = "start"; tx = PAD.l }
+    else if (X + w / 2 > W - PAD.r) { anchor = "end"; tx = W - PAD.r }
+  } else if (anchor === "start" && tx + w > W - PAD.r) {
+    anchor = "end"; tx = Math.max(PAD.l + w, X - DOT - 1)
+  } else if (anchor === "end" && tx - w < PAD.l) {
+    anchor = "start"; tx = Math.min(W - PAD.r - w, X + DOT + 1)
+  }
   const x1 = anchor === "start" ? tx : anchor === "end" ? tx - w : tx - w / 2
   return { tx, ty, anchor, below, x1, x2: x1 + w, y1: ty - FS + 1.5, y2: ty + 2.5 }
 }
 
 const hits = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2
+// How badly two labels sit on each other, so that when every candidate place
+// is taken the least bad one can be chosen instead of the first one tried.
+const overlapArea = (a, b) =>
+  Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) *
+  Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
+// The places a mark label may stand, in the order they are offered. The first
+// is where a label goes when nothing is in the way, so a figure with no
+// crowding draws exactly as it did before.
+const PLACES = [
+  { v: "above", h: "center" }, { v: "below", h: "center" },
+  { v: "above", h: "right" }, { v: "above", h: "left" },
+  { v: "below", h: "right" }, { v: "below", h: "left" },
+  { v: "above", h: "center", row: 1 }, { v: "below", h: "center", row: 1 },
+  { v: "above", h: "right", row: 1 }, { v: "above", h: "left", row: 1 },
+]
+function placeLabel(S, m, taken) {
+  let best = null, bestCost = Infinity
+  for (const p of PLACES) {
+    const box = labelBox(S, m, p)
+    let cost = 0
+    for (const b of taken) cost += overlapArea(box, b)
+    if (cost === 0) return box
+    if (cost < bestCost) { bestCost = cost; best = box }
+  }
+  return best
+}
 
 // Every word a figure writes over its own drawing goes through here, and it
 // does the two things a bare <text> cannot. It keeps the word inside the box:
@@ -820,22 +870,20 @@ function VizPlot({ spec, pal, dark }) {
   // Only marks that carry a label can hide a tick; an unlabelled dot is not
   // competing for the same space.
   // Two marked points close together write their labels on the same line, and
-  // on a box this size that line is almost always long enough to carry both.
-  // So the labels are laid out here rather than inside each mark: the first
-  // keeps the side it asked for, and any later one that lands on an earlier
-  // box is sent to the other side of its own dot. A label that cannot fit
-  // either way stays where it was, since a label drawn over another is still
-  // readable and a label drawn outside the plot is not.
+  // on a box this size that line is often not long enough to carry both. So
+  // the labels are laid out here rather than inside each mark: the first keeps
+  // the place it asked for, and any later one that lands on an earlier box
+  // tries the other five places around its own dot before settling.
+  //
+  // Trying only above and below was not enough. Three marks in a row, or two
+  // marks one above the other, use up both and the third label was then drawn
+  // straight through an earlier one: "centre 2.5" written across the roots at
+  // 2 and 3, "4 by 6" and "5 by 5" welded into one word. With the two beside
+  // positions added there is somewhere to go, and when every place really is
+  // taken the least overlapping one is chosen rather than the first tried.
   const labelled = marks.filter(m => m.label != null && Number.isFinite(m.x))
   const labelBoxes = []
-  for (const m of labelled) {
-    let box = labelBox(S, m)
-    if (labelBoxes.some(b => hits(box, b))) {
-      const flip = labelBox(S, m, box.below ? "above" : "below")
-      if (!labelBoxes.some(b => hits(flip, b))) box = flip
-    }
-    labelBoxes.push(box)
-  }
+  for (const m of labelled) labelBoxes.push(placeLabel(S, m, labelBoxes))
   const boxFor = new Map(labelled.map((m, i) => [m, labelBoxes[i]]))
   return (
     <Frame>
@@ -1102,25 +1150,51 @@ function VizTriangle({ spec, pal }) {
   const oy = H - PAD.b - ((H - PAD.t - PAD.b) - spanY * k) / 2
   const P2 = (x, y) => [ox + (x - lo) * k, oy - (y - vlo) * k]
   const [ax, ay] = P2(Ax, Ay), [bx, by] = P2(Bx, By), [cx2, cy2] = P2(Cx, Cy)
-  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
   // A side label belongs beside its own side, not on it, and the direction
-  // that means is away from the middle of the triangle. Placed at the bare
-  // midpoint, the labels of two sides that meet at a sharp angle are written
-  // one on top of the other; pushed out along the line from the centroid,
-  // they separate by construction, whatever shape the sides make.
+  // that means is away from the middle of the triangle. Pushed out along the
+  // line from the centroid, two labels that would have been written one on top
+  // of the other separate, whatever shape the sides make.
+  //
+  // Whatever shape, but not whatever length. In a tall thin triangle the
+  // vertical side and the hypotenuse have midpoints a few units apart while
+  // their labels are twenty units wide, so pushing them apart sideways runs
+  // them into the frame and they were clamped back on top of each other:
+  // "13 = |v|" through "12 (z)", "|u|=√45" through "the part left over". A
+  // label does not have to sit at the midpoint, though. It can slide along its
+  // own side, which keeps it beside the side it names and moves it out of the
+  // other label's line entirely. Each one is offered the midpoint first, so a
+  // triangle with room to spare looks exactly as it did.
   const gx = (ax + bx + cx2) / 3, gy = (ay + by + cy2) / 3
-  const outward = pt => {
-    const dx = pt[0] - gx, dy = pt[1] - gy, L = Math.hypot(dx, dy) || 1
-    return [pt[0] + (dx / L) * 10, pt[1] + (dy / L) * 10 + 3]
+  const ALONG = [0.5, 0.34, 0.66, 0.24, 0.76]
+  const sideLabel = (p, q, txt, taken) => {
+    const w = String(txt).length * 9 * 0.6 + 2
+    let best = null, bestCost = Infinity
+    for (const t of ALONG) {
+      const mx = p[0] + (q[0] - p[0]) * t, my = p[1] + (q[1] - p[1]) * t
+      const dx = mx - gx, dy = my - gy, L = Math.hypot(dx, dy) || 1
+      const x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, mx + (dx / L) * 10))
+      const y = Math.max(11, Math.min(H - 4, my + (dy / L) * 10 + 3))
+      const box = { x1: x - w / 2, x2: x + w / 2, y1: y - 9, y2: y + 3 }
+      let cost = 0
+      for (const b of taken) cost += overlapArea(box, b)
+      if (cost === 0) { taken.push(box); return [x, y] }
+      if (cost < bestCost) { bestCost = cost; best = [x, y, box] }
+    }
+    taken.push(best[2])
+    return [best[0], best[1]]
   }
+  const triTaken = []
+  const sideLabels = [
+    [[bx, by], [cx2, cy2], labels.a ?? a],
+    [[ax, ay], [cx2, cy2], labels.b ?? b],
+    [[ax, ay], [bx, by], labels.c ?? c],
+  ].map(([p, q, txt]) => [sideLabel(p, q, txt, triTaken), txt])
   return (
     <Frame>
       <motion.polygon points={`${ax},${ay} ${bx},${by} ${cx2},${cy2}`}
         fill={pal.sage} fillOpacity={0.16} stroke={pal.warm} strokeWidth={3} strokeLinejoin="round"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}/>
-      {[[outward(mid([bx, by], [cx2, cy2])), labels.a ?? a],
-        [outward(mid([ax, ay], [cx2, cy2])), labels.b ?? b],
-        [outward(mid([ax, ay], [bx, by])), labels.c ?? c]].map(([pt, txt], i) => (
+      {sideLabels.map(([pt, txt], i) => (
         <VLabel key={`tl${i}`} x={pt[0]} y={pt[1]} size={9} fill={pal.ink2} pal={pal}>
           {txt}
         </VLabel>
@@ -1189,7 +1263,7 @@ function VizParametric({ spec, pal }) {
   const d = pts.map((p, i) => `${i ? "L" : "M"} ${S.px(p[0]).toFixed(2)} ${S.py(p[1]).toFixed(2)}`).join(" ")
   // Same layout pass the plot kind runs, for the same reason: two marks close
   // together on a loop write their labels on one line unless one of them is
-  // sent to the other side of its own dot.
+  // sent to another place around its own dot.
   const pmarks = marks.map(t => ({
     x: x(typeof t === "number" ? t : t.t), y: y(typeof t === "number" ? t : t.t),
     label: typeof t === "number" ? null : t.label,
@@ -1198,11 +1272,7 @@ function VizParametric({ spec, pal }) {
   const taken = []
   for (const m of pmarks) {
     if (m.label == null || !Number.isFinite(m.x)) continue
-    let box = labelBox(S, m)
-    if (taken.some(b => hits(box, b))) {
-      const flip = labelBox(S, m, box.below ? "above" : "below")
-      if (!taken.some(b => hits(flip, b))) box = flip
-    }
+    const box = placeLabel(S, m, taken)
     taken.push(box); pboxes.set(m, box)
   }
   return (

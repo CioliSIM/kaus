@@ -36,7 +36,7 @@ const SectionTitle = ({children,dark,eyebrow,accent}) => {
 
 // The scoped inline-emphasis rule for `.mcq-explain` markup, held as one
 // shared constant so any block that renders the class injects the same rule.
-const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 
 
 
@@ -125,7 +125,11 @@ export function ExSteps({ dark, steps = [], accent }) {
   const pal = P(dark)
   const col = accent || pal.sand
   return (
-    <div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+    // The emphasis inside a step was plain bold, which in a serif paragraph
+    // reads as shouting rather than pointing. It takes the step's own accent
+    // instead, set once here as a custom property so the rule can live in one
+    // stylesheet rather than in every step.
+    <div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
       {steps.map((st,i)=>{
         const last = i === steps.length - 1
         return (
@@ -246,7 +250,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.1rem 1.25rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* A 0.72rem digit inside a 22px filled disc is too small to
                   read comfortably and too heavy to ignore, and it carries no
                   information: sentences read top to bottom already ARE in
@@ -269,7 +273,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -679,23 +683,23 @@ function ChallengeHead({ dark, accent, topic, flavour="work" }) {
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic && (
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#1a1714":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule === "solid"
-        ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -707,7 +711,7 @@ function CoachBridge({ dark, bridge, answered, onDone }) {
   if (answered || !bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         onSpeechEnd={onDone} dark={dark}/>
     </div>
   )
@@ -727,7 +731,7 @@ function StepReact({ dark, ok, reaction }) {
       style={{ marginTop:"0.6rem", padding:"0.6rem 0.85rem", borderRadius:10,
         background: ok ? (dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)") : (dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
         border:`1.5px solid ${ok?pal.sage:"#A32D2D"}` }}>
-      <Coach mood={ok?"correct":"wrong"} message={reaction} size={50} showBubble={true} autoSpeak dark={dark}/>
+      <Coach mood={ok?"correct":"wrong"} message={reaction} size={36} showBubble={true} autoSpeak dark={dark}/>
     </motion.div>
   )
 }
@@ -817,7 +821,7 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
           <AskBlock node={prompt} col={col} dark={dark}/>
           {/* Pi's read of the question, under the ask. Without this render
               the `coachTip` destructured above is written and never seen. */}
-          <CoachRead tip={coachTip} dark={dark} col={col} id="sys-mcqcard"/>
+          <CoachRead tip={coachTip} answered={picked!==null} dark={dark} col={col} id="sys-mcqcard"/>
         </div>
 
         <div style={{ position:"relative" }}>
@@ -881,7 +885,7 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
                 border:`2px solid ${solved?pal.sage:"#A32D2D"}`,
                 boxShadow: solved ? "0 6px 22px rgba(45,90,78,0.18)" : "0 6px 22px rgba(163,45,45,0.15)" }}>
               <div style={{ marginBottom:"0.7rem" }}>
-                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               {/* A labelled reasoning header separates this block from the
                   reaction above it, and the scoped `.mcq-explain` rule gives
@@ -1444,7 +1448,7 @@ function Slide1({next, dark}) {
               <div style={{marginBottom:"0.6rem"}}>
                 <Coach mood={guess0Good?"correct":"wrong"}
                   message={guess0Good?"Right on the crossing.":"Close. The real one is the gold dot."}
-                  size={50} showBubble={true} autoSpeak dark={dark}/>
+                  size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               <div style={{fontSize:"1.15rem",lineHeight:1.8}}>
                 {guess0Good
@@ -1569,7 +1573,6 @@ function Slide1({next, dark}) {
             four of this module's tips are built on. */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem",marginBottom:"0.9rem"}}>
           <MCQCard dark={dark} topic="Forcing y from x" flavour="predict"
-            bridge="Pick x yourself and watch the equation refuse to let you pick y as well. That refusal is the whole subject."
             coachTip="The rearranged line two blocks up is a machine you already built. Nothing new is being asked for here: this is the first x you get to put into it."
             prompt={<>Run the machine at <strong>x = 1</strong>: equation (1) becomes <strong>2(1) + y = 7</strong>. What y does it hand back?</>}
             options={["5","9","−5","2"]} correct={0}
@@ -2006,7 +2009,6 @@ function Slide2({next, dark}) {
   // 0=think  1=confirm mult  2=cancellation  3=solve x  4=solve y  5=done
   const [xOk, setXOk] = useState(false)
   const [yOk, setYOk] = useState(false)
-  const [multAnswered, setMultAnswered] = useState(false)
   const [xAnswered, setXAnswered] = useState(false)
   const [yAnswered, setYAnswered] = useState(false)
 
@@ -2141,27 +2143,11 @@ function Slide2({next, dark}) {
           </div>
         </div>
 
+        {/* The phase closed on a question asking the reader to run m = −p/q
+            on the two numbers written directly above it. The reading ends
+            when the reading is finished; Practice is where it is tested. */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-          <MCQCard dark={dark} topic="Choosing the multiplier" flavour="work"
-            bridge="You have the rule on the board: m = −p/q. Rules are cheap until you run one, so run it on the two numbers in front of you."
-            correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-            coachTip="A multiplier has to leave the equation saying the same thing about x and y, which rules out anything that deletes a term you were not aiming at."
-            prompt={<>The y-coefficients are <strong>p = +1</strong> in (1) and <strong>q = −1</strong> in (2). What do you multiply (2) by so the y-terms cancel on adding?</>}
-            options={["1","−1","2","0"]} correct={0}
-            hint="Everything you need is already written down. p and q are named in the question, m = −p/q is on the board two blocks up. Put one into the other instead of hunting for a number that looks right."
-            explanation={<>
-              <ExFormula dark={dark} accent={pal.warm} formula="m = −p/q = −(+1)/(−1) = 1"
-                caption={<>Check it on the y-terms: +1 + 1×(−1) = <strong>0</strong>, so (1)'s +y and (2)'s −y annihilate.</>}/>
-              {/* Why the zero multiplier needs a note of its own. */}
-              <ExNote dark={dark} accent={pal.warm} label="Why 0 is not an answer">
-                Multiplying (2) by 0 does remove its y. It also removes its <strong>x</strong> and its
-                <strong> constant</strong>. What is left is 0 = 0: true, useless, and you are now one
-                equation short.
-              </ExNote>
-            </>}
-            takeaway={<>The multiplier is never a guess. It is −p/q, the two coefficients of the variable you want gone.</>}
-            onDone={()=>setMultAnswered(true)}/>
-          {multAnswered && <Next dark={dark} onClick={()=>setPhase(2)}/>}
+          <Next dark={dark} onClick={()=>setPhase(2)}/>
         </div>
       </motion.div>
     )}
@@ -2343,7 +2329,6 @@ function Slide2({next, dark}) {
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
           <MCQCard dark={dark} topic="Back-substituting x" flavour="last"
-            bridge="Elimination hands back one coordinate, and a crossing point needs two. Putting x back into an original equation is the move that recovers the other, and either of the two originals will do it."
             correctMsgRef={correctRef} wrongMsgRef={wrongRef}
             coachTip="Those four options are two magnitudes and their negatives, so whichever way a sign goes astray on the way there, the list has a home waiting for it."
             prompt={<>You know <strong>x = 3</strong>. Feed it back into (1): <strong>2(3) + y = 7</strong>. What is y?</>}
@@ -2487,7 +2472,6 @@ function Slide3({next, dark}) {
       // The bridge frames this one step and no more. Promising the cost
       // comparison here would pre-announce the verdict the two step-count
       // cards deliver.
-      bridge:"Elimination cannot start until both equations wear the same shape, so this first step is pure admin.",
       show:"(1) y = 2x − 1\nMove 2x to the left → ___x + y = −1",
       prompt:<>Moving <strong>2x</strong> across the equals sign: what coefficient does x end up with?</>,
       options:["−2","2","−1","1"], correctIdx:0,
@@ -2497,7 +2481,6 @@ function Slide3({next, dark}) {
       keep:<>Elimination wants both equations in ax + by = c form. Getting them there is a real cost, and it is the cost you compare against.</>,
       done:"−2x + y = −1 ✓" },
     { step:"Subtract (2) − (1)", flavour:"trap",
-      bridge:"Both y-coefficients are +1 now, so one subtraction deletes y. The subtraction itself is where this step is usually lost, not the idea.",
       show:"(2) 3x + y = 14\n(1) −2x + y = −1\ny cancels → (3−(−2))x = 14−(−1)",
       prompt:<>Both y-coefficients are <strong>+1</strong>, so subtracting kills y. That leaves ___x = 15. What is the coefficient?</>,
       options:["5","1","−5","15"], correctIdx:0,
@@ -2513,7 +2496,6 @@ function Slide3({next, dark}) {
       keep:<>When the two coefficients are already equal, subtract. Whatever you do to the left sides you do to the right, or the balance tips.</>,
       done:"5x = 15 ✓" },
     { step:"Solve x", flavour:"quick",
-      bridge:"Two equations in two unknowns became one equation in one the moment y cancelled. A system is only a system while more than one unknown is still in play.",
       show:"5x = 15", prompt:"x =",
       options:["3","5","15","75"], correctIdx:0,
       tip:"Five lots of x come to fifteen, so x is the size of one lot. Division is what recovers it, and multiplying the two numbers together is the usual slip.",
@@ -2524,14 +2506,13 @@ function Slide3({next, dark}) {
       // The bridge names this step only. A second sentence pointing at the
       // next column would be a table of contents the slide reaches on its
       // own.
-      bridge:"Last step of this column, and the only one that needs the x you just found.",
       show:"x = 3 → plug into (2): 3(3) + y = 14", prompt:"y =",
       options:["5","9","14","23"], correctIdx:0,
       // Every earlier step of this column ends by combining the two numbers
       // in front of the reader, and this one does not, which is exactly the
       // habit the distractors are built to catch. The tip names that trap
       // instead of doing the subtraction out loud.
-      tip:"Every step of this column so far has ended by combining the two numbers in front of you. This one ends by asking what is missing between them.",
+      tip:"Every earlier step in this column ended in a cancellation or a division. This one starts with x already known, so there is nothing left to eliminate.",
       // The hint points at equation (2), which is what the step above it and
       // its own "reach 14" are about. On a slide whose whole subject is
       // telling the two apart, sending the reader to (1) is the one
@@ -2547,7 +2528,6 @@ function Slide3({next, dark}) {
   ]
   const SUB = [
     { step:"Substitute", flavour:"predict",
-      bridge:"Same system, other route. Equation (1) already says what y IS, so watch how much of that admin step you just paid for disappears.",
       show:"y = 2x−1 already isolated\nPlug into (2): 3x + (2x−1) = 14\ncombine: 5x − 1 = 14",
       prompt:<>Pouring <strong>2x − 1</strong> in for y gave <strong>5x − 1 = 14</strong>. So 5x = ?</>,
       options:["15","13","14","9"], correctIdx:0,
@@ -2564,7 +2544,7 @@ function Slide3({next, dark}) {
       keep:<>Substitution deletes a variable by replacing it, elimination by cancelling it. Both land on one equation in one unknown.</>,
       done:"5x = 15 ✓" },
     { step:"Solve x", flavour:"listen", recognise:true,
-      bridge:"This is the same line elimination produced, reached from the other direction. When two routes through a system meet at an identical equation, it is because both were deleting the same variable.",
+      bridge:"The same line elimination produced, reached from the other direction. Two routes meet at an identical equation because both were deleting the same variable.",
       show:"5x = 15", prompt:"x =",
       recogniseLabel:"Same line as before · x = 3 →",
       recogniseNote:<>It still counts as a step, and that is the point. Both columns have to solve
@@ -2573,7 +2553,6 @@ function Slide3({next, dark}) {
         in it.</>,
       done:"x = 3 ✓" },
     { step:"Solve y", flavour:"last",
-      bridge:"Substitution finishes where it began. Equation (1) was already a rule for y in terms of x, and there is now an x to feed into it.",
       show:"x = 3 → use (1): y = 2(3) − 1", prompt:"y =",
       options:["5","6","4","7"], correctIdx:0,
       // What is really being tested here is not evaluation but the difference
@@ -3459,9 +3438,7 @@ function Slide5({next, dark}) {
       lhsPrompt:"Left side: (x+y) − (x+y) =",
       rhsPrompt:"Right side: 5 − 3 =",
       lhsFlavour:"predict",
-      lhsBridge:"Elimination subtracts one equation from another so that one variable disappears. Run it here exactly as you always have, and count how many variables actually disappear.",
       rhsFlavour:"trap",
-      rhsBridge:"The variables are gone and we are not done, which has never happened to you before. Everything now depends on this one subtraction.",
       lhsAnswer:0,
       rhsAnswer:2,
       lhsOptions:["0","2","−2","1"], lhsCorrectIdx:0,
@@ -3497,9 +3474,7 @@ function Slide5({next, dark}) {
       lhsPrompt:"Left side: (4x+2y) − 2(2x+y) =",
       rhsPrompt:"Right side: 8 − 2×4 =",
       lhsFlavour:"work",
-      lhsBridge:"These two left sides are not identical, so scale (1) by 2 before you subtract anything. Then count how many variables survive the subtraction.",
       rhsFlavour:"predict",
-      rhsBridge:"Both variables have vanished again, so whatever this line comes to is the entire verdict on the system. Work it out before you decide what it means.",
       lhsAnswer:0,
       rhsAnswer:0,
       lhsOptions:["0","4x","2","−2"], lhsCorrectIdx:0,
@@ -4101,7 +4076,6 @@ function Slide6({next, dark}) {
 
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
           <MCQCard dark={dark} topic="Computing det" flavour="prove"
-            bridge="Do not take my word for the system being broken. The number that proves it is two multiplications long."
             correctMsgRef={correctRef} wrongMsgRef={wrongRef}
             coachTip="The determinant is a difference of two products, not a sum of them, and both diagonals have to be multiplied out before either meets that minus sign."
             prompt={<>With <strong>a=3, b=1, c=6, d=2</strong>, the determinant is <strong>3×2 − 1×6</strong>. What does it come to?</>}
@@ -4885,7 +4859,7 @@ function Slide7({next, dark}) {
               background:callOk?(dark?"rgba(45,90,78,0.13)":"rgba(45,90,78,0.07)"):(dark?"rgba(163,45,45,0.13)":"rgba(163,45,45,0.07)"),
               border:`2px solid ${callOk?pal.sage:"#A32D2D"}`}}>
               <div style={{marginBottom:"0.65rem"}}>
-                <Coach mood={callOk?"correct":"wrong"} size={50} showBubble autoSpeak dark={dark}
+                <Coach mood={callOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
                   message={callOk?"That is what the frame just did.":"The frame did something else."}/>
               </div>
               <div style={{fontSize:"1.25rem",color:pal.ink,lineHeight:1.75}}>

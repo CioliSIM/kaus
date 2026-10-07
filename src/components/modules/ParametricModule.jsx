@@ -496,7 +496,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 once. */}
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* The beat markers are a thread, not numerals: a hairline rail
                   with a dot on each beat, the sequence expressed by position
                   instead of notation, with a soft ring on the last dot so the
@@ -519,7 +519,7 @@ function HintButton({hint,dark,accent, onOpen}){
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many&&(
@@ -591,21 +591,21 @@ function ChallengeBanner({dark,col,topic,flavour="work"}){
     <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {topic&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>}
     </div>
     {FLAV.rule==="solid"
-      ?<div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ?<div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       :<div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -624,7 +624,7 @@ function ChallengeBanner({dark,col,topic,flavour="work"}){
 function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge) return null
   return<div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
       onSpeechEnd={onDone} dark={dark}/>
   </div>
 }
@@ -643,7 +643,7 @@ function CoachBridge({dark,bridge,answered,onDone}){
 function ExplainPanel({dark,children}){
   const pal=P(dark)
   return<div className="mcq-explain" style={{marginTop:"0.9rem"}}>
-    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
       <span style={{fontSize:"1.05rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -708,7 +708,7 @@ function QuestionCard({dark,col,children,answered,coachTip}){
     {/* Pi's read of the question: `coachTip` is rendered here through
         CoachRead, under the ask, so a tip written into a question bank is
         actually seen. */}
-    <CoachRead tip={coachTip} dark={dark} col={col} id="param-qcard"/>
+    <CoachRead tip={coachTip} answered={answered} dark={dark} col={col} id="param-qcard"/>
   </div>
 }
 
@@ -935,10 +935,8 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   const newCorrect=shuffled.indexOf(correct)
   const ok=sel===newCorrect
   return<Arena dark={dark} col={col}>
-    {/* The bridge sits above the header because it hands over from the
-        lesson, then the question card. Pi's read of the question sits inside
-        that card, under the ask, so nothing is withheld and nothing is
-        stacked on top. */}
+    {/* Pi's read of the question sits inside that card, under the ask, so nothing
+        is withheld and nothing is stacked on top. */}
     <CoachBridge dark={dark} bridge={bridge} answered={sel!==null}/>
     <ChallengeBanner dark={dark} col={col} topic={topic} flavour={flavour}/>
     <QuestionCard dark={dark} col={col} answered={sel!==null} coachTip={coachTip}>{q}</QuestionCard>
@@ -994,7 +992,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's it.":"Not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
@@ -1050,7 +1048,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
           border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
           boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's it.":"Not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         <Takeaway dark={dark}>{takeaway}</Takeaway>
         <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
@@ -1757,7 +1755,6 @@ function Par_S1({next,dark}){
       /* trap: one distractor draws the identical circle to the winner and is
          still not parametric, which is the whole point. */
       flavour="trap"
-      bridge="Five frames to say one thing: a journey needs a driver that is neither x nor y. Everything below is notation, and the driver is either written into it or it is not."
       coachTip="Identical circles can come out of equations built on completely different plans, so read what each line does with its letters, not what it would draw."
       q={<>
         <div style={{fontSize:"1.35rem",fontWeight:600,color:pal.ink,lineHeight:1.55,marginBottom:"0.45rem"}}>
@@ -2120,58 +2117,8 @@ function Par_S2({next,dark}){
       </div>
     </div>
 
-    {/* The pair is the hero of its own question, the given value of t sits
-        apart as a chip, and the asked-for thing is the last, emphasised line.
-        Pi hands over the actual method, evaluate the two coordinates
-        separately, rather than a tease. */}
-    <MCQ dark={dark}
-      topic="Evaluating at one t"
-      accent={pal.sage}
-      /* work: plain application of what the scrubber has been doing for the
-         reader, with no trick in it, so the banner says so. */
-      flavour="work"
-      bridge="You have watched the clock hand that point its two coordinates a few hundred times by now. Your turn to be the clock, once, at a quarter turn."
-      coachTip="The same t feeds both lines, so a pair that no single t can produce at once is simply not on the curve."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.sageT,lineHeight:1.2,marginBottom:"0.5rem"}}>x = cos(t)&nbsp;&nbsp;&nbsp;y = sin(t)</div>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["t = π/2","a quarter turn"].map(s=>(
-            <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-              color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-              border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
-          ))}
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          Which <b style={{color:pal.sageT}}>point (x, y)</b> does the clock hand you here?
-        </div>
-      </>}
-      /* All four options are bare points. An option carrying its own working
-         could be picked on shape alone without evaluating anything, and the
-         working belongs in the explanation, which already has it. */
-      options={[
-        "(0, 1)",
-        "(1, 0)",
-        "(0, −1)",
-        "(1, 1)",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Feed the same t into both: <strong>cos(π/2) = 0</strong> and <strong>sin(π/2) = 1</strong>.</>,
-          <>Staple the two answers together and the point is <strong>(0, 1)</strong>, the top of the circle.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="The giveaway option">
-          <strong>(1, 1)</strong> is off the circle entirely, because no single t can make cosine and sine
-          both equal 1. They never peak together, which is exactly why the point keeps going round
-          instead of heading off into the corner.
-        </ExNote>
-      </>}
-      takeaway={<>Evaluating a parametric pair is never harder than evaluating two ordinary functions. One at a time, then staple the two answers together into a point.</>}
-      hint="A quarter turn from the right lands you at the top. That is the whole question. If you want it checked, drag t up to about 1.57 and read the two numbers off."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.22rem",color:pal.ink,lineHeight:1.85}}>
@@ -2183,7 +2130,7 @@ function Par_S2({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="x=f(t) y=g(t) · t as angle · one t → one point · many parametrisations, one curve"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -2444,7 +2391,6 @@ function Par_S3({next,dark}){
            tool, and this is the learner running that claim on a pair the
            slide did not do for them. */
         flavour="prove"
-        bridge="You tapped that elimination through four moves and t vanished on the last one. Same four moves here, except somebody has left a 2 sitting in front of both coordinates."
         coachTip="The identity is only worth 1 when the bracket is exactly cos²t + sin²t, so whatever multiplies the coordinates has to sit outside it first."
         q={<>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
@@ -2979,59 +2925,8 @@ function Par_S4({next,dark}){
       </div>
     </div>
 
-    {/* The curve leads at hero size, the value of t is a chip, and all four
-        options have the same shape: an expression for dy/dx and what it gives
-        at t = 2. The three wrong ones are real mistakes, the ratio inverted,
-        the ratio not taken at all, and the division only half done, so the
-        pick tests the reasoning rather than the reading. */}
-    <MCQ dark={dark}
-      topic="Slope of a curve with no f"
-      accent={"#ff7030"}
-      /* work: the chain-rule split has just been derived and drawn, and this
-         is the first curve the reader has to run it on unaided. */
-      flavour="work"
-      bridge="That ellipse never once told you y in terms of x, and you got its slope out of it anyway. Now a curve with no picture attached and no tangent line to peek at."
-      coachTip="Neither coordinate is written against the other here, only against t, so a slope has to be assembled out of two separate rates."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:"#c04000",lineHeight:1.2,marginBottom:"0.5rem"}}>x = t²&nbsp;&nbsp;&nbsp;y = t³</div>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["at t = 2","no y = f(x) needed"].map(s=>(
-            <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-              color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-              border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
-          ))}
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          What is <b style={{color:"#ff7030"}}>dy/dx</b>?
-        </div>
-      </>}
-      options={[
-        "3t/2, so 3 at t = 2",
-        "2/(3t), so 1/3 at t = 2",
-        "t², so 4 at t = 2",
-        "3t²/2, so 6 at t = 2",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={"#ff7030"} steps={[
-          <>Differentiate each coordinate against t on its own: <strong>dx/dt = 2t</strong> and <strong>dy/dt = 3t²</strong>.</>,
-          <>Divide rise by run: <strong>dy/dx = 3t² ÷ 2t = 3t/2</strong>.</>,
-          <>At t = 2 that is <strong>3</strong>.</>,
-        ]}/>
-        {/* 3t²/2 comes from dividing dy/dt by the 2 in dx/dt and leaving the
-            t behind, which is the division half done rather than a confusion
-            about which variable was differentiated. */}
-        <ExNote dark={dark} accent={"#ff7030"} label="The tempting wrong answer">
-          <strong>3t²/2</strong> is the division half done: <strong>3t²</strong> divided by the 2 in dx/dt,
-          with the t left sitting underneath unused.
-        </ExNote>
-      </>}
-      takeaway={<>You never need to eliminate t to do calculus on a parametric curve. Differentiate the two coordinates separately, divide, and the parameter falls out of the answer by itself.</>}
-      hint="Two easy derivatives, and then the only decision in the whole question: which of them goes underneath. Rise over run, same as it always was. Two of the wrong options are that one decision going wrong."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.22rem",color:pal.ink,lineHeight:1.85}}>
@@ -3043,7 +2938,7 @@ function Par_S4({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="dy/dx=(dy/dt)/(dx/dt) · the dt cancels · dx/dt=0 → vertical · speed=|v| · t ≠ distance"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -3361,7 +3256,6 @@ function Par_S5({next,dark}){
       /* listen: the card directly above counts both sets of laps and names t
          = 2π out loud, and this asks whether that landed. */
       flavour="listen"
-      bridge="The card above counted the laps for you and brought both clocks home at 2π. Same figure below, with the counting taken away again."
       coachTip="A curve that never closes and one that closes very late look identical on screen, so settle this out of the equations rather than off the picture."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
@@ -4112,7 +4006,7 @@ function Par_S6({next,dark}){
               background:tieOk?(dark?"rgba(45,90,78,0.14)":"rgba(45,90,78,0.07)")
                 :(dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.07)"),
               display:"flex",flexDirection:"column",gap:"0.7rem"}}>
-            <Coach mood={tieOk?"correct":"wrong"} size={50} showBubble autoSpeak dark={dark}
+            <Coach mood={tieOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
               message={tieOk
                 ?"A dead heat, and you called it before the beads moved."
                 :"Neither of them won it. All three clocks stopped on the same number."}/>
@@ -4175,7 +4069,6 @@ function Par_S6({next,dark}){
          plus spin rather than substituted blind, so the ask is to call it
          before touching the equations. */
       flavour="predict"
-      bridge="You have watched that spoke carry the marked point off the track and bring it back. Half a rotation in, before you go near the two equations, say where it has got to."
       coachTip="t is the angle the wheel has turned and the length of track unrolled beneath it; where the hub has reached and where the rim sits relative to it are separate."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
@@ -4662,7 +4555,6 @@ function Par_S7({next,dark}){
       /* trap: x=cos(3t), y=sin(3t) is the near miss the explanation already
          names, and it is the one people reach for. */
       flavour="trap"
-      bridge="The table above copied whatever sat in its left column straight into both slots on the right, untouched. This one's left column is a bare number, which is exactly where people start improvising."
       coachTip="The conversion keeps a length and an angle in different places, so the same number does quite different work attached to r than attached to the angle."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
@@ -4988,7 +4880,6 @@ function Par_S8({next,dark}){
       /* last: the closing question of the whole module, and the one that
          decides whether the reader has understood what t was ever for. */
       flavour="last"
-      bridge="Across those four applications t was seconds, then an angle, then a frame count, while the curve stayed put. Below is a claim about t that names no meaning at all."
       coachTip="Two midpoints are in play: halfway through the range of t, and halfway along the curve by length. Whether they land together depends on the speed."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>

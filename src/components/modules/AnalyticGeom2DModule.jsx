@@ -113,21 +113,21 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {topic&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#14110d":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -139,7 +139,7 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
 function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
   </div>
 }
 
@@ -168,7 +168,7 @@ function CoachBridge({dark,bridge,answered}){
 function ExplainPanel({dark,children}){
   const pal=P(dark)
   return <div className="mcq-explain" style={{marginTop:"0.9rem"}}>
-    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
       <span style={{fontSize:"1.05rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -494,7 +494,7 @@ function HintButton({hint,dark,accent, onOpen}){
               the challenge coach would be two Pis at once. */}
           <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",
             border:`1.5px solid ${col}`,borderTop:"none"}}>
-            <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+            <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
             {/* A 0.72rem digit inside a 22px filled disc is too small to read
                 comfortably and too heavy to ignore, and it carries no
                 information, since two or three sentences read top to bottom
@@ -515,7 +515,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                   transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                   style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                  <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                  <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                 </motion.div>
                 <div style={{flex:1,minWidth:0,position:"relative"}}>
                   {many&&<motion.span aria-hidden="true"
@@ -798,7 +798,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       <AskBlock node={q} col={col} dark={dark}/>
       {/* Pi's read of the question, under the ask. Without this render the
           `coachTip` destructured above is written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="ag2d-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="ag2d-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -851,7 +851,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       {/* The point leads, on right and wrong alike; the working still waits
           for a correct pick, because this question can be re-answered and the
           working would hand the answer over. */}
@@ -929,7 +929,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
       <AskBlock node={q} col={col} dark={dark}/>
       {/* Pi's read of the question, under the ask. Without this render the
           `coachTip` destructured above is written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="ag2d-numq"/>
+      <CoachRead tip={coachTip} answered={res!==null} dark={dark} col={col} id="ag2d-numq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -955,7 +955,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
         background:res?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
         border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
         boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       {res?<ExplainPanel dark={dark}>{explanation}</ExplainPanel>
         :<div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>No working yet. It would just hand you the answer. Try another.</div>}
@@ -1635,47 +1635,20 @@ function AG_S1({next,dark}){
       </span>
     </div>
 
-    {/* `work`: this is the first time the distance formula leaves the
-        playground and has to stand on its own. The ask is its own closing
-        line, so the last thing read is the question rather than a coordinate
-        pair. */}
-    <NumQ dark={dark} topic="Two points into one number" accent={pal.warm} flavour="work"
-      /* The pointer is the whole bridge. Narrating back to the reader what
-         they have just spent a minute doing is throat-clearing and is not
-         here. */
-      bridge="This pair sits well off the grid, so the right triangle has to go up in your head."
-      coachTip="Both gaps are squared and added before any root is taken; rooting each one separately gives 5 + 12, the walk along the legs rather than the direct line."
-      q={<>Take <b style={{color:pal.warmT,fontWeight:800}}>A = (0, 0)</b> and{" "}
-        <b style={{color:"#7050d0",fontWeight:800}}>B = (5, 12)</b>.
-        <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
-          How far apart are they?
-        </span></>}
-      answer="13"
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>The two points give the legs directly: Δx = <strong>5</strong> across, Δy = <strong>12</strong> up.</>,
-          <>Square and add before anything else: 25 + 144 = <strong>169</strong>.</>,
-          <>Only now the root, and d = <strong>13</strong>.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Why it came out whole">
-          5, 12 and 13 is a Pythagorean triple, exactly like 3-4-5. Most pairs of points
-          give an ugly root, so a tidy answer usually means you landed on one of these.
-        </ExNote>
-      </>}
-      takeaway={<>Distance is never negative and never smaller than either leg on its own. If your answer breaks either of those, you added before squaring.</>}
-      hint="Draw the right triangle the two points make: one leg flat, one leg upright. Ask what each leg measures, and then which side of that triangle the distance actually is."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide used to close on a question that asked the reader to use
+        the distance formula once more, on their own. The playground above
+        already had them do it with their hands; the reading ends when the
+        reading is finished, and Practice is where it gets tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-        13. Two numbers per point is all it takes to make geometry computable.
+        Two numbers per point is all it takes to make geometry computable.
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="d=√(Δx²+Δy²) · M=average coords · m=Δy/Δx"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -2174,12 +2147,8 @@ function AG_S2({next,dark}){
     {/* `prove`: the slide has just asserted that two points fix one line and
         no other, and the working checks it by feeding the unused point back
         in. The question is that claim being put to the test. */}
-    {/* The bridge names the two ingredients rather than pointing at the grid:
-        "already sitting in front of you" is only true until a handle is
-        dragged, and dragging is the first thing this slide asks for. The ask
-        sits on its own closing line, as on S1. */}
+    {/* The ask sits on its own closing line, as on S1. */}
     <MCQ dark={dark} topic="Two points to an equation" accent={pal.sage} flavour="prove"
-      bridge="The slide fixed a line from two ingredients: the slope between two points, and then one of those points to pin the height. Nothing else was ever needed, and neither ingredient is an equation."
       coachTip="An equation can pass through one of these points and miss the other, so the substitution that settles it uses the point you did not build from."
       q={<>A line passes through <b style={{color:pal.warmT,fontWeight:800}}>(1, 3)</b> and{" "}
         <b style={{color:"#7050d0",fontWeight:800}}>(4, 9)</b>.
@@ -2633,7 +2602,6 @@ function AG_S3({next,dark}){
     {/* `listen`: the four distance rules are stated in the panel above, names
         attached. This checks whether one of them stuck. */}
     <MCQ dark={dark} topic="Identify it from its rule" accent={"#d04808"} flavour="listen"
-      bridge="You have just read the four distance rules with their names printed beside them. This one turns up without its name, wearing a telescope mirror, and putting the name back is the whole job."
       coachTip="What each distance is measured to decides it: one fixed point, two of them, or something that is not a point. What is then done with the distances comes second."
       q={<>A telescope mirror is shaped by this rule: every point on it is the{" "}
         <b style={{color:"#d04808",fontWeight:800}}>same distance</b> from one fixed{" "}
@@ -2976,7 +2944,6 @@ function AG_S4({next,dark}){
         in the bracket means a negative coordinate is half the answer, and it
         is the first of the hint's two moves said over again. */}
     <MCQ dark={dark} topic="Reading centre and radius" accent={pal.warm} flavour="trap"
-      bridge="The sliders let you set h, k and r and watch the equation rewrite itself around them. Now it runs the other way, and the equation arrives first with both of its usual disguises already in place."
       coachTip="Nothing here has to be calculated. The only question is whether you read this equation as it is written, or as the standard form insists it must be."
       /* Colour and option balance.
          The prompt tints "centre" with the warm of the centre dot and
@@ -3587,46 +3554,10 @@ function AG_S5({next,dark}){
       </div>
     </div>
 
-    {/* `work`: four steps moved one letter at a time; this is the first
-        equation where all three arrive together and unannounced. Pi names
-        what makes the question awkward rather than starting it: reading the
-        bracket for the reader is the question's own first step, and the hint
-        already says to line the two forms up symbol by symbol. */}
-    <MCQ dark={dark} topic="Reading vertex form" accent={"#d04808"} flavour="work"
-      bridge="Four steps moved one letter at a time until h, k and a each had a job you could point at on the graph. Here all three turn up at once, in an equation nobody walked you through."
-      coachTip="Where the curve sits and which way it turns come out of different parts of the equation, so getting one of them right says nothing about the other."
-      /* Colour and option balance.
-         Vertex takes the slide's own accent and "open" carries weight alone:
-         on this slide sage is the focus dot and warm is the h measurement, so
-         tinting "vertex" sage and "open" warm names neither of the things
-         those colours stand for.
-         All four options state a vertex and a direction, so the correct one
-         is not the visibly complete answer in a row of fragments. Why a=2
-         settles the direction is in the ExSteps, and the minimum is named
-         there too. */
-      q={<>A parabola is written <b style={{color:"#d04808",fontWeight:800}}>y = 2(x − 3)² + 1</b>.
-        Where is its <b style={{color:"#d04808",fontWeight:800}}>vertex</b>, and which way does it{" "}
-        <b style={{color:pal.ink,fontWeight:800}}>open</b>?</>}
-      options={[
-        "Vertex (3,1) · opens upward",
-        "Vertex (3,1) · opens downward",
-        "Vertex (−3,1) · opens upward",
-        "Vertex (3,−1) · opens upward",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFormula dark={dark} accent={"#d04808"} formula="y = a(x − h)² + k"
-          caption={<>The template you hold against the given equation, term by term. Nothing else is needed.</>}/>
-        <ExSteps dark={dark} accent={"#d04808"} steps={[
-          <>The bracket subtracts, so h = <strong>3</strong>, and the constant added is k = <strong>1</strong>. The vertex is <strong>(3, 1)</strong>.</>,
-          <>Where it sits and which way it opens are two separate readings: a = <strong>2</strong> is positive, so the arms rise and that vertex is the lowest point on the curve.</>,
-        ]}/>
-      </>}
-      takeaway={<>Vertex form is arranged so the vertex is readable with no algebra at all, which is exactly why you convert to it before asking for a maximum or minimum.</>}
-      hint="Write the general vertex form directly above this equation and match them symbol by symbol. Then notice that the four options disagree in three different places, so all three readings have to come out right."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question asking the reader to read a vertex
+        form they had just been walked through four times, one letter at a
+        time. The reading ends here and the testing happens in Practice. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
@@ -3635,7 +3566,7 @@ function AG_S5({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="y=a(x−h)²+k · vertex (h,k) · a>0 upward · |a| controls width"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -4083,7 +4014,6 @@ function AG_S6({next,dark}){
     {/* `quick`: multiply, add, read the sign. The arithmetic really is a
         one-liner, and the card says so rather than pretending otherwise. */}
     <MCQ dark={dark} topic="The dot product as a test" accent={"#2060c0"} flavour="quick"
-      bridge="Multiply the matching components, add the two results, and a right angle either shows up as zero or it does not. Two vectors now, and no picture to lean on."
       coachTip="A negative component makes one of the two products negative, and that product is still added rather than quietly dropped."
       q={<>Take <b style={{color:"#2060c0",fontWeight:800}}>v = (2, 6)</b> and{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>w = (3, −1)</b>. What is{" "}
@@ -4422,8 +4352,7 @@ function AG_S7({next,dark}){
         else on the card does; the hint already says to go by the
         quadrant. */}
     <MCQ dark={dark} topic="A quarter turn in coordinates" accent={pal.sand} flavour="trap"
-      bridge="The rotate tab swung a whole triangle round to (−y, x), relabelling the vertices as it went. One point this time, and the rule has to be applied from memory rather than watched."
-      coachTip="Every option is built from the same two digits, so nothing can be recognised on sight; the rule has to be applied and then believed."
+      coachTip="A quarter turn swaps the two coordinates and puts a minus on exactly one of them. Everything here is the question of which one."
       q={<>Rotate the point <b style={{color:pal.sandT,fontWeight:800}}>(3, 4)</b> by{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>90° anticlockwise</b> about the origin.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
@@ -4671,8 +4600,7 @@ function AG_S8({next,dark,onGoToPractice}){
         four options actually disagree about, rather than repeating the hint's
         move of turning the time into a distance. */}
     <MCQ dark={dark} topic="From a measurement to a curve" accent={pal.warm} flavour="last"
-      bridge="The GPS card claimed that one timing difference between two satellites pins you to a whole curve, and then left the claim there. Here are the numbers behind it."
-      coachTip="Every option pairs a curve with the rule that defines it, so the question is which of those rules your one measurement actually states."
+      coachTip="One measurement cannot pin down a point, so whatever it does fix has to be a whole set of places. The question is what every place in that set has in common."
       q={<>Two satellites reach you <b style={{color:pal.warmT,fontWeight:800}}>0.00001 s</b> apart, and the
         signal travels at <b style={{color:pal.sageT,fontWeight:800}}>3×10⁸ m/s</b>. That single
         measurement puts you somewhere on which <b style={{color:"#7050d0",fontWeight:800}}>curve</b>?</>}

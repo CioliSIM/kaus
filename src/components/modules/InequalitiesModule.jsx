@@ -352,7 +352,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         <AskBlock node={q} col={col} dark={dark}/>
         {/* Pi's read of the question, under the ask. Without this render the
             `coachTip` destructured above is written and never seen. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="ineq-mcq"/>
+        <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="ineq-mcq"/>
       </div>
       {hint&&<div style={{position:"relative"}}><HintButton dark={dark} hint={hint} accent={col} onOpen={onHintOpen}/></div>}
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -421,7 +421,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           {/* Coach's own enlarged Bubble sub-component carries the header,
               and sits on its own row above the full-width explanation instead
               of squeezed beside a tiny avatar. */}
-          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?"Correct!":"Not quite")} size={50} showBubble autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?"Correct!":"Not quite")} size={36} showBubble autoSpeak dark={dark}/>
           <Takeaway dark={dark}>{takeaway}</Takeaway>
           <Reasoning dark={dark}>{explanation}</Reasoning>
         </motion.div>}
@@ -845,7 +845,11 @@ export function ExSteps({dark, steps=[], accent}) {
     // already telling them. The steps hang off one accent rail, each arriving
     // under the one before it, and the final line, where the answer actually
     // lands, carries the weight.
-    <div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+    // The emphasis inside a step was plain bold, which in a serif paragraph
+    // reads as shouting rather than pointing. It takes the step's own accent
+    // instead, set once here as a custom property so the rule can live in one
+    // stylesheet rather than in every step.
+    <div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
       {steps.map((st,i)=>{
         const last = i === steps.length - 1
         return (
@@ -961,7 +965,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* The beats carry no numerals. A small digit inside a filled
                   disc is too small to read comfortably and too heavy to
                   ignore, and it carries no information: sentences read top
@@ -987,7 +991,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -1055,6 +1059,13 @@ const CHALLENGE_FLAVOURS = {
   predict: { icon:"🔮",  label:"Call it before you look", rule:"solid"  },
   listen:  { icon:"👂",  label:"Were you listening?",     rule:"dotted" },
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
+  // The second half of a playground. Every tap so far came back with an
+  // answer, and the reader could keep probing for free; from here a tap
+  // commits to a set and the Check button closes it. "Now you pick" named
+  // the mechanic and nothing else, and its 👆 was the same glyph already
+  // sitting two lines below on the line that explains the mechanic properly.
+  // What the banner is for is the stake: the probing is over.
+  pick:    { icon:"🔒",  label:"Lock it in",              rule:"solid"  },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
 }
 
@@ -1067,23 +1078,23 @@ function ChallengeHead({ dark, accent, topic, flavour="work" }) {
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic && (
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#1a1714":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule === "solid"
-        ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -1103,7 +1114,7 @@ function CoachBridge({ dark, bridge, answered, onDone }) {
   if (answered || !bridge) return null
   return (
     <div style={{display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         onSpeechEnd={onDone} dark={dark}/>
     </div>
   )
@@ -1124,7 +1135,7 @@ function CoachBridge({ dark, bridge, answered, onDone }) {
 // and those words end up visually demoted. A monospace value with a coloured
 // rule under it stays inside the sentence that gives it its meaning, and the
 // sentence stays readable straight through.
-const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 function Reasoning({ dark, children, header=true }) {
   const pal = P(dark)
   return (
@@ -2359,13 +2370,14 @@ function SignExplorer({ dark, pal, neg, roots, regions, f, revealed, selected, a
           transition={{type:"spring", stiffness:260, damping:22}}
           style={{borderRadius:16, padding:"1rem 1.05rem 1.05rem", marginBottom:"1.1rem",
             border:`2.5px solid ${pal.warm}`, background: dark?`${pal.warm}18`:`${pal.warm}0c`}}>
-          <ChallengeHead dark={dark} accent={pal.warm} topic="Your turn" flavour="work"/>
+          <ChallengeHead dark={dark} accent={pal.warm} flavour="pick"/>
           <div style={{display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.85rem"}}>
             {/* The banner, the ask and the cards' own checkbox already
                 announce the mode change, so Pi does not repeat it. He names
                 the trap instead, which is that this is the first question in
                 the chapter whose answer is more than one stretch. */}
-            <Coach mood="challenge" size={58} dark={dark} showBubble autoSpeak speakOnVisible
+            <Coach mood="challenge" size={36} dark={dark} showBubble autoSpeak speakOnVisible
+              bubbleIcon="\u21b3" bubbleLabel="before you answer"
               message="A single answer here can be made of more than one stretch, which is what catches people out."/>
           </div>
           <AskBlock dark={dark} col={pal.warmT} ink={pal.ink} ink2={pal.ink2}
@@ -2551,7 +2563,7 @@ function SignExplorer({ dark, pal, neg, roots, regions, f, revealed, selected, a
                        display:"flex", alignItems:"center", gap:"0.8rem", textAlign:"left" }}>
               <Coach mood={answerCorrect ? "correct" : "wrong"}
                 message={reaction || (answerCorrect ? "Exactly right ✓" : "Not quite. Tap a card to change your pick.")}
-                size={44} showBubble autoSpeak dark={dark}/>
+                size={36} showBubble autoSpeak dark={dark}/>
             </motion.div>
           )}
           {!(checked && answerCorrect) && (
@@ -2911,18 +2923,11 @@ function IneqSlideContent3({dark, next}) {
                   expression is the hero of its own prompt, the two givens sit
                   apart as chips, and the asked-for thing is the last,
                   emphasised line. */}
-              {/* The two coach lines each keep their own job. A bridge that
-                  spells out the two-sign comparison hands over the method the
-                  hint below already gives, so the reader meets it twice
-                  before reaching the options, and a tip that narrows the
-                  field is a step of the work done for them. The bridge says
-                  where the question comes from, the tip names the trap.
-                  (Comment lives here, not between the props: a JSX comment
-                  inside an attribute list does not parse.) */}
+              {/* The two coach lines each keep their own job. (Comment lives here, not
+                  between the props: a JSX comment inside an attribute list does not parse.) */}
               <MCQ
                 topic="Agree or disagree"
                 flavour="prove"
-                bridge="The card above has four rows in it, and this question is one of them."
                 accent={pal.warm}
                 coachTip="At a root the expression is exactly zero, which is neither negative nor positive, and one of the options is built entirely out of forgetting that."
                 q={<>
@@ -3066,7 +3071,7 @@ function IneqSlideContent4({dark, next}) {
       deeper: { lead: 'It is the first case wearing a minus sign', body: 'Multiply x² + 1 by −1 and every value flips side. That is why the two Δ < 0 cases are never two facts to remember: the sign of a alone picks which one you are looking at.' },
       mcq: {
         topic: 'No roots, opens down',
-        coachTip: 'Nothing on this card is new except one sign, and that is exactly what makes it dangerous. A question you have just answered in its mirror image is the easiest kind to answer on autopilot.',
+        coachTip: "Nothing here is new except one sign, which is exactly what makes it dangerous. A question you have just answered in mirror image is the easiest to answer on autopilot.",
         q: 'Same again, upside down. −x² − 1 has no real roots and opens downward (a < 0), so what holds at every real x?',
         options: ['−x² − 1 < 0, always', '−x² − 1 > 0 for some x', '−x² − 1 = 0 for two values of x'],
         correct: 0,
@@ -3093,7 +3098,7 @@ function IneqSlideContent4({dark, next}) {
       deeper: { lead: 'This is the repeated root from the sign chart', body: 'Crossing x = 3 flips both brackets of (x − 3)(x − 3) at once, so the sign comes straight back. That is exactly why a Δ = 0 root is the one place the sign chart does not alternate.' },
       mcq: {
         topic: 'A repeated root',
-        coachTip: 'A square is never negative, so the only real question about this curve is what happens at the one x where the square collapses to nothing. Everywhere else was settled before you got here.',
+        coachTip: "A square is never negative, so the only question left is what happens at the one x where it collapses to nothing. Everywhere else was settled before you got here.",
         q: '(x − 3)² has a repeated root at x = 3. One of these is true and two are wishful thinking.',
         options: [
           '(x − 3)² ≥ 0 for every real x, equal to 0 only at x = 3',
@@ -4117,7 +4122,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
                 <div style={{ padding:'0.9rem 1rem', borderRadius:12, background:'rgba(45,90,78,0.14)',
                               border:`2px solid ${pal.sage}`, marginBottom:'0.8rem',
                               display:'flex', flexDirection:'column', gap:'0.6rem' }}>
-                  <Coach mood="correct" message={roundReaction || 'Correct ✓'} size={44} showBubble autoSpeak dark={dark}/>
+                  <Coach mood="correct" message={roundReaction || 'Correct ✓'} size={36} showBubble autoSpeak dark={dark}/>
                   <Reasoning dark={dark}>{round.explain}</Reasoning>
                 </div>
                 <motion.button whileHover={{ y:-2, scale:1.02, boxShadow:`0 8px 22px ${pal.warm}44` }} whileTap={{ scale:0.96 }}
@@ -4163,9 +4168,8 @@ function IntervalGame({ dark, onFinalAnswer }) {
           <MCQ
             topic="Which bracket goes where"
             flavour="trap"
-            bridge="You have built all four shapes by hand now. This one comes the other way round: the words are given and the notation has to match them, endpoint by endpoint."
             accent={pal.sand}
-            coachTip="A square bracket says the endpoint belongs to the set, a round one says the set runs up to it and stops short. Read each of the two endpoints on its own before you read any option whole."
+            coachTip="A square bracket says the endpoint belongs to the set, a round one says the set stops just short of it. Settle each endpoint on its own first."
             correctMsgRef={roundReactionRef}
             wrongMsgRef={sharedWrongRef}
             q={<>Which notation means <b style={{color:pal.sandT}}>x ≤ −2</b> or <b style={{color:pal.sandT}}>x ≥ 3</b>?</>}
@@ -4916,54 +4920,10 @@ function IneqSlideContent6({dark, next}) {
               </div>
             </ConceptCard>
 
-            {/* One long prompt line makes the expression, the two givens
-                and the actual question all look identical, so this is split
-                into hero, chips, and the ask. */}
-            {/* The explanation leads with the load-bearing fact, not with a
-                test point and a recital of the sign row: a quotient is
-                negative exactly where numerator and denominator disagree, and
-                there is only one stretch on the line where one of them has
-                flipped and the other has not. The test value stays, as a
-                check at the end. */}
-            <MCQ
-              topic="Which region solves it"
-              flavour="work"
-              bridge="You have the method now. Same three stretches, same question about the arms, and the only new thing is that nobody has coloured anything in for you."
-              accent={pal.warm}
-              coachTip="This one has two boundaries of different kinds: one comes from a numerator and one from a denominator. Getting the stretch right tells you nothing about whether its edges come with it."
-              q={<>
-                {/* Same unbreakable-string problem as the slide hero, one
-                    card deeper in, so the same clamp. */}
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.55rem, 6.5vw, 2rem)",fontWeight:800,
-                  color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem"}}>(x+3)/(x−2) &lt; 0</div>
-                <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-                  {["x = −3, numerator zero","x = 2, denominator zero, excluded"].map(t=>(
-                    <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-                      fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-                      border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{t}</span>
-                  ))}
-                </div>
-                <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-                  Which region is the <b style={{color:pal.warmT}}>solution</b>?
-                </div>
-              </>}
-              options={['−3 < x < 2', 'x < −3 or x > 2', 'x ≤ −3 or x ≥ 2']}
-              correct={0}
-              hint="Ask the top and the bottom for their signs separately, one at a time. A fraction only ever comes out negative when those two answers differ."
-              explanation={<>
-                <ExSteps dark={dark} accent={pal.warm} steps={[
-                  <>A quotient is negative exactly where the top and the bottom <strong>disagree</strong> in sign.</>,
-                  <>They can only disagree between their two zeros, because that is the one stretch where one of them has flipped and the other has not. So the answer is the middle: <strong>−3 &lt; x &lt; 2</strong>.</>,
-                  <>Check it if you want: (0+3)/(0−2) = <strong>−1.5</strong>. Negative, as promised.</>,
-                ]}/>
-                <ExNote dark={dark} accent={pal.sand} label="Two endpoints, two different reasons">
-                  x = −3 is out because the symbol is strict. x = 2 is out because the denominator can never be zero.
-                </ExNote>
-              </>}
-              takeaway={<>Two different reasons can exclude an endpoint, a strict symbol and an undefined point, and only the second one is non negotiable.</>}
-              dark={dark}
-              onAnswer={(right) => { if (right) setMcqDone(true) }}
-            />
+            {/* The slide closed on a question asking the reader to pick the
+                solving region once more, on the same three stretches the
+                slide had just coloured in. The reading ends when the reading
+                is finished; Practice is where it is tested. */}
           </motion.div>
         )}
       </AnimatePresence>
@@ -4973,12 +4933,8 @@ function IneqSlideContent6({dark, next}) {
           Fill the bottom row of the chart and the rest of the slide opens up.
         </p>
       )}
-      {allDone && !mcqDone && (
-        <p style={{color: pal.ink2, fontSize: "1.15rem", fontStyle: 'italic'}}>Next opens the moment that check goes in.</p>
-      )}
-
       <SlideVerdict dark={dark}/>
-      {allDone && mcqDone && <Next dark={dark} onClick={next}/>}
+      {allDone && <Next dark={dark} onClick={next}/>}
     </>
   )
 }
@@ -5219,7 +5175,7 @@ function ShadeIt({ dark, onAllDone }) {
             border:`2px solid ${ok ? "#2D5A4E" : "#A32D2D"}`,
             background: ok ? "rgba(45,90,78,0.12)" : "rgba(163,45,45,0.1)",
             display:"flex", flexDirection:"column", gap:"0.7rem"}}>
-          <Coach mood={ok ? "correct" : "wrong"} size={46} showBubble autoSpeak dark={dark}
+          <Coach mood={ok ? "correct" : "wrong"} size={36} showBubble autoSpeak dark={dark}
             message={ok
               ? "That is the shading, and you called it before the picture did."
               : "Not that one. The picture has committed now, so put it beside what you picked."}/>
@@ -5819,9 +5775,8 @@ function IneqSlideContent8({dark, next}) {
           <MCQ
             topic="Where both hold"
             flavour="last"
-            bridge="Last one. Two conditions this time, and an AND is fussier than it looks: it only keeps what survives both."
             accent={pal.warm}
-            coachTip="Both of these sets are infinite, so an answer that comes out looking small can feel as though something has gone wrong. The card above already settled which direction an AND is allowed to move in."
+            coachTip="Both sets are infinite, so an answer that comes out looking small can feel wrong. An AND is only allowed to move in one direction, and the card above settled which."
             q={<>
               <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
                 {[{t:"Set A:  x > 2",c:pal.sage},{t:"Set B:  x < 5",c:pal.warm}].map(({t,c})=>(

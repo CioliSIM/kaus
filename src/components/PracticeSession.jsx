@@ -1295,7 +1295,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, done
               <motion.div initial={{ opacity:0, y:6 }} animate={{ opacity:1, y:0 }}
                 style={{ marginBottom:"1.2rem", background: dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.06)",
                          border:`1.5px solid ${pal.sage}`, borderRadius:14, padding:"0.6rem 0.9rem" }}>
-                <Coach mood="idle" message={q.hint} size={44} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood="idle" message={q.hint} size={36} showBubble={true} autoSpeak dark={dark}/>
               </motion.div>
             ) : hintsLeft > 0 && (
               <motion.button whileHover={{ scale:1.03 }} whileTap={{ scale:0.97 }}

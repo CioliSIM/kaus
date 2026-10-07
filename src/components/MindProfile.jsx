@@ -240,11 +240,26 @@ function TheCurve({ series, overall, ink, ink2, bdr, dark, h = 200 }) {
           </g>
         )}
         <circle cx={pts[0][0]} cy={pts[0][1]} r="4" fill={ink2} fillOpacity="0.6" />
-        <text x={pts[0][0] + (tight ? 7 : 0)} y={pts[0][1] - 10}
-          textAnchor={tight ? "start" : "middle"}
-          style={{ ...MONO, fontSize: 11, fontWeight: 700 }} fill={ink2} fillOpacity="0.85">
-          {series[0].rating}
-        </text>
+        {/* The opening rating went above its own dot and centred on the left
+            edge of the plot, which put it half outside the box and directly
+            under a line that, on any account worth drawing, is climbing.
+            It now sits on whichever side of the dot the line is not going,
+            starts rather than centres so nothing hangs off the edge, and
+            carries a halo so a crossing is survivable rather than fatal. */}
+        {(() => {
+          const rising = series.length > 1 && series[1].rating >= series[0].rating
+          const y = rising
+            ? Math.min(h - padB - 4, pts[0][1] + 16)
+            : Math.max(padT + 2, pts[0][1] - 10)
+          return (
+            <text x={pts[0][0] + 7} y={y} textAnchor="start"
+              style={{ ...MONO, fontSize: 11, fontWeight: 700, paintOrder: "stroke" }}
+              fill={ink2} fillOpacity="0.9"
+              stroke={dark ? "#161410" : "#ffffff"} strokeWidth="3.2" strokeLinejoin="round">
+              {series[0].rating}
+            </text>
+          )
+        })()}
         <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="13" fill={col}
           fillOpacity={dark ? 0.26 : 0.16} />
         <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="6.5" fill={col}
@@ -254,7 +269,10 @@ function TheCurve({ series, overall, ink, ink2, bdr, dark, h = 200 }) {
             above. */}
         {!tight && (
           <text x={pts[pts.length - 1][0] + 11} y={pts[pts.length - 1][1] + 5}
-            style={{ ...MONO, fontSize: 15, fontWeight: 800 }} fill={col}>{overall}</text>
+            style={{ ...MONO, fontSize: 15, fontWeight: 800, paintOrder: "stroke" }} fill={col}
+            stroke={dark ? "#161410" : "#ffffff"} strokeWidth="3.4" strokeLinejoin="round">
+            {overall}
+          </text>
         )}
         <text x={padL} y={h - 6} style={{ ...MONO, fontSize: 11, fontWeight: 600 }} fill={ink2}>
           {when(series[0].t)}

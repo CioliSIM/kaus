@@ -8,6 +8,7 @@ import { getTrapQuestions } from "./Module"
 import { CLAIM_IDS } from "./claims"
 import KausMark from "./KausMark"
 import { textSafe } from "./PlayCard"
+import { chipMaths } from "./Panel"
 
 // ── MisconceptionsPanel ───────────────────────────────────────────────────────
 // What the model has to say, said out loud.
@@ -311,6 +312,9 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
   const warm = darkMode ? "#d4703a" : "#c8602a"
   const sage = darkMode ? "#4e9e7e" : "#2D5A4E"
   const sand = darkMode ? "#c9a227" : "#a8893e"
+  // The colour a wrong thing is drawn in, the same one the file and the drill
+  // use, so a claim held up for inspection looks the same wherever it appears.
+  const bad = darkMode ? "#cf6a5e" : "#a3362c"
   // An accent mixed for a fill is too light to carry text on paper, so the
   // text forms are taken once and used wherever an accent becomes a word.
   const warmT = textSafe(warm, darkMode)
@@ -505,31 +509,33 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
   // equation and signed root in the text is lifted onto its own tinted chip.
   // Nothing is rewritten: the sentence is the sentence, the maths inside it
   // just stops hiding in it.
-  const MATHY = /((?:\([^()]{1,26}\)|\b[a-z])(?:[²³ⁿ]|\^\d)?(?:\s*(?:[−+\-±×⋅=≠<>≤≥]|\/)\s*(?:\([^()]{1,26}\)|[−+]?\d+(?:\.\d+)?[a-z]*|[a-z]+)(?:[²³ⁿ]|\^\d)?)+|\([^()]{1,26}\)(?:[²³ⁿ]|\^\d)?)/g
-  // A match only counts as maths if it carries a digit, a power or a bracket
-  // AND an operator. Without that guard a hyphenated word would be chipped.
-  const isMath = m => /[\d²³ⁿ()]/.test(m)
-    && /[−+\-=×\/≤≥<>()]/.test(m)
-  const hl = (txt, col) => {
-    if (typeof txt !== "string") return txt
+  // The chipper is shared: one copy in Panel.jsx, used here, in Repair and in
+  // ReadTheMistake. This file carried a second copy that had drifted, with an
+  // extra operator guard whose character class left out the not-equal sign, so
+  // "x≠0", "x≠3" and "x≠7" were the only three expressions in the whole
+  // catalogue that this page refused to chip.
+  // A correction is authored as a chain and was printed as a paragraph.
+  // Measured over the catalogue, 184 of the 204 run to two or three sentences
+  // and the order is not decoration: the first says what is actually the case,
+  // the last says what that does to the move the reader just made. Run
+  // together as prose the second arrives as more of the first, and the part
+  // that is about the reader is the part that gets skimmed.
+  //
+  // Splitting on a capital letter after the full stop was the obvious rule and
+  // the wrong one: a correction's second sentence very often opens on the
+  // mathematics, so "n² + n + 41 survives forty straight checks" was read as a
+  // continuation and the chain stayed a wall. The split is on the stop itself,
+  // with the handful of abbreviations that end in one stitched back.
+  const SENTENCES = t => {
+    const raw = String(t || "").split(/(?<=[.!?])\s+/)
     const out = []
-    let last = 0, mm
-    MATHY.lastIndex = 0
-    while ((mm = MATHY.exec(txt)) !== null) {
-      if (!isMath(mm[0])) continue
-      if (mm.index > last) out.push(txt.slice(last, mm.index))
-      out.push(
-        <span key={mm.index} style={{ display:"inline-block", ...MONO,
-          fontWeight:800, color: col, whiteSpace:"nowrap",
-          background: darkMode ? `${col}24` : `${col}14`,
-          border:`1px solid ${col}55`, borderRadius:7,
-          padding:"0.04em 0.4em", margin:"0 0.08em", lineHeight:1.35 }}>
-          {mm[0]}
-        </span>)
-      last = mm.index + mm[0].length
+    for (const piece of raw) {
+      const prev = out[out.length - 1]
+      if (prev && /\b(e\.g|i\.e|etc|vs|approx|no)\.$/i.test(prev)) {
+        out[out.length - 1] = `${prev} ${piece}`
+      } else out.push(piece)
     }
-    if (last < txt.length) out.push(txt.slice(last))
-    return out.length ? out : txt
+    return out.map(x => x.trim()).filter(Boolean)
   }
 
   // Pi opens the card. At the bottom, under four blocks of reading, is the
@@ -707,19 +713,27 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
         )}
 
         {/* The claim, set as the quotation it is, on its own tinted ground so
-            it is plainly a thing being held up rather than page text. */}
+            it is plainly a thing being held up rather than page text.
+            The ground is the WRONG colour rather than the card's, because the
+            correction underneath carries the card's colour and the two were
+            ending up near enough in weight and hue that the eye had to read
+            both to find out which was which. Every other place in this app
+            that puts a wrong thing beside a right one marks them in red and
+            green; this one now does too. */}
         <div style={{ position:"relative", display:"flex", gap:"0.5rem",
                       alignItems:"flex-start", borderRadius:"0 14px 14px 0",
+                      borderLeft: isRetired ? "none" : `4px solid ${bad}`,
                       background: isRetired ? "transparent"
-                        : (darkMode ? `${col}12` : `${col}0b`),
+                        : (darkMode ? `${bad}16` : `${bad}0d`),
                       padding: isRetired ? 0 : "0.8rem 1rem 0.85rem 0.85rem" }}>
           <span aria-hidden="true"
-            style={{ fontFamily:SERIF, fontSize:"2.7rem", fontWeight:800, color:col,
+            style={{ fontFamily:SERIF, fontSize:"2.7rem", fontWeight:800,
+                     color: isRetired ? col : bad,
                      lineHeight:0.78, flexShrink:0, opacity:0.5 }}>&ldquo;</span>
           <div style={{ fontFamily:SERIF, fontSize:"clamp(1.34rem,4.6vw,1.6rem)",
                         fontWeight:700, color:ink, lineHeight:1.42, minWidth:0,
                         textDecoration: isRetired ? "line-through" : "none" }}>
-            {isRetired ? m.you : hl(m.you, col)}
+            {isRetired ? m.you : chipMaths(m.you, col, darkMode)}
           </div>
         </div>
 
@@ -771,13 +785,46 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
               </div>
               {/* The correction is the payload of the whole card, so it gets
                   the ground and the rail the claim above it has, one step
-                  larger, with the maths inside it lifted out. */}
-              <div style={{ position:"relative", fontSize:"clamp(1.24rem,3.9vw,1.36rem)",
-                            color:ink, lineHeight:1.68, borderRadius:"0 14px 14px 0",
+                  larger, with the maths inside it lifted out, and its steps
+                  numbered where there is more than one of them. */}
+              <div style={{ position:"relative", borderRadius:"0 14px 14px 0",
                             borderLeft:`4px solid ${col}`,
                             background: darkMode ? `${col}10` : `${col}09`,
-                            padding:"0.85rem 1.05rem 0.9rem 0.95rem" }}>
-                {hl(m.but, col)}
+                            padding:"0.9rem 1.05rem 0.95rem 0.95rem" }}>
+                {(() => {
+                  const parts = SENTENCES(m.but)
+                  if (parts.length < 2) {
+                    return (
+                      <div style={{ fontSize:"clamp(1.24rem,3.9vw,1.36rem)", color:ink,
+                                    lineHeight:1.68 }}>
+                        {chipMaths(m.but, col, darkMode)}
+                      </div>
+                    )
+                  }
+                  return (
+                    <div style={{ display:"grid", gap:"0.75rem" }}>
+                      {parts.map((part, i) => {
+                        const last = i === parts.length - 1
+                        return (
+                          <div key={i} style={{ display:"flex", gap:"0.8rem",
+                                                alignItems:"flex-start" }}>
+                            <span aria-hidden="true" style={{ flexShrink:0, width:26, height:26,
+                              borderRadius:9, display:"grid", placeItems:"center", ...MONO,
+                              fontSize:"0.88rem", fontWeight:800, color:"#fff", marginTop:"0.15rem",
+                              background: last ? col : ink2 }}>
+                              {i + 1}
+                            </span>
+                            <span style={{ fontSize:"clamp(1.2rem,3.7vw,1.32rem)", color:ink,
+                                           lineHeight:1.6, minWidth:0,
+                                           fontWeight: last ? 700 : 400 }}>
+                              {chipMaths(part, col, darkMode)}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                })()}
               </div>
             </>
           )}
@@ -834,31 +881,51 @@ export default function MisconceptionsPanel({ darkMode, onOpenFix, onCreateAccou
             </div>
           )}
 
+          {/* A button, a chapter name and a sentence describing the slide,
+              all on one wrapping row, arrive as a single run-on string with no
+              way to tell which part is the name and which is the description.
+              They are three different things, so they go on three lines inside
+              a block that says what the block is. */}
           {!isRetired && m.fix && (
-            <div style={{ position:"relative", marginTop:"1.05rem", display:"flex",
-                          alignItems:"center", gap:"0.8rem", flexWrap:"wrap" }}>
+            <div style={{ position:"relative", marginTop:"1.05rem", borderRadius:13,
+                          border:`1.5px solid ${bdr}`, padding:"0.75rem 0.95rem 0.85rem",
+                          background: darkMode ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.015)" }}>
+              <div style={{ ...MONO, fontSize:"0.84rem", fontWeight:800, letterSpacing:"0.16em",
+                            textTransform:"uppercase", color:ink2, marginBottom:"0.5rem" }}>
+                where this is taught
+              </div>
+              <div style={{ fontFamily:SERIF, fontSize:"1.2rem", fontWeight:700, color:ink,
+                            lineHeight:1.3, marginBottom:"0.3rem" }}>
+                {MODULE_NAME[m.fix.mod] || `Module ${m.fix.mod}`}
+              </div>
+              {/* Measured: 198 of the 203 of these open in lower case, because
+                  every one of them was written to follow "Read the slide" on
+                  the same line and finish that sentence. Given a line of its
+                  own it reads as a sentence with its opening missing, so the
+                  arrow supplies what the old layout used to: inside that
+                  chapter, this is the slide. */}
+              <div style={{ display:"flex", gap:"0.5rem", alignItems:"flex-start" }}>
+                <span aria-hidden="true" style={{ ...MONO, color:col, flexShrink:0,
+                                                  fontSize:"1rem", lineHeight:1.6 }}>
+                  &#8627;
+                </span>
+                <span style={{ fontSize:"1.06rem", color:ink2, lineHeight:1.55,
+                               fontStyle:"italic", minWidth:0 }}>
+                  {m.fix.what}
+                </span>
+              </div>
               {onOpenFix && (
                 <motion.button whileHover={{ y:-2, boxShadow:`0 10px 26px ${col}55` }}
                   whileTap={{ scale:0.97 }}
                   onClick={() => onOpenFix(m.fix)}
-                  style={{ background:"none", border:`1.5px solid ${col}77`, borderRadius:12,
-                           padding:"0.65rem 1.1rem", color:col, fontWeight:700, minHeight:46,
-                           fontSize:"1.04rem", cursor:"pointer", fontFamily:"inherit" }}>
+                  style={{ marginTop:"0.75rem",
+                           background:"none", border:`1.5px solid ${col}77`, borderRadius:12,
+                           padding:"0.6rem 1.1rem", color:textSafe(col, darkMode), fontWeight:700,
+                           minHeight:46, fontSize:"1.04rem", cursor:"pointer",
+                           fontFamily:"inherit" }}>
                   Read the slide →
                 </motion.button>
               )}
-              <span style={{ display:"inline-flex", alignItems:"center", gap:"0.55rem",
-                             flexWrap:"wrap", minWidth:0, flex:"1 1 200px" }}>
-                <span style={{ ...MONO, fontSize:"0.95rem", fontWeight:800, letterSpacing:"0.1em",
-                               textTransform:"uppercase", color:col, flexShrink:0,
-                               border:`1.5px solid ${col}66`, borderRadius:999,
-                               padding:"0.26rem 0.72rem" }}>
-                  {MODULE_NAME[m.fix.mod] || `Module ${m.fix.mod}`}
-                </span>
-                <span style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.55, minWidth:0 }}>
-                  {m.fix.what}
-                </span>
-              </span>
             </div>
           )}
 

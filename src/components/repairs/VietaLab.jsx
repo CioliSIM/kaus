@@ -57,6 +57,10 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
     sage: sage || (dark ? "#4a8070" : "#2d5a4e"),
     bad: bad || (dark ? "#cf6a5e" : "#a3362c"),
   }
+  // The sum and the product are the working rather than the answer, so they
+  // wore the grey text colour and their chips read as switched off. Sand is
+  // the palette's neutral accent, which is a different thing from grey.
+  const SAND = dark ? "#c9a227" : "#a8893e"
   const [r1, setR1] = useState(start.r1)
   const [r2, setR2] = useState(start.r2)
   const [a, setA] = useState(start.a || 1)
@@ -98,16 +102,25 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
       && (want.c === undefined || Math.abs(C - want.c) < 1e-6)
   useEffect(() => { if (hit && !solved) setSolved(true) }, [hit, solved])
 
+  // These are the readings that move while the reader drags a root, and they
+  // were set at caption size on a four per cent tint, which is how a live
+  // number ends up looking like a disabled field. The value is now the biggest
+  // thing in its chip and the chip carries a rail in its own colour, so the
+  // two that are the answer can be told from the two that are the working
+  // without reading either.
   const Chip = ({ label, value, col, big }) => (
-    <div style={{ flex: "1 1 130px", minWidth: 0, borderRadius: 12,
-                  border: `1.5px solid ${col}55`, background: dark ? `${col}16` : `${col}0b`,
-                  padding: "0.6rem 0.8rem 0.7rem" }}>
-      <div style={{ ...MONO, fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.14em",
-                    textTransform: "uppercase", color: col, marginBottom: "0.25rem" }}>
+    <div style={{ flex: "1 1 130px", minWidth: 0, borderRadius: 13,
+                  border: `1.5px solid ${col}44`, borderTop: `4px solid ${col}`,
+                  background: dark ? `linear-gradient(160deg, ${col}2a, ${COL.card} 70%)`
+                                   : `linear-gradient(160deg, ${col}1e, ${COL.card} 70%)`,
+                  boxShadow: dark ? "none" : `0 4px 14px ${col}1a`,
+                  padding: "0.6rem 0.85rem 0.75rem" }}>
+      <div style={{ ...MONO, fontSize: "0.76rem", fontWeight: 800, letterSpacing: "0.14em",
+                    textTransform: "uppercase", color: col, marginBottom: "0.3rem" }}>
         {label}
       </div>
-      <div style={{ ...MONO, fontSize: big ? "1.35rem" : "1.12rem", fontWeight: 800,
-                    color: COL.ink, lineHeight: 1.3 }}>
+      <div style={{ ...MONO, fontSize: big ? "1.4rem" : "1.22rem", fontWeight: 800,
+                    color: COL.ink, lineHeight: 1.3, letterSpacing: "-0.01em" }}>
         {value}
       </div>
     </div>
@@ -115,20 +128,38 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
 
   return (
     <div>
+      {/* The one instruction in the room, and it was a pale strip with the
+          type of a caption in it. It is the sentence the whole room exists to
+          have carried out, so it is set as one: a mark that turns from the
+          move to a tick the moment the task lands, the words at reading size,
+          and a rail down the side in whichever of the two states it is in. */}
       {task && (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.7rem",
-                      flexWrap: "wrap", marginBottom: "1rem", padding: "0.85rem 1rem",
-                      borderRadius: 14, border: `1.5px solid ${hit ? COL.sage : COL.warm}55`,
-                      background: dark ? `${hit ? COL.sage : COL.warm}14`
-                                       : `${hit ? COL.sage : COL.warm}0b` }}>
-          <span style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.14em",
-                         textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
-                         flexShrink: 0, paddingTop: "0.15rem" }}>
-            {hit ? "done" : "your move"}
+        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.8rem",
+                      marginBottom: "1rem", padding: "0.9rem 1.15rem 1rem",
+                      borderRadius: 15,
+                      border: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
+                      borderLeft: `5px solid ${hit ? COL.sage : COL.warm}`,
+                      background: dark
+                        ? `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}26, ${COL.card} 60%)`
+                        : `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}1c, ${COL.card} 60%)`,
+                      boxShadow: dark ? "none" : `0 5px 16px ${hit ? COL.sage : COL.warm}1a` }}>
+          <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 9,
+            flexShrink: 0, marginTop: "0.12rem", display: "grid", placeItems: "center",
+            background: hit ? COL.sage : COL.warm, color: "#fff", ...MONO,
+            fontSize: "0.92rem", fontWeight: 800 }}>
+            {hit ? "✓" : "→"}
           </span>
-          <span style={{ fontSize: "1.1rem", color: COL.ink, lineHeight: 1.55, minWidth: 0 }}>
-            {task.say}
-          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.15em",
+                          textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
+                          marginBottom: "0.3rem" }}>
+              {hit ? "done" : "your move"}
+            </div>
+            <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.2rem)", color: COL.ink,
+                          lineHeight: 1.55 }}>
+              {task.say}
+            </div>
+          </div>
         </div>
       )}
 
@@ -213,9 +244,9 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
 
       <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <Chip label="sum of roots" value={`${fmt(r1, 1)} + ${fmt(r2, 1)} = ${fmt(S, 1)}`}
-          col={COL.ink2} />
+          col={SAND} />
         <Chip label="product of roots" value={`${fmt(r1, 1)} × ${fmt(r2, 1)} = ${fmt(P, 1)}`}
-          col={COL.ink2} />
+          col={SAND} />
         <Chip label="b, the x coefficient" value={`−a(sum) = ${fmt(B, 1)}`} col={COL.warm} big />
         <Chip label="c, the constant" value={`a(product) = ${fmt(C, 1)}`} col={COL.sage} big />
       </div>

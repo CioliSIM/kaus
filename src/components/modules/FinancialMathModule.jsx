@@ -77,7 +77,7 @@ function randomVariant(arr,ref){
 // on a wrong pick. One short sentence each, so the coach says the smallest
 // true thing and nothing else.
 const CORRECT_LINES=[
-  "That's the one.",
+  "That's the one. Compounding never waits for intuition to catch up.",
   "Yes. And the arithmetic that does it looks embarrassingly boring.",
   "Right. The exponent is where all the drama lives.",
   "Exactly. Same formula, different costume, every time.",
@@ -127,23 +127,23 @@ function ChallengeHead({dark,accent,topic,flavour="work"}){
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic&&(
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#12141a":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule==="solid"
-        ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -155,7 +155,7 @@ function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return(
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
     </div>
   )
 }
@@ -323,7 +323,7 @@ export function ExSteps({dark,steps=[],accent}){
   // telling them. The steps hang off one accent rail, each arriving under the
   // one before it, and the last line, where the answer actually lands,
   // carries the weight.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last=i===steps.length-1
       return(
@@ -402,7 +402,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
             inside a hint reads as one. `fixExp` runs on every fragment,
             so superscripts keep working and no call site has to change. */}
         <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi delivers the hint directly, and each sentence is its own
               beat, so a two-sentence hint reads as two moves that can be
               made. Pi is silent here on purpose: the text beside the
@@ -433,7 +433,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
                 <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                   transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                   style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                  <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                  <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                 </motion.div>
                 <div style={{flex:1,minWidth:0,position:"relative"}}>
                   {many&&(
@@ -732,7 +732,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         <AskBlock node={fixExp(q)} col={col} dark={dark}/>
         {/* `coachTip` is destructured above and rendered here: Pi's read
             of the question, under the ask. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="fin-mcq"/>
+        <CoachRead tip={coachTip} answered={lastPick!==null} dark={dark} col={col} id="fin-mcq"/>
       </div>
       {hint&&<div style={{position:"relative"}}><Hint hint={hint} dark={dark} accent={col}/></div>}
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -786,7 +786,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           border:`2px solid ${solved?pal.blue:"#c83820"}`,
           boxShadow:solved?"0 6px 22px rgba(26,74,158,0.18)":"0 6px 22px rgba(200,56,32,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That's it.":"No, not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That's it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         {/* A labeled "why" header separates this block from the reaction
             above it, and the scoped `.mcq-explain` rule gives every
@@ -803,7 +803,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             monospace and gains a coloured rule underneath instead,
             staying inside the sentence that gives it its meaning. */}
         <div className="mcq-explain">
-          <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {solved&&takeaway&&(
             <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
               style={{marginBottom:"0.9rem",padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
@@ -1456,58 +1456,8 @@ function QF_S1({next,dark}){
     </div>
     </>}
 
-    {/* The slide's playground sends one amount forward and pulls another
-        back, so the hand-over names exactly that, picks up the prediction
-        the reader has just committed to, and points at the one decision
-        the question leaves open. The challenge is gated on `choice`:
-        ungated, a reader who has not yet taken the 1,000 against 1,400
-        euro decision meets a question about discounting before the slide
-        has taught discounting at all. The tip names what makes the three
-        options hard to tell apart rather than restating the takeaway
-        below it, which would announce the conclusion before the options
-        are read. */}
-    {choice&&<MCQ dark={dark} topic="Discounting back to today"
-      accent={pal.blue} flavour="work"
-      bridge="You committed to which direction carries the money further, and the same factor settled it both ways. Here the dials arrive already fixed, and only the direction of that factor is left."
-      coachTip="Every option is built from the same two numbers, and they differ only in what was done with them."
-      q={<>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-          {["FV = €50,000","t = 10 years","r = 6%"].map(t=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-              fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-              border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
-          ))}
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5}}>
-          A promise of money in ten years. What is it worth{" "}
-          <b style={{color:pal.blue}}>today</b>?
-        </div>
-      </>}
-      /* All three options name only what was done to the money. Carrying
-         the working, "from PV = 50000 / 1.06 to the tenth", in the
-         correct option alone makes it pickable on shape against two short
-         clauses; the substitution lives in the explanation's ExFormula. */
-      options={[
-        `${eur(Math.round(50000/Math.pow(1.06,10)))}, discounting it back to today`,
-        "€50,000, the same amount regardless of when you receive it",
-        `${eur(Math.round(50000*Math.pow(1.06,10)))}, compounding it forward`,
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFormula dark={dark} accent={pal.blue}
-          formula={`50000 ÷ 1.06¹⁰ = 50000 ÷ 1.791 ≈ ${eur(Math.round(50000/Math.pow(1.06,10)))}`}
-          caption={<>PV = FV ÷ (1+r)ᵗ. Future money is worth less today because holding it costs you the return you could have earned meanwhile.</>}/>
-        <ExNote dark={dark} accent={pal.red} label="The direction error to watch for">
-          The option that multiplies instead of dividing sends the money ten years further into the future rather than back to today. It is the single most common slip in this whole subject.
-        </ExNote>
-      </>}
-      takeaway="A discount rate is not a fee anyone charges you. It is the return you are giving up by not having the money yet, which is why a higher rate makes a distant promise worth less."
-      hint="Write the growth statement first: something today, grown for ten years at 6%, has to land on €50,000. Written that way, the growth factor has only one side of the line it can possibly be on."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />}
-
-    {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
@@ -1518,7 +1468,7 @@ function QF_S1({next,dark}){
       <Badge dark={dark} label="time value of money · PV · FV · discount rate · compounding · discounting"/>
       <SlideVerdict dark={dark}/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -2012,17 +1962,14 @@ function QF_S2({next,dark}){
       </div>
     </motion.div>}
 
-    {/* The three givens are chips, the asked-for thing is its own
-        emphasised line, and the `coachTip` names the structural
-        difference between the three options rather than cheering. The
-        challenge is gated on phase 1, where the chart its bridge talks
-        about lives. The tip names the trap the option list is built from
-        and the hint keeps the move, that repeating a multiplication is
-        not the same as multiplying once, so the two do not say the same
-        thing twice. */}
+    {/* The three givens are chips, the asked-for thing is its own emphasised
+        line, and the `coachTip` names the structural difference between the three
+        options rather than cheering. The tip names the trap the option list is
+        built from and the hint keeps the move, that repeating a multiplication is
+        not the same as multiplying once, so the two do not say the same thing
+        twice. */}
     {phase>=1&&<MCQ dark={dark} topic="Rate in the base, time in the exponent"
       accent={pal.blue} flavour="trap"
-      bridge="You have just watched the curve peel away from the straight line, and that shaded gap was interest earning interest. At 9% over fifteen years it outgrows the deposit that started it."
       coachTip="The rate and the term can be put together in several ways that all look like arithmetic, and only one is what a bank actually does each year."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
@@ -2408,17 +2355,12 @@ function QF_S3({next,dark}){
 
     </motion.div>}
 
-    {/* The challenge is gated on the reveal. Before the derivation is
-        unlocked, "no calculator, how long until it doubles" would be
-        asked of a reader who has seen the number 72 named and nothing
-        else, under a bridge crediting them with a sweep of rates they
-        have not made. The tip reads the option list rather than
-        summarising the section above and the ExNote below, which both
+    {/* The challenge is gated on the reveal. The tip reads the option list rather
+        than summarising the section above and the ExNote below, which both
         already make the 72 against 69.3 point. */}
     {guessSubmitted&&revealed&&<MCQ dark={dark} topic="Doubling time in your head"
       accent={pal.gold} flavour="quick"
-      bridge="Sweeping the whole row of rates showed you where the shortcut holds and where it starts to drift."
-      coachTip="Every option here is 9 with one operation done to it, and each of those operations is one somebody genuinely makes."
+      coachTip="The rule puts the rate underneath a fixed constant, so a higher rate has to come out as a shorter wait. Any move that grows with the rate is the wrong one."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.gold,lineHeight:1.2,marginBottom:"0.4rem"}}>9% per year</div>
@@ -2755,11 +2697,8 @@ function QF_S4({next,dark}){
     </motion.div>}
     </>}
 
-    {/* Gated on step 2, where the year-by-year table the bridge below
-        refers to is on screen. */}
     {step>=2&&<MCQ dark={dark} topic="Why interest dominates early"
       accent={pal.blue} flavour="listen"
-      bridge="The year-by-year table showed where each payment went: early rows mostly interest, late rows mostly principal, and the payment itself identical from first row to three-hundredth."
       coachTip="Nothing here is arithmetic: it asks which quantity in a mortgage is recomputed every month and which is nailed down for twenty-five years."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
@@ -3001,15 +2940,11 @@ function QF_S5({next,dark}){
       </div>
     </motion.div>}
 
-    {/* The two investors are bordered cards, in the colours the slide
-        already uses, and the question is its own line underneath, rather
-        than one run-on line carrying two people, four numbers and the
-        question. The challenge is gated on the reveal: its bridge talks
-        about what sitting in the exponent did to them, and the annuity
-        formula the question needs lives in there too. */}
+    {/* The two investors are bordered cards, in the colours the slide already
+        uses, and the question is its own line underneath, rather than one run-on
+        line carrying two people, four numbers and the question. */}
     {revealed&&<MCQ dark={dark} topic="Time against amount"
       accent={pal.gold} flavour="predict"
-      bridge="Three savers ten years apart, and you have seen what sitting in the exponent did to them. Here the later starter is also paying double, so time and money pull against each other rather than together."
       coachTip="Anna pays in €126,000 across 420 months; Pedro pays €180,000 across 300. Neither the totals nor the monthly figures settle it."
       q={<>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
@@ -3587,7 +3522,6 @@ function QF_S6({next,dark}){
         five numbers running together in one sentence. */}
     {step>=2&&<MCQ dark={dark} topic="Return per unit of risk"
       accent={pal.blue} flavour="prove"
-      bridge="The slide claimed a fund returning six points less is the better investment, on the strength of one worked example. Here are two fresh funds and the same risk-free rate to test it on."
       coachTip="The risk-free 3% comes off each return first: only the part earned above a no-risk alternative is what the volatility is buying you."
       q={<>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
@@ -3828,13 +3762,29 @@ function QF_S7({next,dark}){
           background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
             color:pal.blue,marginBottom:"0.3rem"}}>Real example: airlines vs oil companies</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-            When the oil price spikes, airlines face higher fuel costs, so their profits fall
-            their stock drops. At the same moment, oil companies are selling their product
-            at a higher price, so their profits surge and their stock rises.
-            One goes down, the other goes up. That is negative correlation in the real world.
-            An investor holding both absorbs neither the full crash nor the full boom:
-            the two positions partially cancel each other out.
+          {/* One event, two opposite consequences. Said as a paragraph the
+              reader has to hold both halves in their head to see that they
+              are mirror images; side by side the mirroring is the picture. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+            lineHeight:1.7,marginBottom:"0.6rem"}}>
+            The oil price spikes. One event, and it reaches the two of them from opposite ends.
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem",
+            marginBottom:"0.55rem"}}>
+            {[["Airlines", "fuel costs up, profits down", "\u2193"],
+              ["Oil companies", "selling higher, profits up", "\u2191"]].map(([who, what, arrow]) => (
+              <div key={who} style={{padding:"0.55rem 0.7rem",borderRadius:9,
+                background:dark?`${pal.blue}14`:`${pal.blue}0b`}}>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",fontWeight:700,
+                  color:pal.ink,display:"flex",alignItems:"baseline",gap:"0.35rem"}}>
+                  <span style={{color:pal.blue}}>{arrow}</span>{who}
+                </div>
+                <div style={{fontSize:"0.98rem",color:pal.ink2,lineHeight:1.45}}>{what}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
+            Hold both and you take neither the full crash nor the full boom. They cancel.
           </div>
         </div>
 
@@ -4151,49 +4101,8 @@ function QF_S7({next,dark}){
     </motion.div>}
 
 
-    {/* Gated on step 2, where the three rho cards and the volatility
-        expression the question needs are on screen. */}
-    {step>=2&&<MCQ dark={dark} topic="Where the cross-term goes"
-      accent={pal.teal} flavour="work"
-      bridge="Stepping ρ down from plus one to minus one bowed the frontier further left at every stop, and the minimum-risk mix slid left with it."
-      coachTip="Risk does not average, because the quantity that adds is variance rather than volatility, and a variance carries a cross-term whose sign comes straight off ρ."
-      q={<>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-          {["σ_A = σ_B = 20%","ρ = −0.5","50 / 50 split"].map(t=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-              fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-              border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
-          ))}
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5}}>
-          Two equally risky assets that tend to move apart. How risky is the{" "}
-          <b style={{color:pal.teal}}>combination</b>?
-        </div>
-      </>}
-      /* All three options name only the rule that produced the figure.
-         The correct one also stating the moral of the slide, that the
-         result is less than either asset alone, makes it identifiable
-         without doing the work. */
-      options={[
-        "10%, because negative correlation partially cancels the two risks",
-        "20%, the weighted average of the two volatilities",
-        "28.3%, from √(σ_A² + σ_B²), ignoring both the weights and the correlation",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFormula dark={dark} accent={pal.teal} formula="0.01 + 0.01 − 0.01 = 0.01 → σ_p = 10%"
-          caption={<>From σ²_p = 0.25×0.04 + 0.25×0.04 + 2×0.25×(−0.5)×0.04. The negative ρ turns the middle term into a subtraction, and it happens to subtract exactly as much as one of the other two contributes.</>}/>
-        <ExNote dark={dark} accent={pal.blue} label="What you just built">
-          A portfolio half as volatile as either thing inside it, assembled out of two assets you would each have called risky on their own.
-        </ExNote>
-      </>}
-      takeaway="This is the only thing in finance that genuinely gives something for nothing: combining imperfectly correlated assets lowers risk without lowering expected return. It works for any ρ below 1, and the more negative ρ is, the more it gives."
-      hint="Volatility does not add. Variance does, which is the only reason the formula squares everything before it combines anything. So square, combine with σ²_p = w²σ²_A + (1−w)²σ²_B + 2w(1−w)ρσ_Aσ_B at w = 0.5, and root at the very end. Watch what sign ρ puts on that middle term."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />}
-
-    {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
@@ -4205,7 +4114,7 @@ function QF_S7({next,dark}){
       <Badge dark={dark} label="correlation · diversification · portfolio variance · efficient frontier · Markowitz"/>
       <SlideVerdict dark={dark}/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -4272,10 +4181,19 @@ function QF_S8({next,dark}){
     {[
       {label:"What a call option is",content:<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.55rem"}}>
-          A call option on a €100 stock with strike K=€100, expiring in 1 year:
-          you pay a premium today for the right to buy the stock at €100 in one year.
-          If the stock is at €120 at expiry you exercise: buy at €100, sell at €120, pocket €20 minus the premium.
-          If the stock is at €80, you walk away. Your maximum loss is the premium paid.
+          A call option on a €100 stock, strike €100, one year out: you pay a premium now for the
+          right to buy at €100 then.
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.55rem"}}>
+          {[["at €120", "exercise: buy at 100, sell at 120, keep €20 less the premium"],
+            ["at €80", "walk away. The premium is the whole loss"]].map(([at, then]) => (
+            <div key={at} style={{display:"flex",alignItems:"baseline",gap:"0.6rem",
+              fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.55}}>
+              <span style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.blue,
+                flexShrink:0,minWidth:"4.4rem"}}>{at}</span>
+              <span style={{color:pal.ink2}}>{then}</span>
+            </div>
+          ))}
         </div>
         {/* Payoff diagram. */}
         <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.bdr}`,
@@ -4386,12 +4304,10 @@ function QF_S8({next,dark}){
 
         {/* The problem first */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.92,marginBottom:"0.6rem"}}>
-          Before 1973, nobody knew how to price an option fairly.
-          Traders used gut feeling and rough rules of thumb.
-          Then Black, Scholes, and Merton asked a brilliant question:
-          what if you could build a portfolio that perfectly mimics the option's payoff?
-          If such a portfolio exists, the option must cost exactly what it costs to build it,
-          otherwise someone would make a risk-free profit by exploiting the difference.
+          Before 1973 options were priced by feel. Black, Scholes and Merton asked one question
+          instead: what if a portfolio could be built that copies the option's payoff exactly?
+          Then the option has to cost what that portfolio costs to build, or somebody pockets
+          the difference risk-free.
         </div>
 
         {/* The key insight */}
@@ -4667,7 +4583,6 @@ function QF_S8({next,dark}){
         "why". */}
     {step>=3&&<MCQ dark={dark} topic="Why volatility has a price"
       accent={pal.blue} flavour="trap"
-      bridge="The experiments panel showed σ going from 10% to 50% nearly tripling the price, and left the interesting half unsaid: why a wilder stock makes the contract worth more."
       coachTip="Black-Scholes prices by no-arbitrage rather than by expectation, so the stock's own expected return never enters the formula."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
@@ -4938,27 +4853,39 @@ function QF_S9({next,dark}){
             inside a decade or two. The binding constraint is the money,
             and naming it correctly is what makes the collapse inevitable
             rather than merely eventual. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          Running out of people takes about 94 years, which is no use to anybody: no scheme has
-          ever lasted a tenth of that. The real ceiling is the money, and it arrives far sooner.
-          The scheme needs its inflow to grow 20% every year, while the economy those investors
-          earn from grows at two or three. That gap doubles every four years, so the money to be
-          found always outruns the money that exists, and the only question is which year the
-          shortfall happens to land in.
+        {/* Seventy-eight words of prose carrying one comparison of two rates.
+            The comparison is the argument, so it is drawn as the comparison
+            it is and the prose around it only has to say what follows. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
+          Running out of people takes about 94 years, and no scheme has lasted a tenth of that.
+          The ceiling is the money, and it arrives much sooner.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          Nothing has to go wrong for that to happen. A quiet quarter is enough. The moment the
-          new money is smaller than the promises due, the scheme freezes, and everyone who joined
-          late loses everything.
+        <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:"0.3rem 0.9rem",
+          alignItems:"baseline",padding:"0.6rem 0.9rem",borderRadius:10,
+          background:dark?`${pal.red}0d`:`${pal.red}08`}}>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink}}>
+            what the scheme must pull in
+          </span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
+            color:pal.red}}>+20% a year</span>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink2}}>
+            what the economy it feeds on does
+          </span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
+            color:pal.ink2}}>+2 to 3%</span>
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
+          That gap doubles every four years, so the money owed always outruns the money that
+          exists. Nothing has to go wrong: the first quarter where new money falls short of the
+          promises due, it freezes, and whoever joined late loses everything.
         </div>
         <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
           background:dark?`${pal.red}0d`:`${pal.red}08`,borderLeft:`3px solid ${pal.red}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
             <strong style={{color:pal.red}}>How to spot it:</strong>{" "}
-            Madoff's tell was not the high returns: it was the smoothness.
-            He reported steady gains every single month, regardless of market conditions.
-            Real investments are volatile. Unnaturally smooth returns mean
-            someone is fabricating the numbers.
+            Madoff's tell was not the high returns, it was the smoothness: steady gains every
+            single month whatever the market did. Real returns are volatile, so a line that
+            smooth is a line somebody drew.
           </div>
         </div>
       </motion.div>}
@@ -5132,7 +5059,6 @@ function QF_S9({next,dark}){
         explicitly in the explanation. */}
     <MCQ dark={dark} topic="Monthly rate to true annual cost"
       accent={pal.red} flavour="last"
-      bridge="Each fraud on this slide fell to a calculation you already had. Here is one that breaks no law at all: the rate is printed on the contract, in the unit that flatters it."
       coachTip="Multiplying 5% by twelve assumes the balance is the same at the start of every month."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,

@@ -29,3 +29,36 @@ input:focus {
   border-color: var(--warm) !important;
   box-shadow: 0 0 0 2px rgba(200,96,42,0.15) !important;
 }
+
+/* Emphasis inside an explanation step.
+   A <strong> in a serif paragraph set in plain bold reads as shouting; the
+   same word in the step's own accent points instead. The accent arrives as
+   --emph from the component that drew the rail, so one rule serves every
+   chapter and the colour always matches the rail beside it. */
+.ex-steps strong {
+  color: color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e));
+  font-weight: 700;
+}
+
+/* ── Pi on a narrow screen ──────────────────────────────────────────────────
+   Pi stands beside what he says, and the pair needs about 420px of card to
+   breathe. On a phone the card itself is around 256px wide, so side by side
+   leaves the words in a column eighteen characters across. Pi moves above
+   his card and the card takes the full width, which is the only arrangement
+   that keeps the measure readable at this size. This is the whole app's Pi,
+   so the reaction after an answer follows the same rule as the read before
+   it. */
+@media (max-width: 620px) {
+  .pi-row { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
+  .pi-row > :first-child { width: 30px !important; height: 66px !important;
+                           margin-left: 0.3rem; }
+  .pi-row > :first-child svg { width: 30px !important; height: 66px !important; }
+  .pi-row > :last-child { min-width: 0 !important; width: 100% !important;
+                          max-width: 100% !important; padding: 0.8rem 0.95rem !important; }
+  /* The mark sits in a column beside the words on a wide card. At this width
+     that column costs the text a third of its measure, so the mark goes
+     above the first line instead. */
+  .pi-markrow { display: block !important; }
+  .pi-markrow > span:first-child { display: inline-block; margin-bottom: 0.45rem; }
+
+}

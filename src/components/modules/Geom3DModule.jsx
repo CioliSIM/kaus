@@ -150,9 +150,8 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:c}}>{FLAV.label}</span>
       </div>
@@ -161,10 +160,10 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
         background:c,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${c}, ${c}00)`}}/>
+      ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${c}aa, ${c}00)`}}/>
       : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${c}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${c}`,opacity:0.5}}/>}
   </>
 }
 
@@ -176,7 +175,7 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
 function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
   </div>
 }
 
@@ -193,7 +192,7 @@ function CoachBridge({dark,bridge,answered}){
 function ExplainPanel({dark,children}){
   const pal=P(dark)
   return <div className="mcq-explain" style={{marginTop:"0.95rem"}}>
-    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
       <span style={{fontSize:"1.05rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -451,7 +450,7 @@ function HintButton({hint,dark,accent, onOpen}){
               once. */}
           <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",
             border:`1.5px solid ${col}`,borderTop:"none"}}>
-            <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+            <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
             {/* No digits on the beats. A 0.72rem numeral inside a 22px filled
                 disc is too small to read comfortably and too heavy to ignore,
                 and it carries no information either, because two or three
@@ -475,7 +474,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                   transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                   style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                  <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                  <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                 </motion.div>
                 <div style={{flex:1,minWidth:0,position:"relative"}}>
                   {many&&<motion.span aria-hidden="true"
@@ -745,7 +744,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {/* Pi's read of the question, under the ask. `coachTip` is destructured
           above and rendered here; without this every read written into the
           banks would be written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="g3d-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="g3d-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -798,7 +797,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's it.":"Not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
     </motion.div>}
@@ -853,7 +852,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
       {/* Pi's read of the question, under the ask. `coachTip` is destructured
           above and rendered here; without this every read written into the
           banks would be written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="g3d-numq"/>
+      <CoachRead tip={coachTip} answered={res!==null} dark={dark} col={col} id="g3d-numq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -879,7 +878,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
         background:res?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
         border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
         boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's it.":"Not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
     </motion.div>}</AnimatePresence>
@@ -1266,10 +1265,10 @@ function G3D_S1({next,dark}){
           </div>
         </div>
         <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7}}>
-          So the third term is not a rule bolted on for 3D. It is the same theorem, used twice.
-          And the pattern never stops: a fourth coordinate just adds a fourth square, which is
-          exactly how distance is measured in the thousand-dimensional spaces a language model
-          lives in. Nobody said that to me at school and I am still annoyed about it.
+          So the third term is not a rule bolted on for 3D: it is the same theorem, used twice.
+          And it never stops. A fourth coordinate adds a fourth square, which is how distance is
+          measured in the thousand-dimensional spaces a language model lives in. Nobody told me
+          that at school and I am still annoyed about it.
         </div>
       </div>
     </div>
@@ -1281,42 +1280,8 @@ function G3D_S1({next,dark}){
         applications of the right-triangle theorem, and this is the first time
         the reader runs it. The bridge carries over that exact argument rather
         than teasing a question the reader has not seen. */}
-    {/* The bridge stops short of saying that the third square here is worth
-        nothing at all, which is precisely the observation the hint below asks
-        the reader to make for themselves. It hands over the argument and
-        stops there. */}
-    <NumQ dark={dark}
-      topic="Distance between two points"
-      flavour="work"
-      bridge="You built that third square yourself, out of Pythagoras used twice. Everything these two points need is already in there."
-      accent={pal.warm}
-      coachTip="The formula only ever eats differences, never the coordinates themselves, and squaring throws the sign away. Only the size of a gap counts."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.25,marginBottom:"0.5rem"}}>A = (1, 2, 2)&nbsp;&nbsp;&nbsp;B = (4, 6, 2)</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          How far apart are they? There is a way to do this without touching a calculator.
-        </div>
-      </>}
-      answer="5"
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.warm} items={[
-          { term:"Δx = 3", does:"Three across", note:"the first leg on the floor" },
-          { term:"Δy = 4", does:"Four along", note:"the second leg on the floor" },
-          { term:"Δz = 0", does:"Contributes nothing", note:"both points sit at the same height", color:pal.sageT },
-        ]}/>
-        <ExFormula dark={dark} accent={pal.warm} formula="√(9 + 16 + 0) = √25 = 5"
-          caption={<>The vertical term is present, it simply has nothing to add, so what is left is a plain 3-4-5 triangle lying flat on the floor.</>}/>
-      </>}
-      takeaway={<>A zero in one coordinate does not make the formula a special case, it makes that dimension invisible. This is why the same formula serves 2D, 3D and higher without ever being rewritten.</>}
-      hint={<>Look at the third coordinate of each point before you touch anything else. They match. Ask what that does to the shape of the problem.</>}
-      onAnswer={v=>{if(v){setAns(true);}}}/>
-    {/* This box explains the midpoint, which otherwise sits in the playground
-        readout and in the level badge below with no sentence anywhere
-        covering it. It deliberately does not restate that one extra dimension
-        adds one extra squared term: the panel above the question closes on
-        that and the takeaway says it again in other words. */}
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",border:`1.5px solid ${pal.sage}`,fontSize:"1.22rem",color:pal.ink,lineHeight:1.85}}>
         <b style={{color:pal.sageT}}>The midpoint M, in the playground above, needed no formula at
         all.</b> M is halfway along the segment, so it is halfway along in every direction
@@ -1327,7 +1292,7 @@ function G3D_S1({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="d=√(Δx²+Δy²+Δz²) · Pythagoras twice · midpoint=average · GPS · robotics"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -1555,14 +1520,11 @@ function G3D_S2({next,dark}){
 
     {/* The two vectors lead instead of carrying no weight inside a fragment,
         and the question names what it is really testing. */}
-    {/* Flavour "trap": "unit vectors always dot to 1" is a genuinely
-        attractive wrong answer, not a filler option. The bridge points back
-        at the operations card at the top of this slide, where the reader was
-        told what a dot product actually returns. */}
+    {/* Flavour "trap": "unit vectors always dot to 1" is a genuinely attractive
+        wrong answer, not a filler option. */}
     <MCQ dark={dark}
       topic="Dot product from components"
       flavour="trap"
-      bridge="The card up there told you the whole recipe: multiply the matching slots, add them up, and what comes back is a number, not an arrow."
       accent={pal.sage}
       coachTip="Having length one and dotting to one are different claims. Length is a fact about a single vector; a dot product is never about one vector on its own."
       q={<>
@@ -2035,7 +1997,6 @@ function G3D_S3({next,dark}){
     <MCQ dark={dark}
       topic="When the lamp is behind"
       flavour="prove"
-      bridge="The panel above claimed the clamp is not a fudge, it is the seam where geometry hands over to physics. This is the case it was built for."
       accent={"#7050d0"}
       coachTip="That max( , 0 ) around the dot product is a second operation. Brightness is what comes out of it, not what goes in."
       q={<>
@@ -2473,14 +2434,12 @@ function G3D_S4({next,dark}){
     {/* Flavour "listen": the cosine and sine pairing card a few paragraphs up
         already answers this in words. The reader is being asked whether they
         were reading, not whether they can compute a sine. */}
-    {/* The bridge names where the argument is written down and leaves the
-        reader to run it. Walking it out loud, from "cosine is zero where sine
-        is largest" to "this pair dots to nothing", would deliver every step
-        of the answer before the options are read. */}
+    {/* Walking it out loud, from "cosine is zero where sine is largest" to "this
+        pair dots to nothing", would deliver every step of the answer before the
+        options are read. */}
     <MCQ dark={dark}
       topic="Cross product of two axes"
       flavour="listen"
-      bridge="The pairing card a few paragraphs up set the two products against each other, and you have already settled what this exact pair does to one of them. The other half is sitting there waiting."
       accent={"#c04000"}
       coachTip="A cross product measures an area, not an agreement: its magnitude is how much parallelogram the two vectors manage to open up between them."
       q={<>
@@ -2841,14 +2800,11 @@ function G3D_S5({next,dark}){
 
     {/* The anchor and the direction lead as two labelled pieces, so the
         structure of r = a + t·d is visible in the question itself. */}
-    {/* Flavour "quick": one multiplication and one addition, and the
-        direction vector gives two of the three coordinates away for free. The
-        bridge notes that the shooting gallery froze t and swung d, and this
-        question does the opposite. */}
+    {/* Flavour "quick": one multiplication and one addition, and the direction
+        vector gives two of the three coordinates away for free. */}
     <MCQ dark={dark}
       topic="Walking along a line"
       flavour="quick"
-      bridge="In that shooting gallery the anchor stood still and you swung the direction around it. Now the direction is the thing holding still and t does the walking, which is the other half of the same formula."
       accent={pal.sage}
       coachTip="Three steps does not mean three added on. It means three of something, and d is the thing that says what that something is."
       q={<>
@@ -3289,18 +3245,12 @@ function G3D_S6({next,dark}){
         along x is offered as a chip, since that is the reading that makes the
         question answerable at a glance. */}
     {/* Flavour "trap": (6,0,0) reads the right-hand side as the x coordinate,
-        which is the mistake this equation is shaped to invite. The bridge
-        moves from the room the reader just switched on and off to the plane
-        equation as a membership test. */}
-    {/* The bridge stops short of adding that this plane lets two of its three
-        coordinates wander wherever they like, which is the whole observation
-        the question exists to draw out. The two chips wear the slide's
-        purple, the colour the normal is drawn in above, rather than grey text
-        inside a grey hairline. */}
+        which is the mistake this equation is shaped to invite. */}
+    {/* The two chips wear the slide's purple, the colour the normal is drawn in
+        above, rather than grey text inside a grey hairline. */}
     <MCQ dark={dark}
       topic="Testing a point against a plane"
       flavour="trap"
-      bridge="Switching those surfaces on and off made a plane feel like something you could lean against. On paper it is one equation that every point in space either satisfies or does not."
       accent={"#7050d0"}
       coachTip="The right-hand side is what the whole left side must come to, not any one coordinate, and the coefficient in front of x still has to be dealt with."
       q={<>
@@ -3713,61 +3663,8 @@ function G3D_S7({next,dark}){
     {/* Flavour "work": the predict-then-drag above has already shown that the
         numerator moves and the real distance does not. All that is left is to
         run both steps on a fresh point, division included. */}
-    {/* The "1" option divides by 3 instead of by |n|=√3, which is the slip
-        this question is shaped around. Justifying it with "P is one unit from
-        x+y+z=3" would be false, since P sums to 3 and so lies ON that plane,
-        and it would contradict the option below it, which says the same thing
-        correctly. The tip does not name the normal and compute with it: that
-        is the explanation arriving before the options. */}
-    <MCQ dark={dark}
-      topic="Point to plane, both steps"
-      flavour="work"
-      bridge="Up there the raw numerator climbed and climbed, and the real distance just sat there refusing to move."
-      accent={pal.sand}
-      coachTip="The danger here is a number that looks finished. The numerator is a complete, correct, meaningful quantity, and it still is not a distance."
-      q={<>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {[{t:"P = (2, 1, 0)",c:"#7050d0",s:"the point"},
-            {t:"x + y + z = 6",c:pal.sand,s:"the plane"}].map(({t,c,s})=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:800,
-              color:c,padding:"0.35rem 0.8rem",borderRadius:10,
-              border:`1.5px solid ${c}`,background:dark?`${c}18`:`${c}0d`}}>
-              {t}<span style={{fontWeight:600,opacity:0.8}}> · {s}</span>
-            </span>
-          ))}
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          How far is P from the plane, <b style={{color:pal.sandT}}>after both steps</b>?
-        </div>
-      </>}
-      options={/* Every option names its method in a short clause and none of
-          them does the sum. An option that names its method and then finishes
-          the arithmetic is the only long line on the grid, which picks it out
-          by shape. The arithmetic stays in the ExSteps directly below, which
-          already runs it step by step. */
-        [
-        "It equals √3 ≈ 1.73 : the miss, divided by the length of the normal",
-        "It equals 3 : plug into the numerator and stop",
-        "It equals 1 : the miss is 3, and there are three coordinates to share it between",
-        "It equals 0 : P satisfies x+y+z=3, which is close to 6",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>First the miss: <strong>|2 + 1 + 0 − 6| = 3</strong>, how far P is from satisfying the equation.</>,
-          <>Then the conversion. The normal is (1,1,1), so <strong>|n| = √3</strong>, and <strong>3 ÷ √3 = √3 ≈ 1.73</strong>.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Why the answer shrank">
-          The normal (1,1,1) is itself about <strong>1.73</strong> units long, so one unit of equation-miss
-          buys you less than one unit of space. That is why 3 became <strong>1.73</strong>, and why
-          answering 3 is the most common error in this whole topic.
-        </ExNote>
-      </>}
-      takeaway={<>Any formula with a normal vector in it will have |n| somewhere underneath. A numerator on its own answers "how far off the equation is", never "how far away in space".</>}
-      hint={<>Write the whole formula out before a single number goes into it, and notice that it has <strong>two</strong> steps and not one. Then read the plane's equation and see what the thing underneath the line is built from.</>}
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.22rem",color:pal.ink,lineHeight:1.85}}>
@@ -3778,7 +3675,7 @@ function G3D_S7({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="perpendicular=shortest · hypotenuse · D=|n·P−k|/|n| · divide by |n|"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -4014,14 +3911,11 @@ function G3D_S8({next,dark}){
         here with nothing left to think about. Each operation answers a
         specific geometric question, so the pick is made by what is needed at
         the other end. */}
-    {/* Flavour "last": the closing question of the whole module, and the only
-        one that asks the reader to choose an operation rather than execute
-        one. The bridge ties it to the four application cards just opened,
-        each of which picked a tool before it computed anything. */}
+    {/* Flavour "last": the closing question of the whole module, and the only one
+        that asks the reader to choose an operation rather than execute one. */}
     <MCQ dark={dark}
       topic="Choosing the tool"
       flavour="last"
-      bridge="Shadows, word vectors, magnets and a drill on Mars, and every one of those four picked an operation before it computed a single number. Choosing is the last thing left to ask you about."
       accent={"#c04000"}
       coachTip="Nothing here wants computing. The question is whether those operations are distinct shapes in your head or formulas in a row."
       q={<>

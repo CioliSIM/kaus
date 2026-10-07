@@ -10,6 +10,7 @@ import SkillsPage from "./components/SkillsPage"
 // acts. Reached from the home card and from the beliefs panel on the map.
 import Repair from "./components/Repair"
 import CoachOverlay from "./components/CoachOverlay"
+import WayOut from "./components/WayOut"
 import { stopSpeaking } from "./components/Coach"
 import { getProgress, dismissOnboardingPrompt } from "./components/useProgress"
 
@@ -147,6 +148,32 @@ export default function App() {
         && screen !== "case" && screen !== "claim" && screen !== "repair" && (
         <CoachOverlay dark={darkMode} hide={screen === "home"}/>
       )}
+
+      {/* The second exit, in one place for every screen rather than bolted on
+          to each of them. The label is whatever that page's own pill says, so
+          a reader meets the same door twice rather than two different ones.
+          Onboarding is left out on purpose: it is a short form with its own
+          buttons, and a floating way out of a form is a way to lose answers. */}
+      {screen !== "onboarding" && (() => {
+        // The label names where the button actually lands, which for the two
+        // pages that can be opened from either side is not a fixed word: the
+        // file reached from the map goes back to the map, and the same file
+        // reached from home goes home. A second exit that says one and does
+        // the other is worse than no second exit.
+        const named = from => (from === "skills" ? "The map" : "Home")
+        const exits = {
+          case:   ["Skip", () => { markCaseSeen(); setScreen("home") }],
+          claim:  [named(claimFrom), () => setScreen(claimFrom)],
+          repair: [named(repairFrom), () => setScreen(repairFrom)],
+          // No floating exit on a slide. A chapter's own header carries everything
+    // needed to leave, a slide is not long enough to make that a trek, and a
+    // button hovering over somebody mid-explanation is an interruption rather
+    // than a convenience.
+          skills: ["Home", () => setScreen("home")],
+        }
+        const [label, go] = exits[screen] || [null, null]
+        return <WayOut dark={darkMode} backLabel={label} onBack={go}/>
+      })()}
     </div>
   )
 }

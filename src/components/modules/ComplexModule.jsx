@@ -340,7 +340,11 @@ export function ExSteps({ dark, steps = [], accent }) {
     // boxes: a number tells the reader nothing the order of the lines is not
     // already telling them, and the final line, where the answer lands,
     // carries the weight.
-    <div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+    // The emphasis inside a step was plain bold, which in a serif paragraph
+    // reads as shouting rather than pointing. It takes the step's own accent
+    // instead, set once here as a custom property so the rule can live in one
+    // stylesheet rather than in every step.
+    <div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
       {steps.map((st,i)=>{
         const last = i === steps.length - 1
         return (
@@ -460,7 +464,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* Pi hands the hint over himself, and each sentence is a
                   separate beat, so a two-sentence hint reads as two moves
                   that can be made rather than one grey lump. Pi is silent
@@ -497,7 +501,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -598,7 +602,7 @@ function CoachBridge({ dark, bridge, answered }) {
   if (answered || !bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
     </div>
   )
 }
@@ -644,23 +648,23 @@ function ChallengeBanner({col, label, dark, flavour="work"}) {
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {label && (
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{label}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>
         )}
       </div>
       {FLAV.rule === "solid"
-        ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -680,7 +684,7 @@ function ExplainPanel({children, dark, col, takeaway}) {
   const pal = P(dark)
   return (
     <div className="mcq-explain">
-      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       {takeaway && (
         <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
           style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
@@ -788,7 +792,7 @@ function SlideMCQInner({onHintOpen, dark, topic="Check the idea", flavour, bridg
             {/* This render is what puts `coachTip` on screen. Destructuring
                 it and rendering it nowhere writes a read of the question that
                 is never seen. */}
-            <CoachRead tip={coachTip} dark={dark} col={col} id="cx-slidemcq"/>
+            <CoachRead tip={coachTip} answered={picked !== null} dark={dark} col={col} id="cx-slidemcq"/>
           </div>
         )}
         <div style={{position:"relative"}}>
@@ -851,7 +855,7 @@ function SlideMCQInner({onHintOpen, dark, topic="Check the idea", flavour, bridg
                 border:`2px solid ${solved?pal.sage:"#A32D2D"}`,
                 boxShadow:solved?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
               <div style={{marginBottom:"0.7rem"}}>
-                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved?"That's the one.":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               {solved ? (
                 <ExplainPanel dark={dark} col={pal.sage} takeaway={takeaway}>{explanation}</ExplainPanel>
@@ -1249,17 +1253,12 @@ function CxSlide1({next, dark}) {
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.3}}
         style={{marginBottom:"0.9rem"}}>
         {/* `trap` because the tempting option is not a slip, it is the
-            answer mathematics itself gave for three centuries. The bridge
-            picks up the dragging the reader has just finished, which is why
-            the question sits here rather than anywhere else. */}
-        {/* The bridge keeps only the sentence that hands over. Retelling the
-            drag and the floor of 1 would put its first sentence on screen for
-            a third time, after the orange card above states both in bold, and
-            the tip would then repeat the card's argument a fourth. The tip
-            frames why the tempting option is tempting, without touching the
-            mathematics. */}
+            answer mathematics itself gave for three centuries. */}
+        {/* Retelling the drag and the floor of 1 would put its first sentence on
+            screen for a third time, after the orange card above states both in bold,
+            and the tip would then repeat the card's argument a fourth. The tip frames
+            why the tempting option is tempting, without touching the mathematics. */}
         <SlideMCQ dark={dark} topic="When an equation has no answer" flavour="trap"
-          bridge="What happens next depends entirely on what you decide that failure means."
           coachTip="Mathematics itself lived with one of these answers for three hundred years, so the tempting one here is not a careless slip."
           prompt={<>You dragged the whole line and the smallest value you could reach was <strong>1</strong>. So what do you do when an equation has <strong>no</strong> solution?</>}
           options={[
@@ -1493,12 +1492,9 @@ function CxSlide2({next, dark}) {
         {/* `predict`: the point's label on the circle above is literally
             masked with a "?" until this is answered, so the question
             genuinely comes before the reveal. */}
-        {/* One bridge sentence, the one that says why the question arrives
-            here. Restating the 90°-per-press rule would be the third telling
-            on one screen, after the annotation beside the circle and the
-            prompt below. */}
+        {/* Restating the 90°-per-press rule would be the third telling on one screen,
+            after the annotation beside the circle and the prompt below. */}
         <SlideMCQ dark={dark} topic="Where two turns land you" flavour="predict"
-          bridge="Two presses is the first chance to compound the rule rather than just apply it."
           coachTip="The pull here is to compute i times i and quote the rule you were handed. Getting it that way and getting it from the picture are not the same achievement."
           prompt={<>You've done two ×i rotations. Each one is 90°.
             Two turns of 90° = <strong>180°</strong>. The point at 180° on the unit circle is:</>}
@@ -1909,7 +1905,6 @@ function CxSlide3({next, dark}) {
             this question, so what is being checked is whether it was read
             rather than whether it can be derived. */}
         <SlideMCQ dark={dark} topic="Adding two complex numbers" flavour="listen"
-          bridge="The card above claimed the horizontal and the vertical never leak into each other, and addition is where that claim is cheapest to test."
           coachTip="Each of these numbers is a pair of coordinates with an i marking which is which: the i is a label, not a factor, so nothing gets multiplied."
           prompt={<>You have <strong>3+2i</strong> and <strong>1+4i</strong>. What is their sum?</>}
           options={["4+6i","3+8i","4+2i","3+6i"]}
@@ -2308,40 +2303,10 @@ function CxSlide4({next, dark}) {
       </motion.div>
     )}
 
+    {/* The slide closed on a question asking for the rule it had just
+        finished naming, with the sliders untouched. The reading ends when the
+        reading is finished; Practice is where it is tested. */}
     {phase>=1&&(
-      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} style={{marginBottom:"0.9rem"}}>
-        {/* `work`: the rule has just been named, and the prompt asks for it
-            with the sliders untouched, which is the only version of it that
-            survives outside this playground. */}
-        {/* The tip names what makes the four options hard to separate.
-            Saying which quantities combine with which is the rule itself and
-            therefore the answer, and the question would be over before the
-            options are read. */}
-        <SlideMCQ dark={dark} topic="Length and angle of a product" flavour="work"
-          bridge="In Cartesian the same product reads (ac−bd)+(ad+bc)i, which is correct and tells you nothing. The rule above takes it apart into a length and a heading."
-          coachTip="The four options pair two candidate lengths with two candidate angles, so settling either one of the two numbers throws half of them out."
-          prompt={<><strong style={{color:pal.warmT}}>z₁</strong> has length 3, angle 40°.{" "}
-            <strong style={{color:pal.sageT}}>z₂</strong> has length 5, angle 80°.
-            Without touching the sliders, what is the length and angle of{" "}
-            <strong style={{color:pal.sandT}}>z₁·z₂</strong>?</>}
-          options={["length = 8,  angle = 120°","length = 15, angle = 120°","length = 15, angle = 3200°","length = 8,  angle = 3200°"]}
-          correct={1}
-          hint="Read z₂ not as a number but as an instruction you apply to z₁: stretch by this much, then turn by this much. A stretch and a turn are not the same operation, so ask separately what each one does to the length and to the heading."
-          explanation={<>
-            <ExFacts dark={dark} accent={pal.sand} items={[
-              {term:"3 × 5 = 15", does:"Lengths multiply", note:"the two moduli are multiplied together"},
-              {term:"40° + 80° = 120°", does:"Angles add", note:"the two arguments are added, never multiplied", color:pal.sageT},
-            ]}/>
-            <ExNote dark={dark} accent={pal.warm} label="Why polar form exists at all">
-              One rule, no algebra. Division is the inverse: lengths divide and angles subtract.
-            </ExNote>
-          </>}
-          takeaway={<>Multiplying by a complex number does two things at once: it scales by r and it rotates by θ. Every use of complex numbers in engineering is really that one sentence.</>}
-          onDone={()=>setAns(1)}/>
-      </motion.div>
-    )}
-
-    {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="z₁·z₂: lengths multiply, angles add"/>
@@ -2683,7 +2648,7 @@ function CxSlide5({next, dark}) {
           border:`2px solid ${calledRight?"#2D5A4E":"#A32D2D"}`,
           boxShadow:calledRight?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={calledRight?"correct":"wrong"} size={50} showBubble autoSpeak dark={dark}
+          <Coach mood={calledRight?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
             message={calledRight
               ? "You called it before the run did, which is the only way to know you had the rule and not the answer."
               : `You called ${CX_LANDINGS[call].replace(/,.*$/,"").toLowerCase()}. The run went elsewhere, and the gap between the two is the lesson.`}/>
@@ -2790,11 +2755,9 @@ function CxSlide5({next, dark}) {
         {/* `trap`: option C, "0°, 180°, 360°", is three angles that look
             like a full circle but hand back the first root twice, which is
             exactly what the explanation's note has to untangle. */}
-        {/* The bridge hands over and no more. Walking two steps of the
-            method and restating the |z| = 1 the prompt itself supplies would
-            be doing the question's work. */}
+        {/* Walking two steps of the method and restating the |z| = 1 the prompt
+            itself supplies would be doing the question's work. */}
         <SlideMCQ dark={dark} topic="The three cube roots of 1" flavour="trap"
-          bridge="You ran De Moivre forwards, the card above ran it backwards, and this is the first time you run it yourself."
           coachTip="Angles that differ by a full turn name the same point on the circle, so a list can hold three angles and still only reach two places."
           prompt={<>The cube roots of 1 satisfy <strong>z³ = 1</strong>, so |z| = 1 and{" "}
             <strong>3θ = 360°·k</strong> with k = 0, 1, 2. What are the three angles?</>}
@@ -3118,8 +3081,7 @@ function Cx_S6({next, dark}) {
              them summing to zero. The tip names the kind of claim being
              looked for, because handing over the discriminating experiment
              is doing the work and is also what the hint is for. */
-          bridge="Everything so far has been about where the roots sit. What they do when you add them all together is a separate question, and the answer comes out the same for every n on that row of buttons."
-          coachTip="A property the roots happen to have and a reason the sum vanishes are not the same kind of claim, and three of these four are only the first kind."
+          coachTip="The sum is zero for every n on that row, so the reason cannot be anything that changes with n. It has to be something the arrangement does by itself."
           prompt={<>The roots always sum to <strong>zero</strong>. Why, geometrically? Look at the coloured vectors above: each one points from the origin to a root.</>}
           options={["Because they all have modulus 1","Equally spaced vectors are symmetric around the origin, so they cancel exactly","Because n is always even","Because the product of all roots equals 1"]}
           correct={1}
@@ -3382,14 +3344,10 @@ function Cx_S7({next, dark}) {
 
     {phase>=1&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} style={{marginBottom:"0.9rem"}}>
-        {/* `quick`: three lines of arithmetic and done. It sits right after
-            the reader has clicked through the flashier preset values, so the
-            bridge names that contrast rather than dressing it up. */}
-        {/* The bridge stops short of the trace. Performing its first step is
-            the same step the prompt below walks out in full, so the hand-over
-            would be answering its own question. */}
+        {/* `quick`: three lines of arithmetic and done. */}
+        {/* Performing its first step is the same step the prompt below walks out in
+            full, so the hand-over would be answering its own question. */}
         <SlideMCQ dark={dark} topic="Tracing the orbit of c = 0" flavour="quick"
-          bridge="Every preset you clicked was settled by the picture. This one is small enough to settle by hand."
           coachTip="Staying real and staying bounded are separate properties, and only one is being asked about. The real axis carries plenty of orbits that run off to infinity."
           /* The ask names the two things the answer has to carry, so option
              B, "c = 0 is real, so the orbit stays real", is visibly not an
@@ -3614,7 +3572,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
         the switch from reading to being tested. `last` is literal here:
         nothing else on this topic follows. */}
     <div style={{position:"relative",marginBottom:"0.9rem"}}>
-      <CoachBridge dark={dark} bridge="Four polynomials, and not one of them is going to be solved. How many real roots each has swings about from row to row; the count the theorem above fixes is a different count."
+      <CoachBridge dark={dark} bridge="Four polynomials and not one of them gets solved. How many real roots each has swings from row to row; the count the theorem fixes is a different count."
         answered={revealed.size>0}/>
       <ChallengeBanner col={pal.sand} label="Count the roots" dark={dark} flavour="last"/>
     </div>
@@ -3667,7 +3625,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
                         background:dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)",
                         border:"2px solid #A32D2D"}}>
                       <div style={{marginBottom:"0.5rem"}}>
-                        <Coach mood="wrong" message={reactions[i]||"Not quite"} size={50} showBubble={true} autoSpeak dark={dark}/>
+                        <Coach mood="wrong" message={reactions[i]||"Not quite"} size={36} showBubble={true} autoSpeak dark={dark}/>
                       </div>
                       {/* This points at the one thing the count depends
                           on. Printing the answer and then saying "Try
@@ -3696,7 +3654,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
                     ))}
                   </div>
                   <div style={{marginBottom:"0.4rem"}}>
-                    <Coach mood="correct" message={reactions[i]||"That's the one."} size={50} showBubble={true} autoSpeak dark={dark}/>
+                    <Coach mood="correct" message={reactions[i]||"That's the one."} size={36} showBubble={true} autoSpeak dark={dark}/>
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",
                     color:pal.ink,lineHeight:1.7}}>{insight}</div>

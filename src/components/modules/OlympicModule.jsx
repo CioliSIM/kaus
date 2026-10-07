@@ -115,7 +115,11 @@ export function ExSteps({dark,steps=[],accent}){
     // The steps hang off one accent rail rather than sitting in numbered
     // boxes: the order of the lines already carries what a digit would say,
     // and the final line, where the answer lands, carries the weight.
-    <div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+    // The emphasis inside a step was plain bold, which in a serif paragraph
+    // reads as shouting rather than pointing. It takes the step's own accent
+    // instead, set once here as a custom property so the rule can live in one
+    // stylesheet rather than in every step.
+    <div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
       {steps.map((st,i)=>{
         const last=i===steps.length-1
         return(
@@ -190,7 +194,7 @@ function HintButton({hint,dark,accent, onOpen}){const pal=P(dark);const[shown,se
         second voice reading it over the challenge coach would be two Pis at
         once. */}
     <div className="oly-hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-      <style>{`.oly-hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.oly-hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       {/* A rail with a dot per beat marks the order by position instead of by
           a digit, ringed on the last beat to mark the landing point; each dot
           sits in a one-line-tall cell so it stays on the first line at any
@@ -208,7 +212,7 @@ function HintButton({hint,dark,accent, onOpen}){const pal=P(dark);const[shown,se
             <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
               transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
               style={{flexShrink:0,marginTop:"-0.3rem"}}>
-              <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+              <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
             </motion.div>
             <div style={{flex:1,minWidth:0,position:"relative"}}>
               {many&&(
@@ -310,9 +314,8 @@ function ChallengeBanner({dark,col,label,flavour="work"}){
   return<>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:c}}>{FLAV.label}</span>
       </div>
@@ -321,10 +324,10 @@ function ChallengeBanner({dark,col,label,flavour="work"}){
         background:c,padding:"0.26rem 0.65rem",borderRadius:20}}>{label}</span>}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${c}, ${c}00)`}}/>
+      ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${c}aa, ${c}00)`}}/>
       : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${c}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${c}`,opacity:0.5}}/>}
   </>
 }
 
@@ -335,7 +338,7 @@ function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return(
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         dark={dark}/>
     </div>
   )
@@ -354,7 +357,7 @@ function ExplainPanel({dark,col,children}){
   const pal=P(dark)
   return(
     <div className="mcq-explain">
-      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
         <span style={{fontSize:"1.05rem"}}>📐</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -651,7 +654,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           framing. */}
       {/* `coachTip` is what CoachRead renders here, under the ask, so a read
           written for a question is actually shown. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="oly-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="oly-mcq"/>
     </div>
     <div style={{position:"relative"}}>
       {hint&&<HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/>}
@@ -719,7 +722,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     </div>
     {sel!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}} transition={{type:ok?"spring":"tween",stiffness:350,duration:0.35}}
       style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,display:"flex",flexDirection:"column",gap:"0.7rem",boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's it.":"No, not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+      <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <ExplainPanel dark={dark} col={ok?pal.gold:pal.bronze}>{explanation}</ExplainPanel>
     </motion.div>}
@@ -1206,52 +1209,12 @@ function Oly_S2({next,dark}){
         being tested rather than defaulting to "Check the idea", Pi opens with
         the actual sorting rule, and the explanation carries the one line
         worth taking forward. */}
-    {/* `flavour` and `bridge`: the map and the shared toolkit have just been
-        handed over, so the honest kind of moment this is, is "put it to
-        work", filing one real claim under one of the four headings.
-        `onAnswer` below records only a correct pick. The progress gate is
-        `ans!==null`, so storing `false` on a wrong pick would unlock the
-        forward button and let the slide be left unsolved. The question itself
-        still never locks on a wrong pick, so the retry is unaffected. */}
-    <MCQ dark={dark}
-      topic="Sorting a problem"
-      flavour="work"
-      bridge="Pigeonhole is filed under combinatorics and settles number-theory problems all day. So the machinery a problem calls for cannot be what decides where it belongs."
-      accent={pal.bronze}
-      coachTip="Vocabulary travels too: infinity and factoring turn up in all four territories. What stays put is the kind of object the claim is about."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",fontWeight:800,
-          color:pal.bronze,lineHeight:1.3,marginBottom:"0.5rem",letterSpacing:"-0.01em"}}>
-          Infinitely many prime numbers exist.
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          Which of the four territories does this claim{" "}
-          <span style={{color:pal.bronze}}>belong to</span>, and on what grounds?
-        </div>
-      </>}
-      options={["Number theory: purely a statement about whole numbers and divisibility.",
-                "Combinatorics: it involves an infinite collection.",
-                "Algebra: primes come from factoring."]}
-      correct={0}
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.bronze} items={[
-          { term:"Whole numbers", does:"The real tell", note:"integers, and which of them divide which, which is what number theory is" },
-          { term:"Infinite", does:"Not combinatorics", note:"the claim never counts or arranges anything" },
-          { term:"Factoring", does:"Not algebra here", note:"it turns up as a property of integers, not as something you do to an expression" },
-        ]}/>
-        <div style={{marginTop:"0.8rem"}}>
-          Euclid settled it by assuming there are finitely many, multiplying the lot together,
-          adding 1, and showing the result demands a prime that was not on the list. One of the{" "}
-          <strong>oldest surviving arguments</strong> in all of mathematics, and it still fits
-          in a sentence.
-        </div>
-      </>}
-      takeaway={<>Sort a problem by the objects it talks about, never by the words that happen to appear in it. "Infinite" and "factor" show up in all four territories, whole numbers and divisibility only in one.</>}
-      onAnswer={v=>{if(v)setAns(true);coachSay?.(v?"correct":"wrong",v?"Whole numbers and divisibility, nothing else. That is the tell every time.":"No. Strip it back and this one is whole numbers and divisibility, nothing else.")}}
-    />
-
+    {/* The slide closed on a question asking the reader to sort one problem
+        by the objects it talks about, which the slide had just spent its
+        length establishing. The reading ends when the reading is finished;
+        Practice is where it is tested. */}
     <SlideVerdict dark={dark}/>
-    {ans!==null&&<Next dark={dark} onClick={next}/>}
+    <Next dark={dark} onClick={next}/>
   </>
 }
 
@@ -2158,10 +2121,9 @@ function Oly_S4({next,dark}){
           Diameter as the base, any third point on the circle: always a right angle.
         </div>
       </div>
-      Chain four points around a circle into a quadrilateral and the same theorem hands you
-      another fact for free: opposite angles always add up to 180°. Each one is half of the arc facing it,
-      and the two arcs together sweep out the entire circle, so the two angles together come to
-      half of 360°, which is 180°. One theorem, quietly running the whole show.
+      Chain four points into a quadrilateral and the same theorem gives another fact free:
+      opposite angles add to 180°. Each is half the arc facing it, the two arcs make the whole
+      circle, so the two angles make half of 360°.
     </Insight>}
 
     <SlideVerdict dark={dark}/>
@@ -2761,7 +2723,7 @@ function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic="Try the
         is a number the learner is meant to go back and get. */}
     {res!==null&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
       style={{marginTop:"0.9rem",display:"flex",flexDirection:"column",gap:"0.7rem"}}>
-      <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's it.":"No, not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+      <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
       {res?<>
         <Takeaway dark={dark}>
           Know what two roots must add to, and know one of them, and the second root costs you a
@@ -2866,23 +2828,18 @@ function Oly_S7({next,dark}){
 
     <Insight dark={dark} col={pal.navy} title="R(5,5): nobody knows"
       terms={[{sym:"43 ≤ R(5,5) ≤ 46",desc:"the exact value is still unknown, as of the most recent published bound",accent:pal.navy}]}>
-      That's it. That's the whole state of human knowledge on the question: somewhere between
-      43 and 46, and nobody, not with pen and paper, not with the world's fastest computers,
-      has managed to pin down which one. The lower bound has stood since 1989; the upper bound
-      was only tightened to 46 as recently as 2024.
+      Somewhere between 43 and 46, and nobody, with pen and paper or with the fastest computers
+      there are, has pinned down which. The lower bound has stood since 1989; the upper came
+      down to 46 only in 2024.
       <br/><br/>
-      Paul Erdős, one of the most prolific mathematicians of the 20th century, put it like this:
-      if aliens landed and threatened to destroy Earth unless we handed them the exact value of
-      R(5,5), he said, we should throw every mathematician and every computer we have at the
-      problem, we'd probably get there in time. But if they asked for R(6,6) instead, he said
-      our best move would be to attack the aliens, because we have no realistic hope of finding
-      it first.
+      Paul Erdős put it this way. If aliens threatened to destroy Earth unless we handed over
+      the exact value of R(5,5), we should throw every mathematician and every computer at it,
+      and we would probably make it. If they asked for R(6,6), our best move would be to attack
+      the aliens.
       <br/><br/>
-      You understand this question completely, it's the identical idea as the party you already
-      solved, just asking for five instead of three. That's the strange, humbling part about the
-      genuinely open problems in this corner of mathematics: the statement is simple enough for
-      anyone to follow, and it has still defeated every mathematician who's tried, for over
-      seventy years running.
+      You already understand the question: it is the party you solved, with five instead of
+      three. That is what is humbling about the open problems here. Simple enough for anyone to
+      follow, and unbeaten for seventy years.
     </Insight>
 
     <div style={{marginBottom:"1.1rem"}}>
@@ -2896,19 +2853,18 @@ function Oly_S7({next,dark}){
         In 1988, Problem 6 asked competitors to prove: if a and b are positive integers and{" "}
         <strong style={{color:pal.gold}}>ab+1 divides a²+b²</strong>, then the quotient{" "}
         <strong style={{color:pal.gold}}>(a²+b²)/(ab+1)</strong> is always a perfect square. The
-        organizers were so unsure of it that they sent it to four professional number theorists,
-        who worked on it for six hours and got nowhere. The jury included it anyway. Eleven
-        teenagers still walked away with a perfect score.
+        organizers sent it to four professional number theorists, who worked on it for six
+        hours and got nowhere. The jury included it anyway. Eleven teenagers got a perfect
+        score.
       </div>
     </div>
 
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>
-      A quick check first, so this isn't just a claim: take a=8, b=30. Then ab+1 = 241, and
-      a²+b² = 964, and 964/241 = 4, a perfect square. It works. But checking cases will never
-      prove it works for <em>every</em> pair, and there's no obvious way to expand the algebra
-      and see a square fall out. The direct approach goes nowhere, which is exactly why the
-      professionals got stuck. The proof needs one unusual weapon, and you can put your hands on
-      the exact move it hinges on before reading a single word about it.
+      A quick check, so this is not just a claim: a=8, b=30 gives ab+1 = 241 and a²+b² = 964,
+      and 964/241 = 4. It works. But checking pairs never proves <em>every</em> pair, and
+      expanding the algebra makes no square fall out. That is where the professionals stalled.
+      The proof turns on one unusual move, and you can run it yourself before reading a word
+      about it.
     </div>
 
     {/* `predict`: this arrives deliberately BEFORE the proof names the
@@ -2916,7 +2872,7 @@ function Oly_S7({next,dark}){
         is called. */}
     <VietaJumpTry dark={dark} pal={pal} onSolved={()=>setJumpSolved(true)}
       flavour="predict"
-      bridge="A divisibility condition on two integers looks nothing like a quadratic until you hold one of them still. The other is then a root of one, and the root beside it is a second pair obeying it."/>
+      bridge="Hold one of the two integers still and the other becomes the root of a quadratic. Roots come in pairs, and the second one is a second solution."/>
 
     {jumpSolved&&<Insight dark={dark} col={pal.gold} title="Vieta jumping"
       terms={[
@@ -2938,17 +2894,15 @@ function Oly_S7({next,dark}){
             pair with the smallest sum a+b. Some pair has to be smallest; this costs nothing, and
             it gives one concrete pair to actually reason about.</>},
           {n:3,label:"Vieta's formulas make the jump",body:<>the
-            divisibility condition rearranges into a² − k·b·a + (b²−k) = 0, an ordinary quadratic
-            in a, treating b and k as fixed, the exact shape you just solved by hand above. Your
-            minimal pair's a is one root of it, so the other root is simply a′ = k·b − a, free, no
-            factoring needed. Since k, b and a are all whole numbers, a′ is automatically a whole
-            number too. Paired with b, it produces the exact same quotient k.</>},
+            divisibility condition rearranges into a² − k·b·a + (b²−k) = 0: an ordinary quadratic
+            in a, with b and k held fixed, the shape you just solved by hand. Your minimal pair's
+            a is one root, so the other is a′ = k·b − a, free. All three are whole numbers, so a′
+            is whole too, and with b it gives the same k.</>},
           {n:4,label:"Infinite descent closes it",body:<>that new
-            pair (a′, b) turns out smaller than the one you picked in Step 2, contradicting your
-            choice of the smallest. The only escape is a′ = 0, but plugging that in forces k = b²
-            outright, a perfect square, contradicting Step 1 instead. Every path dead-ends. A
-            counterexample that always manufactures a strictly smaller counterexample can never
-            get started in the first place, so k was a perfect square all along. ∎</>},
+            pair (a′, b) is smaller than the one you picked as the smallest. The only escape is
+            a′ = 0, and that forces k = b², a perfect square, contradicting Step 1 instead. A
+            counterexample that always makes a smaller counterexample can never start, so k was
+            a square all along. ∎</>},
         ].map((s,i)=>(
           <motion.div key={s.n} initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
             transition={{delay:i*0.08,duration:0.4}}
@@ -3327,7 +3281,7 @@ export default function OlympicModule({sent,mode,darkMode,onComplete,onGoToPract
       </div>
 
       <h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:700,color:pal.ink,marginBottom:"0.6rem",lineHeight:1.2}}>One idea can outrun a thousand calculations.</h1>
-      <p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.9,marginBottom:"1.6rem",maxWidth:560}}>In 1880 a puzzle-maker offered $1,000 to anyone who could solve a simple sliding-tile puzzle. He never paid a cent, because a four-line argument proves it's impossible. That's the sport hiding in here, played every year at the IMO, in over a hundred countries, with no calculators and no formulas to memorise. What it is, the four territories it spans, and sixty years of history behind it.</p>
+      <p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.9,marginBottom:"1.6rem",maxWidth:560}}>In 1880 a puzzle-maker offered $1,000 for a solution to a sliding-tile puzzle. He never paid a cent: a four-line argument proves it cannot be done. That is the sport in here, played every year in over a hundred countries, with no calculators and nothing to memorise.</p>
 
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.6rem",marginBottom:"2rem"}}>
         {[

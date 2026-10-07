@@ -2139,6 +2139,14 @@ export function getDiagnosisItem({ prefer = [], exclude = [] } = {}) {
     correctAnswer: row.q.options[row.q.correct],
     id: row.id,
     choices,
+    // The question's own figure travelled no further than this function, so
+    // the drill was asking the reader to judge an answer to a question it was
+    // showing them half of. Every other place in the app that puts a question
+    // on screen draws its picture; this one could not, because the picture was
+    // not in what it was handed.
+    visual: row.q.visual || null,
+    viz: row.q.viz || null,
+    skill: row.q.skill || null,
   }
 }
 

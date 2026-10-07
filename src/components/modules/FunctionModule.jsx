@@ -316,7 +316,7 @@ const FN_CORRECT_LINES = [
   "That's the shape of it. Same rule, different clothes.",
   "And you memorized nothing to get there.",
   "You followed the rule where it led, not where it looked like it led.",
-  "Got it in one.",
+  "Got it. The machine did exactly what it says it does.",
 ]
 const FN_WRONG_LINES = [
   "Walk the rule one step at a time and try again.",
@@ -501,7 +501,7 @@ export function ExSteps({dark,steps=[],accent}){
   // tell them. The steps hang off one accent rail, each arriving under the
   // one before it, and the final line, where the answer lands, carries the
   // weight.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last = i === steps.length - 1
       return (
@@ -653,7 +653,7 @@ function QCard({dark, col, children, answered, coachTip}) {
       {/* Pi's read of the question, rendered under the ask. Every `coachTip`
           written at a call site below reaches the screen through this one
           node. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="fn-qcard"/>
+      <CoachRead tip={coachTip} answered={answered} dark={dark} col={col} id="fn-qcard"/>
     </div>
   )
 }
@@ -758,7 +758,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* A 0.72rem digit inside a 22px filled disc is too small to
                   read comfortably and too heavy to ignore, and it carries no
                   information: sentences read top to bottom already ARE in
@@ -783,7 +783,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -862,23 +862,23 @@ function ChallengeHead({ dark, accent, topic, flavour="work" }) {
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic && (
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#1a1714":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule === "solid"
-        ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -890,7 +890,7 @@ function CoachBridge({ dark, bridge, answered }) {
   if (answered || !bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         dark={dark}/>
     </div>
   )
@@ -913,7 +913,7 @@ function CoachBridge({ dark, bridge, answered }) {
 // same idea drives the rest of the kit: the point leads instead of trailing,
 // the working is one rail rather than numbered boxes, and the body is big
 // enough to read (see Takeaway and ExSteps below).
-const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 function ReasoningHeader({ dark }) {
   const pal = P(dark)
   return (
@@ -1371,7 +1371,7 @@ function Fn_S1({next, dark}) {
                     {pickedXi}² − 1 = {pickedXi*pickedXi} − 1 = {fxi}
                   </div>}
                   <div style={{marginBottom:"0.7rem"}}>
-                    <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===fxi?"correct":"wrong"} message={reactioni} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+                    <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===fxi?"correct":"wrong"} message={reactioni} size={36} showBubble={true} autoSpeak dark={dark}/></div>
                     <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
                       One input, one output. Whatever x you chose, the machine gives exactly one answer.
                     </div>
@@ -1416,7 +1416,7 @@ function Fn_S1({next, dark}) {
                   style={{padding:"0.8rem 1rem",borderRadius:10,marginTop:"0.3rem",
                     background:predictioni===r.correctPred?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
                     border:`2px solid ${predictioni===r.correctPred?pal.sage:"#A32D2D"}`}}>
-                  <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===r.correctPred?"correct":"wrong"} message={reactioni} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+                  <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===r.correctPred?"correct":"wrong"} message={reactioni} size={36} showBubble={true} autoSpeak dark={dark}/></div>
                   <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>{r.reveal()}</div>
                 </motion.div>
               )}
@@ -1476,7 +1476,7 @@ function Fn_S1({next, dark}) {
                   <div style={{padding:"0.8rem 1rem",borderRadius:10,
                     background:predictioni===r.correctPred?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
                     border:`2px solid ${predictioni===r.correctPred?pal.sage:"#A32D2D"}`}}>
-                    <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===r.correctPred?"correct":"wrong"} message={reactioni} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+                    <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===r.correctPred?"correct":"wrong"} message={reactioni} size={36} showBubble={true} autoSpeak dark={dark}/></div>
                     <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>{r.reveal()}</div>
                   </div>
                 </motion.div>
@@ -1810,7 +1810,7 @@ function Fn_S2({next, dark}) {
         <div style={{marginBottom:"1.1rem",
           padding:"0.6rem 0.9rem",borderRadius:10,
           background:dark?"rgba(168,137,62,0.08)":"rgba(168,137,62,0.05)"}}>
-          <Coach mood={orderRight?"correct":"wrong"} message={orderReaction} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={orderRight?"correct":"wrong"} message={orderReaction} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
 
         {/* The prompt marks the two machines and the input in the colours
@@ -1819,17 +1819,15 @@ function Fn_S2({next, dark}) {
             note handing over half the work: the hint and the card above both
             cover it properly. */}
         <Arena dark={dark} col={pal.sage}>
-        {/* `trap`: option B is g∘f(3) = 7, the answer that comes of reading
-            the circle left to right. The coachTip names what the order does
-            to the +1 rather than announcing that both orders are on the list.
-            The bridge hands over from the f∘g ≠ g∘f strip the reader has just
-            been moving with the slider. */}
+        {/* `trap`: option B is g∘f(3) = 7, the answer that comes of reading the
+            circle left to right. The coachTip names what the order does to the +1
+            rather than announcing that both orders are on the list. */}
         <CoachBridge dark={dark} bridge={s2Bridge} answered={ans!==null}/>
         <ChallengeHead dark={dark} accent={pal.sage} topic="Unwrapping the order" flavour="trap"/>
         {/* The tip names why the four options are hard to separate. Walking
             both orders in words would do the entire calculation the question
             asks for, out loud, before the options are read. */}
-        <QCard dark={dark} col={pal.sage} answered={ans!==null} coachTip="Two of these four options are the same two machines run on 3 in opposite orders, so the number you land on is decided entirely by which one you let touch the 3 first.">
+        <QCard dark={dark} col={pal.sage} answered={ans!==null} coachTip="The same two machines run on 3 in opposite orders land on different numbers. Which one touches the 3 first decides everything.">
           New machines:{" "}
           <span style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>f(x) = 2x</span>{" "}and{" "}
           <span style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,fontWeight:800}}>g(x) = x+1</span>.
@@ -1862,7 +1860,7 @@ function Fn_S2({next, dark}) {
             border:`2px solid ${ok?pal.sage:"#A32D2D"}`,
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           <Takeaway dark={dark}>
             Rewrite every ∘ as nested brackets before you compute. The notation is the only
             hard part; the arithmetic never is.
@@ -2193,7 +2191,7 @@ function Fn_S3({next, dark}) {
         style={{marginBottom:"0.8rem",padding:"0.8rem 1rem",borderRadius:10,
           background:reactionOk?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
           border:`2px solid ${reactionOk?pal.sage:"#A32D2D"}`}}>
-        <Coach mood={reactionOk?"correct":"wrong"} message={reaction} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={reactionOk?"correct":"wrong"} message={reaction} size={36} showBubble={true} autoSpeak dark={dark}/>
       </motion.div>
     )}
 
@@ -2325,7 +2323,7 @@ function Fn_S3({next, dark}) {
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <ScrollTo deps={[ans]}/>
-          <Coach mood={ok?"correct":"wrong"} message={mcqReaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={mcqReaction||(ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           {/* The generalisable line, leading the block. */}
           <Takeaway dark={dark}>
             Human intuition is built for adding, so it underestimates every exponential.
@@ -2646,7 +2644,7 @@ function Fn_S4({next, dark}) {
               background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
               border:`2px solid ${pal.sage}`,marginBottom:"0.6rem"}}>
             <div style={{marginBottom:"0.6rem"}}>
-              <Coach mood="correct" message={invReaction || "f⁻¹(x) = (x−1)/2 ✓"} size={50} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood="correct" message={invReaction || "f⁻¹(x) = (x−1)/2 ✓"} size={36} showBubble={true} autoSpeak dark={dark}/>
             </div>
             <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.85}}>
               f(x) = 2x+1 does two things: <strong style={{color:pal.warmT}}>multiplies by 2</strong>, then <strong style={{color:pal.warmT}}>adds 1</strong>.
@@ -2669,7 +2667,7 @@ function Fn_S4({next, dark}) {
 
         {invGuessResult==="wrong" && (
           <div style={{marginTop:"0.3rem"}}>
-            <div style={{marginBottom:"0.55rem"}}><Coach mood="wrong" message={invReaction} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+            <div style={{marginBottom:"0.55rem"}}><Coach mood="wrong" message={invReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
             <div style={{fontSize:"1.15rem",color:"#A32D2D",lineHeight:1.6}}>
               f(1)=3, so f⁻¹(3) should give back 1. Which formula does that?
             </div>
@@ -2873,7 +2871,7 @@ function Fn_S4({next, dark}) {
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <ScrollTo deps={[ans]}/>
-          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           {/* Every question in the module leads its feedback block with the
               point, so the reader who got it wrong meets the conclusion
               before the working. See _EXPLANATION_STANDARD.md. */}
@@ -3119,7 +3117,7 @@ function Fn_S5({next, dark}) {
             style={{marginTop:"0.6rem",
               padding:"0.5rem 0.7rem",borderRadius:9,
               background:paramOk[param]?"rgba(45,90,78,0.1)":"rgba(163,45,45,0.08)"}}>
-            <Coach mood={paramOk[param]?"correct":"wrong"} message={paramReaction[param]} size={50} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood={paramOk[param]?"correct":"wrong"} message={paramReaction[param]} size={36} showBubble={true} autoSpeak dark={dark}/>
           </motion.div>
         )}
       </motion.div>
@@ -3254,7 +3252,7 @@ function Fn_S5({next, dark}) {
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <ScrollTo deps={[ans]}/>
-          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           <Takeaway dark={dark}>
             To read any shift off a formula, solve for the x that makes the bracket zero.
             That works for every function, not just squares.
@@ -3515,7 +3513,7 @@ function Fn_S6({next, dark}) {
           <div style={{marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,
             background:dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)",
             border:"2px solid #A32D2D"}}>
-            <div style={{marginBottom:"0.5rem"}}><Coach mood="wrong" message={reaction} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+            <div style={{marginBottom:"0.5rem"}}><Coach mood="wrong" message={reaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
             <div style={{fontSize:"1.15rem",color:"#A32D2D",lineHeight:1.6}}>
               Both values are closing on the same integer. Slide nearer to x=3 for a clearer pattern.
             </div>
@@ -3532,7 +3530,7 @@ function Fn_S6({next, dark}) {
           background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
           border:`2px solid ${pal.sage}`}}>
           <div style={{marginBottom:"0.4rem"}}>
-            <Coach mood="correct" message={reaction || "lim(x→3) f(x) = 6"} size={50} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood="correct" message={reaction || "lim(x→3) f(x) = 6"} size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>
           <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.8}}>
             <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.5rem"}}>
@@ -3737,7 +3735,7 @@ function Fn_S7({next, dark}) {
         <motion.div initial={{opacity:0,x:-4}} animate={{opacity:1,x:0}}
           style={{padding:"0.5rem 0.8rem",borderRadius:8,marginBottom:"0.6rem",
             background:lastCorrect?"rgba(45,90,78,0.1)":"rgba(163,45,45,0.1)"}}>
-          <Coach mood={lastCorrect?"correct":"wrong"} message={crossReaction} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={lastCorrect?"correct":"wrong"} message={crossReaction} size={36} showBubble={true} autoSpeak dark={dark}/>
         </motion.div>
       )}
 
@@ -3877,67 +3875,15 @@ function Fn_S7({next, dark}) {
             over both one-sided values before asking leaves nothing to decide,
             and they are already on the cards above and in the live
             readouts. */}
-        <Arena dark={dark} col={pal.sand}>
-        {/* `work`: the criterion is stated one card up and this is the first
-            place it gets applied to anything. */}
-        <CoachBridge dark={dark} bridge={s7Bridge} answered={ans!==null}/>
-        <ChallengeHead dark={dark} accent={pal.sand} topic="Running the test" flavour="work"/>
-        <QCard dark={dark} col={pal.sand} answered={ans!==null} coachTip="Having a value at the seam and being continuous there are separate claims. One piece owns x = 0 and supplies a value, which settles nothing on its own.">
-          You have dragged x right across the join.
-          Apply the test at{" "}
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sandT}}>x = 0</span>:{" "}
-          <b style={{color:pal.sandT}}>what is this function?</b>
-        </QCard>
-        <HintButton dark={dark} accent={pal.sand} hint={[
-          <>Write the three cards above out as three numbers: the limit from the left, the limit from the right, and <strong>f(0)</strong> itself.</>,
-          <>Continuity needs all three to agree. Check which of them is out on its own, and check whether f(0) exists at all, because that distinguishes two of the options.</>,
-        ]}/>
-        <PickRail dark={dark} label={ans===null?"Pick one of 4":ok?"Solved":"Try another"}/>
-        <OptGrid>{["Continuous, no gap","Discontinuous, it jumps at x=0","Defined only on the left","Undefined at x=0"].map((opt,i)=>{
-          const sel=ans===i,right=i===1
-          return <OptBtn key={i} dark={dark} i={i}
-            mark={sel?(right?"correct":"wrong"):null}
-            dim={ans!==null&&!sel&&!ok}
-            shake={sel&&!right}
-            disabled={ok}
-            onClick={()=>{if(ok)return
-              tally.mark("mcq", right)
-              if(right){setAns(i);playSound("correct");setReaction(randomVariant(FN_CORRECT_LINES,mcqCorrectRef))}
-              else{playSound("wrong");setAns(i);setReaction(randomVariant(FN_WRONG_LINES,mcqWrongRef));later(()=>setAns(null),900)}}}>
-            {opt}
-          </OptBtn>
-        })}</OptGrid>
-        {ans!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
-          style={{marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,
-            background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
-            border:`2px solid ${ok?pal.sage:"#A32D2D"}`,
-            display:"flex",flexDirection:"column",gap:"0.7rem",
-            boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-          <ScrollTo deps={[ans]}/>
-          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
-          <Takeaway dark={dark}>
-            A hole can be plugged by redefining one point. A jump cannot be plugged at all,
-            because the two sides disagree before f(a) is even consulted.
-          </Takeaway>
-          <Reasoning dark={dark}>
-            {ok?<>
-              <ExSteps dark={dark} accent={pal.sand} steps={[
-                <>Left limit <strong style={{color:pal.warmT}}>2</strong>, right limit <strong style={{color:pal.sageT}}>0</strong>: the three numbers the test compares are not all equal.</>,
-                <>So the graph tears open by a height of <strong style={{color:"#A32D2D"}}>2</strong>, which is a jump discontinuity.</>,
-              ]}/>
-              <ExNote dark={dark} accent={pal.warm} label="The one kind you cannot repair">
-                No choice of f(0) could ever close a gap between two different limits. There is no single value that is simultaneously 2 and 0.
-              </ExNote>
-            </>
-               :<>Slide slowly from −0.5 up to 0 and watch: the value approaches <strong>2</strong>. Then from 0 onward, f(0) = <strong>0</strong>. Those two do not connect.</>}
-          </Reasoning>
-        </motion.div>}
-        </Arena>
-        {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+        {/* The slide closed on a question applying the continuity test at the
+            seam, with the three readings already on the cards above and the
+            criterion stated one card up. The reading ends when the reading is
+            finished; Practice is where it is tested. */}
+        <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <SlideVerdict dark={dark}/>
           <LevelBadge dark={dark} label="Jump discontinuity"/>
           <Next dark={dark} onClick={next}/>
-        </motion.div>}
+        </motion.div>
       </motion.div>
     )}
 
@@ -4223,7 +4169,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
           <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
             style={{padding:"0.7rem 0.9rem",borderRadius:10,marginBottom:"0.6rem",
               background:"rgba(163,45,45,0.1)",border:"2px solid #A32D2D"}}>
-            <div style={{marginBottom:"0.6rem"}}><Coach mood="wrong" message={fwdReaction} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+            <div style={{marginBottom:"0.6rem"}}><Coach mood="wrong" message={fwdReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
             <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
               At x={fwdWrong.x} that order gives {fwdWrong.got}, but (f∘g)({fwdWrong.x}) should be {fwdWrong.want}.
               Order matters here, so the tray resets.
@@ -4235,7 +4181,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
             style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
               background:dark?"rgba(200,96,42,0.14)":"rgba(200,96,42,0.08)",border:`2px solid ${pal.warm}`}}>
-            <div style={{marginBottom:"0.6rem"}}><Coach mood="correct" message={fwdReaction} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+            <div style={{marginBottom:"0.6rem"}}><Coach mood="correct" message={fwdReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
             {/* The payoff of step 0, the sentence that says what the order
                 the learner just found actually built, so it is set above the
                 reading baseline and not under it. */}
@@ -4320,7 +4266,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
               <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
                 style={{padding:"0.7rem 0.9rem",borderRadius:10,marginBottom:"0.6rem",
                   background:"rgba(163,45,45,0.1)",border:"2px solid #A32D2D"}}>
-                <div style={{marginBottom:"0.6rem"}}><Coach mood="wrong" message={invReaction} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+                <div style={{marginBottom:"0.6rem"}}><Coach mood="wrong" message={invReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
                 <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
                   Starting from {mid}, that order lands on {invWrong.got}, not back at {startVal}.
                   Try flipping the order.
@@ -4332,7 +4278,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
               <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
                 style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
                   background:dark?"rgba(45,90,78,0.14)":"rgba(45,90,78,0.08)",border:`2px solid ${pal.sage}`}}>
-                <div style={{marginBottom:"0.6rem"}}><Coach mood="correct" message={invReaction} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+                <div style={{marginBottom:"0.6rem"}}><Coach mood="correct" message={invReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
                 <div style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.75}}>
                   <strong style={{color:pal.sageT}}>(f∘g)⁻¹(x) = (x − 7) / 2.</strong> The order you needed
                   is the forward pipeline run backwards, with every move flipped: undo +1 first (the
@@ -4510,7 +4456,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
                 border:`2px solid ${ok?pal.sage:"#A32D2D"}`,
                 display:"flex",flexDirection:"column",gap:"0.7rem",
                 boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-              <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
               <Takeaway dark={dark}>
                 A function and its inverse compose to the identity, in either order. That
                 round trip is not a property of an inverse, it is the whole definition of one.

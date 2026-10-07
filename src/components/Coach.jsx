@@ -1164,46 +1164,79 @@ function PiBody({ mood, speaking, size }) {
 // pointer-triangle card. Purely visual, with no behaviour change, so every
 // module that already calls coachSay() picks it up automatically.
 const MOOD_ICON  = { correct:"✅", wrong:"🧭", celebrate:"🎉", challenge:"⚡", thinking:"🤔", idle:"💡" }
-const MOOD_LABEL = { correct:"Nice", wrong:"Worth a look", celebrate:"Nailed it", challenge:"Heads up", thinking:"Thinking", idle:"Pi" }
+// The eyebrow over a bubble used to be the name of Pi's mood, and a mood name
+// is a fact about Pi rather than about what the reader is being told. Three of
+// the six carry real information after an answer: Nice, Worth a look, Nailed
+// it. The other three were filler, and "Heads up" was the worst of them,
+// sitting over every line that arrives before a question and warning of
+// nothing. A caller that knows what its line is for passes `label`; a caller
+// that does not gets no eyebrow at all, which is better than a word chosen to
+// fill the space.
+const MOOD_LABEL = { correct:"Nice", wrong:"Worth a look", celebrate:"Nailed it" }
 
-function Bubble({ text, mood, dark }) {
-  const card = dark?"#1C1408":"#FFFDF0"
-  const bdr  = dark?"#382808":"#E8D070"
-  const ink  = dark?"#F0E8D0":"#1A0800"
-  const col  = {correct:"#1A6830",wrong:"#C03208",celebrate:"#A87808",
+function Bubble({ text, mood, dark, icon: iconProp, label: labelProp, maxWidth = 380,
+                 minWidth = 190, accent = null, chip = null }) {
+  const ink = dark ? "#e8e0d4" : "#1a1814"
+  // A mood owns a colour because a reaction is about how the answer went.
+  // A read of the question is not: it belongs to the slide it sits inside,
+  // so a caller that passes an accent gets the slide's own colour and the
+  // only blue in a warm palette stays out of the question card.
+  const col = accent || {correct:"#1A6830",wrong:"#C03208",celebrate:"#A87808",
                 challenge:"#7A3808",thinking:"#384878",idle:"#3A6018"}[mood]||"#3A6018"
-  const icon = MOOD_ICON[mood] || MOOD_ICON.idle
-  const label = MOOD_LABEL[mood] || MOOD_LABEL.idle
+  const icon = iconProp || MOOD_ICON[mood] || MOOD_ICON.idle
+  const label = labelProp !== undefined ? labelProp : MOOD_LABEL[mood]
+
+  // A cream speech balloon with a tail, a drop shadow and a spring entrance
+  // is a comic-strip device: it announces itself before it is read, it
+  // cannot sit quietly inside a card that already has a border of its own,
+  // and at this size it takes over whatever is around it. The voice is the
+  // same voice; what changes is that it is now set as a note rather than
+  // shouted. A panel tinted in the speaker's colour, a bar down the edge it
+  // speaks from, the mark or the mood in a small chip, and the words in ink.
+  // Pi himself stands beside it, small, so the reader can see who is
+  // talking without the page being handed over to him.
+  const Mark = ({ top = 0 }) => chip
+    ? <span aria-hidden="true" style={{flexShrink:0,width:22,height:22,borderRadius:7,
+        display:"grid",placeItems:"center",fontFamily:"'DM Mono',monospace",
+        fontSize:".84rem",fontWeight:800,color:col,marginTop:top,
+        background:dark?`${col}26`:`${col}16`,border:`1px solid ${col}44`}}>{chip}</span>
+    : <span aria-hidden="true" style={{fontSize:".95rem",lineHeight:1,flexShrink:0,
+        marginTop:top}}>{icon}</span>
+
+  const Body = () => (
+    <p style={{fontFamily:"'Fraunces',serif",fontSize:"1.06rem",color:ink,
+               lineHeight:1.52,margin:0,fontWeight:500,minWidth:0}}>{text}</p>
+  )
 
   return (
     <motion.div
-      initial={{opacity:0,scale:.62,x:-24,y:12}}
-      animate={{opacity:1,scale:1,x:0,y:0}}
-      exit={{opacity:0,scale:.68,x:-16}}
-      transition={{type:"spring",stiffness:360,damping:26}}
-      style={{position:"relative",background:card,
-              border:`1.5px solid ${bdr}`,
-              borderLeft:`5px solid ${col}`,
-              borderRadius:18,padding:"1rem 1.3rem",
-              maxWidth:380,minWidth:190,
-              boxShadow:dark?"0 10px 50px rgba(0,0,0,.75)":"0 10px 44px rgba(42,18,0,.20)"}}>
-      <div style={{position:"absolute",left:-15,top:"40%",
-                   borderTop:"11px solid transparent",borderBottom:"11px solid transparent",
-                   borderRight:`15px solid ${bdr}`}}/>
-      <div style={{position:"absolute",left:-11,top:"40%",
-                   borderTop:"9px solid transparent",borderBottom:"9px solid transparent",
-                   borderRight:`12px solid ${card}`}}/>
-      <div style={{display:"flex",alignItems:"center",gap:".45rem",marginBottom:".4rem"}}>
-        <span style={{fontSize:"1.05rem",lineHeight:1}}>{icon}</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:".74rem",fontWeight:800,
-                      letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>
-          {label}
-        </span>
-      </div>
-      <p style={{fontFamily:"'Fraunces',serif",fontSize:"1.14rem",
-                 color:ink,lineHeight:1.55,margin:0,fontWeight:600}}>
-        {text}
-      </p>
+      initial={{opacity:0,y:7}}
+      animate={{opacity:1,y:0}}
+      exit={{opacity:0,y:-4}}
+      transition={{duration:.26,ease:[0.22,0.61,0.36,1]}}
+      style={{position:"relative",
+              border:`1px solid ${col}2e`,
+              borderLeft:`3px solid ${col}`,
+              borderRadius:14,
+              background:dark?`${col}1c`:`${col}12`,
+              padding:"0.72rem 0.95rem 0.76rem",
+              maxWidth,minWidth,flex:"1 1 auto"}}>
+      {label
+        ? <>
+            <div style={{display:"flex",alignItems:"center",gap:".45rem",marginBottom:".38rem"}}>
+              <Mark/>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:".72rem",fontWeight:800,
+                            letterSpacing:"0.12em",textTransform:"uppercase",color:col}}>
+                {label}
+              </span>
+            </div>
+            <Body/>
+          </>
+        : <div className="pi-markrow"
+               style={{display:"flex",alignItems:"flex-start",gap:".65rem",minWidth:0}}>
+            <Mark top=".1rem"/>
+            <Body/>
+          </div>}
     </motion.div>
   )
 }
@@ -1236,7 +1269,7 @@ let _speakerToken = 0
 // also reports a coach that is merely scrolled away as not visible. The
 // intro at the top of a slide always gets the channel first, because the
 // challenge further down is not in view yet.
-export default function Coach({ mood="idle", message=null, dark=false, size=110, autoSpeak=true, showBubble=true, onSpeechEnd=null, onSpeechStart=null, speakOnVisible=false }) {
+export default function Coach({ mood="idle", message=null, dark=false, size=110, autoSpeak=true, showBubble=true, onSpeechEnd=null, onSpeechStart=null, speakOnVisible=false, bubbleIcon=null, bubbleLabel=undefined, bubbleWidth=380, bubbleMin=190, bubbleAccent=null, bubbleChip=null, rowGap=".6rem" }) {
   const [speaking,  setSpeaking]  = useState(false)
   const [shown,     setShown]     = useState(null)
   const [inView,    setInView]    = useState(!speakOnVisible)
@@ -1358,14 +1391,16 @@ export default function Coach({ mood="idle", message=null, dark=false, size=110,
   }, [mood, message, autoSpeak, inView, speakOnVisible])
 
   return (
-    <div ref={rootRef} style={{display:"flex",alignItems:"center",gap:".6rem"}}>
+    <div ref={rootRef} className="pi-row" style={{display:"flex",alignItems:"center",gap:rowGap,minWidth:0}}>
       <motion.div style={{width:size,height:size*2.1,flexShrink:0}}
         whileHover={{scale:1.04}}
         transition={{type:"spring",stiffness:220}}>
         <PiBody mood={mood} speaking={speaking} size={size}/>
       </motion.div>
       <AnimatePresence mode="wait">
-        {showBubble&&shown&&<Bubble key={shown} text={shown} mood={mood} dark={dark}/>}
+        {showBubble&&shown&&<Bubble key={shown} text={shown} mood={mood} dark={dark}
+          icon={bubbleIcon} label={bubbleLabel} maxWidth={bubbleWidth} minWidth={bubbleMin}
+          accent={bubbleAccent} chip={bubbleChip}/>}
       </AnimatePresence>
     </div>
   )
@@ -1451,7 +1486,8 @@ function SpeakerGlyph({ state, col, size = 19 }) {
 // Turning this off keeps the speaker button, so the line can still be asked
 // for, and gives up the automatic turn.
 export function PiSays({ text, mood = "thinking", dark = false, size = 48,
-  children, speakNow = false, id, mark = false, markCol, autoSpeak = true }) {
+  children, speakNow = false, id, mark = false, markCol, autoSpeak = true,
+  glyph = true }) {
   const on = useVoiceOn()
   const ref = useRef(null)
   const said = useRef(null)
@@ -1540,17 +1576,37 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
   // one in the overlay below, so a card gets the pi glyph and the line
   // instead of an avatar. Same voice, same speaker button, one glyph in
   // place of a portrait.
+  // `glyph={false}` keeps the voice and drops the badge, for the one place
+  // where the line should not arrive as a quoted remark. Pi still reads it,
+  // and the speaker is still there to replay it; what goes is the little
+  // portrait that turns a sentence into somebody saying a sentence.
+  //
+  // Without the badge the row has one thing in it, and a flex row of one
+  // thing leaves the speaker stranded at the far right of a ragged
+  // paragraph, pointing at nothing. It goes inline instead, directly after
+  // the last full stop, where a replay control reads as belonging to the
+  // passage it replays.
+  if (mark && !glyph) {
+    return (
+      <div ref={ref} style={{ color: ink, minWidth: 0 }}>
+        {children}
+        <span style={{ display: "inline-flex", verticalAlign: "-0.2em",
+          marginLeft: "0.45rem" }}>{speaker}</span>
+      </div>
+    )
+  }
+
   if (mark) {
     return (
       <div ref={ref} style={{ display: "flex", alignItems: "flex-start",
-        gap: "0.6rem", minWidth: 0 }}>
-        <span aria-hidden="true" style={{ flexShrink: 0, width: 24, height: 24,
+        gap: glyph ? "0.6rem" : "0.9rem", minWidth: 0 }}>
+        {glyph && <span aria-hidden="true" style={{ flexShrink: 0, width: 24, height: 24,
           borderRadius: 8, display: "grid", placeItems: "center",
           fontFamily: "'DM Mono',monospace", fontSize: "0.98rem", fontWeight: 800,
           color: mc, background: dark ? `${mc}22` : `${mc}14`,
           border: `1px solid ${mc}44`, marginTop: "0.05rem" }}>
           {"\u03c0"}
-        </span>
+        </span>}
         <div style={{ color: ink, minWidth: 0, flex: 1 }}>{children}</div>
         {speaker}
       </div>
@@ -1582,18 +1638,31 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
 // and passed three components deep. They are rendered here, in one place,
 // so the render cannot go missing from the question-card components again.
 // Since it is Pi talking, the line is spoken as well as shown.
-export function CoachRead({ tip, dark = false, col, id, delay = 0 }) {
-  if (!tip) return null
+// `answered` retires the read. The line is advice for before the pick is
+// made; once it has been made, the reaction and the explanation below are
+// what the reader is reading, and leaving the read in the card above them
+// puts two Pi utterances on one screen for no gain.
+export function CoachRead({ tip, dark = false, col, id, answered = false, delay = 0 }) {
+  if (!tip || answered) return null
   const line = typeof tip === "string" ? tip : null
-  const ink2 = dark ? "#9e9080" : "#4a4540"
   const c = col || (dark ? "#d4703a" : "#c8602a")
+  // Pi is a character, and a character that speaks ought to be in the room
+  // when it does. A mark beside a block of text is a citation; it tells the
+  // reader WHO without showing them anyone, so the line reads as a note
+  // printed on the card rather than as somebody saying something. Every
+  // other place Pi talks, the sprite is there with its bubble, and a reader
+  // who meets the bubble after the answer and a bare paragraph before it has
+  // no reason to think the two are the same voice.
+  //
+  // So this is the sprite and the bubble, the same pair as everywhere else,
+  // sized down to live inside the question card rather than beside the page.
+  // It retires the moment the pick is made (see `answered`), which is what
+  // keeps it from sharing a screen with the reaction bubble below.
   return (
-    <div style={{ marginTop: "0.85rem", paddingTop: "0.75rem",
-      borderTop: `1px dashed ${c}44` }}>
-      <PiSays id={id} text={line} mood="thinking" dark={dark} mark markCol={c}>
-        <span style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.6,
-          fontStyle: "italic" }}>{tip}</span>
-      </PiSays>
+    <div style={{ marginTop: "1rem", minWidth: 0 }}>
+      <Coach mood="thinking" message={line || tip} size={36} showBubble autoSpeak
+        speakOnVisible bubbleChip={"\u03c0"} bubbleLabel={null}
+        bubbleWidth={820} bubbleMin={0} bubbleAccent={c} rowGap="1.35rem" dark={dark}/>
     </div>
   )
 }

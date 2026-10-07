@@ -105,7 +105,7 @@ export function ExSteps({dark,steps=[],accent}){
   // number tells the reader nothing the order of the lines is not already
   // telling them. One accent rail with dots instead, and the final line,
   // where the answer lands, carries the weight.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last=i===steps.length-1
       return (
@@ -273,7 +273,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 formula inside a hint reads as a formula. */}
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* Pi hands the hint over himself, and each sentence becomes
                   its own numbered beat, so a two-sentence hint reads as two
                   moves that can be made. Pi is silent here on purpose: the
@@ -306,7 +306,7 @@ function HintButton({hint,dark,accent, onOpen}){
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -478,7 +478,7 @@ function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         dark={dark}/>
     </div>
   )
@@ -796,7 +796,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         {/* Pi's read of the question, under the ask. Without this render
             `coachTip` is destructured and shown nowhere, and every read
             written into the banks goes unseen. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="trig-mcq"/>
+        <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="trig-mcq"/>
       </div>
       {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -849,7 +849,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?"Correct!":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?"Correct!":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           {/* The point first, the working under it. This module shows the
               worked explanation on a wrong pick too, which is a nudge and not
               a spoiler since the question stays open to retry, and the
@@ -879,7 +879,7 @@ function ExplainPanel({dark, children}) {
   const pal = P(dark)
   return (
     <div className="mcq-explain">
-      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
         <span style={{fontSize:"1.05rem"}}>📐</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -910,23 +910,23 @@ function TrigChallengeHead({dark,col,topic,flavour="work"}){
     <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:c}}>{FLAV.label}</span>
       </div>
       {topic&&(
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-          letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-          background:c,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+          letterSpacing:"0.06em",textTransform:"uppercase",color:c,
+          background:"transparent",border:`1px solid ${c}55`,
+          padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
       )}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${c}, ${c}00)`}}/>
+      ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${c}aa, ${c}00)`}}/>
       : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${c}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${c}`,opacity:0.5}}/>}
   </>)
 }
 
@@ -1533,12 +1533,10 @@ function Trig_S1({next,dark}){
         and the explanation coming out. A correct option carrying the only
         parenthetical on the grid is also its longest line, and can be picked
         on shape alone without reading a single value. */}
-    {/* The bridge is one sentence, and it asks for something. A first
-        sentence narrating the drag the reader has just done spends the line
-        on describing the screen back to the person looking at it; the
+    {/* A first sentence narrating the drag the reader has just done spends the
+        line on describing the screen back to the person looking at it; the
         callback survives as a clause. */}
     <MCQ dark={dark} topic="Naming the coordinates" accent={pal.warm} flavour="trap"
-      bridge="That pair followed the point the whole way round, one across and one up. It is parked at the bottom now, so say which name owns which number."
       coachTip="There is no triangle to draw at the bottom of the circle, and the definition never wanted one. It wants the coordinates."
       q={<>At <b style={{color:"#7050d0",fontWeight:800}}>θ = 270°</b> the point sits at the bottom of the
         circle: <b style={{color:pal.ink,fontWeight:800}}>(0, −1)</b>. What are <b style={{color:pal.warmT,fontWeight:800}}>cos θ</b> and{" "}
@@ -2025,7 +2023,6 @@ function Trig_S2({next,dark}){
         same shape. The options carry no parenthetical, which would otherwise
         make the correct answer the only annotated line on the grid. */}
     <MCQ dark={dark} topic="Where the values come from" accent={pal.sage} flavour="prove"
-      bridge="That was the claim: two triangles, not sixteen rows of a table. Test it on a single value, reasoning from the 1 : √3 : 2 sides rather than from anything you have memorised."
       coachTip="The two acute corners face different legs, so which corner you stand in decides which side lands on top. The hypotenuse is underneath either way."
       q={<>Work from the <b style={{color:pal.warmT,fontWeight:800}}>30-60-90</b> triangle, not from
         the row of a table you once learned. What is{" "}
@@ -2346,42 +2343,19 @@ function Trig_S3({next,dark}){
       </div>
     </motion.div>
 
-    {/* Flavour "work": the "which one to reach for" card directly above names
-        the exact situation this question sets up, so the bridge walks the
-        reader from that row into using it. */}
-    {/* The hint is the move and the tip is the frame, so neither repeats the
-        other. The frame here is why the prompt puts bars around sin θ at all,
-        which a reader can notice and be puzzled by without being any closer
-        to 3/5. */}
-    <MCQ dark={dark} topic="Trading sin for cos" accent={"#7050d0"} flavour="work"
-        bridge="The card above says the Pythagorean identity is for when you hold one of sin or cos and want the other. You are about to be handed a cosine, so go and collect the sine."
-        coachTip="Those bars around sin θ are not decoration. You are handed a cosine that is negative and an identity that is about to be entirely indifferent to that fact."
-        q={<>You are told <b style={{color:pal.warmT,fontWeight:800}}>cos θ = −4/5</b>. Using{" "}
-          <b style={{color:"#7050d0",fontWeight:800}}>sin²θ + cos²θ = 1</b>, what is{" "}
-          <b style={{color:pal.sageT,fontWeight:800}}>|sin θ|</b>?</>}
-        options={["3/5","4/5","1/5","√(16/25)"]}
-        correct={0}
-        explanation={<>
-          <ExSteps dark={dark} accent={"#7050d0"} steps={[
-            <>Squaring removes the minus before it can cause trouble: cos²θ = <strong>16/25</strong>.</>,
-            <>The identity is then a plain subtraction: sin²θ = 1 − 16/25 = <strong>9/25</strong>.</>,
-            <>Taking the root gives |sin θ| = <strong>3/5</strong>. Nothing was solved along the way, only traded.</>,
-          ]}/>
-        </>}
-        takeaway={<>The identity is a one step exchange rate between sin and cos. It always gives the size; only the quadrant can give the sign.</>}
-        hint="Square both sides of what you were given, so the minus sign stops mattering. Then the identity is a subtraction, not an equation to solve."
-        onAnswer={v=>{if(v){setAns(true)}}}
-      />
-      {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question asking the reader to run the identity
+        the card directly above had just handed them. The reading ends when
+        the reading is finished; Practice is where it is tested. */}
+      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
           border:`1.5px solid ${pal.sage}`,fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-          3/5. One identity, and an unknown trig value turns into the other one. Two quantities on one string.
+          One identity, and an unknown trig value turns into the other one. Two quantities on one string.
         </div>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="sin²+cos²=1 · sin(2θ)=2sinθcosθ · sin(A+B)=sinAcosB+cosAsinB"/>
         <Next dark={dark} onClick={next}/>
-      </motion.div>}
+      </motion.div>
   </>
 }
 
@@ -2713,12 +2687,9 @@ function Trig_S4({next,dark}){
     {/* Flavour "trap": the options shuffle 1, 2, 3 and π between the two
         labels, so a reader with the right numbers in the wrong slots still
         finds something that looks plausible. */}
-    {/* The bridge keeps the useful half, that each knob owns exactly one
-        property, and no narration. An opening that describes four dragged
-        knobs describes the screen back to the person who has been looking at
-        it. */}
+    {/* An opening that describes four dragged knobs describes the screen back to
+        the person who has been looking at it. */}
     <MCQ dark={dark} topic="Reading a wave backwards" accent={pal.sand} flavour="trap"
-        bridge="Each of those four knobs moved exactly one property of the wave. Read it the other way now, from the finished equation back to the numbers."
         coachTip="The sideways slide and the lift change where the wave sits, and neither can alter a height or a repeat length."
         q={<>Read this wave backwards: <b style={{color:pal.sandT,fontWeight:800}}>y = 3·sin(2x − π) + 1</b>.
           What are its <b style={{color:pal.warmT,fontWeight:800}}>amplitude</b> and{" "}
@@ -3074,8 +3045,7 @@ function Trig_S5({next,dark}){
           earlier, the reference angle from the special-angles slide and the
           sideways-line card directly above. */}
       <MCQ dark={dark} topic="Both solutions, one lap" accent={"#c03050"} flavour="listen"
-        bridge="Everything up to here used a horizontal line, and the card above has just turned it on its side for cosine. This one is a cosine with a minus in front of it, so both halves of that matter."
-        coachTip="The reflection widget a few slides back built angles like these out of a first-quadrant one. This is that same machinery, used in anger."
+        coachTip="A minus sign moves the answers round the circle; it does not add any or take any away. Work out which angle has size √2/2 before deciding anything about position."
         q={<>Solve <b style={{color:"#c03050",fontWeight:800}}>cos x = −√2/2</b> on{" "}
           <b style={{color:pal.ink,fontWeight:800}}>[0, 2π)</b>. How many solutions, and where?</>}
         options={[
@@ -3546,27 +3516,8 @@ function Trig_S6({next,dark}){
         themselves as mistakes in their own text, against a correct one
         showing its working, can be sorted without knowing any trigonometry at
         all. The explanation names 117 and 54, and the takeaway's "under 90°
-        pulls the side in" is exactly what rules out 171. */}
-    <MCQ dark={dark} topic="Choosing the law" accent={pal.sage} flavour="work"
-      bridge="You parked C at ninety degrees and watched the correction term fall to nothing. It is sixty degrees here, which means the correction is back, and it has a sign."
-      coachTip="An angle narrower than a right angle pulls the far side in, so c² has to land below a² + b². That is a check you can run before any arithmetic."
-      q={<>A triangle has <b style={{color:pal.warmT,fontWeight:800}}>a = 6</b>,{" "}
-        <b style={{color:pal.sageT,fontWeight:800}}>b = 9</b> and the angle between them{" "}
-        <b style={{color:"#7050d0",fontWeight:800}}>C = 60°</b>. What is{" "}
-        <b style={{color:pal.ink,fontWeight:800}}>c²</b>?</>}
-      options={["c² = 63","c² = 117","c² = 171","c² = 54"]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Two sides with the angle wedged between them is the Law of Cosines' case, and Pythagoras alone would say 36 + 81 = <strong>117</strong>.</>,
-          <>The correction is 2ab·cos C = 108·(1/2) = <strong>54</strong>, and at 60° it is taken away rather than added, leaving c² = <strong>63</strong>.</>,
-        ]}/>
-      </>}
-      takeaway={<>An angle under 90° pulls the opposite side in, so c² comes out below a² + b². Over 90° pushes it out and c² lands above. The sign of the correction is a check on your answer before you compute it.</>}
-      hint="Two sides with the angle wedged between them picks one of the two laws outright. Write that formula down before substituting anything, and keep your eye on the sign in front of its correction term."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
@@ -3575,7 +3526,7 @@ function Trig_S6({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="Sines: AAS/ASA/SSA · Cosines: SAS/SSS · Pythagoras is C=90° case"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -4124,7 +4075,6 @@ function Trig_S7({next,dark}){
         the value before spinning to it, and the explanation is built the same
         way round, picture first and formula second. */}
     <MCQ dark={dark} topic="The exponent is an angle" accent={"#7050d0"} flavour="predict"
-      bridge="Four steps ago this was a series nobody had put an imaginary number into, and now the exponent is simply an angle. Call this one off the picture before you let the formula confirm it."
       coachTip="Every value of e^(iθ) has length exactly one, so the exponent is not setting a size. It says only how far round from the starting point at 1 you have travelled."
       q={<>Read the exponent as a <b style={{color:pal.sandT,fontWeight:800}}>quarter turn</b> first,
         then let the formula confirm it. What is{" "}
@@ -4351,7 +4301,6 @@ function Trig_S8({next,dark,onGoToPractice}){
         carries no derivation of its own while the other three stay three
         words long. */}
     <MCQ dark={dark} topic="A half turn inverts a wave" accent={pal.warm} flavour="last"
-      bridge="Noise cancelling is one line of trigonometry sold in a box. You already have the half-turn fact from the circle, so all this asks is what happens when a wave meets its own mirror image."
       coachTip="Half a turn changes no size anywhere on the circle, so whatever happens here happens to a sign."
       q={<>A sound wave and its noise-cancelling signal are identical but shifted by{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>π</b>, half a turn. What is their{" "}

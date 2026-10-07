@@ -47,7 +47,7 @@ export const MISCONCEPTIONS = {
   },
   "disc-forgets-4ac": {
     you: "The discriminant is b², and the rest of the formula is decoration.",
-    but: "b² alone says nothing: it is the contest between b² and 4ac that decides, and dropping 4ac throws away both other coefficients.",
+    but: "b² alone says nothing: it is the contest between b² and 4ac that decides, and dropping 4ac throws away both other coefficients. In x² + 2x + 5 the 4 loses to the 20, so Δ is −16 and the curve never reaches the axis.",
     skill: "discriminant",
     fix: { mod: 1, slide: 2, what: "the Δ strip that recomputes live while you drag the curve" },
   },
@@ -77,7 +77,7 @@ export const MISCONCEPTIONS = {
   },
   "vieta-swaps-sum-and-product": {
     you: "Sum and product both come off the same coefficient.",
-    but: "The sum comes from b, the product from c. They live in different places because they do different jobs: b slides the curve sideways, c lifts it.",
+    but: "b carries the sum and c carries the product, so they cannot be read off the same place. For x² − 5x + 6 the roots 2 and 3 add to 5 and multiply to 6, and the curve shows the two jobs apart: b slides it sideways, c lifts it.",
     skill: "vieta-formulas",
     fix: { mod: 1, slide: 4, what: "Vieta's formulas, with the two readings side by side" },
   },
@@ -113,7 +113,7 @@ export const MISCONCEPTIONS = {
   },
   "larger-root-by-digits": {
     you: "−3 is larger than 2, because 3 is larger than 2.",
-    but: "On the number line every negative sits left of every positive. The digit is the size, the sign is the side, and only the side settles which is larger.",
+    but: "On the number line every negative sits left of every positive, so −3 is the smaller of the two and 2 is the larger. The digit is the size, the sign is the side, and only the side settles which is larger.",
     skill: "quadratic-formula",
     fix: { mod: 2, slide: 1, what: "the number line the whole Inequalities chapter is read off" },
   },
@@ -278,7 +278,7 @@ export const MISCONCEPTIONS = {
 
   // ── Polynomials ───────────────────────────────────────────────
   "degree-from-any-number": {
-    you: "The degree is one of the numbers written in the polynomial, so 3x⁴ − 2x² + x − 7 can be read as degree 7 and −2x³ + 5x − 1 as degree 2.",
+    you: "The degree is one of the numbers written in the polynomial, so 3x⁴ − 2x² + x − 7 can be read as degree 7.",
     but: "Only one number in 3x⁴ − 2x² + x − 7 is a power of x at all, and that is the 4. Pull the top term out in front and every other coefficient ends up divided by a growing power of x, so far out the polynomial behaves like 3x⁴ and nothing else: the top power is the degree, and it is what settles the shape and both ends.",
     skill: "degree-identification",
     fix: { mod: 4, slide: 1, what: "the end behaviour slide, where the top power is pulled out in front and every other term is divided into irrelevance" },
@@ -492,7 +492,7 @@ export const MISCONCEPTIONS = {
   },
   "ratio-either-way-up": {
     you: "Which quantity goes on top of a ratio is a matter of taste, so tan is cos over sin as happily as sin over cos.",
-    but: "Turning a fraction over inverts what it measures. sin/cos runs away without limit where cos dies, while cos/sin falls to nothing in the same place, and that same flip in the sine rule hands the side facing the larger angle the shorter length.",
+    but: "Turning a fraction over inverts what it measures. sin/cos runs away without limit where cos dies, while cos/sin falls to nothing in the same place. At 60° the two readings are √3 and a third of it, one above 1 and one below. That same flip in the sine rule hands the side facing the larger angle the shorter length.",
     skill: "tan-definition",
     fix: { mod: 8, slide: 3, what: "the identity panel, where dividing sin²θ + cos²θ = 1 by cos²θ puts sin over cos and calls it tan" },
   },
@@ -624,7 +624,7 @@ export const MISCONCEPTIONS = {
   },
   "edge-case-not-counted": {
     you: "The case at the very edge is not one of the possibilities: 'at least 2' starts above 2, a pizza with no toppings is not a pizza, and a child given nothing has not been given a share.",
-    but: "Each of those phrases names its edge on purpose, because that is the case which gets quietly dropped. 'At least 2' includes 2, 'may receive none' includes none, and leaving the edge out costs the count exactly the number of ways it could have happened.",
+    but: "Each of those phrases names its edge on purpose, because that is the case which gets quietly dropped. 'At least 2' includes 2, the bare base is one of the 2ⁿ topping choices, and the child given nothing is one of the shares. Leaving an edge out costs the count exactly the number of ways it could have happened.",
     skill: "combinatorics-with-constraints",
     fix: { mod: 11, slide: 6, what: "the stars and bars slide, where a bin allowed to be empty and a bin needing at least one are two different counts" },
   },
@@ -788,7 +788,7 @@ export const MISCONCEPTIONS = {
   // ── Number Theory ─────────────────────────────────────────────
   "one-test-fits-every-divisor": {
     you: "A divisibility check is a general trick: add up the digits, or look at the ending, and the same move settles whichever factor question comes along.",
-    but: "Each rule is a fact about one divisor, and it comes from what 10 is worth modulo that divisor. Ten leaves 1 mod 3 and mod 9, which is why digit sums work there; it leaves −1 mod 11, so 11 needs an alternating sum; it leaves 0 mod 2, 5 and 10, so only the ending matters there. Pointed at a divisor it was never derived for, a rule answers about a different number.",
+    but: "Every rule comes from what 10 is worth modulo its own divisor. Ten leaves 1 mod 3 and mod 9, which is why digit sums work there; it leaves −1 mod 11, so 11 needs an alternating sum; it leaves 0 mod 2, 5 and 10, so only the ending matters there. Pointed at a divisor it was never derived for, a rule answers about a different number.",
     skill: "divisibility-rules",
     fix: { mod: 15, slide: 1, what: "the divisibility slide, where every rule is derived from the single value of 10 mod m" },
   },
@@ -824,7 +824,7 @@ export const MISCONCEPTIONS = {
   },
   "prime-is-a-search-that-comes-up-empty": {
     you: "Prime is the verdict a number gets when the hunt for a divisor finds nothing, so 1 qualifies and the hunting has to run all the way up to the number itself.",
-    but: "Both halves are settled by structure rather than by searching. Prime means exactly two divisors and 1 has a single one, which is why the unique factorisation theorem says 'above 1'. And a composite splits into two factors that cannot both exceed the square root, so once the primes pass √n there is nowhere left for a factor to hide: after 7, the first uncrossed multiple of 11 is already 121.",
+    but: "Neither half is settled by searching. Prime means exactly two divisors and 1 has a single one, which is why the unique factorisation theorem says 'above 1'. And a composite splits into two factors that cannot both exceed the square root, so once the primes pass √n there is nowhere left for a factor to hide: after 7, the first uncrossed multiple of 11 is already 121.",
     skill: "primality",
     fix: { mod: 15, slide: 0, what: "the sieve, where 1 is struck out before the counting starts and the crossing stops at √N" },
   },
@@ -856,7 +856,7 @@ export const MISCONCEPTIONS = {
   },
   "money-earns-from-arrival": {
     you: "Money earns a full period of interest from the moment it arrives, so a deposit made today already has a year on it.",
-    but: "Interest is paid for time that has passed, and none has passed yet. A deposit made at the moment of valuation has earned nothing at all, and handing it a period anyway credits the account with a year the calendar never supplied.",
+    but: "Interest is paid for time that has passed, and none has passed yet. The last of three $200 deposits is still worth exactly $200 at the moment of valuation, while the first, with two years behind it, has reached $220.50. Handing the newcomer a period anyway credits the account with a year the calendar never supplied.",
     skill: "annuity-future-value",
     fix: { mod: 16, slide: 5, what: "the cost of waiting slide, where every euro counts for exactly the number of months it has been in the account" },
   },
@@ -1010,7 +1010,7 @@ export const MISCONCEPTIONS = {
   // ── Derivatives ───────────────────────────────────────────────
   "derivative-is-the-same-function": {
     you: "Differentiating hands the same curve back, so the derivative at a point is just what the function is worth there.",
-    but: "f′ is a different function, and its height at each x is how steeply f is climbing there. x² − 4x is worth −3 at x = 3 while its slope is 2, and sine turns into cosine rather than staying sine. Differentiate a second time and the subject changes again, which is why f″ reports on the slope and not on the curve.",
+    but: "f′ is a different function, and its height at each x is how steeply f is climbing there. x² − 4x is worth −3 at x = 3 while its slope is 2, and sine turns into cosine rather than staying sine.",
     skill: "power-rule",
     fix: { mod: 21, slide: 1, what: "the power-rule slide, where three slope readings are taken off f by hand and f′ is only drawn afterwards, through them" },
   },
@@ -1076,7 +1076,7 @@ export const MISCONCEPTIONS = {
   },
   "exponential-treated-as-a-constant": {
     you: "eˣ is a fixed number multiplying the integrand, so it can be left outside while the rest is integrated on its own.",
-    but: "A constant walks out of an integral precisely because it does not move when x does, and eˣ moves faster than anything standing beside it. Multiplying it by the antiderivative of the other factor gives something whose derivative, by the product rule, is not the integrand you started from.",
+    but: "A constant walks out of an integral precisely because it does not move when x does, and eˣ moves faster than anything standing beside it. Pulled outside ∫x·eˣ dx it would leave eˣ·x²/2, whose derivative by the product rule carries an extra eˣ·x²/2 that the integrand never had.",
     skill: "exponential-integral",
     fix: { mod: 22, slide: 5, what: "integration by parts, where a product is traded for a simpler integral rather than split into two" },
   },

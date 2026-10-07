@@ -102,21 +102,21 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {topic&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#14110d":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>}
     </div>
     {FLAV.rule==="solid"
-      ?<div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ?<div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       :<div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -127,7 +127,7 @@ function ChallengeBanner({col,topic,dark,flavour="work"}){
 function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
   </div>
 }
 
@@ -146,7 +146,7 @@ function CoachBridge({dark,bridge,answered}){
 function ExplainPanel({dark,children}){
   const pal=P(dark)
   return <div className="mcq-explain">
-    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
       <span style={{fontSize:"1.05rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -407,7 +407,7 @@ function HintButton({hint,dark,accent, onOpen}){
               over the challenge coach would be two Pis at once. */}
           <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",
             border:`1.5px solid ${col}`,borderTop:"none"}}>
-            <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+            <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
             {/* The beats are a thread rather than digits: a hairline rail
                 with a dot on each beat, the same sequence expressed by
                 position instead of by notation. The last dot wears a soft
@@ -432,7 +432,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                   transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                   style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                  <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                  <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                 </motion.div>
                 <div style={{flex:1,minWidth:0,position:"relative"}}>
                   {many&&<motion.span aria-hidden="true"
@@ -729,7 +729,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {/* Pi's read of the question, under the ask. `coachTip` is accepted
           by this component and rendered here; destructuring it without
           rendering it leaves every one of these reads written and unseen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="euc-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="euc-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -782,7 +782,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,display:"flex",flexDirection:"column",gap:"0.7rem",
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is the one":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/></div>
+      <div><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is the one":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
     </motion.div>}
@@ -1277,7 +1277,6 @@ function Eucl_S1({next,dark}){
             whether that registered. */}
         <MCQ dark={dark} topic="Which axiom can be swapped" accent={pal.warm}
           flavour="listen"
-          bridge="Five statements, assumed and never proved, with the whole of plane geometry leaning on them. Change one and you do not get a mistake. You get a different geometry."
           coachTip="A swap only works if the four left behind can live with the replacement. So ask what each option would wreck."
           q={<>Swap out <b style={{color:pal.warmT,fontWeight:800}}>one</b> postulate and you land in
             non-Euclidean geometry, the curved space general relativity is written in.{" "}
@@ -1646,34 +1645,8 @@ function Eucl_S2({next,dark}){
             it without four triangles to push about. The tip names the kind
             of decision instead of making it; saying the hypotenuse square
             is the one standing alone IS the answer, and ends the question
-            before the options have been read. */}
-        <MCQ dark={dark} topic="Setting it up, not solving it" accent={pal.sage}
-          flavour="work"
-          bridge="You have just pushed four triangles across the board and watched the middle square end up in the two corners. Same arrangement now, but with legs of 9 and 40 and nothing to drag."
-          coachTip="Nothing here needs computing. Each option is an equation somebody could plausibly write in a hurry, and only one describes the picture you just rearranged."
-          q={<>A right triangle has legs <b style={{color:pal.warmT,fontWeight:800}}>9</b> and{" "}
-            <b style={{color:pal.sageT,fontWeight:800}}>40</b>. Which equation would you actually{" "}
-            <b style={{color:pal.ink,fontWeight:800}}>set up</b> to find the hypotenuse c?</>}
-          options={[
-            "9² + 40² = c²",
-            "9 + 40 = c",
-            "(9 × 40)² = c²",
-            "9² − 40² = c²",
-          ]}
-          correct={0}
-          explanation={<>
-            <ExFormula dark={dark} accent={pal.sage} formula="9² + 40² = 1681 = 41²"
-              caption={<>The two leg squares together fill the hypotenuse square, exactly as you saw when you rearranged the four triangles.</>}/>
-            <ExNote dark={dark} accent={pal.sage} label="What actually transfers">
-              The arithmetic here is the throwaway part. What carries to every right triangle you will
-              ever meet is the <strong>arrangement</strong>: two squares on the short sides, one on the long one.
-            </ExNote>
-          </>}
-          takeaway={<>The hypotenuse is always the longest side, so its square is the one standing alone. That single check catches a wrongly arranged equation before you compute anything.</>}
-          hint="Before you look at the options, say the theorem out loud in words: which squares go where, and which one stands alone. Then check each option against the sentence you just said."
-          onAnswer={v=>{if(v)setAns(true)}}
-        />
-        {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+        <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
             background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
             border:`1.5px solid ${pal.sage}`,fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
@@ -1683,7 +1656,7 @@ function Eucl_S2({next,dark}){
           <SlideVerdict dark={dark}/>
           <LevelBadge dark={dark} label="a²+b²=c² · rearrangement proof · 370+ proofs · integer triples"/>
           <Next dark={dark} onClick={next}/>
-        </motion.div>}
+        </motion.div>
       </motion.div>}
     </AnimatePresence>
   </>
@@ -1959,7 +1932,6 @@ function Eucl_S3({next,dark}){
     <MCQ dark={dark}
       topic="One angle fixes four" accent={"#7050d0"}
       flavour="quick"
-      bridge="The gauge has been doing your arithmetic the whole way from 15 degrees up to 165. Here is 67, with the gauge taken away."
       coachTip="The angles at a crossing are not independent facts. Two relations tie them together, and either one settles more than the angle it names."
       q={<>Two lines cross and one of the angles is <b style={{color:"#7050d0",fontWeight:800}}>67°</b>.
         What are the <b style={{color:pal.sageT,fontWeight:800}}>other three</b>?</>}
@@ -2358,7 +2330,6 @@ function Eucl_S4({next,dark}){
         is a genuinely tempting distractor, not a filler option. */}
     <MCQ dark={dark} topic="How area answers to scale" accent={"#c04000"}
       flavour="trap"
-      bridge="The similarity panel kept two columns the whole time you dragged it: k for anything measured along an edge, k squared for anything measured inside. You only get one of the two here."
       // The tip names what makes the four options hard to separate; the
       // counting stays in the hint, where the move belongs. A tip and a hint
       // that end on the same sentence make opening the hint worth nothing.
@@ -2823,7 +2794,6 @@ function Eucl_S5({next,dark}){
         "depends on where P is", so answering checks both claims hold. */}
     <MCQ dark={dark} topic="Which vertex carries the double" accent={"#c04000"}
       flavour="prove"
-      bridge="The steps above got the factor of two from nothing more than two equal base angles, then let you drag P around and watch it refuse to shift. Here is a fresh chord."
       coachTip="The two vertices are not interchangeable: one sits at the centre, the other on the circle. The doubt is only which way round the factor of two runs."
       q={<>A chord AB makes a <b style={{color:"#c04000",fontWeight:800}}>central angle of 80°</b>. What
         angle does it make at a point <b style={{color:pal.sageT,fontWeight:800}}>P</b> anywhere on the
@@ -3165,7 +3135,6 @@ function Eucl_S6({next,dark}){
     <MCQ dark={dark}
       topic="What the tools cannot reach" accent={pal.sand}
       flavour="predict"
-      bridge="Four moves gave an exact bisector with nothing measured and no number anywhere in them. That is the standard the rest of the list has to meet."
       coachTip="Every new point these tools produce is where two lines or circles meet, which is why the lengths they can build are made of square roots and nothing deeper."
       q={<>Which of these is <b style={{color:pal.sandT,fontWeight:800}}>impossible</b> with ruler and
         compass alone?</>}
@@ -3583,12 +3552,11 @@ function Eucl_S7({next,dark}){
         radius. */}
     <MCQ dark={dark} topic="Two formulas, one comparison" accent={"#7050d0"}
       flavour="trap"
-      bridge="The half came out of the ghost parallelogram and the square out of the wedges. Neither shape below is the one they were built on, so both formulas have to travel."
       // The tip names the shape of the decision and does none of the work.
       // Saying the triangle carries a half and the circle squares its radius
       // before π touches it hands over both of the things the question is
       // testing, before the options have been read.
-      coachTip="Every option arrives with its arithmetic already done, so nothing here is a calculation. You are choosing between two written formulas."
+      coachTip="A base and a height are multiplied once. A radius is squared before π ever touches it, which is how a 3 keeps up with a 12 and a 7."
       /* Two faults the prompt and the options have to stay clear of.
          Colour: each number wears the colour of the shape it belongs to,
          which is the only distinction the question is asking about. On this
@@ -3775,7 +3743,7 @@ function Eucl_S8({next,dark}){
               ):(
                 <motion.div key="a" initial={{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:0.25}}>
                   <div style={{marginBottom:"0.5rem"}}>
-                    <Coach mood={guess[i]===correct?"correct":"wrong"} message={reactions[i]||(guess[i]===correct?"You had it":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+                    <Coach mood={guess[i]===correct?"correct":"wrong"} message={reactions[i]||(guess[i]===correct?"You had it":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
                   </div>
                   {guess[i]!==correct&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,color:pal.ink2,marginBottom:"0.45rem"}}>
                     It's actually: {choices[correct]}
@@ -3808,7 +3776,6 @@ function Eucl_S8({next,dark}){
         this is where it gets held against three plausible rivals. */}
     <MCQ dark={dark} topic="Measuring what you cannot reach" accent={pal.sand}
       flavour="last"
-      bridge="The river card gave triangulation a single line and then moved straight on to the Alhambra. What it passed over is which measurements the method actually asks for."
       // The tip frames the choice: all four theorems are true, and truth is
       // not the test here. Naming the takeaway, that an angle can be taken
       // to a point nobody can reach and a length cannot, says the answer

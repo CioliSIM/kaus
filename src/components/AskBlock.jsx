@@ -208,9 +208,18 @@ export default function AskBlock({ node, col, dark, ink, ink2, label = "The ques
     <div style={{
       // This label tells the reader what they are looking at, and it sits
       // above a question set at 1.62rem and up, so a smaller size reads as
-      // decoration rather than as a heading.
+      // decoration rather than as a heading. It keeps that size and weight.
+      //
+      // What it gave up is the accent colour. Most of these cards sit
+      // directly under a challenge banner whose own label is uppercase mono
+      // in the same accent, so the reader met two identical-looking headings
+      // fifty pixels apart, each announcing the same arriving question. The
+      // banner names the kind of moment and keeps the colour; this one names
+      // a part of the card and is set in ink, so the pair reads as a heading
+      // and a sub-heading rather than as the same shout twice.
       fontFamily: "'DM Mono',monospace", fontSize: "0.92rem", fontWeight: 800,
-      letterSpacing: "0.15em", textTransform: "uppercase", color: c, marginBottom: "0.5rem",
+      letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: "0.5rem",
+      color: ink2 || (dark ? "#9e9080" : "#4a4540"), opacity: 0.9,
     }}>{text}</div>
   ))
   const ASK = {

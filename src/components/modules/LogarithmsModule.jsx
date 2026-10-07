@@ -190,23 +190,23 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",
       gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{label}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
     {/* The rule under the banner carries the flavour too, so two questions on
         one slide differ even at a glance with the words out of focus. */}
     {FLAV.rule==="solid"
-      ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -216,7 +216,7 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
 function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return<div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
   </div>
 }
 
@@ -234,7 +234,7 @@ function CoachBridge({dark,bridge,answered}){
 function ExplainPanel({children,dark,col}){
   const pal=P(dark)
   return<div className="mcq-explain">
-    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+    <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
       <span style={{fontSize:"1.05rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -466,7 +466,7 @@ export function ExFacts({dark,items=[],accent}){
 export function ExSteps({dark,steps=[],accent}){
   const pal=P(dark)
   const col=accent||pal.sand
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last = i === steps.length - 1
       return (
@@ -554,7 +554,7 @@ function HintButton({hint,dark,accent, onOpen}){
             treatment the explanation panel already uses, so a log law inside
             a hint reads as a law. */}
         <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over himself, and each sentence is a separate
               beat, so a two-sentence hint reads as the two moves it is. Pi is
               silent here on purpose: the text beside him IS the delivery, and
@@ -595,7 +595,7 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                 transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                 style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
               </motion.div>
               <div style={{flex:1,minWidth:0,position:"relative"}}>
                 {many&&<motion.span aria-hidden="true"
@@ -870,7 +870,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           a second portrait with a second voice. */}
       {/* Pi's read of the question, under the ask. Without this render the
           `coachTip` destructured above is written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="log-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="log-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -920,7 +920,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's the one.":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       {/* The worked explanation shows on a wrong pick too, since nothing
           locks and another pick is always allowed. Both branches go through
@@ -984,7 +984,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
       {/* The read of the question, inside the card in a block of its own. */}
       {/* Pi's read of the question, under the ask. Without this render the
           `coachTip` destructured above is written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="log-numq"/>
+      <CoachRead tip={coachTip} answered={res!==null} dark={dark} col={col} id="log-numq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -1008,7 +1008,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
         border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
         boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's the one.":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <div style={{marginTop:takeaway?"0.9rem":0}}>
@@ -1460,39 +1460,11 @@ function Log_S1({next,dark}){
       </motion.div>
     )}
 
-    {/* The prompt says in words what the notation is asking, which is the
-        whole content of this slide, so the question tests the reading rather
-        than recall. */}
-    {phase>=1&&<MCQ dark={dark}
-      topic="Reading log notation"
-      accent={pal.sage}
-      flavour="work"
-      // The bridge is the instruction alone, with no clauses of preamble.
-      bridge="The sliders have been doing the counting for you. Read one without them."
-      coachTip="Read log₂ as a verb, not a label. It is asking for something neither of those two numbers is."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:800,
-          color:pal.sageT,lineHeight:1.2,marginBottom:"0.45rem"}}>log₂(64) = ?</div>
-        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
-          Said out loud: <b style={{color:pal.sageT}}>how many times must you multiply 2 to reach 64</b>?
-        </div>
-      </>}
-      options={["6","8","5","32"]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Counting the doublings: 2, 4, 8, 16, 32, <strong>64</strong>, which is <strong>6</strong> multiplications.</>,
-          <>And indeed <strong>2⁶ = 64</strong>, so the count and the power say the same thing.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="The tempting wrong answer">
-          <strong>32</strong> is half of 64, so it answers "what number". A logarithm only ever answers "how many times".
-        </ExNote>
-      </>}
-      takeaway={<>A logarithm never hands back a size. It hands back a count. If your answer looks like it belongs on the same scale as the input, you answered a different question.</>}
-      hint="Two of these four are numbers you walk past on the way up to 64. Two are counts of steps. Sort them into those two piles, then ask which pile log₂ was ever asking for."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />}
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question asking the reader to read one log
+        without the sliders, which is the reading the whole slide had just
+        taught. The reading ends when the reading is finished; Practice is
+        where it is tested. */}
+    {phase>=1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* One paragraph carrying three beats leaves the beat that matters, the
           shrinking, as a clause in the middle at body weight. The two pairs
           are shown as the shrinking rather than described as it, and what the
@@ -1921,7 +1893,6 @@ function Log_S2({next,dark}){
           accent={pal.warm}
           flavour="trap"
           // One pointer, with no sentences of recap in front of it.
-          bridge="Same merge, with the blocks taken away. That is the only form it turns up in on paper."
           coachTip="The whole question is what a plus sign between two logs lets you do to the numbers inside."
           q={<>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
@@ -2381,7 +2352,6 @@ function Log_S3({next,dark}){
       flavour="listen"
       // Pi's tip stays on the mathematics: a sentence about the question
       // itself is a sentence Pi may not spend.
-      bridge="The gap to e kept shrinking as you pushed n up, and it never once closed."
       coachTip="Another digit of a number with no last digit gets you nearer and never gets you there. That gap is the whole question."
       q={<>
         <div style={{fontSize:"1.35rem",fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>
@@ -2623,7 +2593,6 @@ function Log_S4({next,dark}){
       accent={pal.sage}
       flavour="prove"
       // One sentence, and the pointer is the whole of it.
-      bridge="You watched the coordinates swap in the picture. Check the symbols agree."
       coachTip="ln 5 is a power, not a number to look up. It is defined by what it does to e, and the rest follows from that alone."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:800,
@@ -2816,40 +2785,8 @@ function Log_S5({next,dark}){
     <div style={{marginBottom:"0.5rem"}}>
       <DoPill dark={dark} col={pal.sand} icon="✎">Your turn</DoPill>
     </div>
-    {/* The equation leads, and the question names the quantity being asked
-        for rather than trailing it. */}
-    <NumQ dark={dark}
-      topic="Freeing a trapped exponent"
-      accent={pal.sand}
-      flavour="work"
-      bridge="Those three thoughts just took 3 to the power x equals 20 apart for the price of one division. Same three here, and this base is kinder."
-      coachTip="Nothing you do to 128 will free x. What moves an exponent is a law, not arithmetic."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.2,marginBottom:"0.45rem"}}>2<sup style={{fontSize:"1.3rem"}}>x</sup> = 128</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          Free the exponent. What is <b style={{color:pal.warmT}}>x</b>?
-        </div>
-      </>}
-      answer="7"
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Take <strong>log₂</strong> of both sides, because it is the log that matches the base.</>,
-          <>The power rule drags x down: <strong>x · log₂(2) = log₂(128)</strong>.</>,
-          <><strong>log₂(2) = 1</strong>, so the left side collapses to x alone and <strong>x = 7</strong>.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Notice what you were free to do">
-          A matching base is never required. It is just the choice that leaves you the least arithmetic to do.
-        </ExNote>
-      </>}
-      takeaway={<>The three thoughts never change: the exponent is what blocks you, the power rule is what frees it, and the base tells you which log costs you least. Every exponential equation you will meet is that sequence.</>}
-      hint={[
-        <>Look at the base on the left and ask whether you own a logarithm that treats that exact base kindly.</>,
-        <>The right choice leaves one factor equal to <strong>1</strong> and nothing else to compute.</>,
-      ]}
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
@@ -2861,7 +2798,7 @@ function Log_S5({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="Method: take log → power rule → solve linearly"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -3121,7 +3058,6 @@ function Log_S6({next,dark}){
           topic="Using change of base"
           accent={pal.warm}
           flavour="quick"
-          bridge="The dial refused to budge off 6 whichever base you routed it through. Spend that fact on a base your calculator has never heard of, and it is one division."
           coachTip="The arithmetic is one keystroke. The real question is which level of the formula those two printed numbers sit on."
           q={<>
             <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
@@ -3502,7 +3438,6 @@ function Log_S7({next,dark}){
           // Pi's tip does not tell the reader to hand back the gap rather
           // than the ratio, which would separate the correct option from its
           // decoy before the options have been read.
-          bridge="A gap between two readings is a ratio between two realities, as that dial just showed."
           coachTip="Both amplitudes arrive as multiples of the same A₀, which is the one cancellation this formula was built to hand you for free."
           q={<>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
@@ -3934,7 +3869,7 @@ function Log_S8({next,dark,onGoToPractice}){
           border:`2px solid ${callOk?pal.sage:"#A32D2D"}`,
           background:callOk?(dark?"rgba(45,90,78,0.14)":"rgba(45,90,78,0.07)")
                            :(dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.07)")}}>
-        <Coach mood={callOk?"correct":"wrong"} size={46} showBubble autoSpeak dark={dark}
+        <Coach mood={callOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
           message={callOk
             ? "Growth, by about two whole starting amounts. You had that before the curve was drawn."
             : "Not that. Flip the toggle now and read the two brackets against each other."}/>
@@ -4039,10 +3974,10 @@ function Log_S8({next,dark,onGoToPractice}){
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,
           paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`}}>
-          It is also why half of the charts in science are drawn on a log axis. Plot the data that
-          way, and if it comes out straight the process really is exponential, and the slope hands
-          you the rate. Carbon-14 dating, epidemic curves and Moore's law were all read off
-          straight lines that were not straight until somebody took a logarithm.
+          It is also why so many charts in science use a log axis. Plot the data that way: if it
+          comes out straight the process is exponential, and the slope is the rate. Carbon-14
+          dating, epidemic curves and Moore's law were all read off lines that were not straight
+          until somebody took a logarithm.
         </div>
       </div>
     </div>
@@ -4055,7 +3990,6 @@ function Log_S8({next,dark,onGoToPractice}){
       flavour="last"
       // The pointer alone, with no inventory of the slide in front of it:
       // only the pointer does any work.
-      bridge="This one works through A₀·eᵏᵗ, or on your fingers, and the two had better agree."
       coachTip="Short enough to do in your head, which is what makes it dangerous. A slightly off instinct for doubling gives a very plausible number."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>

@@ -404,7 +404,7 @@ export function ExSteps({dark,steps=[],accent}){
   // number tells the reader nothing the order of the lines is not already
   // telling them. The steps hang off one accent rail, and the final line,
   // where the answer lands, carries the weight.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last=i===steps.length-1
       return(
@@ -506,7 +506,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* Pi hands the hint over, and a two-sentence hint is split
                   into beats, so it reads as two moves you can make. Pi is
                   silent here on purpose: the text beside the portrait IS the
@@ -540,7 +540,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -598,23 +598,23 @@ function ChallengeHead({ dark, accent, topic, flavour="work" }) {
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic && (
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule === "solid"
-        ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -626,7 +626,7 @@ function CoachBridge({ dark, bridge, answered }) {
   if (answered || !bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         dark={dark}/>
     </div>
   )
@@ -886,7 +886,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         <AskBlock node={q} col={col} dark={dark}/>
         {/* Pi's read of the question, under the ask. Without this render the
             `coachTip` destructured above is written and never seen. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="seq-mcq"/>
+        <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="seq-mcq"/>
       </div>
       {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -945,7 +945,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <div style={{marginBottom:"0.7rem"}}>
-            <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's the one.":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>
           {ok?<ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>:(
             <div style={{fontSize:"1.1rem",color:pal.ink,lineHeight:1.75}}>
@@ -977,7 +977,7 @@ function ExplainPanel({dark, children, takeaway}) {
   const pal = P(dark)
   return (
     <div className="mcq-explain" style={{display:"flex",flexDirection:"column",gap:"0.9rem"}}>
-      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       {takeaway&&(
         <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
           style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
@@ -1108,7 +1108,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
         <AskBlock node={q} col={col} dark={dark}/>
         {/* Pi's read of the question, under the ask. Without this render the
             `coachTip` destructured above is written and never seen. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="seq-numq"/>
+        <CoachRead tip={coachTip} answered={res!==null} dark={dark} col={col} id="seq-numq"/>
       </div>
       {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -1136,7 +1136,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
               border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
               boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
             <div style={{marginBottom:"0.7rem"}}>
-              <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's the one.":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
             </div>
             {res?<ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>:(
               <div style={{fontSize:"1.1rem",lineHeight:1.75,color:pal.ink}}>
@@ -1667,70 +1667,7 @@ function Seq_S1({next, dark}) {
       </KeyIdea>
     )}
 
-    {/* The geometric branch deliberately asks for the 7th term, one past the
-        6-term cap of the reveal panel above. Asking for anything up to the
-        6th would hand over the exact answer the moment the reader reveals
-        that far, which is the same reason the arithmetic branch asks for the
-        10th. */}
-    {step>=5&&picked&&(
-      /* The prompt marks the given run and the asked-for term, the label
-         names the subject instead of defaulting, Pi carries the gap-counting
-         reminder that decides the answer, and the explanation ends on the
-         transferable line rather than on one arithmetic result. */
-      /* The slide has just argued that a₁ sits before any step is taken,
-         which is where the n−1 comes from, so the bridge picks that argument
-         up and points it at a term nobody has listed. It is branched,
-         because the two rules are taught separately and a line that covered
-         both would be about neither. */
-      /* The coachTip frames the question and the hint carries the move, so a
-         tip repeating the hint's first beat ("where it starts, and what
-         carries one term to the next") hands the reader two copies of one
-         thing. This tip names where the question can go wrong without naming
-         the move or the number. */
-      <NumQ dark={dark} topic="Jumping to term n" accent={picked==="arith"?pal.warm:pal.sage}
-        flavour="work"
-        // One sentence each. A second sentence describing the question
-        // sitting directly underneath adds nothing.
-        bridge={picked==="arith"
-          ? "You have just counted gaps rather than terms, and that is the whole of the closed form."
-          : "Same counting argument, multiplying instead of adding: the exponent counts gaps, not terms."}
-        coachTip="The gap between the last term printed and the one being asked for is where an off-by-one eats the answer."
-        q={picked==="arith"
-          ? <>Skip the listing.{" "}
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.warmT}}>3, 7, 11, 15, …</span>{" "}
-              What is the <b style={{color:pal.warmT}}>10th term</b>?</>
-          : <>Skip the listing.{" "}
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>2, 6, 18, 54, …</span>{" "}
-              What is the <b style={{color:pal.sageT}}>7th term</b>?</>}
-        hint={picked==="arith"
-          ? [<>Two numbers come straight off the run: the term it starts from, and the constant that carries you from each term to the next.</>,
-             <>The only decision left is how many times that constant gets applied. Count what lies <strong>between</strong> the 1st term and the 10th, not how many terms there are.</>]
-          : [<>Two numbers come straight off the run: the term it starts from, and the constant that carries you from each term to the next.</>,
-             <>The only decision left is how many times that constant gets applied. Count what lies <strong>between</strong> the 1st term and the 7th, not how many terms there are.</>]}
-        answer={picked==="arith" ? "39" : "1458"}
-        explanation={picked==="arith"
-          ? <>
-              <ExFormula dark={dark} accent={pal.warm} formula="a₁₀ = 3 + 9×4 = 39"
-                caption={<>Nine gaps between the 1st term and the 10th, so d is added nine times.</>}/>
-              <ExNote dark={dark} accent={pal.warm} label="Notice what you did not do">
-                You never wrote down terms 2 through 9. The closed form reached past all eight of
-                them and landed on <strong>39</strong> directly.
-              </ExNote>
-            </>
-          : <>
-              <ExSteps dark={dark} accent={pal.sage} steps={[
-                <>Six gaps between the 1st term and the 7th, so r multiplies in <strong>six times</strong>, not seven.</>,
-                <>3⁶ is <strong>729</strong>, and the 2 out front is still there.</>,
-              ]}/>
-              <ExFormula dark={dark} accent={pal.sage} formula="a₇ = 2 × 3⁶ = 1458"
-                caption={<>Six steps past a term you could see, and the value has already left the listed run far behind.</>}/>
-            </>}
-        takeaway={picked==="arith"
-          ? <>A closed form buys you any term at any depth for the same effort. That is the entire reason to derive one.</>
-          : <>Geometric growth outruns arithmetic growth permanently, whatever head start the arithmetic one is given.</>}
-        onAnswer={v=>{ if(v){setAns(true);} }}
-      />
-    )}
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
 
     {/* No "✓ Key idea" strip here, on this slide or on the six others that
         carried one. With the takeaway leading the explanation panel at
@@ -1738,13 +1675,11 @@ function Seq_S1({next, dark}) {
         at 1.08rem is that sentence a third time, one screen lower and
         smaller. The LevelBadge stays: it carries the formula, which is the
         one thing worth re-seeing. */}
-    {ok&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="aₙ = a₁+(n−1)d  ·  aₙ = a₁·rⁿ⁻¹"/>
-        <Next dark={dark} onClick={next}/>
-      </motion.div>
-    )}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+      <SlideVerdict dark={dark}/>
+      <LevelBadge dark={dark} label="aₙ = a₁+(n−1)d  ·  aₙ = a₁·rⁿ⁻¹"/>
+      <Next dark={dark} onClick={next}/>
+    </motion.div>
   </>
 }
 
@@ -2117,15 +2052,13 @@ function Seq_S2({next, dark}) {
       </motion.div>
     </motion.div>
 
-    {/* `trap` is earned rather than decorative: the slide hands over
-        Sₙ = n(a₁+aₙ)/2 and this question withholds aₙ, so the formula looks
-        usable a step before it is. The bridge stays on the lesson, a sum
-        collapsing to its two ends; the coachTip below owns the question. */}
+    {/* `trap` is earned rather than decorative: the slide hands over Sₙ =
+        n(a₁+aₙ)/2 and this question withholds aₙ, so the formula looks usable a
+        step before it is. */}
     <NumQ dark={dark} topic="Summing an arithmetic run" accent={pal.warm}
       flavour="trap"
       // One sentence. "with one of the ends missing" is the trap this
       // question is built on, announced before the question is read.
-      bridge="You have watched a long sum collapse to its two ends, once by reversing it and once by sliding it along."
       coachTip="n is doing two jobs here: how many terms the sum formula counts, and one more than the steps to the far end."
       q={<>An arithmetic sequence with{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.warmT}}>a₁ = 2</span>{" "}and{" "}
@@ -2451,7 +2384,6 @@ function Seq_S3({next, dark}) {
     <MCQ dark={dark} topic="Reading off the limit" accent={pal.sage}
       flavour="listen"
       // One sentence carries both halves of this.
-      bridge="The gap-beating argument above walked this exact sequence, with its answer now taken back off the screen."
       coachTip="Top and bottom both run off to infinity, and the ratio of two growing things is under no obligation to do either."
       // The object leads. "Split it, do not stare at it" is the move, and
       // the move is the hint's job: the hint's first beat says exactly that.
@@ -2874,7 +2806,6 @@ function Seq_S4({next, dark}) {
       flavour="quick"
       // One sentence. A second one handing over the move would be the
       // hint's first beat said twice.
-      bridge="The buckets you filled by hand settled where the threshold sits, and why it sits at one rather than anywhere else."
       coachTip="The harmonic series is the p-series whose terms shrink to nothing while the sum does not. Terms going to zero proves nothing on its own."
       q={<>One comparison decides it.{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
@@ -3131,8 +3062,7 @@ function Seq_S5({next, dark}) {
     <MCQ dark={dark} topic="Truncating the series" accent={pal.warm}
       flavour="trap"
       // One sentence. A second one would be the question, reworded.
-      bridge="You have watched the error collapse each time a term is added."
-      coachTip="This is a reading test wearing the clothes of an arithmetic test."
+      coachTip="Three terms means the first three written above, and the third is the first that is not simply x. Settle which three you are adding before you add anything."
       q={<>Cut it off early.{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>eˣ = 1 + x + x²/2! + …</span>{" "}
@@ -3420,42 +3350,12 @@ function Seq_S6({next, dark}) {
     {/* Plain `work`: the test has been derived, demonstrated on n/2ⁿ and had
         its blind spot explained, and this is the first time the reader
         drives it themselves. */}
-    {/* The tip names what separates the options and the hint keeps the move.
-        A tip asking "whether anything still carrying an n survives the
-        cancelling" is the hint's second beat in substance. */}
-    <MCQ dark={dark} topic="Factorial against exponential" accent={pal.sage}
-      flavour="work"
-      bridge="The explorer above ran the test on a sequence whose ratio settled politely at a half. This one has a factorial on top, and factorials do not settle politely."
-      coachTip="Nothing obliges the ratio test to hand back a finite L. Whether the limit exists at all is part of the question."
-      q={<>Run the test on{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
-          display:"inline-block",padding:"0 0.15em"}}>∑ n!/3ⁿ</span>.{" "}
-        <b style={{color:pal.sageT}}>What is L, and what does it decide?</b></>}
-      hint={[
-        <>Build aₙ₊₁ by replacing every n in the term with n+1, the factorial included, then write <strong>aₙ₊₁/aₙ</strong> out unsimplified.</>,
-        <>Cancel the factorials against each other and the powers of 3 against each other. Then ask one question about the leftovers: does what remains still depend on n?</>,
-      ]}
-      options={["∞, so it diverges","1/3, so it converges","1, inconclusive","0, so it converges"]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>The factorials leave <strong>n+1</strong> and the powers of 3 leave <strong>1/3</strong>, so the whole ratio is (n+1)/3.</>,
-          <>That has no finite destination: <strong>L = ∞</strong>, comfortably past 1, so the series diverges.</>,
-          <>The reason is in the two growths. Each step the factorial gains a whole new factor, while the denominator only ever gains one more <strong>3</strong>, so the terms end up growing instead of shrinking.</>,
-        ]}/>
-      </>}
-      takeaway={<>Factorial growth beats any fixed exponential in the end. The ratio test makes that visible in one line.</>}
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
-
-    {/* No duplicate "Key idea" strip here; see the note on S1. */}
-    {ok&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="Ratio test: L=lim|aₙ₊₁/aₙ|, L<1→converge, L>1→diverge"/>
-        <Next dark={dark} onClick={next}/>
-      </motion.div>
-    )}
+      <LevelBadge dark={dark} label="Ratio test: L=lim|aₙ₊₁/aₙ|, L<1→converge, L>1→diverge"/>
+      <Next dark={dark} onClick={next}/>
+    </motion.div>
   </>
 }
 
@@ -3654,7 +3554,6 @@ function Seq_S7({next, dark}) {
       flavour="prove"
       // One sentence. A third clause pointing at the question already
       // sitting under it adds nothing.
-      bridge="Two slides back you cancelled blocks to get a₁(1−rⁿ)/(1−r), and a moment ago it came back wearing an x."
       coachTip="The closed form starts its sum at n = 0, so that leading 1 is the x⁰ term, not something parked outside the series."
       q={<>You have{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.warmT}}>∑ xⁿ = 1/(1−x)</span>.{" "}
@@ -3870,15 +3769,12 @@ function Seq_S8({next, dark, onGoToPractice}) {
     {/* `last` is accurate rather than flattering: this is the final question
         of the Learn track, and the button under the key idea below goes to
         Practice. */}
-    {/* The bridge and the prompt state the fact instead of telling the
-        reader what they did. "you pushed it to fifteen" is false for anyone
-        who left the slider where it started, and reads as the slide talking
-        past them. */}
+    {/* "you pushed it to fifteen" is false for anyone who left the slider where
+        it started, and reads as the slide talking past them. */}
     <MCQ dark={dark} topic="Smooth pieces, sharp whole" accent={pal.sand}
       flavour="last"
       // One sentence. A second one about the curriculum rather than about
       // the mathematics adds nothing.
-      bridge="Run that slider all the way to fifteen harmonics and the corner still refuses to come to a point."
       coachTip="The overshoot narrows as harmonics pile up but never gets shorter. That is a difference of kind, not of patience."
       q={<>Even at fifteen harmonics the corner is still not sharp.{" "}
         <b style={{color:pal.sandT}}>Why does a perfect square wave need infinitely many terms?</b></>}

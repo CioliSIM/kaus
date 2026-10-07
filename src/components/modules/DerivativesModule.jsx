@@ -45,12 +45,12 @@ function randomVariant(arr, ref) {
 // Every line is one short sentence: no throat-clearing, and no restating of
 // what is already on the screen.
 const CORRECT_LINES = [
-  "Nailed it.",
+  "Yes. A derivative answers how fast, never how high.",
   "That is it. Slope, not height.",
-  "Exactly right.",
+  "Correct. Differentiating turned a question about shape into one about arithmetic.",
   "Right, and the rule did that, not the picture.",
-  "You've got it.",
-  "That's the one.",
+  "That's it. What was changing, and how fast. Nothing else was asked.",
+  "Yes. The expression gave up its rate with no graph in sight.",
   "Yes: you tracked the rate, not the shape.",
   "Correct. That one reads straight off the shape of the expression.",
   "You're thinking in slopes now.",
@@ -58,14 +58,14 @@ const CORRECT_LINES = [
 ]
 
 const MCQ_WRONG_LINES = [
-  "Not quite, and not far off either.",
-  "Not that one. One more look.",
-  "Reasonable guess, wrong answer.",
-  "Close, but no.",
-  "Not this time, no penalty.",
+  "Not quite. Check which quantity the derivative is taken with respect to.",
+  "Not that one. A rule got applied to the wrong layer of the expression.",
+  "Reasonable guess. Now ask what the inside of that expression is doing.",
+  "Close. Something that was changing got treated as though it were fixed.",
+  "Not this time. Re-read the expression before you re-read the options.",
   "Re-check which quantity is actually changing.",
   "Check the rule before the arithmetic.",
-  "Slow down on the setup.",
+  "Slow down on the setup: the rule is rarely what goes wrong.",
 ]
 
 // ── CHALLENGE FLAVOURS ──────────────────────────────────────────────────
@@ -99,23 +99,23 @@ function ChallengeHead({ dark, accent, topic, flavour="work" }) {
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic && (
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#1a1714":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule === "solid"
-        ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
         : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </>
   )
 }
@@ -127,7 +127,7 @@ function CoachBridge({ dark, bridge, answered }) {
   if (answered || !bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
     </div>
   )
 }
@@ -457,7 +457,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 over the challenge coach would be two Pis at once. */}
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* The sequence is a thread rather than a numbered disc: a
                   hairline rail with a dot on each beat, and a soft ring on
                   the last dot so the payoff line reads as the landing point.
@@ -479,7 +479,7 @@ function HintButton({hint,dark,accent, onOpen}){
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many&&(
@@ -533,7 +533,7 @@ function HintButton({hint,dark,accent, onOpen}){
 // header separates Pi's reaction from the why, and the scoped `.mcq-explain`
 // rule below restyles every <strong> already written into these explanations,
 // so computed values pop out of the prose with no string rewritten.
-const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 // ── The slide verdict ────────────────────────────────────────────────────────
 // A slide used to end the same way whether it was walked straight through or
 // fought for twenty minutes. Every question on a slide reports how it went,
@@ -790,7 +790,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       <AskBlock node={q} col={col} dark={dark}/>
       {/* Pi's read of the question, under the ask. `coachTip` is
           destructured above and this is the only place it is rendered. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="deriv-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="deriv-mcq"/>
     </div>
     <div style={{position:"relative"}}>
       {hint&&<HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/>}
@@ -849,7 +849,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,display:"flex",flexDirection:"column",gap:"0.7rem",
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       {/* The one sentence worth keeping leads, at heading size, on right and
           wrong alike, because the reader who just got it wrong is the one who
@@ -1344,7 +1344,6 @@ function Deriv_S1({next,dark}){
     {/* `trap`: the slide has just printed f(3)'s neighbour 9 all over the
         screen as a height, and 9 is one of the four options. */}
     <MCQ dark={dark} topic="Reading f′ at a point" flavour="trap"
-      bridge="The secant gave up its tangent and handed you f′(1) = 2, and the definition turned that one measurement into a rule. A rule is only worth having where you never took a measurement."
       accent={pal.sage}
       coachTip="f and f′ are two different machines fed the same 3: one returns a height on the curve, the other how steeply it is climbing there."
       q={<>
@@ -1832,12 +1831,12 @@ function Deriv_S2({next,dark}){
         measured three of them before anything drew it.
       </div>
       <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.72}}>
-        Every number you kept came off the tangent, so every one of them is a steepness. Plotted as
-        heights they are the dashed line, which is why the two boxes under the plot now read the same
-        figure wherever you drag: one x, two questions, one answer. And the second call is the part
-        the picture had to settle, because <strong style={{color:pal.sageT}}>2x</strong> outruns{" "}
-        <strong style={{color:pal.sageT}}>x²</strong> only while x is below 2. At x = 2 both read 4,
-        and after it the curve is taller than it is steep for good.
+        Every number you kept came off the tangent, so every one is a steepness. Plotted as heights
+        they are the dashed line, which is why the two boxes under the plot now agree wherever you
+        drag. And the picture settles the second call:{" "}
+        <strong style={{color:pal.sageT}}>2x</strong> outruns{" "}
+        <strong style={{color:pal.sageT}}>x²</strong> only below x = 2. At 2 both read 4, and after
+        it the curve is taller than it is steep for good.
       </div>
     </motion.div>}
 
@@ -1930,35 +1929,8 @@ function Deriv_S2({next,dark}){
         four options are hard to separate. Reciting both halves of the rule
         would let a reader write 7x⁶ without looking at the options at all.
         The explanation claims only that each wrong option gets one of the two
-        moves wrong, because 7x⁸ does both and does the second backwards. */}
-    <MCQ dark={dark} topic="Power rule with a large n" flavour="work"
-      bridge="Five exponents by hand, and the sum rule on top of them: seven is no different in kind, only further out."
-      accent={pal.warm}
-      coachTip="All four of these are built from the same two ingredients, a seven and an exponent near seven, so nothing here can be settled by recognising a shape."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.2,marginBottom:"0.45rem"}}>d/dx [ x⁷ ]</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          Same rule you just dragged through n = 1 to 5. What is the{" "}
-          <b style={{color:pal.warmT}}>derivative</b>?
-        </div>
-      </>}
-      options={["7x⁶","x⁶","7x⁸","7"]}
-      correct={0}
-      explanation={<>
-        Bring the 7 down in front and step the exponent down by one: <strong>7x⁶</strong>. Every wrong
-        option gets exactly one of those two moves wrong.
-        <ExFacts dark={dark} accent={pal.warm} items={[
-          { term:"x⁶", does:"Half the rule", note:"the 7 never came down in front" },
-          { term:"7x⁸", does:"Wrong direction", note:"raised the exponent instead of lowering it" },
-          { term:"7", does:"Treated as linear", note:"as if x⁷ behaved like plain x" },
-        ]}/>
-      </>}
-      takeaway={<>The exponent always does two things at once, and neither happens without the other. A derivative of xⁿ that is missing either the factor out front or the drop upstairs is wrong.</>}
-      hint="You are not being asked to recall a formula so much as to spot a mistake. Take each wrong option in turn and say out loud what it did to the 7 and what it did to the exponent."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
@@ -1967,7 +1939,7 @@ function Deriv_S2({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="d/dx[xⁿ] = n·xⁿ⁻¹ for every real n"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -2254,7 +2226,6 @@ function Deriv_S3({next,dark}){
     {/* `prove`: the slide claims that dropping the inner factor is claiming
         the inner gear turns at speed 1. This is where that gets checked. */}
     <MCQ dark={dark} topic="Outer times inner" flavour="prove"
-      bridge="The slide has just named the gear everybody forgets: write cos of something alone and you have quietly claimed the inside turns at speed one. Here the inner gear plainly does not."
       accent={"#7050d0"}
       coachTip="Differentiating sine is the half already known. What is being tested is what becomes of the 3x² inside the brackets, and where its own rate of change ends up."
       q={<>
@@ -2757,7 +2728,6 @@ function Deriv_S4({next,dark}){
           deliberately carry different flavours so the pair does not read as
           one long form. */}
       <MCQ dark={dark} topic="Locating the critical point" accent={pal.sage} flavour="quick"
-        bridge="That cubic was stepped through for you, suspects first and verdicts afterwards. This quadratic is yours, and it starts exactly where that one did, with the slope set to nothing."
         correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
         coachTip="No calculus is left to do here: the derivative has already been handed to you. What is left is one line of algebra."
         q={<>
@@ -2783,7 +2753,6 @@ function Deriv_S4({next,dark}){
       {/* `trap`: 7 is the constant term sitting in plain sight in the
           question, and substituting into f' instead of f lands on it. */}
       {step1Ok&&<MCQ dark={dark} topic="Evaluating f at the critical point" accent={pal.sage} flavour="trap"
-        bridge="You have the x where the slope dies, which is step two of four. The walkthrough did not stop there either: it went back to f for the height, and that is the step people skip."
         correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
         coachTip="A quadratic's constant term is its height at x = 0, not at the vertex. The two agree only when the vertex sits on the vertical axis, and this one does not."
         q={<>
@@ -3093,7 +3062,6 @@ function Deriv_S5({next,dark}){
         case where the test goes quiet, and "cannot determine" is on
         offer. */}
     <MCQ dark={dark} topic="Classifying with f″" flavour="listen"
-      bridge="The toggle showed slopes climbing through a bowl and falling over a hill, with a number on every tangent. The same reading of f″ now has to come out of one substitution."
       accent={pal.sand}
       coachTip="A flat tangent is common to peaks, valleys and inflections alike, so f′(0) = 0 sorts nothing on its own. The sorting is done by the other expression."
       q={<>
@@ -3415,7 +3383,6 @@ function Deriv_S6({next,dark}){
           SVG above only once this is answered, so the call really does come
           before the reveal. */}
       <MCQ dark={dark} topic="Reading dy/dx off a circle" flavour="predict"
-        bridge="The worked example tipped the tangent downward at (3, 4) and the picture agreed. The top of the circle is the one place where your eye can settle the matter before the formula does."
         accent={pal.warm}
         coachTip="The letters in −x/y are not interchangeable: x is the horizontal coordinate and y the vertical one, and here the two could hardly be further apart in value."
         q={<>
@@ -3467,11 +3434,7 @@ function Deriv_S7({next,dark}){
   const ok=ans
   // The rate question only appears once the triangle is solved. Mounting both
   // from the start puts the second one's chips, which print "y = 8", three
-  // centimetres below the first question they answer. S4 uses the same gate
-  // on its own two-parter.
-  const[step1Ok,setStep1Ok]=useState(false)
-  // The two questions below are both mounted at once and answered in
-  // sequence, so they share one anti-repeat memory for Pi's reaction lines.
+  // The questions below share one anti-repeat memory for Pi's reaction lines.
   const sharedCorrectRef=useRef(-1)
   const sharedWrongRef=useRef(-1)
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"})},[])
@@ -3692,37 +3655,11 @@ function Deriv_S7({next,dark}){
           correct options and one of them announced itself as correct in its
           own label. The topic names the subject rather than a position in a
           sequence. */}
-      {/* `work`: the frozen triangle, which is the part of related rates that
-          is not calculus at all. */}
-      <MCQ dark={dark} topic="The geometry at this instant" accent={pal.sage} flavour="work"
-        bridge="That animation has been solving the same triangle for you at every frame, which is why y kept a decimal on it. Stop the ladder at x = 6 and do that bit yourself."
-        correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-        coachTip="This part has no calculus in it at all. It is Pythagoras on the triangle at one frozen moment, and the rates come afterwards."
-        q={<>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-            color:pal.sageT,lineHeight:1.25,marginBottom:"0.35rem"}}>x² + y² = 100, &nbsp; x = 6</div>
-          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-            How high up the wall is the <b style={{color:pal.sageT}}>top</b> right now?
-          </div>
-        </>}
-        options={["y = 8","y = 94","y = 64","y = √136"]}
-        correct={0}
-        explanation={<>
-          36 + y² = 100, so y² = <strong>64</strong> and y = <strong>8</strong>. Each wrong option gets exactly one move wrong.
-          <ExFacts dark={dark} accent={pal.sage} items={[
-            { term:"94", does:"Never squared", note:"subtracted 6 instead of 6²" },
-            { term:"64", does:"Stopped at y²", note:"the square root never happened" },
-            { term:"√136", does:"Added the squares", note:"where this equation subtracts them" },
-          ]}/>
-        </>}
-        takeaway={<>Every related-rates problem has a frozen geometric moment underneath it. Solve that with ordinary algebra first, because the rate equation needs those numbers before it can say anything.</>}
-        hint="Every wrong option below is one slip away from right. Before you pick, write down for yourself what gets squared, what gets subtracted from what, and whether a square root is still owed at the end."
-        onAnswer={v=>{if(v)setStep1Ok(true)}}
-      />
-      {/* `last`: the closing question on related rates, and the one that
-          turns the frozen triangle into an actual rate. */}
-      {step1Ok&&<MCQ dark={dark} topic="Turning one rate into another" accent={pal.sage} flavour="last"
-        bridge="The triangle at that instant is solved and the rate formula squeezed out of the equation, so every letter in it already has a number attached. Nothing further needs differentiating."
+      {/* The slide closed on two chained questions. The first asked for the
+          frozen triangle, which the animation above had been solving at every
+          frame and had just been explained; it is gone, and the one that
+          actually turns a triangle into a rate is no longer gated behind it. */}
+      <MCQ dark={dark} topic="Turning one rate into another" accent={pal.sage} flavour="last"
         correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
         coachTip="dy/dt is tied to dx/dt through the ratio of x to y, and that ratio shifts as the ladder slides. A steady speed at the foot does not give the top one."
         q={<>
@@ -3748,16 +3685,16 @@ function Deriv_S7({next,dark}){
           {/* The last sentence is the one reading that makes a reader look at
               the fraction again, so the note does not stop short of it. */}
           <ExNote dark={dark} accent={pal.sage} label="Notice the shape of that fraction">
-            As x grows and y shrinks, the same steady foot speed produces a bigger and bigger dy/dt,
-            which is why a ladder slips slowly and then all at once. Take y all the way down and the
-            fraction promises a top coming off the wall faster than anything can move. At that point
-            the equation has stopped describing a ladder, and it is still the same equation.
+            As x grows and y shrinks, the same steady foot speed gives a bigger dy/dt, which is why
+            a ladder slips slowly and then all at once. Take y to zero and the fraction promises a
+            top moving faster than anything can. The equation has stopped describing a ladder, and
+            it is still the same equation.
           </ExNote>
         </>}
         takeaway={<>Two rates linked by a fixed equation are almost never in a fixed ratio. The ratio itself depends on where you are, which is the whole reason related rates needs calculus rather than proportions.</>}
         hint="Three numbers are on the chips and three slots are in the formula. Decide which of x, y and dx/dt each number belongs to before you substitute, because two of them are lengths and only one of them is a speed."
         onAnswer={v=>{if(v){setAns(true)}}}
-      />}
+      />
     </div>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
@@ -3955,7 +3892,6 @@ function Deriv_S8({next,dark,onGoToPractice}){
         rather than asserting it. This is the learner cashing that argument
         rather than reciting the formula. */}
     <MCQ dark={dark} topic="A race between two slopes" flavour="prove"
-      bridge="The card above did not just hand you the rule, it argued it: two things vanishing together, and the winner decided by slopes. Here is a race with a chain rule hiding in the favourite."
       accent={pal.sand}
       coachTip="Every move here you have already made on an earlier slide. The one new permission is to differentiate top and bottom apart from each other."
       q={<>

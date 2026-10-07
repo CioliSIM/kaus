@@ -136,20 +136,38 @@ export default function SignLine({ factors = [], expr = "", task = null,
 
   return (
     <div>
+      {/* The one instruction in the room, and it was a pale strip with the
+          type of a caption in it. It is the sentence the whole room exists to
+          have carried out, so it is set as one: a mark that turns from the
+          move to a tick the moment the task lands, the words at reading size,
+          and a rail down the side in whichever of the two states it is in. */}
       {task && (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.7rem",
-                      flexWrap: "wrap", marginBottom: "1rem", padding: "0.85rem 1rem",
-                      borderRadius: 14, border: `1.5px solid ${hit ? COL.sage : COL.warm}55`,
-                      background: dark ? `${hit ? COL.sage : COL.warm}14`
-                                       : `${hit ? COL.sage : COL.warm}0b` }}>
-          <span style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.14em",
-                         textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
-                         flexShrink: 0, paddingTop: "0.15rem" }}>
-            {hit ? "done" : "your move"}
+        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.8rem",
+                      marginBottom: "1rem", padding: "0.9rem 1.15rem 1rem",
+                      borderRadius: 15,
+                      border: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
+                      borderLeft: `5px solid ${hit ? COL.sage : COL.warm}`,
+                      background: dark
+                        ? `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}26, ${COL.card} 60%)`
+                        : `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}1c, ${COL.card} 60%)`,
+                      boxShadow: dark ? "none" : `0 5px 16px ${hit ? COL.sage : COL.warm}1a` }}>
+          <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 9,
+            flexShrink: 0, marginTop: "0.12rem", display: "grid", placeItems: "center",
+            background: hit ? COL.sage : COL.warm, color: "#fff", ...MONO,
+            fontSize: "0.92rem", fontWeight: 800 }}>
+            {hit ? "✓" : "→"}
           </span>
-          <span style={{ fontSize: "1.1rem", color: COL.ink, lineHeight: 1.55, minWidth: 0 }}>
-            {task.say}
-          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.15em",
+                          textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
+                          marginBottom: "0.3rem" }}>
+              {hit ? "done" : "your move"}
+            </div>
+            <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.2rem)", color: COL.ink,
+                          lineHeight: 1.55 }}>
+              {task.say}
+            </div>
+          </div>
         </div>
       )}
 
@@ -253,13 +271,29 @@ export default function SignLine({ factors = [], expr = "", task = null,
           const v = vals[i]
           const s = Math.abs(v) < 1e-9 ? 0 : v > 0 ? 1 : -1
           return (
+            // The rows carried their sign in a three per cent wash, which is
+            // not a colour anybody reads. The sign is now a rail down the
+            // side as well, and the bracket wears its number: a squared
+            // bracket produces two rows with the same text in them, which is
+            // correct and looks exactly like a repeat until the two are
+            // counted.
             <div key={i} style={{ display: "flex", alignItems: "center", gap: "0.7rem",
-                                  flexWrap: "wrap", borderRadius: 12,
-                                  border: `1.5px solid ${signCol(s)}44`,
-                                  background: dark ? `${signCol(s)}14` : `${signCol(s)}09`,
-                                  padding: "0.6rem 0.85rem" }}>
+                                  flexWrap: "wrap", borderRadius: 13,
+                                  border: `1.5px solid ${signCol(s)}3a`,
+                                  borderLeft: `5px solid ${signCol(s)}`,
+                                  background: dark
+                                    ? `linear-gradient(140deg, ${signCol(s)}26, ${COL.card} 64%)`
+                                    : `linear-gradient(140deg, ${signCol(s)}1a, ${COL.card} 64%)`,
+                                  boxShadow: dark ? "none" : `0 4px 12px ${signCol(s)}14`,
+                                  padding: "0.65rem 0.9rem" }}>
+              <span aria-hidden="true" style={{ ...MONO, fontSize: "0.72rem", fontWeight: 800,
+                             width: 20, height: 20, borderRadius: 6, flexShrink: 0,
+                             display: "grid", placeItems: "center", color: signCol(s),
+                             border: `1px solid ${signCol(s)}55` }}>
+                {i + 1}
+              </span>
               <span style={{ ...MONO, fontSize: "1.1rem", fontWeight: 800, color: COL.ink,
-                             minWidth: 92 }}>
+                             minWidth: 86 }}>
                 {f.text}
               </span>
               <span style={{ ...MONO, fontSize: "1.1rem", color: COL.ink2 }}>=</span>
@@ -274,9 +308,12 @@ export default function SignLine({ factors = [], expr = "", task = null,
           )
         })}
         <div style={{ display: "flex", alignItems: "center", gap: "0.7rem", flexWrap: "wrap",
-                      borderRadius: 12, border: `2px solid ${signCol(sign)}`,
-                      background: dark ? `${signCol(sign)}1e` : `${signCol(sign)}10`,
-                      padding: "0.75rem 0.85rem" }}>
+                      borderRadius: 13, border: `2px solid ${signCol(sign)}`,
+                      background: dark
+                        ? `linear-gradient(140deg, ${signCol(sign)}38, ${COL.card} 68%)`
+                        : `linear-gradient(140deg, ${signCol(sign)}24, ${COL.card} 68%)`,
+                      boxShadow: dark ? "none" : `0 6px 18px ${signCol(sign)}24`,
+                      padding: "0.8rem 0.9rem" }}>
           <span style={{ ...MONO, fontSize: "1.1rem", fontWeight: 800, color: COL.ink,
                          minWidth: 92 }}>
             the product

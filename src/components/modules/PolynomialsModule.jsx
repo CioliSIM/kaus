@@ -150,23 +150,23 @@ function ChallengeBanner({ dark, topic="Check the idea", accent, flavour="work" 
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
         </div>
         {topic&&(
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-            background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>
+            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+            background:"transparent",border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
       </div>
       {FLAV.rule === "solid"
         ? <div style={{height:3,width:"100%",borderRadius:2,
             background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
         : <div style={{height:0,width:"100%",
-            borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
     </div>
   )
 }
@@ -180,7 +180,7 @@ function CoachBridge({ dark, bridge, answered }) {
   if (answered || !bridge) return null
   return (
     <div style={{display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         dark={dark}/>
     </div>
   )
@@ -235,7 +235,7 @@ function ExplainPanel({ dark, children, takeaway }) {
   const pal = P(dark)
   return (
     <div className="mcq-explain">
-      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       {takeaway && (
         <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
           style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
@@ -281,7 +281,7 @@ function CoachReaction({ dark, solved, reaction, explanation, takeaway, style })
         border:`2px solid ${solved?"#2D5A4E":"#A32D2D"}`,
         boxShadow: solved ? "0 6px 22px rgba(45,90,78,0.18)" : "0 6px 22px rgba(163,45,45,0.15)", ...style }}>
       <div style={{ marginBottom: explanation?"0.7rem":0 }}>
-        <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       {/* On a correct pick the worked reasoning gets its own labelled panel,
           with the <strong> pills inside it. A wrong pick's single nudge to
@@ -688,7 +688,7 @@ export function ExFacts({dark,items=[],accent}){
 export function ExSteps({dark,steps=[],accent}){
   const pal=P(dark)
   const col=accent||pal.sand
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last = i === steps.length - 1
       return (
@@ -776,7 +776,7 @@ function QPrompt({ dark, col, children, coachTip, answered }) {
       {/* The read of the question, under the ask. Without this render the
           `coachTip` every call site writes would be destructured here and
           never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="poly-qprompt"/>
+      <CoachRead tip={coachTip} answered={answered} dark={dark} col={col} id="poly-qprompt"/>
     </div>
   )
 }
@@ -877,7 +877,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* The coach hands the hint over, and each sentence becomes
                   its own beat, so a two-sentence hint reads as two moves to
                   make. The portrait is silent on purpose: the text beside it
@@ -906,7 +906,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -1273,14 +1273,9 @@ function PolySlide1({next, dark}) {
     {phase===0&&guess===null&&(
       <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
         <SlideEyebrow dark={dark} color={pal.warm}>Taylor Series</SlideEyebrow>
-        {/* Flavour `predict`: this question is deliberately asked before the
-            picture that settles it. The bridge carries over from the one
-            line the coach has said on this slide so far. */}
-        {/* The bridge asks and nothing more: repeating what the coach has
-            just said, or promising the picture that is one tap away, would
-            spend the reader's attention on what they already have. */}
+        {/* Flavour `predict`: this question is deliberately asked before the picture
+            that settles it. */}
         <ChallengeIntro dark={dark} accent={pal.warm} topic="How far x ≈ sin x holds" flavour="predict"
-          bridge="Commit to how far out the imitation survives before you see one running."
           coachTip="Two curves agreeing near a point says nothing about what they do far away from it. This is a read on what sine does out there, not a calculation."
           answered={false}
           question={<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:700,
@@ -1441,7 +1436,6 @@ function PolySlide1({next, dark}) {
             is perfect near zero and breaks far from it, and this is the
             learner checking that the drawing really says so. */}
         <ChallengeIntro dark={dark} accent={pal.warm} topic="Reading the two curves" flavour="prove"
-          bridge="The picture above has drawn both curves out to x = 3, and the heading beside it has already announced a verdict. Check whether the drawing actually backs the heading up."
           coachTip="By x = 2 the sine curve here has already turned over once. Whether that turning is the same thing as sine being the smaller of the two is the point."
           answered={spotted!==null}
           question={<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",color:pal.ink,
@@ -1754,7 +1748,6 @@ function PolySlide1({next, dark}) {
             {/* Flavour `last`: the closing question of the slide, after all
                 four terms have been added by hand. */}
             <ChallengeIntro dark={dark} accent={pal.warm} topic="Where −1/6 comes from" flavour="last"
-              bridge="Four taps, and −1/6, +1/120 and −1/5040 have squeezed the error at π/2 down to nothing. Not one of them was chosen with π/2 in mind."
               coachTip="A coefficient is fixed once, out of the function itself, and then used at every x. Anything varying with the point of evaluation could not be in the series."
               answered={mcqAns!==null}
               question={<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",color:pal.ink,
@@ -1893,7 +1886,6 @@ function PolySlide2({next, dark}) {
       // every option opens with something true about x², and the clause that
       // fails is the one doing the explaining.
       flavour:"trap",
-      bridge:"You have just put 10 and −10 through x² by hand and had the same number handed back both times. Now say why that sameness is what forces the two ends of the graph to agree.",
       question:"Both ends go up. Why does that happen?",
       // The third option makes a growth claim that never mentions sign and
       // is false the moment it is tried on x³. An option about a vertical
@@ -1924,7 +1916,6 @@ function PolySlide2({next, dark}) {
       degree:3, sign:1, scale:4, col:pal.warm, label:"x³",
       title:"Now x³. The ends go opposite ways. Why?",
       flavour:"work",
-      bridge:"Same two inputs, one power higher, and the answers came back as opposites rather than twins. Say what the cube did to the minus sign.",
       question:"Left goes down, right goes up. What causes that?",
       opts:[
         "The left side of the graph is just a reflection of the right, so they must go opposite ways",
@@ -1932,7 +1923,7 @@ function PolySlide2({next, dark}) {
         "Odd-degree polynomials always have at least one root, which forces the ends to separate",
       ],
       correct:1,
-      tip:"x³ is symmetric about the origin and it has a root there, and both of those are true of x as well. Neither one, on its own, fixes a direction for either end.",
+      tip:"x³ is symmetric about the origin and has a root there, and so does plain x. Neither fact, on its own, fixes a direction for either end.",
       keep:<>An odd power keeps the sign of its input, so the two ends are forced into opposite directions.</>,
       wrongHint:"Plug in x=10: you get 1000. Now plug in x=−10. You get −1000. That's not a reflection, it's an opposite.",
       explain:<>
@@ -1948,7 +1939,6 @@ function PolySlide2({next, dark}) {
       degree:2, sign:-1, scale:8, col:"#A32D2D", label:"−x²",
       title:"Now −x². Same curve, one minus sign out front.",
       flavour:"quick",
-      bridge:"Two examples in, you can already say why x² sends both ends the same way and x³ does not. Nothing about this third graph is new except a minus sign out front, so account for it.",
       question:"x² had both ends going UP. −x² has both ends going DOWN. What does multiplying by −1 do to every output?",
       opts:[
         "It flips the sign of every output: what was +100 at x=10 is now −100",
@@ -2713,12 +2703,8 @@ function PolySlide3({next, dark}) {
     {phase>=2&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
       <Arena dark={dark} col={pal.warm}>
-        {/* Flavour `predict`: the factored form is revealed in phase 3,
-            directly below this question, so the bridge asks rather than
-            promising that form. Promising it tells the reader the hunt is
-            already over. */}
+        {/* Promising it tells the reader the hunt is already over. */}
         <ChallengeIntro dark={dark} accent={pal.warm} topic="What a root buys you" flavour="predict"
-          bridge="Three numbers went in, three zeros came out, and you found every one by tapping. Say what that hunt actually earned you."
           coachTip="A root is a single number at which p vanishes. A factor is a whole expression that divides p exactly."
           answered={mcqAns!==null}
           question={<QPrompt dark={dark} col={pal.warm}>
@@ -3512,7 +3498,6 @@ function PolySlide5({next, dark, onGoToPractice}) {
         {/* Flavour `quick`: two bits of arithmetic on 2 and 3, and no rule
             named yet for the learner to apply. */}
         <ChallengeIntro dark={dark} accent={pal.sage} topic="Roots against coefficients" flavour="quick"
-          bridge="No rule has been handed to you yet. The card above simply laid the two roots beside the two coefficients, and that arrangement is the entire hint you are getting."
           coachTip="Both roots are positive and yet b is −5, so no relation here can be a bare match of digits. Something in it has to supply that minus sign."
           answered={noticed!==null}
           question={<QPrompt dark={dark} col={pal.sage}>
@@ -3949,7 +3934,6 @@ function PolySlide5({next, dark, onGoToPractice}) {
                 answer by nothing but a sign, which is exactly the slip the
                 backwards direction invites. */}
             <ChallengeIntro dark={dark} accent={pal.sage} topic="From roots back to coefficients" flavour="trap"
-              bridge="One expansion just gave you b = −a(r₁+r₂) and c = a·r₁r₂, read left to right. Running the same two identities backwards is where the minus sign goes astray, so mind it."
               coachTip="The polynomial here is monic, so a = 1 and neither Vieta relation needs dividing through by anything."
               answered={mcqAns2!==null}
               question={<QPrompt dark={dark} col={pal.sage}>
@@ -4246,7 +4230,7 @@ function PolySlide5({next, dark, onGoToPractice}) {
             background:dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.1)",
             border:`2px solid ${pal.sage}`,marginBottom:"0.9rem"}}>
           <div style={{marginBottom:"0.6rem"}}>
-            <Coach mood="correct" message="All three. And the last one ran backwards: a sum and a product in, the two numbers out." size={50} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood="correct" message="All three. And the last one ran backwards: a sum and a product in, the two numbers out." size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.55}}>
@@ -4528,63 +4512,11 @@ function Poly_S6({next, dark}) {
     {twoWalls&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
       <Arena dark={dark} col={pal.warm}>
-        {/* Flavour `work`: the learner has watched the tear appear and now
-            has to put a reason under it. */}
-        <ChallengeIntro dark={dark} accent={pal.warm} topic="Why the graph tears" flavour="work"
-          bridge={`You dragged b upward and the curve tore itself in two at x = ±${vaX}, which is precisely where the denominator ran out of room. Put a reason underneath what you just watched.`}
-          coachTip="An explanation for a tear has to single out that one value of x and nothing else, which is stricter than merely being true of the function."
-          answered={mcqAns!==null}
-          question={<QPrompt dark={dark} col={pal.warm}>
-            The graph explodes at <span style={{color:"#A32D2D"}}>x = ±{vaX}</span>. Why exactly
-            there?
-          </QPrompt>}/>
-        {/* The hint names what an explanation of the tear must pick out */}
-        <HintButton dark={dark} accent={pal.warm} hint={[
-          <>Put x = {vaX} into the denominator and say what number comes out, not what the graph looks like.</>,
-          <>Then ask whether the function has a value there at all, or only near there.</>,
-        ]}/>
-        <OptRail dark={dark} label={mcqAns===null?"Pick one of 3":mcqAns===0?"Solved":"Try another"}/>
-        <div style={OPT_GRID}>
-        {[
-          "Because division by zero is undefined, so the function doesn't exist there",
-          "Because the numerator becomes very large",
-          "Because x² is always positive",
-        ].map((opt,i)=>{
-          const sel=mcqAns===i, right=i===0
-          const isCorrectPick=sel&&right, isWrongPick=sel&&!right
-          const solvedQ=mcqAns===0
-          const dimmed=mcqAns!==null&&!sel&&!solvedQ
-          const {hue,style}=optStyle({dark,i,isCorrectPick,isWrongPick,dimmed,locked:solvedQ})
-          return <motion.button key={i} {...optAnim(i,isWrongPick,dimmed)}
-            whileHover={!solvedQ?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
-            whileTap={!solvedQ?{scale:0.975}:{}} onClick={()=>pickMcq(i)}
-            style={style}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",width:36,height:36,flexShrink:0,
-              fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",borderRadius:12,
-              background:isCorrectPick?pal.sage:isWrongPick?"#A32D2D":`${hue}1f`,
-              border:`1.5px solid ${isCorrectPick?pal.sage:isWrongPick?"#A32D2D":`${hue}80`}`,
-              color:(isCorrectPick||isWrongPick)?"#fff":hue}}>
-              {isCorrectPick?"✓":isWrongPick?"✗":String.fromCharCode(65+i)}
-            </span>
-            <span style={{minWidth:0}}>{opt}</span>
-          </motion.button>
-        })}
-        </div>
-        <AnimatePresence>
-          {mcqAns!==null&&(
-            <CoachReaction dark={dark} solved={mcqAns===0} reaction={mcqReaction}
-              takeaway={mcqAns===0 ? <>Asymptotes are not drawn onto a graph. They are where the formula refuses to produce a value, showing up as a gap.</> : undefined}
-              explanation={mcqAns===0
-                ? <>
-                    <ExSteps dark={dark} accent={pal.warm} steps={[
-                      <>At x = ±{vaX} the denominator is exactly <strong>0</strong>, and dividing by zero has no value at all, so the function simply does not exist at those two x values.</>,
-                      <>One step to either side the denominator is tiny but still alive, and dividing by something tiny gives something <strong>enormous</strong>. That is the climb you watched.</>,
-                    ]}/>
-                  </>
-                : "Still open. Pick again, and the working turns up as soon as it lands."}/>
-          )}
-        </AnimatePresence>
-        {mcqAns===0&&phase<1&&<ContinueButton dark={dark} onClick={()=>setPhase(1)} color={pal.warm}/>}
+        {/* The slide closed on a question asking the reader to explain the
+            tear they had just watched appear, which the drag and the readout
+            had already explained. The reading ends when the reading is
+            finished; Practice is where it is tested. */}
+        {phase<1&&<ContinueButton dark={dark} onClick={()=>setPhase(1)} color={pal.warm}/>}
       </Arena>
       </motion.div>
     )}
@@ -4888,7 +4820,6 @@ function Poly_S7({next, dark}) {
         {/* Flavour `listen`: this checks the claim printed at the top of the
             slide, not anything newly computed. */}
         <ChallengeIntro dark={dark} accent={pal.sage} topic="What a zero remainder means" flavour="listen"
-          bridge="The claim at the top of this slide was that dividing by (x−a) leaves p(a) behind, and you have just found an a where p(a) is nothing at all. Read that claim back with a zero in it."
           coachTip="With a zero remainder, p(x) = (x−a)q(x) + 0 is an exact equation for p. That says rather more about the polynomial than the single value p(a) = 0 does."
           answered={mcqAns!==null}
           question={<QPrompt dark={dark} col={pal.sage}>
@@ -5102,7 +5033,6 @@ function Poly_S8({next, dark, onGoToPractice}) {
       // Flavour and bridge are per-step data, threaded into the banner
       // below, since one call site renders whichever step is current.
       flavour:"work",
-      bridge:"You have exactly one antiderivative in your pocket, ∫1/(x−a) dx, and a fraction whose bottom is two linear factors glued together. Put the first to work on the second.",
       tip:"A substitution needs the derivative of the inside sitting in the numerator, and the numerator here is a bare 1.",
       coach:"Split the fraction into pieces you already know how to integrate.",
       hint:"The only antiderivative you have needs ONE linear factor underneath it. So the question was never how to integrate this fraction. It is how to turn it into two fractions that each already look like the thing you can do.",
@@ -5127,7 +5057,6 @@ function Poly_S8({next, dark, onGoToPractice}) {
       accept:v=>Math.abs(v-0.5)<0.01,
       topic:"Killing the B term",
       flavour:"quick",
-      bridge:"Partial fractions was your call, and the identity above is what it produced. Here is the good bit: you get to choose x, and one choice deletes half the equation.",
       tip:"x = 1 is chosen because it is the root of (x−1), the factor A sits above. What A depends on is therefore the other bracket, (x+1), evaluated right there.",
       coach:"A=½. The B term vanished because (x−1)=0 at x=1: choose x to kill a term.",
       hint:"Put x = 1 into the identity and look at B's bracket: it becomes (1−1). Whatever B is, it is now being multiplied by zero, so the whole line collapses to 2A = 1.",
@@ -5146,7 +5075,6 @@ function Poly_S8({next, dark, onGoToPractice}) {
       accept:v=>Math.abs(v+0.5)<0.01,
       topic:"Killing the A term",
       flavour:"last",
-      bridge:"A came out of one well-chosen x, in a single line, no system of equations anywhere. The other factor has a root of its own, so do it again and aim at B.",
       tip:"The bracket left standing this time is (−1−1) rather than (1+1), so it differs from the last one in more than size. Evaluate it before you divide by it.",
       coach:"−2B=1 → B=−½. So 1/(x−1)(x+1) = ½/(x−1) − ½/(x+1). Each half now integrates to a log.",
       hint:"Same move, other target: at x = −1 it is A's bracket that goes to zero. What is left standing is B times (−1−1), so the line reads −2B = 1, minus sign and all.",

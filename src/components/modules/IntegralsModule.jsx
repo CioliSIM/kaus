@@ -68,19 +68,19 @@ const CORRECT_LINES = [
   "That's it: area and accumulation are the same idea.",
   "You spotted the pattern instead of grinding algebra.",
   "That's the FTC instinct.",
-  "Nailed it.",
+  "Yes. Infinitely many nothings added up to a perfectly finite something.",
   "You read the integral, not just its symbols.",
   "Accumulation is clicking now.",
   "Same question, different costume, and you saw through it.",
 ]
 const WRONG_LINES = [
   "Not quite. Look again at what is varying.",
-  "That's the classic trap here.",
+  "That's the classic trap here: a constant and a variable swapped places.",
   "No penalty: re-check what changes and what is fixed.",
   "The answer usually hides in whatever got treated as constant.",
   "Walk the slice, sum, limit path again.",
-  "Right direction, wrong landing.",
-  "Common first guess. One more pass.",
+  "Right direction, wrong landing. Check the bounds before the antiderivative.",
+  "Common first guess. Look again at what varies across the slice.",
 ]
 
 // There is no pool of generic question teases. A line that fits every
@@ -478,7 +478,7 @@ function HintButton({hint,dark,accent, onOpen}){
                 it over the challenge coach would be two Pis at once. */}
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.1rem 1.25rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* A 0.72rem digit inside a 22px filled disc is too small to
                   read and too heavy to ignore, and it carries no information
                   either, since two or three sentences read top to bottom are
@@ -501,7 +501,7 @@ function HintButton({hint,dark,accent, onOpen}){
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many&&(
@@ -572,21 +572,21 @@ function ChallengeBanner({dark,col,topic,flavour="work"}){
     <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {topic&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{topic}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{position:"relative",height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -597,7 +597,7 @@ function ChallengeBanner({dark,col,topic,flavour="work"}){
 function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge) return null
   return<div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
       onSpeechEnd={onDone} dark={dark}/>
   </div>
 }
@@ -630,7 +630,7 @@ function ExplainPanel({dark,children,takeaway}){
       </motion.div>
     )}
     <div className="mcq-explain" style={{marginTop:takeaway?"1rem":0}}>
-      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+      <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
         <span style={{fontSize:"1.05rem"}}>📐</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
@@ -674,7 +674,7 @@ function QuestionCard({dark,col,answered,coachTip,children}){
     <AskBlock node={children} col={col} dark={dark}/>
     {/* Pi's read of the question, rendered under the ask. `coachTip` is
         written by the call sites and this is where it reaches the screen. */}
-    <CoachRead tip={coachTip} dark={dark} col={col} id="int-qcard"/>
+    <CoachRead tip={coachTip} answered={answered} dark={dark} col={col} id="int-qcard"/>
   </div>
 }
 
@@ -916,7 +916,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   // A call site hands Pi a real `coachTip`: the rule that applies here, the
   // trap, what to look at first. There is no fallback pool, so no tip means
   // Pi says nothing about the question. The tip is about the question, the
-  // `bridge` above is about the lesson before it, two different jobs. The tip
+  // The tip
   // is read rather than heard and is rendered inside the question card, so
   // there is nothing left for it to collide with and nothing on this slide is
   // withheld for as long as a spoken line takes to say.
@@ -975,7 +975,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
     </motion.div>}
@@ -1034,7 +1034,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
           border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
           boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={res?"correct":"wrong"} message={reaction||(res?"Correct":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={res?"correct":"wrong"} message={reaction||(res?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
       </motion.div>}
@@ -1444,47 +1444,8 @@ function Int_S1({next,dark}){
           reader stopped on, into the needle the question is about. It cannot
           claim eighty rectangles have crawled across the screen, which is
           true only at maximum n, and the curve under them is sin(x)+1.2 on
-          [0,π], not slivers of held-fixed speed. */}
-      <MCQ dark={dark} topic="Varying rate vs constant rate"
-        accent={pal.warm}
-        flavour="work"
-        bridge="Every rectangle held the curve's height fixed across a sliver, and the work was making the slivers thin enough that the lie stopped mattering. A speedometer needle tells that lie once, across an hour."
-        coachTip="This isn't about a car. It's about when one multiplication is allowed to stand in for a whole pile of them."
-        q={<>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
-            color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem"}}>0 → 30 m/s in 10 s</div>
-          <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.6rem"}}>
-            {["speed at t=0 is 0","speed at t=10 is 30","in between, unknown"].map(t=>(
-              <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-                fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-                border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
-            ))}
-          </div>
-          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-            So why isn't <b style={{color:pal.warmT}}>30 × 10</b> the distance?
-          </div>
-        </>}
-        options={[
-          "Because 30 m/s was only the final speed: it varied the whole time, and each instant contributes differently",
-          "Because you need to know acceleration",
-          "You can: distance = speed × time",
-          "Because 10 seconds is too short",
-        ]}
-        correct={0}
-        explanation={<>
-          <ExSteps dark={dark} accent={pal.warm} steps={[
-            <>At t = 0 the speed was <strong>0</strong>, not 30.</>,
-            <>So 30 × 10 bills the whole trip at a speed the car only touched in its final instant, including the stretch where it was still sitting there.</>,
-          ]}/>
-          <ExFormula dark={dark} accent={pal.warm} formula="∫ v(t) dt"
-            caption={<>The honest answer: the sum of v(t)·dt across every instant, which is the slicing you
-              just did by hand.</>}/>
-        </>}
-        takeaway={<>Speed × time is only ever legal when the speed holds still. The moment a rate varies, the product becomes a sum, and the sum becomes an integral.</>}
-        hint="One question settles it: did the car ever hold 30 m/s, or did it only arrive at 30 m/s? Then go back to your own slices and ask what the first one was worth."
-        onAnswer={v=>{if(v){setAns(true);}}}
-      />
-      {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         {/* The five rate/total pairs are chips, not a comma list buried in a
             paragraph: they are the recognition pattern the whole module runs
             on, and a comma list is the one place the eye never stops. */}
@@ -1512,7 +1473,7 @@ function Int_S1({next,dark}){
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="∫ₐᵇ f(x)dx = lim(n→∞) Σ f(xᵢ)·Δx : infinitely many infinitely thin slices"/>
         <Next dark={dark} onClick={next}/>
-      </motion.div>}
+      </motion.div>
     </>}
   </>
 }
@@ -1755,7 +1716,6 @@ function Int_S2({next,dark}){
       <MCQ dark={dark} topic="Cancellation over a full period"
         accent={pal.sand}
         flavour="predict"
-        bridge="You dragged sine the whole way round and watched the red lobe eat the green one back to nothing. Cosine sets off from a different height."
         coachTip="Signed total and total area are two different quantities, and they agree only while the curve stays on one side of the axis. Over a full turn, cosine does not."
         q={<>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
@@ -2100,7 +2060,7 @@ function Int_S3({next,dark}){
               border:`2px solid ${callOk?pal.sage:"#A32D2D"}`,
               background:callOk?(dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.09)"):"rgba(163,45,45,0.1)",
               display:"flex",flexDirection:"column",gap:"0.7rem"}}>
-            <Coach mood={callOk?"correct":"wrong"} size={46} showBubble autoSpeak dark={dark}
+            <Coach mood={callOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
               message={callOk
                 ? "Both calls good, and you made them before the picture did."
                 : "The sweep has settled it. Now put those two numbers beside what you said."}/>
@@ -2351,7 +2311,6 @@ function Int_S3({next,dark}){
     <MCQ dark={dark} topic="Evaluating F, not f"
       accent={pal.sage}
       flavour="trap"
-      bridge="The worked example put F in front of you and then did the subtracting itself. Part 2 is that subtraction: F at the top end, F at the bottom end, and the gap between the two values."
       coachTip="Three of these four are clean numbers reached by correct arithmetic carried out on the wrong object. Arriving somewhere tidy proves nothing here."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.6rem"}}>
@@ -2636,7 +2595,6 @@ function Int_S4({next,dark}){
     <NumQ dark={dark} topic="Power rule in reverse"
       accent={pal.warm}
       flavour="quick"
-      bridge="Five rules, and every one of them is a derivative you already knew, read from the right-hand end. This one is the power rule, and reading it backwards takes two separate moves rather than one."
       coachTip="Reversing the power rule is two moves, not one, and a wrong coefficient is what a missing second move looks like."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,
@@ -2993,42 +2951,8 @@ function Int_S5({next,dark}){
     )}
 
     {done&&<>
-      {/* `work`: three rounds of tapping have just built the pattern, and
-          this is the first time it has to survive without the tokens. */}
-      <MCQ dark={dark} topic="Choosing u"
-        accent={pal.warm}
-        flavour="work"
-        bridge="You found the trapped piece and the fingerprint its derivative left behind three times running, without writing a line of algebra. Here the same pair has to be spotted with the tokens taken away."
-        coachTip="Substitution only works if the whole of dx can be traded for du, and that needs the leftover factor to be a constant multiple of u′."
-        q={<>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-            color:pal.warmT,lineHeight:1.2,marginBottom:"0.45rem"}}>∫ 4x³ · cos(x⁴) dx</div>
-          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-            Which <b style={{color:pal.warmT}}>substitution</b> unlocks it?
-          </div>
-        </>}
-        options={[
-          "u = x⁴, du = 4x³ dx → ∫cos(u) du = sin(x⁴) + C",
-          "u = cos(x⁴), du = −4x³sin(x⁴) dx",
-          "u = 4x³, du = 12x² dx",
-          "Integration by parts needed",
-        ]}
-        correct={0}
-        explanation={<>
-          <ExSteps dark={dark} accent={pal.warm} steps={[
-            <>The trapped piece is <strong>x⁴</strong>, so u = x⁴ and du = <strong>4x³ dx</strong>, exactly the factor already sitting in front.</>,
-            <>The integral collapses to <strong>∫cos(u) du = sin(u) + C</strong>.</>,
-            <>Back-substituting gives <strong>sin(x⁴) + C</strong>.</>,
-          ]}/>
-          <ExNote dark={dark} accent={pal.warm} label="Not even a constant to adjust">
-            Differentiate that answer and the chain rule hands you 4x³·cos(x⁴) straight back.
-          </ExNote>
-        </>}
-        takeaway={<>The test for u is never "which piece looks hardest". It is: does d/dx of my u reproduce the leftover factor? If yes, substitute. If no, you have the wrong u, or this is not a substitution problem at all.</>}
-        hint="Differentiate each proposed u on its own, one at a time. Then hold what comes out next to the factor already sitting in front of the cosine. Only one of the four survives that."
-        onAnswer={v=>{if(v){setAns(true);}}}
-      />
-      {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         {/* No third copy of "once you see the inner function and its
             derivative together, the substitution is mechanical" on one
             screen: the green signal card says it and the takeaway inside the
@@ -3036,7 +2960,7 @@ function Int_S5({next,dark}){
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="u=g(x) · du=g′(x)dx · ∫f(u)du · back-substitute"/>
         <Next dark={dark} onClick={next}/>
-      </motion.div>}
+      </motion.div>
     </>}
   </>
 }
@@ -3276,7 +3200,6 @@ function Int_S6({next,dark}){
     <MCQ dark={dark} topic="Picking u and dv"
       accent={"#7050d0"}
       flavour="trap"
-      bridge="LIATE is four seconds of memorising standing in for a judgement you can make yourself. This one is a plain polynomial times a trig function."
       coachTip="Parts is a trade, and the instinct is to hand over the more frightening factor. What decides it is what a factor does under repeated differentiation."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
@@ -3585,7 +3508,6 @@ function Int_S7({next,dark}){
     <MCQ dark={dark} topic="Setting up top minus bottom"
       accent={pal.sage}
       flavour="listen"
-      bridge="Nothing flipped over while you dragged that strip: x stays above x squared across the whole interval. Trade the square for a cube and the picture barely changes."
       coachTip="Swapping the two curves over changes nothing but a sign, so reading the shape off memory is what puts people on the wrong one of a pair."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
@@ -3812,7 +3734,6 @@ function Int_S8({next,dark,onGoToPractice}){
     <MCQ dark={dark} topic="Rate back to total"
       accent={pal.warm}
       flavour="last"
-      bridge="Four fields, four formulas, and underneath every one the same arrow running from a rate to a total. Last time, on a velocity that refuses to hold still."
       coachTip="Velocity here is 3t², a different number at every instant of the two seconds. A wrong method is one that quietly replaces it with a single one."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,

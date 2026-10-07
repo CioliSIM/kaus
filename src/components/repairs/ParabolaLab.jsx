@@ -96,6 +96,10 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
     sage: sage || (dark ? "#4a8070" : "#2d5a4e"),
     bad: bad || (dark ? "#cf6a5e" : "#a3362c"),
   }
+  // The vertex is neither right nor wrong, so it wore the grey text colour and
+  // its tile read as switched off. Sand is the palette's neutral accent and is
+  // what every other neutral reading in this app is set in.
+  const SAND = dark ? "#c9a227" : "#a8893e"
   const [a, setA] = useState(start.a)
   const [b, setB] = useState(start.b)
   const [c, setC] = useState(start.c)
@@ -193,16 +197,25 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
   const dWord = D < 0 ? "no real crossings" : Math.abs(D) < 1e-9 ? "one, it just touches"
     : "two crossings"
 
+  // These are the whole point of the room: three numbers that move while the
+  // reader drags. They were set at the size of a caption on a four per cent
+  // tint, which is how a live reading ends up looking like a disabled field.
+  // The value is now the largest thing in its tile, the tint carries, and the
+  // tile has a rail in its own colour so a reading that has gone green or red
+  // can be seen without reading it.
   const Readout = ({ label, children, col }) => (
-    <div style={{ flex: "1 1 150px", minWidth: 0, borderRadius: 12,
-                  border: `1.5px solid ${col}55`,
-                  background: dark ? `${col}16` : `${col}0b`, padding: "0.6rem 0.8rem 0.7rem" }}>
-      <div style={{ ...MONO, fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.14em",
-                    textTransform: "uppercase", color: col, marginBottom: "0.3rem" }}>
+    <div style={{ flex: "1 1 150px", minWidth: 0, borderRadius: 13,
+                  border: `1.5px solid ${col}44`, borderTop: `4px solid ${col}`,
+                  background: dark ? `linear-gradient(160deg, ${col}2a, ${COL.card} 70%)`
+                                   : `linear-gradient(160deg, ${col}1e, ${COL.card} 70%)`,
+                  boxShadow: dark ? "none" : `0 4px 14px ${col}1a`,
+                  padding: "0.6rem 0.85rem 0.75rem" }}>
+      <div style={{ ...MONO, fontSize: "0.76rem", fontWeight: 800, letterSpacing: "0.14em",
+                    textTransform: "uppercase", color: col, marginBottom: "0.35rem" }}>
         {label}
       </div>
-      <div style={{ ...MONO, fontSize: "1.12rem", fontWeight: 800, color: COL.ink,
-                    lineHeight: 1.35 }}>
+      <div style={{ ...MONO, fontSize: "1.3rem", fontWeight: 800, color: COL.ink,
+                    lineHeight: 1.3, letterSpacing: "-0.01em" }}>
         {children}
       </div>
     </div>
@@ -210,20 +223,38 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
 
   return (
     <div>
+      {/* The one instruction in the room, and it was a pale strip with the
+          type of a caption in it. It is the sentence the whole room exists to
+          have carried out, so it is set as one: a mark that turns from the
+          move to a tick the moment the task lands, the words at reading size,
+          and a rail down the side in whichever of the two states it is in. */}
       {task && (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.7rem",
-                      flexWrap: "wrap", marginBottom: "1rem", padding: "0.85rem 1rem",
-                      borderRadius: 14, border: `1.5px solid ${hit ? COL.sage : COL.warm}55`,
-                      background: dark ? `${hit ? COL.sage : COL.warm}14`
-                                       : `${hit ? COL.sage : COL.warm}0b` }}>
-          <span style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.14em",
-                         textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
-                         flexShrink: 0, paddingTop: "0.15rem" }}>
-            {hit ? "done" : "your move"}
+        <div style={{ display: "flex", alignItems: "flex-start", gap: "0.8rem",
+                      marginBottom: "1rem", padding: "0.9rem 1.15rem 1rem",
+                      borderRadius: 15,
+                      border: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
+                      borderLeft: `5px solid ${hit ? COL.sage : COL.warm}`,
+                      background: dark
+                        ? `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}26, ${COL.card} 60%)`
+                        : `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}1c, ${COL.card} 60%)`,
+                      boxShadow: dark ? "none" : `0 5px 16px ${hit ? COL.sage : COL.warm}1a` }}>
+          <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 9,
+            flexShrink: 0, marginTop: "0.12rem", display: "grid", placeItems: "center",
+            background: hit ? COL.sage : COL.warm, color: "#fff", ...MONO,
+            fontSize: "0.92rem", fontWeight: 800 }}>
+            {hit ? "✓" : "→"}
           </span>
-          <span style={{ fontSize: "1.1rem", color: COL.ink, lineHeight: 1.55, minWidth: 0 }}>
-            {task.say}
-          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.15em",
+                          textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
+                          marginBottom: "0.3rem" }}>
+              {hit ? "done" : "your move"}
+            </div>
+            <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.2rem)", color: COL.ink,
+                          lineHeight: 1.55 }}>
+              {task.say}
+            </div>
+          </div>
         </div>
       )}
 
@@ -321,7 +352,7 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
           {fmt(b * b)} − {4 * a * c < 0 ? `(${fmt(4 * a * c)})` : fmt(4 * a * c)}{" "}
           = <span style={{ color: dCol }}>{fmt(D)}</span>
         </Readout>
-        <Readout label="vertex at −b / 2a" col={COL.ink2}>
+        <Readout label="vertex at −b / 2a" col={SAND}>
           −({fmt(b, 1)}) / {fmt(2 * a, 1)} = {fmt(vx)}
         </Readout>
         <Readout label={roots.length ? "crossings" : "crossings"} col={roots.length ? COL.sage : COL.bad}>

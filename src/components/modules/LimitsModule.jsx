@@ -105,7 +105,7 @@ const WRONG_LINES = [
   "Not that one, no penalty. Try factoring.",
   "Is this asking what f(a) equals, or where f(x) is heading?",
   "Almost everybody picks that one first. Have another look.",
-  "Right instinct, wrong box. Go again.",
+  "Right instinct, wrong box. Ask what the function approaches, not what it reaches.",
   "Look again at what happens next to the point, never at it.",
 ]
 
@@ -159,21 +159,21 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",
       gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{label}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
     {FLAV.rule==="solid"
-      ? <div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -184,7 +184,7 @@ function CoachBridge({ dark, bridge, answered, onDone }) {
   if (answered || !bridge) return null
   return (
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
         onSpeechEnd={onDone} dark={dark}/>
     </div>
   )
@@ -212,7 +212,7 @@ function CoachBridge({ dark, bridge, answered, onDone }) {
 // below it is the answer to "why", which is why the header reads "How it
 // follows". Optional everywhere, so a call site that passes none still
 // renders.
-const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 function ExplainPanel({children,dark,col,takeaway}){
   const pal=P(dark)
   return<div className="mcq-explain">
@@ -537,7 +537,7 @@ export function ExFacts({dark,items=[],accent}){
 export function ExSteps({dark,steps=[],accent}){
   const pal=P(dark)
   const col=accent||pal.sand
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last = i === steps.length - 1
       return (
@@ -638,7 +638,7 @@ function HintButton({hint, dark, accent, onOpen}) {
             <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
               border:`1.5px solid ${col}`,borderTop:"none"}}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* Pi hands the hint over himself, and each sentence is a
                   beat of its own, so a two-sentence hint reads as two moves
                   that can be made. Pi is silent here on purpose: the text
@@ -671,7 +671,7 @@ function HintButton({hint, dark, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{flex:1,minWidth:0,position:"relative"}}>
                       {many && (
@@ -962,7 +962,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {/* Pi's read of the question, under the ask. Without this render
           every `coachTip` written into the banks below would be stored,
           passed down and shown to nobody. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="lim-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="lim-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -1020,7 +1020,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       {/* The worked explanation shows on a wrong pick too, since the
           question never locks and can be answered again; both branches go
@@ -1668,51 +1668,10 @@ function Lim_S1({next, dark}) {
       </motion.div>
     )}
 
+    {/* The slide closed on the same cancelling move it had just walked
+        through, with the numbers shifted along one. The reading ends when the
+        reading is finished; Practice is where it is tested. */}
     {phase >= 1 && (
-      /* The prompt marks what is given and what is asked, the topic label
-         names the subject rather than defaulting to "Check the idea", Pi's
-         line is written for this question, and the explanation is built from
-         the explanation kit rather than being one undifferentiated line. */
-      /* The bridge hands over from the drag and from the cancelling licence
-         this slide has just argued. The tip is about the question and the
-         bridge is about the lesson before it, so the two carry different
-         jobs. */
-      /* The tip frames what the question is testing and leaves the move
-         alone. Naming the difference of two squares hands over the first step
-         of the working before the reader has touched it, and the hint right
-         below already sends them hunting for that shared factor. */
-      /* The bridge is the one clause that hands over, with no narration of
-         what the reader has just done on screen, and the tip frames rather
-         than reassures. */
-      <MCQ dark={dark} topic="A hole you can cancel" accent={pal.sage}
-        flavour="work"
-        bridge="The same shape as the hole you just watched, with the numbers moved along one."
-        coachTip="The test is whether a 0/0 now reads to you as an instruction rather than as a dead end."
-        q={<>The same trick, new numbers.{" "}
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.55rem",fontWeight:800,color:pal.warmT,
-            display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→3</sub> (x²−9)/(x−3)</span>{" "}
-          is heading <b style={{color:pal.sageT}}>where</b>?</>}
-        hint={[
-          <>Substitute 3 and watch the top and the bottom collapse to zero at the same moment.</>,
-          <>Ask what one shared thing could possibly make both of them do that.</>,
-        ]}
-        options={["6","3","0","undefined"]}
-        correct={0}
-        explanation={<>
-          <ExSteps dark={dark} accent={pal.sage} steps={[
-            <>Factoring gives <strong>(x+3)(x−3)/(x−3) = x+3</strong> for every x other than 3.</>,
-            <>As x→3 that heads for <strong>6</strong>.</>,
-          ]}/>
-          <ExNote dark={dark} accent={pal.warm} label="Both of these are true at once">
-            The expression is still undefined AT x = 3, and the limit is still 6. Those two facts never conflict.
-          </ExNote>
-        </>}
-        takeaway={<>A 0/0 built from a shared factor is a removable hole. Cancel the factor, then substitute.</>}
-        onAnswer={v=>{if(v){setAns(true)}}}
-      />
-    )}
-
-    {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="lim f(x) = L : the approach, not the arrival"/>
@@ -1982,7 +1941,6 @@ function Lim_S2({next, dark}) {
         box on screen before anybody reads it. */}
     <MCQ dark={dark} topic="Reading the symptom" accent={pal.sand}
       flavour="listen"
-      bridge="Every move on that card arrived with the symptom that calls for it. Substitution still comes first, because what it hands back decides which of the others you reach for."
       coachTip="Each of the four is the right move somewhere, so none of them looks wrong on sight. The only question is which symptom this particular expression is showing."
       q={<>Do not solve it. Just diagnose it.{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
@@ -2263,12 +2221,8 @@ function Lim_S3({next, dark}) {
         be true alongside it. Telling the reader to sort the options by
         whether they mention the punctured neighbourhood would be the hint
         directly under it, given twice. */}
-    {/* The bridge is the sentence that teaches, with no stage direction
-        about how long to hold a thought, which the coach cannot know and the
-        reader cannot use. */}
     <MCQ dark={dark} topic="The existence criterion" accent={pal.warm}
       flavour="trap"
-      bridge="The sign function failed at 0 because its two sides disagreed, not because anything went wrong at 0 itself."
       coachTip="The question asks what is required of a limit, not what usually comes along with one."
       q={<>You just watched the value teleport across 0.{" "}
         <b style={{color:pal.warmT}}>What exactly has to be true</b> for{" "}
@@ -2640,27 +2594,23 @@ function Lim_S4({next, dark}) {
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
         lineHeight:1.7,marginBottom:"0.7rem"}}>
-        Which break you have is never read off the value at a: that value was changed twice
-        and the break did not change with it. It is read off the two one-sided limits,{" "}
-        <b style={{color:pal.sandT}}>L⁻</b> and <b style={{color:pal.sandT}}>L⁺</b>, the one
-        thing neither of those cases touched, and there are only three things a pair of
-        one-sided limits can do.
+        The value at a changed twice and the break did not follow it. So the break is read
+        off the two one-sided limits,{" "}<b style={{color:pal.sandT}}>L⁻</b> and{" "}
+        <b style={{color:pal.sandT}}>L⁺</b>, and a pair of those can only do three things.
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {[
           {type:"Removable: a hole",test:"L⁻ = L⁺, finite",col:pal.warm,
-           body:<>Which of the two conditions broke is not what you are being asked. As long as
-             the limit came through as an honest number, there is something to define f(a) to
-             be, and moving that one point repairs the whole function, which is why your two
-             cases, different as they looked, end in the same row.</>},
+           body:<>The limit came through as an honest number, so there is something to define
+             f(a) to be. Moving that one point repairs the whole function, which is why both of
+             your cases land here.</>},
           {type:"Jump: a step",test:"L⁻ ≠ L⁺, both finite",col:pal.sage,
-           body:<>Condition 2 gave way, and no redefinition can help: whichever of the two
-             values you hand to f(a), the other side still disagrees. You drew this one
-             yourself on |x|/x, one slide back, and the gap of 2 refused to close.</>},
+           body:<>No redefinition helps: whichever value you hand f(a), the other side still
+             disagrees. You drew this one on |x|/x a slide back, and the gap of 2 refused to
+             close.</>},
           {type:"Infinite: an asymptote",test:"L⁻ or L⁺ = ±∞",col:"#A32D2D",
-           body:<>Condition 2 again, and worse: the limit is not a number at all, so there is
-             nothing f(a) could be set to that would equal it. This is the one you have not
-             drawn.</>,
+           body:<>Worse: the limit is not a number at all, so there is nothing f(a) could be
+             set to. The one you have not drawn.</>,
            sketch:true},
         ].map(({type,test,body,col,sketch},i)=>(
           <motion.div key={type}
@@ -2691,21 +2641,12 @@ function Lim_S4({next, dark}) {
         a real function rather than accept it. */}
     {/* The asked-for thing is the last, emphasised line of the prompt,
         rather than trailing off unmarked after the emphasis has gone to
-        "x = 1". The bridge hands over from the pen test instead of restating
-        what the slide claims. */}
-    {/* The tip does not say that which failure you have is read off the
-        limit rather than off the value that went missing: that is, word for
-        word, the argument the card above makes. The bridge stops describing
-        the two ways the equation can break, since the pen test drew both, and
-        hands over the job the card has just defined. */}
-    {/* The bridge keeps the clause that hands over and spends nothing on
-        stage directions, and the tip names what makes the four options hard
-        to separate rather than performing the first move of the question,
-        naming the shared factor and what cancelling it does, which would be
-        the hint's job and the answer's at once. */}
+        "x = 1". */}
+    {/* The tip does not say that which failure you have is read off the limit
+        rather than off the value that went missing: that is, word for word, the
+        argument the card above makes. */}
     <MCQ dark={dark} topic="Which side of the equation breaks" accent={pal.sage}
       flavour="prove"
-      bridge="Every break so far arrived with a note saying what had been done to it. This one arrives with nothing."
       coachTip="Three of the four options commit you to a particular shape of break, so deciding that continuity fails is only the first half of the answer."
       q={<>Test the equation on{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
@@ -3096,49 +3037,19 @@ function Lim_S5({next, dark}) {
         to a different limit, rather than walking the derivative of the
         numerator and repeating the third hint in substance. The tip is the
         frame, the hint is the move. */}
-    {/* The bridge is the clause that hands over, with no narration of the
-        slide's own pedagogy before it. */}
-    <MCQ dark={dark} topic="Applying the rule" accent={pal.sand}
-      flavour="work"
-      bridge="This one does qualify, and the two derivatives are yours to take."
-      coachTip="Its famous neighbour, the same top over x squared, comes out at one half, and answering from memory rather than from the rule lands you there."
-      q={<>Confirm the form, then run the rule on{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
-          display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→0</sub> (1 − cos x)/x</span>.{" "}
-        <b style={{color:pal.sandT}}>What does it come to?</b></>}
-      hint={[
-        <>Substitute x = 0 into the top and the bottom separately and check the form before you touch the rule at all.</>,
-        <>You need exactly two derivatives and both are sitting in the primer just above. Take them one line at a time.</>,
-        <>Now substitute x = 0 into the new fraction, which is no longer indeterminate.</>,
-      ]}
-      options={["0","1","1/2","∞"]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>The form is <strong>0/0</strong>, so the rule applies.</>,
-          <>Differentiating top and bottom separately gives <strong>sin(x)/1</strong>, which is no longer indeterminate.</>,
-          <>So substitute straight in: sin(0) = <strong>0</strong>.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Why you keep meeting this one">
-          This exact limit is what you need to differentiate cos x from first principles.
-        </ExNote>
-      </>}
-      takeaway={<>After one application, always re-check the form. If it is still 0/0 you may apply the rule again; if it is not, just substitute.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-
-    {ok&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="L'Hôpital: 0/0 or ∞/∞ → differentiate top and bottom"/>
-        <NextUp dark={dark} col={pal.sage}>
-          Every tool so far has needed the pieces to behave: a factor to cancel, a root to
-          clear, a slope to take. The next slide handles an expression containing a factor
-          that has no limit at all, and therefore nothing any of them can grip.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
-      </motion.div>
-    )}
+    {/* The slide closed on a question asking the reader to run, alone, the
+        move the slide had just walked through. The reading ends when the
+        reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+      <SlideVerdict dark={dark}/>
+      <LevelBadge dark={dark} label="L'Hôpital: 0/0 or ∞/∞ → differentiate top and bottom"/>
+      <NextUp dark={dark} col={pal.sage}>
+        Every tool so far has needed the pieces to behave: a factor to cancel, a root to
+        clear, a slope to take. The next slide handles an expression containing a factor
+        that has no limit at all, and therefore nothing any of them can grip.
+      </NextUp>
+      <Next dark={dark} onClick={next}/>
+    </motion.div>
   </>
 }
 
@@ -3443,7 +3354,6 @@ function Lim_S6({next, dark}) {
         one and two in order with the first step already taken. */}
     <MCQ dark={dark} topic="Building the cage" accent={pal.sand}
       flavour="listen"
-      bridge="The card above already told you what a factor of x squared does to the bound on a sine. All that has changed is how fast the sine inside has decided to wobble."
       coachTip="Nothing here can be evaluated at 0, so any claim about it has to be made from outside the function. That is the only mode a squeeze argument works in."
       q={<>A wilder one: the sine now oscillates infinitely fast.{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
@@ -3808,7 +3718,6 @@ function Lim_S7({next, dark}) {
         step the question contains. */}
     <MCQ dark={dark} topic="Comparing degrees" accent={pal.sage}
       flavour="trap"
-      bridge="Three cases were laid out on the card, and which one a ratio falls into is settled by its two degrees. The dividing-through you watched only ever confirmed what those degrees had already decided."
       coachTip="You are meant to answer this one by eye, so the risk is not arithmetic. It is deciding too quickly which term on each line is the one that counts."
       q={<>Answer it by looking, not by dividing.{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,color:pal.warmT,
@@ -4312,7 +4221,6 @@ function Lim_S8({next, dark, onGoToPractice}) {
         definition every earlier slide has been leaning on. */}
     <MCQ dark={dark} topic="Which side ε lives on" accent="#A32D2D"
       flavour="last"
-      bridge="Every round ran in the same order: the sceptic sets the demand, then the prover finds something that meets it. Which letter takes which role is the whole of it."
       coachTip="Both letters are small positive distances, and no part of either symbol tells you which axis it lives on."
       q={<>In{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,color:pal.ink,

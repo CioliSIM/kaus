@@ -378,7 +378,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
         <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between",
                       gap:"0.9rem", flexWrap:"wrap", marginBottom:"1rem" }}>
           <div style={{ minWidth:0, flex:"1 1 300px" }}>
-            <Coach mood={correct?"correct":"wrong"} message={msg} dark={dark} size={46}
+            <Coach mood={correct?"correct":"wrong"} message={msg} dark={dark} size={36}
               autoSpeak={true} showBubble={true}/>
           </div>
           {ratingEvent && (
@@ -435,11 +435,12 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
         {(how || explanation) && (
           <div className="mcq-explain"
             style={{ borderLeft:`3px solid ${sage}4d`, paddingLeft:"1.05rem", marginBottom:"1.1rem" }}>
-            {/* The same scoped rule the modules use: a <strong> keeps
-                its place in the sentence and takes a coloured underline,
-                instead of being lifted out into a grey pill that breaks
-                the line carrying it. */}
-            <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+            {/* An emphasis keeps its place in the sentence rather than being
+                lifted out into a pill that breaks the line carrying it. It
+                used to take a thick coloured underline to do that, which read
+                as a correction mark scrawled under the words. Colour does the
+                same job and does not sit on the baseline of the next line. */}
+            <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:${sage}; }`}</style>
             <div style={{ display:"flex", alignItems:"center", gap:"0.4rem", marginBottom:"0.45rem" }}>
               <span style={{ fontSize:"0.95rem" }}>📐</span>
               <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,

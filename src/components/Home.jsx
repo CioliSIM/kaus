@@ -2,14 +2,14 @@ import { useState, useEffect, useRef } from "react"
 import { motion } from "framer-motion"
 import { getProgress, getPctForModule, getModuleStats, dismissOnboardingPrompt } from "./useProgress"
 import { getRankProgress, getOverallRating, tierForRating, TIERS, getAllSkills } from "./useSkillRating"
-import Coach, { getGreeting, PiSays } from "./Coach"
+import Coach, { getGreeting } from "./Coach"
 import KausMark from "./KausMark"
 import PracticeSession from "./PracticeSession"
 import { getQuestionsForModules, getCaseQuestions, getTrapQuestions } from "./Module"
 import { ModuleCard, textSafe } from "./PlayCard"
 import { skillLabel } from "./SkillsPage"
 import MindProfile from "./MindProfile"
-import { TOTAL_SKILLS, groupByChapter, CHAPTER_SIZE, CHAPTERS, chapterOf } from "./skillChapters"
+import { TOTAL_SKILLS, groupByChapter, CHAPTER_SIZE, CHAPTERS, CAT_COLOR, chapterOf } from "./skillChapters"
 import { getLiveBeliefs, dueBeliefs } from "./useMisconceptions"
 import { getMisconception } from "./misconceptions"
 import { ideaToResurface, markIdeaShown, ideaCount } from "./useEarnedIdeas"
@@ -1133,7 +1133,7 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sand }) {
             : <>It sits on the same rating scale every skill card uses. There is no tenth rank.</>}
         </InfoCard>
 
-        <InfoCard icon="🎯" accent={sand} n="Your rating" title="One rating, like chess" dark={darkMode} card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.12}
+        <InfoCard icon="🎯" accent={sand} n="Your rating" title="One rating per skill" dark={darkMode} card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.12}
           lead={<>It goes <strong style={{ color:sandT }}>down as well as up</strong>.</>}>
           {/* The swing is not a flat +32 either way. It depends on the
               question's own rating and on how many answers the skill
@@ -1144,9 +1144,9 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sand }) {
           question carries a rating of its own, so answering one is a match against it. Beat
           something above your level and the number{" "}
           <strong style={{ color:ink }}>jumps</strong>; lose to something below it and it falls
-          just as hard. The other two cases barely move it, which is exactly how a chess Elo
-          behaves. And every move shrinks as a skill collects answers, because by then the
-          number knows you.
+          just as hard. The other two cases barely move it, because beating something you were
+          always going to beat proves very little either way. And every move shrinks as a skill
+          collects answers, because by then the number knows you.
         </InfoCard>
       </div>
     </div>
@@ -1230,67 +1230,86 @@ function EarnedIdeaLine({ ink, ink2, bdr, card, sage }) {
 // is the right move at the wrong address, so it happens in Repair.jsx,
 // which is the room built for it. What is left on this page is the hook.
 
-// Pi has a file on the reader and will not say what is in it. Everything
-// said here is computed from the record: how many entries, how many times
-// they have caught the reader, how many chapters they are spread over, how
-// long ago the last one landed. None of it names a question, on purpose,
-// because naming the question turns an invitation into homework and nobody
-// opens their own homework from a home page.
+// What this card is for, and why it took four tries to get right.
+//
+// It used to show no evidence at all: no question, no wrong option, nothing a
+// cause actually says. The reasoning was that showing somebody a mistake is
+// the right move at the wrong address and belongs in Repair. The result was a
+// panel made entirely of commentary on a record the reader had never been
+// shown: "three causes", "the cluster is the cheap part", "one chapter takes
+// two off the file". Every word of that is meaningless until you know what a
+// cause IS, and nothing on the page said. Read start to finish it did not
+// explain what it was for.
+//
+// So the card now leads with one, quoted, under a label that makes it explain
+// itself: you answered as if this were true. One sentence and the reader knows
+// what the file holds, why there is a file, and what the numbers beside it are
+// counting. The commentary survives as a single clause at the end, where it is
+// a fact about a thing already on screen rather than a riddle about a thing
+// that is not.
+const COUNT_WORD = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six",
+                     7: "Seven", 8: "Eight" }
+const countWord = k => COUNT_WORD[k] || String(k)
+const agoWord = d => (d <= 0 ? "today" : d === 1 ? "yesterday"
+  : d < 90 ? `${d} days ago` : "a while back")
+const timesWord = k => (k === 1 ? "caught once" : k === 2 ? "caught twice" : `caught ${k} times`)
+
 function fileHook(live, ink) {
   const n = live.length
   const hits = live.reduce((a, b) => a + (b.hits || 1), 0)
-  const top = live.reduce((a, b) => ((b.hits || 1) > (a.hits || 1) ? b : a), live[0])
-  const topHits = top.hits || 1
-  const chapters = new Set()
+  const topHits = live.reduce((a, b) => Math.max(a, b.hits || 1), 1)
+
+  const byChapter = new Map()
   for (const b of live) {
     const m = getMisconception(b.id)
     const ch = m && m.fix && m.fix.mod
-    if (ch) chapters.add(ch)
+    if (ch) byChapter.set(ch, (byChapter.get(ch) || 0) + 1)
   }
-  const days = live.reduce((a, b) => {
-    const d = b.lastHit ? Math.floor((Date.now() - new Date(b.lastHit)) / 86400000) : 99
-    return Math.min(a, d)
-  }, 99)
-  const stat = `${n} ${n === 1 ? "cause" : "causes"} · caught ${hits} ${hits === 1 ? "time" : "times"} · `
-    + `${chapters.size || 1} ${(chapters.size || 1) === 1 ? "chapter" : "chapters"} · `
-    + (days <= 0 ? "last one today" : days === 1 ? "last one yesterday"
-       : days < 90 ? `last one ${days} days ago` : "all of them a while back")
+  const chapters = byChapter.size || 1
+  let densest = null
+  for (const [ch, k] of byChapter) if (!densest || k > densest.k) densest = { ch, k }
+  const denseName = densest && CHAPTERS[densest.ch] ? CHAPTERS[densest.ch].short : null
+  const dense = densest && densest.k >= 2 && denseName ? densest : null
 
-  if (n >= 3) return { mood: "challenge", stat,
-    head: "You have been coasting.",
-    say: "A fighter who stops sparring does not get worse at throwing punches. He gets worse at seeing them coming. Lately you are walking into the same one with your hands down, and between us, it is not even a good punch.",
-    line: <>A fighter who stops sparring does not get worse at throwing punches. He gets worse
-      at <b style={{ color: ink }}>seeing them coming</b>. Lately you are walking into the same
-      one with your hands down, and between us, it is not even a good punch.</> }
+  const ages = live.map(b => (b.lastHit
+    ? Math.floor((Date.now() - new Date(b.lastHit)) / 86400000) : 99))
+  const newest = ages.reduce((a, d) => Math.min(a, d), 99)
+  const oldest = ages.reduce((a, d) => Math.max(a, d), 0)
 
-  if (n === 2) return { mood: "challenge", stat,
-    head: "There is a pattern forming.",
-    say: "Two causes. One is bad luck and three is a style, so this is the interesting part, where I find out which one you are. I have a guess. You will not like it.",
-    line: <>Two causes. One is bad luck and three is a style, so this is the interesting part,
-      where I find out <b style={{ color: ink }}>which one you are</b>. I have a guess. You
-      will not like it.</> }
+  // Four facts, none of them the one already printed across the top of the
+  // panel. "Open 3" sat directly under a header reading "3 causes" and "caught
+  // 3" beside it, so two of the four were the same number twice.
+  const stat = [
+    ["times caught", String(hits)],
+    ["chapters", String(chapters)],
+    ["last one", agoWord(newest)],
+    ["longest open", oldest === newest ? "same day" : agoWord(oldest)],
+  ]
 
-  if (topHits >= 3) return { mood: "challenge", stat,
-    head: "This one has your name on it.",
-    say: `${topHits} times, same move, same confident face. I could set my watch by it. At some point a mistake stops being something that happens to you and becomes something you do.`,
-    line: <><b style={{ color: ink }}>{topHits} times</b>, same move, same confident face. I
-      could set my watch by it. At some point a mistake stops being something that happens to
-      you and becomes <b style={{ color: ink }}>something you do</b>.</> }
+  // One clause, about rows the reader can already see. Ordered so the most
+  // specific true thing wins.
+  if (n === 1) return { stat,
+    shape: <>Closing it takes <b style={{ color: ink }}>three clean answers on three separate
+      days</b>, so the only slow part is the waiting.</> }
 
-  if (days <= 1) return { mood: "thinking", stat,
-    head: "Still warm.",
-    say: "You left something here an hour ago and it has not cooled down yet. Whatever you were thinking when you picked it, you were thinking it very recently, which is the easiest possible time to catch it.",
-    line: <>You left something here an hour ago and it has not cooled down. Whatever you were
-      thinking when you picked it, you were thinking it{" "}
-      <b style={{ color: ink }}>very recently</b>, which is the easiest possible time to catch
-      it.</> }
+  if (topHits >= 3) return { stat,
+    shape: <>One of them has caught you <b style={{ color: ink }}>{topHits} times</b>, which is
+      no longer something that happens to you.</> }
 
-  return { mood: "idle", stat,
-    head: "I have started a file.",
-    say: "One cause so far. Either it never happens again and I look paranoid, or it does, and then we both know what this is. I would open it before I get a second one.",
-    line: <>One cause so far. Either it never happens again and I look paranoid, or it does,
-      and then <b style={{ color: ink }}>we both know what this is</b>. I would open it before
-      I get a second one.</> }
+  if (n === 2) return { stat,
+    shape: <>Closing either one <b style={{ color: ink }}>halves the file</b>.</> }
+
+  if (dense && dense.k === n) return { stat, denseSaid: true,
+    shape: <>All {countWord(n).toLowerCase()} sit in{" "}
+      <b style={{ color: ink }}>{denseName}</b>, so one chapter closes the file.</> }
+
+  if (dense && dense.k * 2 >= n) return { stat, denseSaid: true,
+    shape: <><b style={{ color: ink }}>{countWord(dense.k)} of the {countWord(n).toLowerCase()}</b>{" "}
+      sit in {denseName}, so one chapter takes most of it.</> }
+
+  return { stat,
+    shape: <>No two sit in the same chapter, which is what an idea looks like when{" "}
+      <b style={{ color: ink }}>it is not about the chapter</b>.</> }
 }
 
 function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyCount = 0, ink, ink2, bdr, card, warm, sage, darkMode }) {
@@ -1312,20 +1331,96 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
   const col = live.length ? warm : sage
   const hook = top ? fileHook(live, ink) : null
 
+  // The one that gets quoted: the belief caught most often, because the file
+  // opening on the thing that keeps happening is the file opening on its own
+  // point. Ties keep the order the record already had.
+  const starRec = live.length
+    ? live.reduce((a, b) => ((b.hits || 1) > (a.hits || 1) ? b : a), live[0]) : null
+  const star = starRec ? getMisconception(starRec.id) : null
+  const starHits = starRec ? Math.max(1, starRec.hits || 1) : 0
+  const starDays = starRec && starRec.lastHit
+    ? Math.floor((Date.now() - new Date(starRec.lastHit)) / 86400000) : 99
+  const starChapter = star && star.fix ? CHAPTERS[star.fix.mod] || null : null
+
   // Severity, as a colour. One slip is a note, two is a pattern, three is a
   // habit, and the tiles below say which without saying what.
   const sand = darkMode ? "#c9a227" : "#a8893e"
   const bad = darkMode ? "#cf6a5e" : "#a3362c"
   const heat = h => (h >= 3 ? bad : h === 2 ? warm : sand)
 
+  // The three doors, held as a value because the card's two states put them
+  // in different places: beside the voice in the open file, and under the
+  // paragraph when there is nothing on file yet.
+  const actions = (
+    <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap", alignItems: "center" }}>
+      {/* The one door that leads to the whole thing: every cause, why it
+          caught the reader, the machine that takes it apart, and the retest. */}
+      {onOpenRepair && (live.length > 0 || rechecks.length > 0) && (
+        <motion.button whileHover={{ y: -3, boxShadow: `0 16px 38px ${col}66` }}
+          whileTap={{ scale: 0.97 }} onClick={() => onOpenRepair(null)}
+          style={{ display: "inline-flex", alignItems: "center", gap: "0.75rem",
+                   background: `linear-gradient(135deg, ${col}, ${col}d0)`, border: "none",
+                   borderRadius: 14, padding: "0.95rem 1.6rem", color: "#fff", fontWeight: 800,
+                   fontSize: "clamp(1.14rem,3.4vw,1.26rem)", cursor: "pointer",
+                   fontFamily: "'Fraunces',serif", letterSpacing: "-0.01em",
+                   boxShadow: `0 8px 26px ${col}55`, minHeight: 56 }}>
+          Open the file
+          <motion.span aria-hidden="true" animate={{ x: [0, 4, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+            style={{ fontFamily: "'DM Mono',monospace", fontSize: "1.1rem" }}>&rarr;</motion.span>
+        </motion.button>
+      )}
+      {/* Three doors were drawn as one filled button and two outlines of
+          identical weight, so the eye had to read all three labels to find
+          out that they are not three equal choices. They are a door, a
+          shortcut and a side road, and they are now drawn that way: filled,
+          outlined, and plain text. The long third label was also the only
+          one without an arrow, which is what pushed it onto a line of its
+          own and left the card looking unfinished. */}
+      {(live.length > 0 || rechecks.length > 0 || rustyCount > 0) && onStartCase && (
+        <button onClick={onStartCase}
+          style={{ background: "none", border: `1.5px solid ${col}77`, borderRadius: 12,
+                   padding: "0.7rem 1.15rem", color: textSafe(col, darkMode), fontWeight: 700,
+                   fontSize: "1.02rem", cursor: "pointer", fontFamily: "inherit",
+                   minHeight: 46, whiteSpace: "nowrap" }}>
+          {live.length > 0 ? "Six questions instead \u2192"
+            : rechecks.length > 0 ? "Six questions, one is a recheck \u2192"
+            : "Six questions, on what has gone quiet \u2192"}
+        </button>
+      )}
+      {/* The map had a button here and two more in the card directly above
+          this one, which is how a third door ends up leading somewhere the
+          reader can already reach without leaving the screen. It is gone from
+          the open file. It stays in the empty state, where there is no file to
+          open and the map is the only thing left to look at. */}
+      {!live.length && (
+        <button onClick={openSkills}
+          style={{ background: "none", border: `1.5px solid ${col}77`, borderRadius: 12,
+                   padding: "0.7rem 1.15rem", color: textSafe(col, darkMode), fontWeight: 700,
+                   fontSize: "1.02rem", cursor: "pointer", fontFamily: "inherit",
+                   minHeight: 46, whiteSpace: "nowrap" }}>
+          {(rechecks.length || rustyCount) ? "Open the map \u2192" : "See how the map works \u2192"}
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45 }}
       style={{ position: "relative", overflow: "hidden",
+               // A file that opens by saying the reader has been coasting
+               // cannot be the palest thing on the page, and the old wash
+               // had reached paper white by the time it was two thirds
+               // across. It now holds colour the whole way, with the two
+               // blurred lights below adding the depth a flat ramp has no
+               // way to carry. Ruled paper was tried here and rejected: at
+               // this width the lines read as grey banding over white, which
+               // is the opposite of the problem being fixed.
                background: top
                  ? (darkMode
-                     ? `linear-gradient(145deg, ${col}1f, ${sand}10 46%, ${card} 86%)`
-                     : `linear-gradient(145deg, ${col}16, ${sand}0b 46%, ${card} 86%)`)
+                     ? `linear-gradient(140deg, ${col}3c 0%, ${sand}24 48%, ${card} 100%)`
+                     : `linear-gradient(140deg, ${col}30 0%, ${sand}1c 48%, ${card} 100%)`)
                  : card,
                border: `1.5px solid ${top ? `${col}55` : bdr}`,
                borderLeft: `${top ? 8 : 6}px solid ${col}`, borderRadius: 22,
@@ -1334,112 +1429,144 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                marginBottom: "1.6rem",
                boxShadow: top && !darkMode ? `0 16px 44px ${col}1f` : "none" }}>
 
-      {top ? (
+      <style>{`
+        .bc-split { display:grid; grid-template-columns:1fr; gap:1.6rem; align-items:start; }
+        @media (min-width:880px) { .bc-split { grid-template-columns:1fr 376px; gap:2.1rem; } }
+        @media (min-width:1180px) { .bc-split { grid-template-columns:1fr 410px; } }
+      `}</style>
+
+      {top && (
         <>
-          {/* Evidence needs a room with a door the reader chose to walk
-              through. The home page gets the hook instead: Pi, a count, and
-              a taunt that never names the question, because naming it is
-              what turns an invitation into homework. The question, the
-              wrong path, the machine and the retest all live behind the
-              button, in the file. */}
-          {/* The dossier band. A file is a physical object, and this is the
-              one place in the app where that metaphor earns something: the
-              reader can see how thick it is, how hard each cause has hit
-              and which chapters they live in, and still not know what any
-              of them says. That gap is the whole invitation. */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
-                        flexWrap: "wrap", marginBottom: "0.9rem" }}>
-            <span aria-hidden="true" style={{ display: "inline-flex", gap: 5 }}>
-              {[0, 1, 2].map(k => (
-                <span key={k} style={{ width: 9, height: 9, borderRadius: "50%",
-                  background: col, opacity: 0.35 + k * 0.3 }} />
-              ))}
-            </span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.9rem", fontWeight: 800,
-                           letterSpacing: "0.18em", textTransform: "uppercase", color: col }}>
-              the file Pi keeps on you
-            </span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.92rem", fontWeight: 800,
-                           letterSpacing: "0.12em", color: "#fff", background: col,
-                           borderRadius: 999, padding: "0.26rem 0.8rem", marginLeft: "auto",
-                           whiteSpace: "nowrap" }}>
-              {live.length} {live.length === 1 ? "CAUSE" : "CAUSES"}
-            </span>
-          </div>
-
-          <div style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(1.75rem,6vw,2.6rem)",
-                        fontWeight: 700, color: ink, lineHeight: 1.08,
-                        letterSpacing: "-0.025em", marginBottom: "0.9rem" }}>
-            {hook.head}
-          </div>
-
-          <div style={{ marginBottom: "1.15rem", maxWidth: 720 }}>
-            <PiSays id={`home-file-${live[0].id}`} text={hook.say} mood={hook.mood}
-              dark={darkMode} mark markCol={col}>
-              <span style={{ fontSize: "clamp(1.12rem,3.4vw,1.26rem)", color: ink2,
-                             lineHeight: 1.62 }}>
-                {hook.line}
-              </span>
-            </PiSays>
-          </div>
-
-          {/* the causes, as objects, with nothing of what they say */}
-          <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap",
-                        marginBottom: "1.2rem" }}>
-            {live.slice(0, 4).map((b, k) => {
-              const m = getMisconception(b.id)
-              const ch = m && m.fix && m.fix.mod
-              const chName = (CHAPTERS[ch] && CHAPTERS[ch].short) || "a chapter"
-              const h = Math.max(1, b.hits || 1)
-              const c = heat(h)
-              return (
-                <motion.div key={b.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.12 + k * 0.07 }}
-                  style={{ flex: "1 1 135px", minWidth: 0, borderRadius: 14,
-                           border: `1.5px solid ${c}66`,
-                           background: darkMode ? `${c}1c` : `${c}12`,
-                           padding: "0.7rem 0.85rem 0.78rem" }}>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: "0.45rem",
-                                marginBottom: "0.3rem" }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.72rem",
-                                   fontWeight: 800, letterSpacing: "0.14em", color: c,
-                                   opacity: 0.8 }}>
-                      {String(k + 1).padStart(2, "0")}
-                    </span>
-                    <span style={{ fontFamily: "'DM Mono',monospace",
-                                   fontSize: "clamp(1.2rem,3.6vw,1.4rem)", fontWeight: 800,
-                                   color: c, marginLeft: "auto" }}>
-                      ×{h}
-                    </span>
-                  </div>
-                  <div style={{ fontFamily: "'Fraunces',serif", fontSize: "1.02rem",
-                                fontWeight: 700, color: ink, lineHeight: 1.3,
-                                whiteSpace: "nowrap", overflow: "hidden",
-                                textOverflow: "ellipsis" }}>
-                    {chName}
-                  </div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.82rem",
-                                color: ink2, marginTop: "0.18rem" }}>
-                    {h >= 3 ? "a habit" : h === 2 ? "a pattern" : "a note"}
-                  </div>
-                </motion.div>
-              )
-            })}
-            {live.length > 4 && (
-              <div style={{ flex: "0 1 110px", display: "grid", placeItems: "center",
-                            borderRadius: 14, border: `1.5px dashed ${col}66`,
-                            fontFamily: "'DM Mono',monospace", fontSize: "1rem",
-                            fontWeight: 800, color: col, padding: "0.7rem 0.6rem" }}>
-                +{live.length - 4} more
-              </div>
-            )}
-          </div>
-
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.95rem", color: ink2,
-                        opacity: 0.85, lineHeight: 1.55, marginBottom: "1.2rem" }}>
-            {hook.stat}
-          </div>
+          {/* Decorative, aria-hidden, and the same device the opening of
+              this page uses behind the name. Two lights under the surface
+              are what keep a large tinted panel from reading as one flat
+              swatch of colour. */}
+          <div aria-hidden="true" style={{ position: "absolute", top: -90, left: -70,
+            width: 300, height: 300, borderRadius: "50%", background: col,
+            opacity: darkMode ? 0.20 : 0.16, filter: "blur(78px)", pointerEvents: "none" }}/>
+          <div aria-hidden="true" style={{ position: "absolute", bottom: -120, right: -80,
+            width: 340, height: 340, borderRadius: "50%", background: sand,
+            opacity: darkMode ? 0.16 : 0.13, filter: "blur(92px)", pointerEvents: "none" }}/>
         </>
+      )}
+
+      {top && star ? (
+        // ── the open file ──────────────────────────────────────────────────
+        // One column of stacked paragraphs is what this was, and a stack of
+        // paragraphs has no object in it: nothing on the card was a THING,
+        // so nothing could carry weight, colour or a number. It is two
+        // columns now. The left one is the voice, which is all this page is
+        // allowed to say before the reader walks through the door. The right
+        // one is the file itself, drawn as a file: a tab, a saturated header
+        // with the count in it, one ruled row per cause in the colour of the
+        // part of mathematics it came out of, and the four facts underneath
+        // as numbers rather than as a sentence with separators in it.
+        <div className="bc-split">
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
+                          flexWrap: "wrap", marginBottom: "0.85rem" }}>
+              {/* Three identical dots said nothing. Edges of paper say how
+                  thick the file is, and they grow with it. */}
+              <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
+                                                gap: 3, height: 16 }}>
+                {[0, 1, 2, 3].map(k => (
+                  <span key={k} style={{ width: 4, borderRadius: 2, background: col,
+                    height: 6 + k * 3,
+                    opacity: k < Math.min(4, live.length) ? 0.95 : 0.22 }} />
+                ))}
+              </span>
+              {/* It used to say whose file this is. Naming the keeper turns the
+                  card into somebody's remark about the reader, which is the one
+                  reading it does not want: the sentences below are harder when
+                  they are simply what the record says. Pi still reads the line
+                  aloud and is still the hand behind all of this; he just stops
+                  introducing himself first. */}
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.9rem",
+                             fontWeight: 800, letterSpacing: "0.18em",
+                             textTransform: "uppercase", color: textSafe(col, darkMode) }}>
+                the file on you
+              </span>
+              <span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
+                background: `linear-gradient(90deg, ${col}55, ${col}00)` }}/>
+            </div>
+
+            {/* The label does the work the whole card was failing to do. A
+                quoted sentence on its own is ambiguous: it could be a tip, a
+                definition, a thing somebody said. Prefixed by what the reader
+                DID with it, it needs no explaining at all, and everything
+                underneath finally has something to refer to. */}
+            {/* Set as a second line of small uppercase mono it read as a
+                second eyebrow and floated free of the sentence under it. It is
+                the same filled pill the belief cards put over the same kind of
+                quote, which both binds it to the quote and says, without a
+                word, that the thing below is one of those. */}
+            <span style={{ display: "inline-block", background: col, color: "#fff",
+                           fontFamily: "'DM Mono',monospace", fontSize: "0.73rem",
+                           fontWeight: 800, letterSpacing: "0.14em",
+                           textTransform: "uppercase", borderRadius: 999,
+                           padding: "0.3rem 0.72rem", marginBottom: "0.7rem" }}>
+              you answered as if this were true
+            </span>
+
+            <div style={{ fontFamily: "'Fraunces',serif",
+                          fontSize: star.you.length > 104 ? "clamp(1.26rem,3.4vw,1.6rem)"
+                                                          : "clamp(1.42rem,4vw,1.92rem)",
+                          fontWeight: 700, color: ink, lineHeight: 1.19,
+                          letterSpacing: "-0.018em", marginBottom: "0.9rem",
+                          maxWidth: "34ch" }}>
+              <span style={{ color: col }}>&ldquo;</span>{star.you}<span style={{ color: col }}>&rdquo;</span>
+            </div>
+
+            {/* Where it was caught, how often, and when. Three facts that turn
+                the quote from a sentence into a record of something that
+                happened. */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem",
+                          marginBottom: "1.15rem" }}>
+              {[starChapter && `${starChapter.icon || ""} ${starChapter.short}`.trim(),
+                timesWord(starHits), agoWord(starDays)].filter(Boolean).map(t => (
+                <span key={t} style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.82rem",
+                  fontWeight: 700, color: textSafe(col, darkMode),
+                  background: darkMode ? `${col}1e` : `${col}12`,
+                  border: `1px solid ${col}3a`, borderRadius: 999,
+                  padding: "0.26rem 0.62rem" }}>
+                  {t}
+                </span>
+              ))}
+            </div>
+
+            {/* What the thing above actually is, said once, plainly. Without
+                this sentence a reader who has never picked a wrong option has
+                no way to know that the quote is their own reasoning rather
+                than a rule the app is teaching. */}
+            <div style={{ fontSize: "clamp(1rem,2.7vw,1.08rem)", color: ink2,
+                          lineHeight: 1.64, marginBottom: "1.5rem", maxWidth: "50ch" }}>
+              Every wrong option in Kaus is a named idea, so picking one records{" "}
+              <b style={{ color: ink }}>what you were thinking</b> and not just that you were
+              wrong. {live.length === 1 ? "This is the one that is open."
+                : `${countWord(live.length)} are open.`}{" "}
+              {hook.shape}
+            </div>
+
+            {actions}
+
+            {/* "Open the file" and "Six questions instead" are both decent
+                names and neither says what is behind it, so the reader had to
+                click to find out what clicking did. Captions under each button
+                were tried first and came out as two ragged mono columns of
+                different widths. One line under the pair says what each leads
+                to and, more usefully, how they differ: one is reading, one is
+                answering. */}
+            <div style={{ marginTop: "0.85rem", fontSize: "0.95rem", color: ink2,
+                          opacity: 0.92, lineHeight: 1.55, maxWidth: "50ch" }}>
+              The file takes each cause apart and gives it a retest that closes it. The six
+              questions are a short run built from this same list.
+            </div>
+          </div>
+
+          <Dossier live={live} hook={hook} col={col} heat={heat} ink={ink} ink2={ink2}
+            bdr={bdr} card={card} sand={sand} darkMode={darkMode}
+            starId={starRec ? starRec.id : null} onOpenRepair={onOpenRepair} />
+        </div>
       ) : (
         <>
           {/* The heading tells the two empty states apart instead of
@@ -1479,52 +1606,210 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
         </>
       )}
 
-      <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap", alignItems: "center" }}>
-        {/* The one door that leads to the whole thing: every cause, why
-            it caught the reader, the machine that takes it apart, and the
-            retest. */}
-        {onOpenRepair && (live.length > 0 || rechecks.length > 0) && (
-          <motion.button whileHover={{ y: -3, boxShadow: `0 16px 38px ${col}66` }}
-            whileTap={{ scale: 0.97 }} onClick={() => onOpenRepair(null)}
-            style={{ display: "inline-flex", alignItems: "center", gap: "0.75rem",
-                     background: `linear-gradient(135deg, ${col}, ${col}d0)`, border: "none",
-                     borderRadius: 14, padding: "0.95rem 1.6rem", color: "#fff", fontWeight: 800,
-                     fontSize: "clamp(1.14rem,3.4vw,1.26rem)", cursor: "pointer",
-                     fontFamily: "'Fraunces',serif", letterSpacing: "-0.01em",
-                     boxShadow: `0 8px 26px ${col}55`, minHeight: 56 }}>
-            {live.length > 0 ? "Open the file" : "Open the file"}
-            <motion.span aria-hidden="true" animate={{ x: [0, 4, 0] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-              style={{ fontFamily: "'DM Mono',monospace", fontSize: "1.1rem" }}>→</motion.span>
-          </motion.button>
-        )}
-        {(live.length > 0 || rechecks.length > 0 || rustyCount > 0) && onStartCase && (
-          <button onClick={onStartCase}
-            style={{ background: "none", border: `1.5px solid ${col}77`, borderRadius: 12,
-                     padding: "0.7rem 1.15rem", color: col, fontWeight: 700,
-                     fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit",
-                     minHeight: 46 }}>
-            {live.length > 0 ? "Or just take the six questions →"
-              : rechecks.length > 0 ? "Six questions, and one of them is a recheck →"
-              : "Six questions, on what has gone quiet →"}
-          </button>
-        )}
-        {/* The claim trial is not a third button here. It is one of the
-            machines inside the file, where it sits next to the belief it
-            argues with instead of competing with it for a click. */}
-        <button onClick={openSkills}
-          style={{ background: "none", border: `1.5px solid ${col}77`, borderRadius: 12,
-                   padding: "0.7rem 1.15rem", color: col, fontWeight: 700,
-                   fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit",
-                   minHeight: 46 }}>
-          {live.length ? "Open the map, and argue with it"
-            : (rechecks.length || rustyCount) ? "Open the map" : "See how the map works →"}
-        </button>
-      </div>
+      {!top && actions}
     </motion.div>
   )
 }
 
+
+// ── Dossier ──────────────────────────────────────────────────────────────────
+// The file, drawn as a file. Everything in it is already known to the card
+// above; what it adds is that the reader can SEE it: a tab, a saturated
+// header with the count in it, one ruled row per cause, and the four numbers
+// underneath. Each row wears the colour of the part of mathematics its cause
+// came out of, which is the only honest way to colour a row here, since
+// nothing on this panel is allowed to say what any cause actually claims.
+function Dossier({ live, hook, col, heat, ink, ink2, bdr, card, sand, darkMode, starId,
+                   onOpenRepair }) {
+  const rows = live.slice(0, 5)
+  const byChapter = new Map()
+  for (const b of live) {
+    const m = getMisconception(b.id)
+    const ch = m && m.fix && m.fix.mod
+    if (!ch) continue
+    byChapter.set(ch, (byChapter.get(ch) || 0) + 1)
+  }
+  let dense = null
+  for (const [ch, k] of byChapter) if (k > 1 && (!dense || k > dense.k)) dense = { ch, k }
+  const denseName = dense && CHAPTERS[dense.ch] ? CHAPTERS[dense.ch].short : null
+
+  const hits = live.reduce((a, b) => a + (b.hits || 1), 0)
+
+  return (
+    // minWidth 0, because a grid item is sized by its min-content and a row
+    // whose sentence is set on one line has a min-content the width of the
+    // whole sentence. Without this the panel quietly widened the column to
+    // around 850px on a phone and took the paragraph beside it along.
+    <div style={{ alignSelf: "start", minWidth: 0 }}>
+      {/* the tab, which is the whole reason a file in a drawer can be found */}
+      <div aria-hidden="true" style={{ width: 76, height: 15, marginLeft: 20,
+        borderRadius: "9px 9px 0 0", background: col }}/>
+      <div style={{ background: card, border: `1.5px solid ${col}44`, borderRadius: 15,
+                    overflow: "hidden",
+                    boxShadow: darkMode ? "none" : `0 12px 30px ${col}24` }}>
+
+        <div style={{ background: col, color: "#fff", padding: "0.62rem 0.9rem",
+                      display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem", fontWeight: 800,
+                         letterSpacing: "0.17em", textTransform: "uppercase", opacity: 0.9 }}>
+            case file
+          </span>
+          <span style={{ fontFamily: "'Fraunces',serif", fontSize: "1.55rem", fontWeight: 700,
+                         lineHeight: 1, marginLeft: "auto" }}>
+            {live.length}
+          </span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.76rem", opacity: 0.85 }}>
+            {live.length === 1 ? "cause" : "causes"}
+          </span>
+        </div>
+
+        {/* "CASE FILE / 3 causes" over a list of sentences told the reader
+            nothing about what the list was or that it could be used. One line
+            says both, which is cheaper than any amount of styling. */}
+        <div style={{ padding: "0.5rem 0.9rem", background: darkMode ? `${col}16` : `${col}0e`,
+                      borderBottom: `1px solid ${bdr}`, fontSize: "0.88rem",
+                      color: ink2, lineHeight: 1.45 }}>
+          {live.length === 1 ? "The idea still open" : "Every idea still open"}, in your own
+          words. <b style={{ color: ink }}>Open any one</b> to see what it costs you and how
+          to close it.
+        </div>
+
+        {/* A row used to print its chapter and nothing else, so a file with
+            two causes in Quadratics showed two rows reading "Quadratics" and
+            there was no way to tell them apart or to care which was which. A
+            row now leads with the skill the cause attacks, which is the thing
+            that differs, and carries its own age underneath, which is what
+            made the four-box grid of dates below redundant.
+            And it opens. The id was always there and the card was always one
+            click from the room that takes a cause apart; the panel just was
+            not wired to it, so an index of five causes was a picture of an
+            index. */}
+        {rows.map((b, k) => {
+          const m = getMisconception(b.id)
+          const ch = m && m.fix && m.fix.mod
+          const chapter = CHAPTERS[ch] || null
+          const chName = (chapter && chapter.short) || "a chapter"
+          const c0 = (chapter && CAT_COLOR[chapter.cat]) || sand
+          const h = Math.max(1, b.hits || 1)
+          const hc = heat(h)
+          const isStar = starId && b.id === starId
+          const d = b.lastHit
+            ? Math.floor((Date.now() - new Date(b.lastHit)) / 86400000) : 99
+          const open = onOpenRepair ? () => onOpenRepair(b.id) : undefined
+          return (
+            <motion.button key={b.id} type="button" onClick={open} disabled={!open}
+              initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.14 + k * 0.08 }}
+              whileHover={open ? { backgroundColor: darkMode ? `${col}24` : `${col}14` } : undefined}
+              style={{ display: "block", width: "100%", textAlign: "left",
+                       font: "inherit", cursor: open ? "pointer" : "default",
+                       padding: "0.6rem 0.78rem 0.62rem 0.66rem",
+                       borderLeft: `4px solid ${c0}`, borderRight: "none", borderBottom: "none",
+                       borderTop: k ? `1px solid ${bdr}` : "none",
+                       background: isStar ? (darkMode ? `${col}1e` : `${col}12`) : "transparent" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "0.52rem" }}>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.72rem",
+                               fontWeight: 800, color: textSafe(c0, darkMode), opacity: 0.7,
+                               flexShrink: 0 }}>
+                  {String(k + 1).padStart(2, "0")}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  {/* The skill was tried here first and two rows came back
+                      reading "Discriminant", because a skill is attacked by
+                      more than one belief. A cause's own sentence is the only
+                      field that is unique across the whole catalogue, so the
+                      row leads with it, cut to one line. */}
+                  {/* One line cut most causes mid-clause, which left a row
+                      that could be told apart from its neighbour but still
+                      not read. Two lines carry almost all of them whole, and
+                      wrapping text has none of the min-width trouble that a
+                      single nowrap line caused. */}
+                  <span style={{ display: "-webkit-box", WebkitLineClamp: 2,
+                                 WebkitBoxOrient: "vertical", overflow: "hidden",
+                                 fontFamily: "'Fraunces',serif", fontSize: "0.97rem",
+                                 fontWeight: 700, color: ink, lineHeight: 1.32 }}>
+                    {(m && m.you) || skillLabel(m && m.skill)}
+                  </span>
+                  <span style={{ display: "flex", alignItems: "center", gap: "0.32rem",
+                                 marginTop: "0.1rem", fontFamily: "'DM Mono',monospace",
+                                 fontSize: "0.74rem", color: ink2, opacity: 0.88,
+                                 whiteSpace: "nowrap", overflow: "hidden" }}>
+                    {chapter && chapter.icon && <span aria-hidden="true">{chapter.icon}</span>}
+                    <span>{chName}</span>
+                    <span aria-hidden="true" style={{ opacity: 0.5 }}>&middot;</span>
+                    <span>{agoWord(d)}</span>
+                    {/* On the top line this pill stole the width the line
+                        under it needed and cut "today" in half on a phone.
+                        Down here it has the slack the meta line always has. */}
+                    {isStar && (
+                      <span style={{ fontSize: "0.64rem", fontWeight: 800,
+                        letterSpacing: "0.1em", textTransform: "uppercase", color: "#fff",
+                        background: col, borderRadius: 999, flexShrink: 0,
+                        padding: "0.1rem 0.4rem", marginLeft: "0.3rem" }}>
+                        quoted
+                      </span>
+                    )}
+                  </span>
+                </span>
+                {/* The three dashes and the count said the same thing twice.
+                    One chip, coloured by how often, says it once. */}
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem",
+                               fontWeight: 800, color: textSafe(hc, darkMode), flexShrink: 0,
+                               background: darkMode ? `${hc}26` : `${hc}16`,
+                               border: `1px solid ${hc}44`, borderRadius: 7,
+                               padding: "0.04rem 0.32rem" }}>
+                  &times;{h}
+                </span>
+                {open && (
+                  <span aria-hidden="true" style={{ flexShrink: 0, fontFamily: "'DM Mono',monospace",
+                    fontWeight: 800, color: textSafe(col, darkMode), opacity: 0.75 }}>
+                    &rarr;
+                  </span>
+                )}
+              </span>
+            </motion.button>
+          )
+        })}
+
+        {live.length > rows.length && (
+          <div style={{ borderTop: `1px solid ${bdr}`, padding: "0.5rem 0.8rem",
+                        fontFamily: "'DM Mono',monospace", fontSize: "0.84rem",
+                        fontWeight: 700, color: textSafe(col, darkMode) }}>
+            +{live.length - rows.length} more in the file
+          </div>
+        )}
+
+        {/* The heading on the left names the cluster whenever there is one to
+            name, so printing it again here was the same sentence twice on one
+            card. It stays for the files whose heading had something else to
+            say. */}
+        {denseName && !hook.denseSaid && (
+          <div style={{ borderTop: `1px solid ${bdr}`, padding: "0.55rem 0.85rem",
+                        background: darkMode ? `${col}14` : `${col}0c`,
+                        fontSize: "0.92rem", color: ink2, lineHeight: 1.45 }}>
+            {countWord(dense.k)} of them live in{" "}
+            <b style={{ color: ink }}>{denseName}</b>.
+          </div>
+        )}
+
+        {/* Two aggregates on one line. It was a two-by-two grid of four, and
+            two of the four were dates that every row now carries itself. */}
+        <div style={{ borderTop: `1px solid ${bdr}`, padding: "0.6rem 0.85rem",
+                      display: "flex", alignItems: "baseline", gap: "0.45rem",
+                      fontFamily: "'DM Mono',monospace", fontSize: "0.82rem",
+                      color: ink2 }}>
+          <b style={{ fontFamily: "'Fraunces',serif", fontSize: "1.05rem",
+                      color: ink }}>{hits}</b>
+          <span>{hits === 1 ? "time caught" : "times caught"}</span>
+          <span aria-hidden="true" style={{ opacity: 0.45 }}>&middot;</span>
+          <b style={{ fontFamily: "'Fraunces',serif", fontSize: "1.05rem",
+                      color: ink }}>{byChapter.size || 1}</b>
+          <span>{(byChapter.size || 1) === 1 ? "chapter" : "chapters"}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 // ── readTheShape ─────────────────────────────────────────────────────────────
 // What the figure on the home page is saying, in two chapter names. A
@@ -1554,6 +1839,7 @@ function readTheShape(skills, ids) {
 
 function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode }) {
   const warmT = textSafe(warm, darkMode), sandT = textSafe(sand, darkMode)
+  const sageT = textSafe(sage, darkMode)
   const skills = getAllSkills()
   const ids = Object.keys(skills)
   const overall = getOverallRating()
@@ -1626,14 +1912,19 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
           ) : (() => {
             const read = readTheShape(skills, ids)
             const untouched = Math.max(0, 22 - chapters)
+            // `c` is the fill and `t` the same hue deepened for the words on
+            // top of it: warm set as small uppercase on its own tint measures
+            // under the contrast bar, and the row label is the smallest type
+            // on the card.
             const ROWS = [
-              read.best && { c: sage, k: "Strongest",
+              read.best && { c: sage, t: sageT, k: "Strongest",
                 v: read.best.name, n: read.best.rating,
                 why: `${read.best.answers} answers behind it, which is what makes it the one worth calling strongest.` },
-              read.worst && read.worst.ch !== read.best?.ch && { c: warm, k: "Thinnest of the measured",
+              read.worst && read.worst.ch !== read.best?.ch && { c: warm, t: warmT,
+                k: "Thinnest of the measured",
                 v: read.worst.name, n: read.worst.rating,
                 why: `${read.best.rating - read.worst.rating} points below your strongest, on ${read.worst.answers} answers.` },
-              untouched > 0 && { c: sandT, k: "Never opened",
+              untouched > 0 && { c: sand, t: sandT, k: "Never opened",
                 v: `${untouched} chapter${untouched === 1 ? "" : "s"}`, n: null,
                 why: "Nothing in them has been asked, so they have no rating at all rather than a low one." },
             ].filter(Boolean)
@@ -1641,26 +1932,35 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
               <div style={{ marginBottom:"1.25rem" }}>
                 <div style={{ fontSize:"1.16rem", color:ink2, lineHeight:1.65,
                               marginBottom:"1rem" }}>
+                  {/* Two of the three rows below only exist when there is
+                      something for them to say, so the sentence counts them
+                      rather than promising three and showing two. */}
                   The line beside this is your overall rating, redrawn after every single
-                  answer. These three readings are what it is made of.
+                  answer.{" "}
+                  {ROWS.length === 1
+                    ? "The reading under it is what it is made of."
+                    : `These ${ROWS.length === 2 ? "two" : "three"} readings are what it is made of.`}
                 </div>
                 <div style={{ display:"grid", gap:"0.7rem" }}>
                   {ROWS.map(r => (
                     <div key={r.k} style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start",
-                                            padding:"0.75rem 0.95rem", borderRadius:13,
-                                            background: darkMode ? `${r.c}14` : `${r.c}0e`,
-                                            borderLeft:`4px solid ${r.c}` }}>
+                                            padding:"0.8rem 1rem", borderRadius:14,
+                                            background: darkMode
+                                              ? `linear-gradient(135deg, ${r.c}26, ${card} 72%)`
+                                              : `linear-gradient(135deg, ${r.c}1e, ${card} 72%)`,
+                                            border:`1px solid ${r.c}33`,
+                                            borderLeft:`5px solid ${r.c}` }}>
                       <div style={{ minWidth:0, flex:1 }}>
                         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem",
                                       fontWeight:800, letterSpacing:"0.13em",
-                                      textTransform:"uppercase", color:r.c }}>{r.k}</div>
+                                      textTransform:"uppercase", color:r.t }}>{r.k}</div>
                         <div style={{ display:"flex", alignItems:"baseline", gap:"0.5rem",
                                       flexWrap:"wrap", marginTop:"0.1rem" }}>
                           <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.34rem",
                                          fontWeight:800, color:ink }}>{r.v}</span>
                           {r.n != null && (
                             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.12rem",
-                                           fontWeight:800, color:r.c }}>{r.n}</span>
+                                           fontWeight:800, color:r.t }}>{r.n}</span>
                           )}
                         </div>
                         {/* The bar puts the number on the same fixed window
@@ -1671,7 +1971,7 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                         {r.n != null && (
                           <div style={{ position:"relative", height:7, borderRadius:999,
                                         marginTop:"0.45rem",
-                                        background: darkMode ? "#ffffff10" : "#0000000d" }}>
+                                        background: darkMode ? `${r.c}2e` : `${r.c}22` }}>
                             <motion.div initial={{ width:0 }}
                               animate={{ width:`${Math.max(4, Math.min(100,
                                 ((r.n - 850) / (1600 - 850)) * 100))}%` }}
@@ -2494,6 +2794,30 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
 // same geometry as the one beside the name at the top, at the smallest size
 // it still reads at, and the rule above it is a hairline so the line closes
 // the page without competing with the feedback card it follows.
+// ── Underline ────────────────────────────────────────────────────────────────
+// One stroke, drawn under whatever it is placed inside. The path is deliberately
+// uneven: a straight rule reads as a border and gets ignored, while a line with
+// a hand in it reads as somebody having marked the page. Sized in em so it
+// follows the type it underlines and never needs a second number when the
+// heading is re-tuned, and aria-hidden because it says nothing a reader of the
+// sentence does not already have.
+function Underline({ color, dark }) {
+  const reduce = typeof window !== "undefined" && window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  return (
+    <svg aria-hidden="true" viewBox="0 0 200 12" preserveAspectRatio="none"
+      style={{ position:"absolute", left:"-0.02em", right:"-0.02em", bottom:"-0.10em",
+               width:"100%", height:"0.22em", overflow:"visible", pointerEvents:"none" }}>
+      <motion.path d="M2 7.5 C 38 2.6, 74 10.4, 112 5.2 S 176 3.4, 198 6.6"
+        fill="none" stroke={color} strokeWidth={4} strokeLinecap="round"
+        opacity={dark ? 0.85 : 0.72}
+        initial={reduce ? false : { pathLength:0 }}
+        animate={reduce ? false : { pathLength:1 }}
+        transition={{ duration:0.8, delay:0.5, ease:[0.22,0.61,0.36,1] }}/>
+    </svg>
+  )
+}
+
 function PageFooter({ ink2, bdr, warm, darkMode }) {
   const warmT = darkMode ? "#d4703a" : "#c8602a"
   return (
@@ -2784,20 +3108,36 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 so a reader arriving from a pasted link meets the shape
                 twice. Set below the display heading that follows it, since
                 two statements competing at the same size is neither. */}
-            <motion.p
+            {/* The line stood on bare paper, which is the one place on this
+                page where nothing is behind anything: every other statement
+                here sits on a card, a tint or a rule. So it gets the lightest
+                possible one. The wash runs warm to sage across it because the
+                sentence itself runs warm to sage, and the rule down the left
+                edge carries the same two in the same order, which is the
+                whole shape of the claim drawn once more at one pixel wide. */}
+            <motion.div
               initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }}
               transition={{ duration:0.55, delay:0.12, ease:[0.22,0.61,0.36,1] }}
-              style={{ fontFamily:"'Fraunces',serif", fontWeight:500,
-                       fontSize:"clamp(1.26rem,3.9vw,1.62rem)", lineHeight:1.42,
-                       letterSpacing:"-0.012em", color:ink2, maxWidth:600,
-                       margin:"0 0 1.5rem" }}>
-              Most math apps tell you{" "}
-              <span style={{ color:warmT, fontWeight:700 }}>what you got wrong</span>.
-              <br/>
-              <span style={{ color:ink }}>This one tells you{" "}
-                <span style={{ color:sageT, fontWeight:700 }}>what in your reasoning
-                made that answer look right</span>.</span>
-            </motion.p>
+              style={{ position:"relative", overflow:"hidden", maxWidth:620,
+                       borderRadius:18, border:`1px solid ${warm}2e`,
+                       background: darkMode
+                         ? `linear-gradient(118deg, ${warm}22, ${sand}12 46%, ${sage}16)`
+                         : `linear-gradient(118deg, ${warm}1a, ${sand}0c 46%, ${sage}12)`,
+                       padding:"1.05rem 1.3rem 1.1rem 1.5rem",
+                       margin:"0 0 1.6rem" }}>
+              <span aria-hidden="true" style={{ position:"absolute", left:0, top:0, bottom:0,
+                       width:4, background:`linear-gradient(180deg, ${warm}, ${sage})` }}/>
+              <p style={{ fontFamily:"'Fraunces',serif", fontWeight:500,
+                          fontSize:"clamp(1.24rem,3.8vw,1.58rem)", lineHeight:1.42,
+                          letterSpacing:"-0.012em", color:ink2, margin:0 }}>
+                Most math apps tell you{" "}
+                <span style={{ color:warmT, fontWeight:700 }}>what you got wrong</span>.
+                <br/>
+                <span style={{ color:ink }}>This one tells you{" "}
+                  <span style={{ color:sageT, fontWeight:700 }}>what in your reasoning
+                  made that answer look right</span>.</span>
+              </p>
+            </motion.div>
 
             {/* Nothing leads this eyebrow: an accent rule in front of it
                 reads worse than the line on its own. */}
@@ -2819,7 +3159,17 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                          fontWeight:400, letterSpacing:"-0.02em",
                          color:ink, lineHeight:1.05, margin:"0 0 1.3rem" }}>
               Every mathematician<br/>
-              <span style={{ color:warmT, fontStyle:"italic" }}>is an athlete.</span>
+              {/* The claim is the one sentence on this page a reader is meant
+                  to disagree with before they are convinced, and a flat
+                  italic asks for no reaction at all. The stroke under it is
+                  drawn rather than typeset, the way somebody marks the line
+                  they mean in a book, and it is drawn ON MOUNT so the page
+                  arrives doing something instead of having already finished. */}
+              <span style={{ position:"relative", display:"inline-block",
+                             color:warmT, fontStyle:"italic" }}>
+                is an athlete.
+                <Underline color={warm} dark={darkMode}/>
+              </span>
             </h2>
             <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
               transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
@@ -2876,9 +3226,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               <strong style={{ color:sageT, fontWeight:700 }}>Practice</strong>, where every answer moves your
               rating. Wrong options are named mistakes, not plausible-looking numbers, so a miss tells Kaus{" "}
               <strong style={{ color:ink, fontWeight:700 }}>what you were thinking</strong>, not just that you
-              were wrong. One challenge a day goes straight at your weakest skill. And when you want the real
-              thing, Cross-Training shuffles all 22 chapters together and tells you nothing about which one
-              you are in.
+              were wrong. When something is actually wrong, six questions go straight at it: the causes
+              still open, and the skills nothing has asked in a while. And when you want the real thing,{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>Cross-Training</strong> shuffles all 22 chapters
+              together and tells you nothing about which one you are in.
             </motion.p>
 
           </motion.div>

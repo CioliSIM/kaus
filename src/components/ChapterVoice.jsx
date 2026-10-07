@@ -45,7 +45,12 @@ export default function ChapterVoice({ n, dark, first, style, delay = 0.95 }) {
 
   let mood = "idle", col = warm, eyebrow = "coach pi", body = null
 
-  if (live.length > 0) {
+  // Gated on having been in here before. A belief is recorded by a Practice
+  // question or a case, neither of which needs the chapter to have been
+  // opened, so a first-time arrival was being met with a list of things it
+  // already had against them before the chapter had said a word. On a first
+  // visit the chapter introduces itself instead, and this line waits.
+  if (live.length > 0 && st.visited) {
     mood = "thinking"; col = sand
     eyebrow = live.length === 1 ? "one reason to be here" : `${live.length} reasons to be here`
     body = (

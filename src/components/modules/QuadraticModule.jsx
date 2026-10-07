@@ -676,12 +676,12 @@ function randomVariant(arr, ref) {
 // line is a single clean sentence: saying the right thing and then stopping
 // is part of the job.
 const CORRECT_LINES = [
-  "Yes. That is the whole idea, right there.",
-  "Got it in one. That instinct was worth trusting.",
-  "Correct, and you did not need me for it.",
-  "That's it. This one is starting to stick.",
-  "Right, and not by luck. You reasoned it out.",
-  "Yes. You are getting quicker at these.",
+  "Yes. A parabola keeps nothing back from a, b and c.",
+  "Got it. The curve and the equation said the same thing, as they always do.",
+  "Correct, and it came out of the structure rather than out of arithmetic.",
+  "That's it. Nothing about a parabola is arbitrary once you know which coefficient owns which job.",
+  "Right. The shape and the algebra are two readings of one object.",
+  "Yes, and the looking did more of the work than the calculating.",
 ]
 
 // Companion pool for `MCQ`'s own inline feedback (see MCQ below). A single
@@ -690,11 +690,11 @@ const CORRECT_LINES = [
 // CORRECT_LINES exists to avoid. Deliberately encouraging, never a scold: a
 // wrong answer is a normal step.
 const MCQ_WRONG_LINES = [
-  "Not that one. Have another look.",
-  "Nope. Reasonable place to guess from, though.",
-  "No, and nothing is lost. Go again.",
-  "Not it. The right one is still sitting there.",
-  "Wrong, and it costs you nothing. Pick again.",
+  "Not that one. Check which coefficient you were actually reading.",
+  "Nope. Somewhere a sign went the other way. Trace it back.",
+  "No, and nothing is lost. Look at what the curve does before looking at the options.",
+  "Not it. Something about a, b or c got swapped for its neighbour.",
+  "Wrong, and it costs you nothing. Go back to the shape before the algebra.",
 ]
 
 // There is deliberately no pool of generic question-opening lines here. Every
@@ -794,7 +794,11 @@ export function ExSteps({ dark, steps = [], accent }) {
     // like an assembly manual. The steps hang off one accent rail, each
     // arriving under the one before it, and the final line, where the answer
     // actually lands, carries the weight.
-    <div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+    // The emphasis inside a step was plain bold, which in a serif paragraph
+    // reads as shouting rather than pointing. It takes the step's own accent
+    // instead, set once here as a custom property so the rule can live in one
+    // stylesheet rather than in every step.
+    <div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
       {steps.map((st,i)=>{
         const last = i === steps.length - 1
         return (
@@ -906,7 +910,7 @@ function HintButton({dark, hint, accent, onOpen}) {
                 */}
             <div className="hint-body" style={{ background:dark?`${col}1c`:`${col}0d`, padding:"1.1rem 1.25rem",
               border:`1.5px solid ${col}`, borderTop:"none" }}>
-              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+              <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               {/* The beats are marked with dots, not numbers, and the reason
                   is worth writing down. A 0.72rem digit inside a 22px filled
                   disc is too small to read comfortably and too heavy to
@@ -938,7 +942,7 @@ function HintButton({dark, hint, accent, onOpen}) {
                     <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                       transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                       style={{ flexShrink:0, marginTop:"-0.3rem" }}>
-                      <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
                     </motion.div>
                     <div style={{ flex:1, minWidth:0, position:"relative" }}>
                       {many && (
@@ -1270,7 +1274,7 @@ function MCQInner({onHintOpen,  dark, topic="Check the idea", prompt, options, c
           has just read, not about the question they have not reached yet. */}
       {bridge && picked === null && (
         <div style={{ display:"flex", alignItems:"center", gap:"0.5rem", marginBottom:"0.75rem" }}>
-          <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible
+          <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
             dark={dark}/>
         </div>
       )}
@@ -1305,20 +1309,20 @@ function MCQInner({onHintOpen,  dark, topic="Check the idea", prompt, options, c
       <div style={{ position:"relative", display:"flex", alignItems:"center", justifyContent:"space-between",
         flexWrap:"wrap", gap:"0.5rem", marginBottom:"0.7rem" }}>
         <div style={{ display:"flex", alignItems:"center", gap:"0.55rem" }}>
-          <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-            transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
           <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1rem", fontWeight:800,
             letterSpacing:"0.1em", textTransform:"uppercase", color:col }}>{FLAV.label}</span>
         </div>
         {topic && (
           <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:700,
-            letterSpacing:"0.06em", textTransform:"uppercase", color:dark?"#0b0a08":"#fff",
-            background:col, padding:"0.22rem 0.6rem", borderRadius:20 }}>{topic}</span>
+            letterSpacing:"0.06em", textTransform:"uppercase", color:col,
+            background:"transparent", border:`1px solid ${col}55`,
+            padding:"0.18rem 0.55rem", borderRadius:20 }}>{topic}</span>
         )}
       </div>
-      <div style={{ position:"relative", height:3, width:"100%", borderRadius:2, marginBottom:"0.9rem",
-        background:`linear-gradient(90deg, ${col}, ${col}00)` }}/>
+      <div style={{ position:"relative", height:2, width:"100%", borderRadius:2, marginBottom:"0.9rem",
+        background:`linear-gradient(90deg, ${col}aa, ${col}00)` }}/>
 
       {/* The question, in a card of its own, so it is never mistaken for one
           more paragraph of the lesson. */}
@@ -1333,7 +1337,7 @@ function MCQInner({onHintOpen,  dark, topic="Check the idea", prompt, options, c
         {/* This is where `coachTip` is rendered: Pi's read of the question,
             under the ask. Destructuring it without rendering it anywhere
             leaves every one of these reads written and never seen. */}
-        <CoachRead tip={coachTip} dark={dark} col={col} id="quad-mcq"/>
+        <CoachRead tip={coachTip} answered={picked !== null} dark={dark} col={col} id="quad-mcq"/>
       </div>
 
       <div style={{ position:"relative" }}>
@@ -1411,7 +1415,7 @@ function MCQInner({onHintOpen,  dark, topic="Check the idea", prompt, options, c
                 (including `TrackChallenge`, a thin wrapper around it), so a
                 change here reaches all of them at once. */}
             <div style={{marginBottom:"0.7rem"}}>
-              <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={50} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
             </div>
             {solved ? (
               // Where the working stops and the plain-language point begins
@@ -1443,7 +1447,7 @@ function MCQInner({onHintOpen,  dark, topic="Check the idea", prompt, options, c
                   </motion.div>
                 )}
                 <div className="mcq-explain">
-                  <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+                  <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
                   <div style={{ display:"flex", alignItems:"center", gap:"0.4rem", marginBottom:"0.55rem" }}>
                     <span style={{fontSize:"1.05rem"}}>📐</span>
                     <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
@@ -1478,60 +1482,12 @@ function MCQInner({onHintOpen,  dark, topic="Check the idea", prompt, options, c
 
 
 
-// A plain tap-an-option question (`MCQ`) with a real hint, not a continuous
-// drag with a live symmetry scratchpad and not a ceremony card wrapped around
-// it: same mathematics, same worked explanation, one less costume. `onWrong`
-// fires on every incorrect attempt, for the coach's stuck-help counter;
-// `onResult` fires once, only when the question is actually solved.
-//
-// It synthesizes ONLY what QuadS1's own playground teaches: a's reshape (sign
-// decides which way it opens) and c's vertical shift (where it crosses the
-// y-axis), both of them things the reader demonstrated with their own hands
-// two minutes earlier. It must not ask for the vertex's exact (x, y) pair via
-// the −b/(2a)-then-substitute procedure, because QuadS1 never teaches that
-// computation: the b-question only establishes, qualitatively, that the
-// vertex sits at x = −b/(2a) and slides left and right, and never solves for
-// a concrete x, let alone substitutes it back in for y. Nothing new is
-// introduced at the finish line.
-function AnatomySynthesisChallenge({dark, onResult, onWrong}) {
-  const pal = P(dark)
-  // y = −2x² + 3: a=−2 (negative → opens downward), c=3 (y-axis crossing) The
-  // prompt names what the reader is actually handed, never a missing tool. An
-  // opening like "and no graph this time" is the stage direction teaching
-  // rule 10 bans: it describes the absence of a tool instead of the
-  // mathematics.
-  return (
-    <MCQ dark={dark} topic="Reading a and c" flavour="work"
-      bridge="You bent it, slid it and lifted it with your own hands. Now I take the graph away and you tell me what the numbers do."
-      coachTip="Set x = 0 and one number vanishes, leaving the other standing on the y-axis. The vanished one is bolted to x², where its sign works on the arms instead."
-      prompt={<>This parabola arrives as three symbols and nothing else: <strong>y = −2x² + 3</strong>. Which way does it open, and where does it cross the y-axis?</>}
-      options={["Opens downward, crosses at y = 3", "Opens upward, crosses at y = −2", "Opens downward, crosses at y = −2", "Opens upward, crosses at y = 3"]}
-      correct={0}
-      hint="Which of the two bars were you dragging when the curve turned over, and which one were you dragging when it slid up and down? Answer that and the equation reads itself."
-      takeaway={<>a's sign and c are readable straight off the equation, with no graph and no algebra.</>}
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.sand} items={[
-          { term:"a = −2", does:"Opens downward", note:"negative a, the flip you dragged" },
-          { term:"c = 3", does:"Crosses at y = 3", note:"the height on the y-axis" },
-        ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Notice what you did not do">
-          You never drew anything and never solved anything. Both answers were <strong>read off the
-          equation</strong>, one coefficient at a time.
-        </ExNote>
-      </>}
-      onAnswer={(right)=>{ if(!right) onWrong?.() }}
-      onDone={onResult}
-    />
-  )
-}
-
 // The same b²−4ac reasoning and the same numbers, asked as plain options.
 function BlindDiscriminantChallenge({dark, onResult, onWrong}) {
   const pal = P(dark)
   // 3x²−2x+5=0 → Δ = (−2)²−4(3)(5) = 4−60 = −56 < 0 → no real roots
   return (
     <MCQ dark={dark} topic="Sign of the discriminant" flavour="trap"
-      bridge="Until now the number of real roots was something you could see on a graph. Take the picture away and the count has to come out of a, b and c alone, which is what b²−4ac was built for."
       coachTip="Only the sign of b²−4ac is in play here, never its size, so the real question is whether b² clears 4ac. Both are small enough to weigh up in your head."
       prompt={<>Nobody is asking you to solve this one: <strong>3x² − 2x + 5 = 0</strong>. How many <span style={{fontWeight:800}}>real</span> roots does it have?</>}
       options={["No real roots", "Exactly one (tangent)", "Two real roots"]}
@@ -1689,11 +1645,10 @@ const QUAD_VARS = [
       correct: 0,
       flavour: "listen",
       bridge: "That bar sets the number multiplying x², and while you dragged it neither of the other two coefficients moved. Whatever you saw is a's doing alone.",
-      // The tip frames the decision and leaves the looking to the hint. A tip
-      // saying that a shift carries the vertex somewhere new while a reshape
-      // leaves it where it stood would be the hint said twice, and it quietly
-      // assumes b = 0.
-      coachTip: "Every option here is something a parabola can genuinely be made to do. What is being decided is which of them a number bolted to x² is even capable of.",
+      // No coachTip. The bridge above this question is already Pi, two lines
+      // up and in his own bubble, and a second line from him restating that
+      // the options are all things a parabola can do adds nothing the reader
+      // cannot see by reading the three options.
       hint: "Drag only the a bar and watch the arms rather than the whole curve. Ask one thing: did you end up with the same curve somewhere else, or with a different curve?",
       // The third step and the correct option have to hold for every setting
       // of the bars. A claim that moving the curve is b and c's job and that
@@ -1735,8 +1690,12 @@ const QUAD_VARS = [
       options: ["Left", "Right", "Only up or down"],
       correct: 0,
       flavour: "trap",
-      bridge: "Dragging a changed the curve itself. b cannot: the shape holds steady and only the position moves, and which way it travels is decided by the minus sign in front of b.",
-      coachTip: "b is the one of the three you cannot read straight off the equation. It needs a small piece of algebra, which is exactly why it gets a formula of its own.",
+      // These were two Pi lines on one question, and the weaker one was the
+      // one on top: it restated the slide the reader had just finished. The
+      // other says why this coefficient is the odd one out and why it is
+      // about to be handed a formula, which is the thing worth knowing
+      // before answering. It moves up and the restatement goes.
+      bridge: "b is the one of the three you cannot read straight off the equation. It needs a small piece of algebra, which is why it gets a formula of its own.",
       hint: "Read the vertex's address instead of the picture: x = −b/(2a). With a positive, watch what the top of that fraction does as b grows, then ask which direction that is on the x-axis.",
       explanation: (dark) => (<>
         {/* The same correction as the "one formula it hands you" panel: a
@@ -1776,7 +1735,6 @@ const QUAD_VARS = [
       options: ["A vertical shift: the whole curve slides up or down", "A reshape of the curve", "A sideways shift"],
       correct: 0,
       flavour: "quick",
-      bridge: "Of the three coefficients, c is the only one never multiplied by an x. It is a plain constant sitting on top of whatever ax²+bx has already worked out to, at every point on the curve.",
       coachTip: "Watch two things as c moves: the width of the arms, and where the vertex sits along the x-axis. Whatever neither of them does is what c is doing.",
       hint: "Set x = 0 in ax²+bx+c. Two of the three terms disappear. Whatever survives is what c controls.",
       explanation: (dark) => (<>
@@ -2016,8 +1974,6 @@ function QuadS1({next, dark}) {
   // Starts all false, so everything opens full and stays put until the reader
   // themselves decides they are finished with it.
   const [collapsed, setCollapsed] = useState({ a:false, b:false, c:false })
-  const [challengeDone, setChallengeDone] = useState(false)
-  const [showChallenge, setShowChallenge] = useState(false)
   // One shared anti-repeat memory for all three a/b/c MCQs on this slide (see
   // MCQ's own note on the shared ref pair), so answering "b" then "c" never
   // lands on the identical reaction line twice in a row.
@@ -2062,11 +2018,6 @@ function QuadS1({next, dark}) {
   function toggleCollapse(key) {
     setCollapsed(prev => ({ ...prev, [key]: !prev[key] }))
   }
-
-  // This only flips local state, so the challenge mounts inline right where
-  // the button was. It deliberately does not open pi.challenge()'s
-  // CoachTakeover, which is a bottom-sheet the reader has to sit through.
-  function launchChallenge() { setShowChallenge(true) }
 
   return <>
     <CoachTakeover {...pi.takeoverProps}/>
@@ -2302,60 +2253,48 @@ function QuadS1({next, dark}) {
               x<sub style={{fontSize:"0.4em",fontWeight:700,letterSpacing:"0.02em",color:pal.sandT}}>vertex</sub>
               {" "}= −<span style={{color:pal.sageT}}>b</span> / 2<span style={{color:pal.warmT}}>a</span>
             </div>
-            {/* The fold leads and the rest follows from it. Listing that it
-                is a coordinate and not a root, and also the axis of symmetry,
-                and also the midpoint, and also the maximum, gives four facts
-                to hold at once; the fold is the one that makes the other
-                three unavoidable. */}
-            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
+            {/* The fold leads and the rest follows from it. This was three
+                paragraphs of prose, around 140 words, and the three
+                consequences were buried inside the middle one as clauses. The
+                fold stays as prose because it is the idea; its consequences
+                become three lines, because that is what they are, and a list
+                of three is read in the time one paragraph is skimmed. */}
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
               A parabola is symmetric, and this is where the <b style={{color:pal.sandT}}>mirror
-              stands</b>. One number: the x the whole curve folds across. Which makes it a{" "}
-              <b style={{color:pal.sandT}}>coordinate, not a solution</b>. It is not a root, and
-              nothing was solved to find it.
+              stands</b>: the x the whole curve folds across. That makes it a{" "}
+              <b style={{color:pal.sandT}}>coordinate, not a solution</b>. Nothing was solved to
+              find it.
             </div>
-            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginTop:"0.55rem"}}>
-              Everything else falls out of the fold. The vertex has to sit on the mirror, because it
-              is the one point with nothing on the other side to swap with. The two roots have to
-              land the same distance either way, so this number is their exact{" "}
-              <b style={{color:pal.sandT}}>midpoint</b> whenever roots exist. And the highest or
-              lowest point of the curve is the vertex, so it happens here too.
+            <div style={{marginTop:"0.7rem",display:"flex",flexDirection:"column",gap:"0.4rem"}}>
+              {[["the vertex", "the one point with nothing on the other side to swap with, so it sits here"],
+                ["the two roots", "the same distance either way, so this is their midpoint"],
+                ["the max or min", "that point is the vertex, so it happens here too"]].map(([k, v]) => (
+                <div key={k} style={{display:"flex",alignItems:"baseline",gap:"0.6rem",
+                  fontSize:"1.08rem",color:pal.ink2,lineHeight:1.55}}>
+                  <span style={{width:7,height:7,borderRadius:"50%",background:pal.sand,
+                    flexShrink:0,transform:"translateY(-0.15rem)"}}/>
+                  <span><b style={{color:pal.sandT,fontWeight:700}}>{k}</b>: {v}</span>
+                </div>
+              ))}
             </div>
-            <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.75,marginTop:"0.55rem"}}>
-              Reach for it any time a question asks for a highest point, a lowest point, or the best
-              value of something. Those are vertex questions, and this one line answers them without
-              solving the equation at all.
+            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.7,marginTop:"0.7rem"}}>
+              So any question asking for a highest point, a lowest point or a best value is
+              answered here, <b style={{color:pal.sandT}}>without solving anything</b>.
             </div>
           </div>
 
-          {!showChallenge ? (
-            <motion.button key="trigger" whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={launchChallenge}
-              style={{width:"100%",padding:"1rem",background:pal.sand,border:"none",
-                borderRadius:14,color:"#fff",fontSize:"1.15rem",fontWeight:700,cursor:"pointer"}}>
-              Pi wants to test that →
-            </motion.button>
-          ) : (
-            <motion.div key="challenge" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-              style={{padding:"1.15rem 1.3rem",borderRadius:14,
-                background:dark?"#1a1510":"#faf7f2",border:`1.5px solid ${pal.bdr}`}}>
-              {/* The challenge stays mounted once shown, and the badge and
-                  Continue just APPEND below it, at the reader's own pace,
-                  with no timer. A badge that REPLACES the challenge on a
-                  timer cuts the explanation off mid-read. */}
-              <AnatomySynthesisChallenge dark={dark}
-                onWrong={()=>{ pi.bumpWrong() }}
-                onResult={()=>{
-                  pi.clearWrong()
-                  setChallengeDone(true)
-                }}/>
-              {challengeDone && (
-                <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} style={{marginTop:"1.2rem"}}>
-                  <SlideVerdict dark={dark}/>
-                  <LevelBadge dark={dark} label="ax²+bx+c: one curve, three numbers, all in your hands"/>
-                  <Next dark={dark} onClick={next}/>
-                </motion.div>
-              )}
-            </motion.div>
-          )}
+          {/* The slide used to end on a closing question, reached through a
+              "Pi wants to test that" button. The reader had just bent, slid
+              and lifted the curve with their own hands and been told what
+              each coefficient does; being asked to prove it again, inside a
+              second ceremony, made the slide longer without making it
+              clearer. The reading ends when the reading is finished, and the
+              testing happens in Practice. */}
+          <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} style={{marginTop:"1.2rem"}}>
+            <SlideVerdict dark={dark}/>
+            <LevelBadge dark={dark} label="ax²+bx+c: one curve, three numbers, all in your hands"/>
+            <Next dark={dark} onClick={next}/>
+          </motion.div>
         </motion.div>
       )}
     </motion.div>
@@ -2890,7 +2829,6 @@ function QuadS3({next, dark}) {
       disc:0,
       topic:"The awkward one", flavour:"predict",
       title:"Its vertex sits exactly on the axis. How many roots?",
-      bridge:"One down, and you wrote nothing to get it. This next curve is the one that catches people who count crossings quickly.",
       coachTip:"Your eye is trained to count the places a curve goes through the axis. This one asks whether going through is the only way to meet it.",
       hint:"Find the lowest point of the curve, then find the axis. Now ask whether the curve is anywhere else on that line, to the left or to the right of that point.",
       correct:1,
@@ -2914,7 +2852,6 @@ function QuadS3({next, dark}) {
       disc:12,
       topic:"Upside down", flavour:"trap",
       title:"This one opens downward. How many roots does it have?",
-      bridge:"Two counts in, both straight off the picture. Now I turn one upside down and find out whether your eye stays honest.",
       coachTip:"The shape of this one will answer for you before you have looked at the axis at all. The question is whether the shape has any right to.",
       hint:"Cover the top of the picture with your hand so you cannot see which way the arms point. Count the meetings with the line from whatever is left.",
       correct:2,
@@ -3439,7 +3376,6 @@ function QuadS4({next, dark}) {
           border:`1.5px solid ${pal.sand}`,boxShadow:`0 3px 14px ${pal.sand}20`}}>
           <MCQ dark={dark} accent={pal.sand}
             topic="Symmetric in the roots" flavour="prove"
-            bridge="I claimed you can answer questions about the roots without ever finding them. Fair enough, here is one. Prove me right."
             coachTip="The trap is treating (x₁+x₂)² as x₁²+x₂². Expand it and a middle term appears, built out of the other quantity on the chips above."
             prompt={<>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
@@ -3495,7 +3431,6 @@ function QuadS4({next, dark}) {
                   handed rather than opening on a missing graph (teaching rule
                   10). */}
               <TrackChallenge dark={dark} accent={pal.sand} topic="The sum formula" flavour="last"
-                bridge="The numbers already check out: roots 2 and 3, sum 5. A formula has to hold for every pair of roots at once, which is a much stronger claim than one example passing."
                 coachTip="Dividing by a settles the denominator. The sign on top comes from multiplying the two brackets out and reading the coefficient of x."
                 takeaway={<>The minus in −b/a is not a convention to memorise: it comes from the expansion putting −(x₁+x₂) where b sits.</>}
                 prompt={<>For <strong>x²−5x+6=0</strong> the roots are 2 and 3, so x₁+x₂ = 5. Which formula for <strong style={{color:pal.sageT}}>x₁+x₂</strong> is the one that works for every quadratic?</>}
@@ -4369,7 +4304,6 @@ function QuadS7({next, dark}) {
         the next section appends below it. Gating it on `!q1Done` makes it
         vanish the instant it is answered, leaving no time to read it. */}
     <MCQ dark={dark} accent={pal.warm} topic="The completing term" flavour="listen"
-      bridge="You completed the square on x²+6x with a number you could work out in your head. The coefficient of x is now b/a, and a rule that was proved on numbers has to survive the letters unchanged."
       coachTip="Two things go wrong here: halving b while leaving the a underneath it behind, and stopping at the halved value without squaring it."
       prompt={<>So what do you add to <strong style={{color:pal.warmT}}>complete the square</strong> here?</>}
       options={["(b/a)², squaring the whole coefficient","(b/2a)², half the coefficient then squared","b/2a, just the half"]}
@@ -4435,7 +4369,6 @@ function QuadS7({next, dark}) {
         {/* Stays mounted once shown, so it cannot disappear before it has
             been read. */}
         <MCQ dark={dark} accent={pal.warm} topic="Finishing the derivation" flavour="predict"
-          bridge="Nothing here was quoted from memory: the completing term, the discriminant surfacing on its own, the root taken of both sides. Two ordinary algebra steps are left."
           coachTip="It comes down to what happens to b/2a as it crosses the equals sign, and whether what is left can be written over a single denominator."
           prompt={<>Two steps left. So <strong style={{color:pal.warmT}}>x = ?</strong></>}
           options={["(−b ± √(b²−4ac)) / 2a","(b ± √(b²−4ac)) / 2a","−b/2a ± √(b²−4ac)"]}
@@ -4510,7 +4443,6 @@ function QuadS7({next, dark}) {
         ) : (
           <motion.div key="challenge" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
             <TrackChallenge dark={dark} accent={pal.warm} topic="Reading a, b and c" flavour="quick"
-              bridge="The formula is fed a, b and c and nothing else, so it can only ever be as right as those three numbers. Matching an equation against ax²+bx+c comes before any arithmetic."
               coachTip="A term written as just −x still has a coefficient of its own, invisible but present, and the minus in front of it belongs to that coefficient."
               takeaway={<>Reading a, b and c with their signs is where most formula mistakes are actually made, long before any arithmetic.</>}
               prompt={<>Before anything else: for <strong style={{color:pal.warmT}}>x² − x − 6 = 0</strong>, which of these correctly identifies <strong>a</strong>, <strong>b</strong> and <strong>c</strong>?</>}

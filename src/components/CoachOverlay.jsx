@@ -140,8 +140,12 @@ export default function CoachOverlay({ dark, hide }) {
               exit={{ opacity: 0, y: 18, scale: 0.85 }}
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
               style={{ pointerEvents: "auto", transformOrigin: "bottom right" }}>
+              {/* Pi is the same size whether he is speaking or waiting now.
+                  The card beside him is small and flat, and an 84px figure
+                  next to it read as a mascot with a caption rather than as
+                  the same voice the rest of the app uses. */}
               <Coach mood={mood} message={active ? message : null} dark={dark}
-                size={active ? 84 : 50} autoSpeak={active} showBubble={active}/>
+                size={active ? 40 : 44} autoSpeak={active} showBubble={active}/>
             </motion.div>
           </AnimatePresence>
         </motion.div>

@@ -207,7 +207,7 @@ export function ExSteps({dark,steps=[],accent}){
   // Numbered boxes make an argument look like an assembly manual, and the
   // number tells the reader nothing the order of the lines does not already
   // say.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last=i===steps.length-1
       return(
@@ -296,7 +296,7 @@ function HintButton({hint,dark,accent, onOpen}){
             inside a hint reads as a formula. None of this requires a call
             site to change. */}
         <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over, and each sentence is its own beat, which
               turns a two-sentence hint into two visible moves instead of one
               grey lump. Pi is silent here on purpose: the text alongside IS
@@ -328,7 +328,7 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                 transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                 style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
               </motion.div>
               <div style={{flex:1,minWidth:0,position:"relative"}}>
                 {many&&<motion.span aria-hidden="true"
@@ -374,21 +374,21 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   return<>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{label}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
     {FLAV.rule==="solid"
-      ?<div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ?<div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       :<div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -400,7 +400,7 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
 function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return<div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
   </div>
 }
 
@@ -421,7 +421,7 @@ function CoachBridge({dark,bridge,answered}){
 // heading size, before the working, on a wrong answer as much as on a right
 // one, because the reader who just missed the question is the one who most
 // needs it stated outright.
-const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 function Takeaway({dark,children}){
   const pal=P(dark)
   if(!children)return null
@@ -702,7 +702,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {/* Pi's read of the question, under the ask. Without this render
           `coachTip` is destructured and never shown, and every read written
           into the banks stays invisible. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="prob-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="prob-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -753,7 +753,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"No, not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
     </motion.div>}
@@ -1559,15 +1559,13 @@ function PROB_S1({next,dark}){
         label is set rather than defaulting to "Check the idea", and the
         hint is a hint rather than a stage direction pointing at a line
         above. */}
-    {/* Flavour `trap`: the two wrong options are the gambler's fallacy
-        and its superstitious cousin, which is as tempting as a distractor
-        gets in this subject. The bridge hands over from the simulation
-        the reader has just watched converge. */}
+    {/* Flavour `trap`: the two wrong options are the gambler's fallacy and its
+        superstitious cousin, which is as tempting as a distractor gets in this
+        subject. */}
     {/* The coachTip names what separates the three options, not which one
         wins. Saying that neither the die nor any memory of past rolls has
         changed settles both wrong options before they have been read. */}
     <MCQ dark={dark} topic="What a probability predicts" flavour="trap"
-      bridge="You have watched two frequencies settle near their true values over a thousand rounds. Now the other half of that: what a settled number may claim about the very next throw."
       coachTip="All three answers read the same 51.8% as a statement about a different thing: one roll, a run of rolls, or the die itself."
       q={<>
         <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.5rem"}}>
@@ -1934,7 +1932,6 @@ function PROB_S2({next,dark}){
         same colour, and in dark mode `viol` is a 2.3:1 violet that the banner
         label and the hint button would wear as type. */}
     <MCQ dark={dark} topic="Union with an overlap" flavour="prove" accent={pal.violT}
-      bridge="The union card up there claims that adding the two probabilities counts something twice. A die only has six faces, so you can check that claim by hand instead of taking the card's word for it."
       coachTip="All three answers count the same six faces. What they disagree about is what to do with the one face that satisfies both conditions at once."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
@@ -2468,57 +2465,8 @@ function PROB_S3({next,dark}){
     {/* Flavour `work`: the conditioning has just been demonstrated on the
         nine-ball box, and this is the first time the reader redraws a sample
         space with nobody drawing it for them. */}
-    {/* The challenge, and with it the only Next button on this slide, is
-        not gated on `mode==="dep"`: a reader who opened "Put it back" and
-        not "Keep it out" would reach the bottom of the slide with no way
-        forward and nothing saying why. The comparison strip above states
-        BOTH outcomes whichever panel was opened, so either choice has
-        seen what the question needs. The coachTip names the tension
-        rather than walking the update itself (numerator stands,
-        denominator moves), which is the answer and repeats the hint while
-        giving it. */}
-    {mode&&<MCQ dark={dark} topic="The denominator moved" flavour="work"
-      bridge="Conditioning turned out to be the same counting fraction over a smaller universe. Here the drawn ball stays out, so that smaller universe is yours to work out."
-      coachTip="Every option here has 3 on top and they still disagree. What is being tested is which pool of balls that 3 is now being measured against."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
-          A box of <span style={{color:"#d44020"}}>5 red</span> and{" "}
-          <span style={{color:"#3060c0"}}>3 blue</span>
-        </div>
-        <div style={{textAlign:"center",marginBottom:"0.5rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-            letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:pal.warm,
-            padding:"0.3rem 0.85rem",borderRadius:999}}>one red drawn and kept out</span>
-        </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          Now what is <b style={{color:pal.warmT}}>P(blue)</b> on the next draw?
-        </div>
-      </>}
-      options={[
-        // Option balance. Each option is a fraction plus the pool it was
-        // measured against, so choosing between them means redrawing the box.
-        // An option that describes its own error ("forgetting the total also
-        // decreased") marks itself as wrong before any counting happens.
-        "3/7, three blue out of the seven still in the box",
-        "3/8, three blue out of the original eight",
-        "3/5, three blue against the five reds",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFormula dark={dark} accent={pal.warm} formula="P(blue | first red) = 3/7"
-          caption={<>After one red leaves, the box holds 4 red + 3 blue = <strong>7</strong>. The blue count never moved. The denominator did, and that is the whole update.</>}/>
-        <ExNote dark={dark} accent={pal.warm} label="What each wrong answer forgot">
-          <strong>3/8</strong> updated nothing at all. <strong>3/5</strong> divided by the five reds you
-          started with instead of by everything still in the box.
-        </ExNote>
-      </>}
-      takeaway={<>When you condition, redraw the whole sample space, not only the part you were asked about. A number that never moved can still change the answer, because what it is divided by moved.</>}
-      hint="Do not calculate. Picture the box with that red gone and count what is actually in it: the blue ones first, then everything. A fraction needs both numbers, so read both off the picture rather than off the question."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />}
-
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* Two contrasted cases as two bordered cards, each in the colour it
           already wears above, rather than three <br/>-separated lines at one
           weight. */}
@@ -2545,7 +2493,7 @@ function PROB_S3({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="P(B|A)=P(A∩B)/P(A) · conditioning shrinks Ω · independent ⟺ P(A∩B)=P(A)P(B) · check, don't assume"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -2874,7 +2822,6 @@ function PROB_S4({next,dark}){
         that positives arrive from two separate groups is the method, and
         it is also the hint's opening sentence. */}
     <MCQ dark={dark} topic="Total probability" flavour="trap"
-      bridge="Every time you moved that dial it silently rebuilt P(B) for you, and P(B) is the one piece of Bayes nobody ever works out by hand. The dial is gone now, so building it is your job."
       coachTip="All three answers are percentages about the same test and the same people. What separates them is which population each percentage is taken over."
       q={<>
         <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.5rem",textAlign:"center"}}>
@@ -3401,62 +3348,8 @@ function PROB_S5({next,dark}){
         settles none of it. Walking through the losing row and saying it
         belongs in the sum is the work itself, and is also the hint's
         second sentence. */}
-    {/* The challenge is gated on `revealed`, not on a trial count. It
-        carries the only Next button on the slide, so a gate of
-        `trials>=10000` leaves a reader who read the three E[X] cards and
-        did not sit through a twelve second simulation at the bottom with
-        no way forward and nothing saying why. `revealed` is the honest
-        condition, since that is when the expected values are on screen,
-        and the bridge asserts no play count that may not have happened. */}
-    {revealed&&<MCQ dark={dark} topic="Both outcomes, both signs" flavour="work"
-      bridge="You have the expected value of all three bets, each reached by adding up what every outcome is worth. Here is a fourth ticket with no card and no simulation behind it."
-      coachTip="A prize fifty times the ticket price and a one-in-a-hundred chance of collecting it pull in opposite directions."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.5rem",textAlign:"center"}}>
-          A <span style={{color:pal.warmT}}>€2</span> ticket that pays{" "}
-          <span style={{color:pal.sageT}}>€100</span>
-        </div>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
-          marginBottom:"0.55rem"}}>
-          {["win with probability 1/100","otherwise nothing at all"].map(t=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-              color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-              border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
-          ))}
-        </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          What is <b style={{color:pal.warmT}}>E[X]</b> per ticket?
-        </div>
-      </>}
-      options={[
-        // Option balance. Three parallel per-ticket figures, so the decision
-        // is about the sign of the sum rather than about which line looks as
-        // though it did the work. One option carrying the whole computation
-        // while the other two are short clauses, one of them a joke nobody
-        // would pick, gives itself away.
-        "About −€1 per ticket",
-        "About +€1 per ticket",
-        "About €0 per ticket, a fair game",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.warm} items={[
-          {term:"1 in 100", does:"Pays €100", note:<>(1/100)×€100, worth <strong>€1</strong> to the average</>, color:pal.sageT},
-          {term:"99 in 100", does:"Costs €2", note:<>(99/100)×(−€2), worth <strong>−€1.98</strong> to the average</>},
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Where the +€1 answer comes from">
-          Reading only the winning row and forgetting that the other 99 rows each cost you €2. Add
-          both and E[X] = <strong>€1 − €1.98 = −€0.98</strong>: almost a euro lost on every ticket,
-          and at scale that difference is what the house keeps.
-        </ExNote>
-      </>}
-      takeaway={<>Every outcome goes in the sum, including the dull one where nothing happens. The losing branch is usually where the whole answer lives, for the simple reason that it is the branch you take most often.</>}
-      hint="Build the table before you compute anything, and make sure it has a row for losing. Then check the rows add to 1. If they do not, an outcome is missing, and the missing one is almost always the one that decides the sign."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />}
-
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`}}>
@@ -3475,7 +3368,7 @@ function PROB_S5({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="E[X]=Σxᵢ·P(xᵢ) · every outcome gets a row · E[X] need not be attainable · E[X+Y]=E[X]+E[Y], always"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -4310,8 +4203,7 @@ function PROB_S6({next,dark}){
         before the options are read, and it points at the exponent while
         the prompt asks about the coefficient. */}
     <MCQ dark={dark} topic="Why the coefficient is there" flavour="listen"
-      bridge="You built this formula out of two pieces: what one sequence is worth, and how many sequences you would have been equally happy with. The second piece is the one under test."
-      coachTip="One answer here computes something perfectly correctly. It is just not the thing that was asked for."
+      coachTip="A probability has to account for all five tosses, not only the three that went your way, and then for every order those three could have arrived in."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,
           color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
@@ -4765,8 +4657,7 @@ function PROB_S7({next,dark}){
         check whether both bounds sit a whole number of σ away from 100 is the
         hint's move word for word, and most of the answer besides. */}
     <MCQ dark={dark} topic="Reading a range in σ" flavour="quick"
-      bridge="Everything on this slide has been pushing one move: stop reading a number in its own units and start reading it in standard deviations. Here are two numbers in their own units."
-      coachTip="Every percentage offered here is a true fact about a normal curve. Which is true about this one is decided by the two numbers in the question."
+      coachTip="85 and 115 are not arbitrary numbers here. Measure how far each one sits from the mean in units of σ before reaching for any percentage."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,
           color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
@@ -5559,12 +5450,7 @@ function PROB_S8({next,dark}){
 
     {/* The prompt spells out the host's habit, which is the fact the whole
         question turns on. */}
-    {/* Flavour `last`: the banner carries that this is the closing
-        question of the closing slide, so the bridge spends its words on
-        the wrong-Ω diagnosis the three paradoxes share instead of
-        announcing it. */}
     <MCQ dark={dark} topic="A host who is not random" flavour="last"
-      bridge="The doors, the room full of birthdays and the slow bleed were three versions of one fault: an Ω that had quietly lost outcomes. Here are the doors again, with the host's habit spelled out."
       accent={RED}
       coachTip="Two doors left standing are not automatically two equal doors. One you picked blind; the other survived a choice made by somebody who knew where the car was."
       q={<>

@@ -102,7 +102,7 @@ export function ExSteps({dark,steps=[],accent}){
   // it, and the final line, where the answer lands, carries the weight.
   // Numbering the boxes adds nothing the order of the lines does not already
   // say, and makes every argument look like an assembly manual.
-  return<div style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem"}}>
+  return<div className="ex-steps" style={{display:"flex",flexDirection:"column",gap:"0.15rem",marginTop:"0.2rem","--emph":col}}>
     {steps.map((st,i)=>{
       const last=i===steps.length-1
       return<motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
@@ -188,7 +188,7 @@ function HintButton({hint,dark,accent, onOpen}){
             explanation panel already uses, so a formula inside a hint reads
             as a formula. None of it requires a call site to change. */}
         <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
-          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`}</style>
+          <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over himself, and each sentence is a beat of
               its own, which turns a two-sentence hint into two visible moves
               instead of one grey lump. Pi is silent here on purpose: the text
@@ -213,7 +213,7 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
                 transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
                 style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                <Coach mood="thinking" size={58} showBubble={false} autoSpeak={false} dark={dark}/>
+                <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
               </motion.div>
               <div style={{flex:1,minWidth:0,position:"relative"}}>
                 {many&&<motion.span aria-hidden="true"
@@ -271,21 +271,21 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   return<>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
-          transition={{type:"spring",stiffness:380,damping:16}}
-          style={{fontSize:"1.35rem",display:"inline-block"}}>{FLAV.icon}</motion.span>
+        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
       </div>
       {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:dark?"#0b0a08":"#fff",
-        background:col,padding:"0.22rem 0.6rem",borderRadius:20}}>{label}</span>}
+        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+        background:"transparent",border:`1px solid ${col}55`,
+        padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
     {FLAV.rule==="solid"
-      ?<div style={{height:3,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}, ${col}00)`}}/>
+      ?<div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
+          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
       :<div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?4:3}px ${FLAV.rule} ${col}`,opacity:0.7}}/>}
+          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
   </>
 }
 
@@ -303,7 +303,7 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
 // wrong answer too: whoever just missed the question is the reader who most
 // needs the point stated outright before the working shows where it comes
 // from.
-const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; padding:0 0.06em 0.06em; border-bottom:2.5px solid color-mix(in srgb, currentColor 38%, transparent); }`
+const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 function ExplainPanel({children,dark,col,takeaway}){
   const pal=P(dark)
   return<div style={{display:"flex",flexDirection:"column",gap:"0.9rem"}}>
@@ -382,7 +382,7 @@ function CoachBridge({dark,bridge,answered}){
   if(answered||!bridge)return null
   return(
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} size={58} showBubble autoSpeak speakOnVisible dark={dark}/>
+      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
     </div>
   )
 }
@@ -694,7 +694,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {/* Pi's read of the question, rendered under the ask. Destructuring
           `coachTip` without rendering it leaves every one of these reads
           written and never seen. */}
-      <CoachRead tip={coachTip} dark={dark} col={col} id="nt-mcq"/>
+      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="nt-mcq"/>
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
@@ -756,7 +756,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"No, not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
     </motion.div>}
@@ -1606,7 +1606,6 @@ function NT_S1({next,dark}){
         each makes the longest line the right one and leaves nothing to
         decide. */}
     <MCQ dark={dark} topic="Reading exponents off" flavour="trap"
-      bridge="Min on the exponents for the gcd, max for the lcm, and you argued your way into both rather than memorising them. This pair is small enough that the same argument runs prime by prime in one line."
       coachTip="A common divisor has to divide both numbers, so it can never come out larger than the smaller of them. That check costs nothing and does half the work here."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
@@ -2177,7 +2176,6 @@ function NT_S2({next,dark}){
         before any arithmetic is attempted; the working belongs in the ExSteps
         below and in the hint. */}
     <MCQ dark={dark} topic="A rule you can now prove" flavour="prove"
-      bridge="Every one of those school tricks turned out to be a statement about what 10 is worth modulo something. Here is a number too long to divide by hand."
       coachTip="Endings settle 2, 5 and 10, because those numbers divide 10. Nine does not divide 10, so the last digit is silent about it."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
@@ -2817,7 +2815,6 @@ function NT_S3({next,dark}){
         "Why it terminates" card above, so this is checking whether it was
         read as reasoning or skimmed as reassurance. */}
     <MCQ dark={dark} topic="Why it has to stop" flavour="listen"
-      bridge="You watched the second number fall 48, 18, 12, 6, 0 and you were told exactly what forces it downwards. Say that reason back now, with the picture out of sight."
       coachTip="Counting how many steps a process takes and showing it cannot run forever are different claims. Only one of them can be read off a single turn of the loop."
       q={<>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.55rem",fontWeight:800,
@@ -3029,7 +3026,7 @@ function NT_S4({next,dark}){
                 :(dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.08)"),
               border:`2px solid ${gutGuess===GUT_ANSWER?pal.sage:"#c04030"}50`}}>
             <div style={{marginBottom:"0.6rem"}}>
-              <Coach mood={gutGuess===GUT_ANSWER?"correct":"wrong"} message={gutReaction||(gutGuess===GUT_ANSWER?"That is it.":"No, not that one.")} size={50} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood={gutGuess===GUT_ANSWER?"correct":"wrong"} message={gutReaction||(gutGuess===GUT_ANSWER?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
             </div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
               color:pal.ink,lineHeight:1.75}}>
@@ -3569,44 +3566,8 @@ function NT_S4({next,dark}){
         carrying the entire derivation, the cycle length, the division of 1000
         and the reduction of 81, while the distractors are one short clause
         each, announces itself by length before a word is read; the full chain
-        is the ExSteps below, which is where the working belongs. */}
-    <MCQ dark={dark} topic="Shrinking a monstrous exponent" flavour="work"
-      bridge="Same three moves as 2^100 mod 7, with a ruder exponent, and this time you make them."
-      coachTip="How close the base sits to the modulus decides nothing: 3, 9 and 27 are already 3, 2 and 6 mod 7. What decides it is where 1000 lands in the cycle."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.2,marginBottom:"0.4rem",textAlign:"center"}}>
-          3<sup>1000</sup> mod 7
-        </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          Without computing a number with <b style={{color:pal.warmT}}>478 digits</b>.
-        </div>
-      </>}
-      options={[
-        "6, because 3 sits close to 7 so the remainder is large",
-        "4, from Fermat's cycle length and where 1000 lands in it",
-        "3, because raising to a power leaves the base's remainder alone",
-      ]}
-      correct={1}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>Fermat hands you the cycle length: <strong>3^6 ≡ 1 (mod 7)</strong>.</>,
-          <>Divide the exponent by it: <strong>1000 = 6×166 + 4</strong>.</>,
-          <>So 3^1000 = (3^6)^166 × 3^4 ≡ 1 × 81 (mod 7).</>,
-          <>And 81 = 11×7 + 4, so the answer is <strong>4</strong>.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="What the 166 did">
-          Nothing at all. Only the leftover 4 survived, exactly like full laps of a clock: you go
-          round and round and land wherever the remainder says.
-        </ExNote>
-      </>}
-      takeaway={<>Mod p, exponents live on a clock of size p−1. Reduce the exponent by that first, and a calculation that looked impossible becomes a couple of multiplications.</>}
-      hint="A huge exponent is not a reason to compute a huge number. Find the power at which 3 comes back to 1 mod 7, because everything after that is the same lap again. Then ask what is left of 1000 once the whole laps are taken out."
-      onAnswer={v=>{if(v){setAns(true);}}}
-      correctMsgRef={sharedCorrectMsgRef} wrongMsgRef={sharedWrongMsgRef}
-    />
-
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
         border:`1.5px solid ${pal.sage}`}}>
@@ -3626,7 +3587,7 @@ function NT_S4({next,dark}){
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="aᵖ⁻¹ ≡ 1 (mod p), p prime and p∤a · exponents live mod p−1 · reduce first, compute after"/>
       <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    </motion.div>
   </>
 }
 
@@ -3981,11 +3942,8 @@ function NT_S5({next,dark}){
 
     {/* The hint points at the idea. Writing the formula out hands over the
         answer. */}
-    {/* Flavour `quick`: three exponents, three little decisions, one product.
-        The bridge points at the +1 the slide has just spent a panel on, which
-        is the only place this goes wrong. */}
+    {/* Flavour `quick`: three exponents, three little decisions, one product. */}
     <MCQ dark={dark} topic="Counting by choices" flavour="quick"
-      bridge="That +1 on every exponent was the right to take none of that prime at all, and it is the thing people drop. Three primes here, so three small decisions, and then you are finished."
       coachTip="Independent choices multiply; they never add. Adding would give 2³ and 2 × 3 × 5 the same divisor count, yet one has four divisors and the other eight."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
@@ -4661,7 +4619,6 @@ function NT_S6({next,dark}){
         second sentence, and between three options it is most of the
         answer. */}
     <MCQ dark={dark} topic="Checking a Bézout pair" flavour="prove"
-      bridge="Bézout has just promised that integers x and y exist the moment the gcd divides the right-hand side. Here is that promise made about 14 and 9."
       coachTip="Bézout is an existence claim, and an existence claim is settled by one pair that works. Finding that pair is Euclid's job. Recognising one is yours."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
@@ -5084,11 +5041,9 @@ function S7FactorLab({dark}){
       background:dark?`${pal.warm}12`:`${pal.warm}08`,borderLeft:`4px solid ${pal.warm}`,
       fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
       <strong style={{color:pal.warmT}}>n = p × q is public. p and q are secret.</strong>{" "}
-      You published one multiplication and kept the two primes, and the gap you just
-      measured between those two directions is the only thing standing between a
-      stranger and your bank. Real RSA sizes its two primes equally, so the search
-      cannot even get lucky on a small factor, and its n is nearly twice as long
-      again as this one.
+      You published one multiplication and kept the two primes. The gap you just measured
+      between those two directions is the whole of what stands between a stranger and your bank.
+      Real RSA sizes both primes equally, so the search cannot get lucky on a small factor.
     </div>}
   </div>
 }
@@ -5817,7 +5772,6 @@ function NT_S7({next,dark}){
         field. Opening with "two of these describe a secret" counts the
         options and rules two of the three out before they have been read. */}
     <MCQ dark={dark} topic="Following the chain back" flavour="listen"
-      bridge="Everything in RSA is published apart from two primes, and we have just walked the chain that hangs off them, link by link. Walk it once more on your own and find the link where it stops dead."
       coachTip="RSA publishes its algorithm, its modulus and its public exponent, so its security is a claim about what one computation costs, not about anything hidden."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
@@ -6430,7 +6384,6 @@ function NT_S8({next,dark}){
         with "two of these answers measure something" counts the options and
         disposes of two of them. */}
     <MCQ dark={dark} topic="Euclid's move" flavour="last"
-      bridge="So that is the subject: one thing settled in 300 BC, and two questions a child can ask that nobody has answered since. The last thing to check is whether the settled one actually convinced you."
       coachTip="Everything this needs is a few blocks above you. What is asked is what that construction was FOR, which is not the same as what it does."
       q={<>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
