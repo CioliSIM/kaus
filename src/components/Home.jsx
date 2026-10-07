@@ -3008,7 +3008,19 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // chapter and not on the first visit of a session, where scrollToModule
   // is null.
   useEffect(() => {
-    if (!scrollToModule) return
+    // Everything else arrives at the top of this page. Measured: it did not.
+    // The case runs past three thousand pixels, and when it handed over, the
+    // window kept the scroll position it already had, so a first-time visitor
+    // who pressed "Come in" at the foot of that page landed in the middle of
+    // the training ground, below the one screen that says what this is. Any
+    // mount with nowhere particular to go starts at the top.
+    if (!scrollToModule) {
+      try {
+        window.scrollTo({ top: 0, behavior: "instant" })
+        document.documentElement.scrollTo({ top: 0, behavior: "instant" })
+      } catch { window.scrollTo(0, 0) }
+      return
+    }
     const mod = MODULES.find(m => m.n === scrollToModule)
     if (!mod) return
     const t = setTimeout(() => {

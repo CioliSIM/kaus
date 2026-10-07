@@ -49,8 +49,10 @@ export default function App() {
     // room are things Home OFFERS.
     //
     // What does go in front of Home is a read, not a task: the case for the
-    // subject, in about ninety seconds, with a skip in the corner from the
-    // first pixel. Once per visitor, never again.
+    // subject, about three minutes of it. Once per visitor, never again, and
+    // for that reason with no skip anywhere on it: a visitor who skips the
+    // only showing of the argument never meets the argument. The corner of
+    // that page carries how far in the reader is instead.
     setScreen(caseSeen() ? "home" : "case")
   }, [])
 
@@ -162,7 +164,9 @@ export default function App() {
         // the other is worse than no second exit.
         const named = from => (from === "skills" ? "The map" : "Home")
         const exits = {
-          case:   ["Skip", () => { markCaseSeen(); setScreen("home") }],
+          // No second exit on the case either, for the reason given above
+          // where it is routed. It still gets the way back up, which is what
+          // an entry with no label and no handler leaves behind.
           claim:  [named(claimFrom), () => setScreen(claimFrom)],
           repair: [named(repairFrom), () => setScreen(repairFrom)],
           // No floating exit on a slide. A chapter's own header carries everything

@@ -114,7 +114,9 @@ function Replaced({ ink, ink2, bdr, warm, sage, sand, dark }) {
   const sageT = textSafe(sage, dark)
   const [i, setI] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setI(p => (p + 1) % TOOLS.length), 2800)
+    // 2800ms was a name, a date and a verdict to read, and the row changed
+    // while the eye was still on the third line. 3600 clears it.
+    const t = setInterval(() => setI(p => (p + 1) % TOOLS.length), 3600)
     return () => clearInterval(t)
   }, [])
   const tool = TOOLS[i]
@@ -287,15 +289,33 @@ function TheSquare({ ink, ink2, bdr, warm, sage, sand, dark }) {
       `}</style>
       <div className="dcase-sq" style={{ "--dcs": bdr }}>
 
-      <div style={{ padding: "1.25rem 1.4rem 1.35rem" }}>
+      {/* Measured on screen: the two halves of the band stretch to the same
+          height, and this one held three short lines at the top with a 270px
+          hole under them. The content is centred in its half now, and the
+          identity sits in a dashed frame, which both fills the column and
+          says what it is: a thing handed over whole, in a box, by somebody
+          else. It is set in ink2 at full strength rather than faded, because
+          a formula nobody can read cannot be compared with anything. */}
+      <div style={{ padding: "1.25rem 1.4rem 1.35rem", display: "flex",
+        flexDirection: "column" }}>
+        {/* The label stays pinned to the top so the two halves of the band
+            open on the same line. Only what is under it is centred, in the
+            space the taller half leaves behind. */}
         <div style={{ ...LAB, color: ink2 }}>Handed to you</div>
-        <div style={{ fontFamily: SERIF, fontSize: "clamp(1.05rem,3.8vw,1.28rem)",
-          fontWeight: 600, color: ink2, opacity: 0.75, lineHeight: 1.5 }}>
-          (a + b)² = a² + 2ab + b²
+        <div style={{ flex: 1, display: "flex", flexDirection: "column",
+          justifyContent: "center" }}>
+        <div style={{ border: `1.5px dashed ${bdr}`, borderRadius: 14,
+          padding: "1rem 1rem 1.05rem", background: dark ? "rgba(255,255,255,0.02)"
+                                                         : "rgba(255,255,255,0.45)" }}>
+          <div style={{ fontFamily: SERIF, fontSize: "clamp(1.1rem,4vw,1.34rem)",
+            fontWeight: 600, color: ink2, lineHeight: 1.5, letterSpacing: "0.01em" }}>
+            (a + b)² = a² + 2ab + b²
+          </div>
         </div>
-        <div style={{ ...MONO, fontSize: "0.78rem", color: ink2, opacity: 0.7,
-          marginTop: "0.8rem", lineHeight: 1.5 }}>
+        <div style={{ ...MONO, fontSize: "0.8rem", color: ink2, opacity: 0.8,
+          marginTop: "0.85rem", lineHeight: 1.5 }}>
           now memorise where the 2 came from
+        </div>
         </div>
       </div>
 
@@ -385,27 +405,83 @@ function TheStory({ ink, ink2, bdr, warm, dark }) {
             textTransform: "uppercase", color: ink2, opacity: 0.7, marginBottom: "0.4rem" }}>
             they told you
           </div>
-          {/* A rule laid over the text strikes through the GAP between
-              lines as soon as a claim wraps onto two. This is the same text
-              again, genuinely line-through, uncovered left to right, so it
-              strikes every line it should at any width. */}
+          {/* Three ways to cross a sentence out, two of them wrong.
+
+              A rule laid over the paragraph strikes through the GAP between
+              lines as soon as a claim wraps onto two, so it has to be the
+              text's own line-through, which breaks where the text breaks.
+              But line-through sits at the font's strikeout height, which in
+              Fraunces is the middle of the x-height, and measured at 2.5px
+              over full-strength ink it took the claim off the page: the
+              reader could not read the thing being denied, and a denial
+              landing on nothing is not an argument.
+
+              So the rule is drawn on an INVISIBLE copy of the same text
+              underneath, and the readable copy sits on top of it. The line
+              still breaks exactly where the words break, and the letters
+              now interrupt it instead of the other way round, which is what
+              a sentence crossed out by hand actually looks like. */}
           <div style={{ position: "relative" }}>
-            <div style={{ fontFamily: SERIF, fontSize: "1.08rem", fontWeight: 600,
-              color: ink, lineHeight: 1.4 }}>
-              {line}
-            </div>
             <div aria-hidden="true"
               style={{ position: "absolute", inset: 0, fontFamily: SERIF,
-                fontSize: "1.08rem", fontWeight: 600, color: ink, lineHeight: 1.4,
-                textDecoration: "line-through", textDecorationColor: warmT,
-                WebkitTextDecorationColor: warmT, textDecorationThickness: "2.5px",
+                fontSize: "1.1rem", fontWeight: 600, lineHeight: 1.4,
+                color: "transparent", textDecoration: "line-through",
+                textDecorationColor: warmT, WebkitTextDecorationColor: warmT,
+                textDecorationThickness: "2.2px",
                 clipPath: on ? "inset(0 0 0 0)" : "inset(0 100% 0 0)",
                 transition: `clip-path 0.55s ease-in-out ${0.45 + i * 0.26}s` }}>
+              {line}
+            </div>
+            <div style={{ position: "relative", fontFamily: SERIF, fontSize: "1.1rem",
+              fontWeight: 600, color: ink2, lineHeight: 1.4 }}>
               {line}
             </div>
           </div>
         </motion.div>
       ))}
+    </div>
+  )
+}
+
+// ── how far in, rather than a way out ────────────────────────────
+// This page is shown once, to a visitor who has not yet been told what the
+// project is, and it never comes back. A skip in the corner therefore costs
+// the only reading of the argument there will ever be, and it was taken out
+// for that reason, here and in the floating pill App.jsx puts on every
+// screen.
+//
+// What a reader wants from the corner of a long page is not a door out of it
+// but an end in sight, so the corner carries the distance instead. The figure
+// is measured, not decorative: 620 words at a reading pace of roughly two
+// hundred a minute.
+function HowFar({ ink2, bdr, warm }) {
+  const [p, setP] = useState(0)
+  useEffect(() => {
+    const read = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight
+      setP(h > 0 ? Math.min(1, Math.max(0, window.scrollY / h)) : 0)
+    }
+    read()
+    window.addEventListener("scroll", read, { passive: true })
+    window.addEventListener("resize", read)
+    return () => {
+      window.removeEventListener("scroll", read)
+      window.removeEventListener("resize", read)
+    }
+  }, [])
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+      <div style={{ ...MONO, fontSize: "0.7rem", letterSpacing: "0.14em",
+        textTransform: "uppercase", color: ink2, opacity: 0.8, whiteSpace: "nowrap" }}>
+        a three minute read
+      </div>
+      <div aria-hidden="true" style={{ width: 64, height: 4, borderRadius: 3,
+        background: bdr, overflow: "hidden", flexShrink: 0 }}>
+        {/* A floor on the fill, so the track reads as a thing that will
+            fill rather than as a grey dash somebody forgot to remove. */}
+        <div style={{ width: `${Math.max(0.07, p) * 100}%`, height: "100%", background: warm,
+          borderRadius: 3, transition: "width 0.12s linear" }} />
+      </div>
     </div>
   )
 }
@@ -471,12 +547,7 @@ export default function TheCase({ dark = false, onEnter }) {
             <span style={{ color: sageT }}>Kaus</span>
             <KausMark color={warmT} size={0.44} style={{ transform: "translateY(-0.3em)" }} />
           </div>
-          <button onClick={go}
-            style={{ background: "none", border: `1.5px solid ${bdr}`, borderRadius: 999,
-              padding: "0.4rem 1rem", color: ink2, fontSize: "0.92rem", cursor: "pointer",
-              fontFamily: "inherit" }}>
-            skip →
-          </button>
+          <HowFar ink2={ink2} bdr={bdr} warm={warmT} />
         </div>
 
         {/* ── 1. replaced, and not replaced ──────────────────────────────── */}
@@ -506,9 +577,9 @@ export default function TheCase({ dark = false, onEnter }) {
             <motion.p {...rise(0.3, -8)} style={P}>
               A shadow on a stick became a pendulum, the pendulum became a quartz crystal,
               the crystal became a single atom. <strong style={B}>Four answers to one
-              question</strong>, and nothing of the first survives in the last. It went the
-              same way for the eye: Galileo's lens was a few centimetres wide, the mirror we
-              point at the sky now is six and a half metres.
+              question</strong>, and nothing of the first survives in the last. The eye went
+              the same way, from a lens Galileo could hold to a mirror six and a half metres
+              across.
             </motion.p>
 
             <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
@@ -519,8 +590,8 @@ export default function TheCase({ dark = false, onEnter }) {
 
             <motion.div {...rise(0.58, 10)} style={quote}>
               <p style={Q}>
-                That line was pressed into wet clay 3,800 years ago and it is still exactly
-                true.{" "}
+                <span style={{ fontStyle: "normal", fontWeight: 700 }}>a² + b² = c²</span>{" "}
+                was pressed into wet clay 3,800 years ago and it is still exactly true.{" "}
                 <span style={{ color: warmT, fontWeight: 700, fontStyle: "normal" }}>
                   English from a thousand years ago has to be translated. That does not.
                 </span>
@@ -584,9 +655,9 @@ export default function TheCase({ dark = false, onEnter }) {
           sand={sand} dark={dark} />
 
         <motion.p {...seen(0, -8)} style={P}>
-          That is the whole of what Kaus does differently. Not the formula first and,
-          under it, the exercise built so the formula drops straight in. Instead{" "}
-          <strong style={B}>the reasoning behind it, worked out by you</strong>, until the
+          That is the whole of what Kaus does differently. Not the formula first, then an
+          exercise built so the formula drops straight in.{" "}
+          <strong style={B}>The reasoning first, worked out by you</strong>, until the
           formula falls out of it in your hands.
         </motion.p>
 
