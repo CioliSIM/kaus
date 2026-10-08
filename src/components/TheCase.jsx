@@ -94,6 +94,81 @@ function ReadingLine({ warm }) {
   )
 }
 
+// ── the welcome ───────────────────────────────────────────
+// The first thing on the page moves, and what it is doing is measuring: a
+// pendulum over a scale, with its own recent positions still fading behind
+// it. It is the second instrument in the list below, caught doing the job
+// the whole first movement is about, and it earns its place by being the
+// argument rather than an ornament in front of it.
+//
+// Nothing here is synchronised to anything else, which is deliberate: a
+// trace that has to line up with a swing can be a few milliseconds out and
+// look broken, and the one thing a welcome cannot be is broken. The ghosts
+// are the same swing on a delay, so they cannot drift out of step with it.
+//
+// MotionConfig wraps the page with reducedMotion="user", so for a visitor
+// who has asked their system for less movement this stands perfectly still
+// and is simply a pendulum hanging over a scale.
+// The viewBox starts at 0,0 and the figure is framed by moving the pivot,
+// never by cropping: see the note on the rotation origin below.
+const PIV = { x: 130, y: 14 }, ROD = 104, SWING = 29
+const rad = d => (d * Math.PI) / 180
+const atAngle = (d, r) => ({ x: PIV.x + r * Math.sin(rad(d)), y: PIV.y + r * Math.cos(rad(d)) })
+
+function Welcome({ ink2, bdr, warm, sage, dark }) {
+  const warmT = textSafe(warm, dark), sageT = textSafe(sage, dark)
+  const L = atAngle(-SWING, ROD), R = atAngle(SWING, ROD)
+  const arc = `M ${L.x.toFixed(2)} ${L.y.toFixed(2)} A ${ROD} ${ROD} 0 0 1 ${R.x.toFixed(2)} ${R.y.toFixed(2)}`
+  const ticks = []
+  for (let d = -SWING; d <= SWING + 0.01; d += SWING / 4) {
+    const big = Math.abs(d) < 0.01 || Math.abs(Math.abs(d) - SWING) < 0.01
+    ticks.push({ a: atAngle(d, ROD + 5), b: atAngle(d, ROD + (big ? 15 : 11)), big })
+  }
+  const swing = { rotate: [-SWING, SWING, -SWING] }
+  const timing = (delay) => ({ duration: 2.9, repeat: Infinity, ease: "easeInOut", delay })
+  // A pendulum turns about its pivot and about nothing else, and getting
+  // that wrong is visible from across the room. Two ways failed first:
+  // framer writes its own transform-origin onto a motion SVG element, so a
+  // transformOrigin passed in `style` is discarded and the group spins about
+  // the middle of its own box, which swings the top of the rod one way while
+  // the bob goes the other; and transform-box:"view-box" measures from the
+  // view box's corner, so any viewBox not starting at 0 adds its min-x as an
+  // offset on top of that. framer's own originX/originY are proportions of
+  // the element's box, and the box here runs from the pivot down to the
+  // bottom of the bob, so the top edge at the horizontal centre IS the pivot.
+  const origin = { originX: 0.5, originY: 0 }
+  return (
+    <div style={{ margin: "0 0 1.6rem", display: "flex", justifyContent: "center" }}>
+      <svg viewBox="0 0 260 142" aria-hidden="true"
+        style={{ width: "100%", maxWidth: 400, height: "auto", display: "block" }}>
+        {/* the scale the swing is read against */}
+        <path d={arc} fill="none" stroke={bdr} strokeWidth="1.6" strokeLinecap="round" />
+        {ticks.map((t, i) => (
+          <line key={i} x1={t.a.x} y1={t.a.y} x2={t.b.x} y2={t.b.y}
+            stroke={t.big ? sageT : bdr} strokeWidth={t.big ? 2 : 1.4}
+            strokeLinecap="round" opacity={t.big ? 0.75 : 1} />
+        ))}
+        {/* where it has just been */}
+        {[0.3, 0.2, 0.11].map((o, k) => (
+          <motion.g key={k} style={origin} animate={swing}
+            transition={timing(-(0.07 + k * 0.07))}>
+            <line x1={PIV.x} y1={PIV.y} x2={PIV.x} y2={PIV.y + ROD}
+              stroke={warmT} strokeWidth="2" strokeLinecap="round" opacity={o} />
+            <circle cx={PIV.x} cy={PIV.y + ROD} r="10" fill={warmT} opacity={o} />
+          </motion.g>
+        ))}
+        {/* and where it is */}
+        <motion.g style={origin} animate={swing} transition={timing(0)}>
+          <line x1={PIV.x} y1={PIV.y} x2={PIV.x} y2={PIV.y + ROD}
+            stroke={ink2} strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx={PIV.x} cy={PIV.y + ROD} r="10.5" fill={warmT} />
+        </motion.g>
+        <circle cx={PIV.x} cy={PIV.y} r="4.5" fill={ink2} />
+      </svg>
+    </div>
+  )
+}
+
 // ── the four instruments ────────────────────────────────────────────────────
 // `off` says how well each one held, in the same grammar, so the four read as
 // one crescendo rather than four unrelated captions. The quartz row says what
@@ -153,6 +228,26 @@ const TOOLS = [
   },
 ]
 
+// The verdict on a column, as a number rather than a sentence. Four and
+// nought, side by side at the top of the band, are read before anything else
+// on the page is read, and the two columns underneath then say what the two
+// numbers are counting.
+function Verdict({ n, word, col, ink2, label, LAB }) {
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start",
+      justifyContent: "space-between", gap: "1rem", marginBottom: "0.7rem" }}>
+      <div style={{ ...LAB, color: col, marginBottom: 0, paddingTop: "0.5rem" }}>{label}</div>
+      <div style={{ textAlign: "right", flexShrink: 0, lineHeight: 1 }}>
+        <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "2.7rem",
+          color: col, lineHeight: 0.85, letterSpacing: "-0.03em" }}>{n}</div>
+        <div style={{ ...MONO, fontSize: "0.62rem", letterSpacing: "0.12em",
+          textTransform: "uppercase", color: ink2, opacity: 0.8,
+          marginTop: "0.35rem" }}>{word}</div>
+      </div>
+    </div>
+  )
+}
+
 // The band that argues without a sentence: the left half will not hold still,
 // the right half has not moved in 3,800 years, and the two labels say so
 // outright, because the comparison is the point and a reader should not have
@@ -187,7 +282,8 @@ function Replaced({ ink, ink2, bdr, warm, sage, sand, dark }) {
 
         <div style={{ padding: "1.4rem 1.5rem 1.5rem", display: "flex",
           flexDirection: "column" }}>
-          <div style={{ ...LAB, color: warmT }}>Replaced, four times over</div>
+          <Verdict n="4" word="times replaced" col={warmT} ink2={ink2}
+            label="How we kept time" LAB={LAB} />
           <div style={{ flex: 1, display: "flex", alignItems: "center", gap: "1.15rem",
             minHeight: 116 }}>
             <div style={{ width: 100, height: 100, flexShrink: 0 }}>
@@ -224,11 +320,19 @@ function Replaced({ ink, ink2, bdr, warm, sage, sand, dark }) {
                 background: k === i ? warmT : bdr, transition: "background 0.35s" }} />
             ))}
           </div>
+          {/* Four segments against one unbroken bar on the other side. The
+              two rules are the same argument as the two numbers above them,
+              said again in the shape of the thing. */}
+          <div style={{ ...MONO, fontSize: "0.78rem", color: ink2, opacity: 0.85,
+            marginTop: "0.6rem" }}>
+            four answers to one question
+          </div>
         </div>
 
         <div style={{ padding: "1.4rem 1.5rem 1.5rem", display: "flex",
           flexDirection: "column" }}>
-          <div style={{ ...LAB, color: sageT }}>Never replaced</div>
+          <Verdict n="0" word="times replaced" col={sageT} ink2={ink2}
+            label="How we wrote it down" LAB={LAB} />
           <div style={{ flex: 1, minHeight: 116, display: "flex", flexDirection: "column",
             justifyContent: "center" }}>
             <div style={{ fontFamily: SERIF, fontWeight: 600,
@@ -245,8 +349,12 @@ function Replaced({ ink, ink2, bdr, warm, sage, sand, dark }) {
               no version two, ever
             </div>
           </div>
-          <div style={{ height: 4, borderRadius: 2, background: `${sageT}33`,
-            marginTop: "1.1rem" }} />
+          <div style={{ height: 4, borderRadius: 2, background: sageT,
+            opacity: 0.45, marginTop: "1.1rem" }} />
+          <div style={{ ...MONO, fontSize: "0.78rem", color: ink2, opacity: 0.85,
+            marginTop: "0.6rem" }}>
+            one answer, still the answer
+          </div>
         </div>
       </div>
     </div>
@@ -339,26 +447,42 @@ function TheSquare({ ink, ink2, bdr, warm, sage, sand, dark }) {
         background: dark ? `linear-gradient(120deg, ${warm}12, ${sage}0b)`
                          : `linear-gradient(120deg, ${warm}0b, ${sage}07)` }}>
 
-      {/* Handed over: one strip, wrapping to three lines on a phone and
-          sitting on one across a laptop. Nothing is centred and nothing is
-          padded out, because the whole point of this row is that it is a
-          thing somebody slid across a desk at you. */}
-      <div style={{ padding: "1.05rem 1.4rem 1.1rem", display: "flex", flexWrap: "wrap",
-        alignItems: "baseline", gap: "0.45rem 1.15rem",
+      {/* Handed over: one strip, wrapping on a phone and sitting on one line
+          across a laptop. Nothing is centred and nothing is padded out,
+          because the whole point of this row is that it is a thing somebody
+          slid across a desk at you.
+
+          Every term wears the colour of the piece of the square it turns out
+          to be, and the a and the b wear the colours of the two edges. That
+          is the only bridge between the formula and the figure, and without
+          it the reader has to build it themselves out of nothing.
+
+          There used to be "now memorise where the 2 came from" sitting here.
+          It was meant as school's voice and it read as this project's, which
+          is the opposite of everything the page argues. What replaces it is
+          the reader's own question, asked at the top of the figure that
+          answers it. */}
+      <div style={{ padding: "1.1rem 1.4rem 1.15rem", display: "flex", flexWrap: "wrap",
+        alignItems: "baseline", gap: "0.5rem 1.2rem",
         borderBottom: `1px solid ${bdr}`,
         background: dark ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.4)" }}>
         <div style={{ ...LAB, color: ink2 }}>Handed to you</div>
-        <div style={{ fontFamily: SERIF, fontSize: "clamp(1.18rem,4.4vw,1.45rem)",
-          fontWeight: 600, color: ink2, lineHeight: 1.4 }}>
-          (a + b)&sup2; = a&sup2; + 2ab + b&sup2;
-        </div>
-        <div style={{ ...MONO, fontSize: "0.82rem", color: ink2, opacity: 0.8 }}>
-          now memorise where the 2 came from
+        <div style={{ fontFamily: SERIF, fontSize: "clamp(1.3rem,5vw,1.78rem)",
+          fontWeight: 600, color: ink2, lineHeight: 1.35, letterSpacing: "-0.01em" }}>
+          (<b style={{ color: sageT }}>a</b> + <b style={{ color: warmT }}>b</b>)&sup2; ={" "}
+          <b style={{ color: sageT }}>a&sup2;</b> +{" "}
+          <b style={{ color: sandT }}>2ab</b> +{" "}
+          <b style={{ color: warmT }}>b&sup2;</b>
         </div>
       </div>
 
       <div style={{ padding: "1.4rem 1.4rem 1.6rem" }}>
-        <div style={{ ...LAB, color: warmT, marginBottom: "1.2rem" }}>Worked out by you</div>
+        <div style={{ ...LAB, color: warmT, marginBottom: "0.7rem" }}>Worked out by you</div>
+        <div style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 500,
+          fontSize: "clamp(1.25rem,4.6vw,1.6rem)", color: ink, lineHeight: 1.3,
+          marginBottom: "1.4rem" }}>
+          So where does the <b style={{ color: sandT, fontStyle: "normal" }}>2</b> come from?
+        </div>
         <svg viewBox="-30 -8 148 150" aria-hidden="true"
           style={{ width: "100%", maxWidth: 330, height: "auto", display: "block",
             margin: "0 auto" }}>
@@ -396,9 +520,10 @@ function TheSquare({ ink, ink2, bdr, warm, sage, sand, dark }) {
         </svg>
         <div style={{ fontSize: "clamp(1rem,3.2vw,1.08rem)", color: ink, lineHeight: 1.65,
           marginTop: "1.2rem", maxWidth: 560 }}>
-          A square of side <b style={{ color: sageT }}>a</b> +{" "}
-          <b style={{ color: warmT }}>b</b>, cut on both edges where{" "}
-          <b style={{ color: sageT }}>a</b> ends. The big corner is{" "}
+          Because a square has <b style={{ color: sandT }}>two</b> edges, and both of
+          them get cut at the same place. Side <b style={{ color: sageT }}>a</b> +{" "}
+          <b style={{ color: warmT }}>b</b>, cut where <b style={{ color: sageT }}>a</b>{" "}
+          ends, on the bottom and on the side. The big corner is{" "}
           <b style={{ color: sageT }}>a&sup2;</b>, the small one{" "}
           <b style={{ color: warmT }}>b&sup2;</b>, and what is left over is two strips,
           each one <b style={{ color: sageT }}>a</b> long and{" "}
@@ -462,7 +587,7 @@ const STORY = [
   { claim: "it runs on memory",
     truth: "nothing in it has to be remembered" },
   { claim: "you either have the mind or you do not",
-    truth: "you used that mind this morning" },
+    truth: "you used it this morning, working out the time" },
 ]
 
 function TheStory({ ink, ink2, bdr, warm, sage, sand, dark }) {
@@ -584,10 +709,11 @@ export default function TheCase({ dark = false, onEnter }) {
             what it means, and the reveal at the foot of this page does not
             announce the name, it explains the one already on screen. */}
         <div style={{ marginBottom: "clamp(1.3rem, 4vh, 2.2rem)" }}>
-          <div style={{ fontFamily: SERIF, fontSize: "1.9rem", fontWeight: 600, lineHeight: 1,
+          <div style={{ fontFamily: SERIF, fontSize: "clamp(2.3rem,8vw,2.9rem)",
+            fontWeight: 600, lineHeight: 1,
             display: "inline-flex", alignItems: "baseline", gap: "0.18em" }}>
             <span style={{ color: sageT }}>Kaus</span>
-            <KausMark color={warmT} size={0.44} style={{ transform: "translateY(-0.3em)" }} />
+            <KausMark color={warmT} size={0.46} style={{ transform: "translateY(-0.3em)" }} />
           </div>
         </div>
 
@@ -601,10 +727,19 @@ export default function TheCase({ dark = false, onEnter }) {
             opacity: dark ? 0.14 : 0.08, filter: "blur(100px)", pointerEvents: "none" }} />
 
           <div style={{ position: "relative" }}>
-            <motion.div {...rise(0)} style={{ ...MONO, fontSize: "0.82rem",
+            {/* The page welcomes with a thing that moves and then names
+                itself, and it does not tell the visitor it is their first
+                visit, which is the one fact in the building they already
+                have. "The case" is paid off three thousand pixels down,
+                where causa turns out to mean both the reason and the case. */}
+            <motion.div {...rise(0)}>
+              <Welcome ink2={ink2} bdr={bdr} warm={warm} sage={sage} dark={dark} />
+            </motion.div>
+
+            <motion.div {...rise(0.08)} style={{ ...MONO, fontSize: "0.82rem",
               letterSpacing: "0.2em", textTransform: "uppercase", color: sandT,
               fontWeight: 700, marginBottom: "0.9rem" }}>
-              First time here
+              The case
             </motion.div>
 
             <motion.h1 {...rise(0.1)}
@@ -666,11 +801,11 @@ export default function TheCase({ dark = false, onEnter }) {
 
         <motion.p {...seen(0, 8)} style={{ ...P, marginBottom: "2.4rem" }}>
           <strong style={{ color: warmT, fontWeight: 700 }}>Not one of the three is
-          true.</strong> You worked out this morning whether you still had time to get
-          where you were going, and that is the same machinery running on smaller numbers.
-          But the story is the most expensive thing anybody ever handed you: it leaves most
-          people quietly certain they were not built for this, and almost nobody ever goes
-          back to check.{" "}
+          true.</strong> Deciding whether you could still make it, this morning, from the
+          time on the clock and how far you had to go, is the same machinery as all the
+          rest of it, running on smaller numbers. But the story is the most expensive thing
+          anybody ever handed you: it leaves most people quietly certain they were not
+          built for this, and almost nobody ever goes back to check.{" "}
           <strong style={{ color: sageT, fontWeight: 700 }}>You are about to go back and
           check.</strong>
         </motion.p>
