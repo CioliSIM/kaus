@@ -46,3 +46,7 @@ src/components/Claude outputs/
 *-[0-9].js
 *-[0-9].md
 *.tmp
+
+# A run of tools/say.py that is interrupted can leave a half written file
+# behind. It is never a deliverable.
+public/voice/*.part

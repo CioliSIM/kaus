@@ -4,6 +4,7 @@ import { litText } from "./textSafe"
 import { runningAudioCtx } from "./audio"
 import { voiceOn, writeVoicePref, readVoiceName, writeVoiceName } from "./voicePref"
 import { speakable } from "./speakable"
+import { playRecorded, stopRecorded, unlockAudioFiles } from "./voiceFiles"
 import { sfxTap } from "./sfx"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,6 +105,9 @@ function unlockSpeech() {
     if (v) { u.voice = v; u.lang = v.lang || "en-GB" } else u.lang = "en-GB"
     synth.speak(u)
   } catch {}
+  // The recordings are a second channel and iOS gates it separately, with a
+  // rejected promise rather than an error. One tap clears both.
+  try { unlockAudioFiles() } catch {}
 }
 
 if (typeof window !== "undefined") {
@@ -720,6 +724,21 @@ async function _drainQueue() {
   // is left alone until it finishes. The loop below survives from a second
   // engine that did want short chunks, and runs once.
   const spoken = speakable(text)
+
+  // ── A RECORDING FIRST, WHEN THERE IS ONE ──────────────────────────────
+  // public/voice holds Pi read by a proper voice, one file per line, named
+  // from the words themselves (see voiceFiles.js). When the file is there it
+  // plays and the engine below is never asked; when it is not, nothing is
+  // lost and the browser speaks the line as it always did. A reader never
+  // hears both and never hears neither.
+  if (await playRecorded(spoken, { onStart: announce, isStale: () => gen !== _speechGen })) {
+    release()
+    if (gen !== _speechGen) return
+    onEnd?.()
+    setTimeout(_drainQueue, 120)
+    return
+  }
+
   const sentences = [spoken]
   for (let i = 0; i < sentences.length; i++) {
     if (gen !== _speechGen) { release(); return } // interrupted mid-speech
@@ -752,6 +771,7 @@ export function stopSpeaking() {
   _speechQueue = []          // clear the queue, nothing else should play
   _isSpeaking = false
   dropHeldLines()            // and a line waiting for a press is not owed one
+  stopRecorded()             // and a recording stops the same way a voice does
   if (window.speechSynthesis) window.speechSynthesis.cancel()
 }
 

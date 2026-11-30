@@ -4715,6 +4715,15 @@ function PageFooter({ ink2, bdr, warm, darkMode }) {
                     textAlign: "center", lineHeight: 1.6,
                     display: "flex", flexWrap: "wrap", justifyContent: "center",
                     alignItems: "center", gap: "0 0.55rem" }}>
+        {/* THE NAME IS WRITTEN HERE IN WORDS, NOT ONLY DRAWN ABOVE.
+            Google's site-name system reads "og:site_name, <title>, heading
+            elements, and other text on a home page", and asks that the
+            preferred name be used consistently across that page. Every
+            machine-readable field on this site says Kaus; the visible page
+            said it once, in the h1 at the top, and then only as a mark. The
+            footer is the other end of the page and the natural place for a
+            name, so it carries the word. It costs one span and it is true. */}
+        <span style={{ fontWeight:500, color:warmT, letterSpacing:"0.1em" }}>KAUS</span>
         <span>&copy; 2026 Simone Urciuoli. All rights reserved.</span>
       </div>
     </footer>
@@ -4963,7 +4972,24 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // forces a fresh sheet, and it only moves when the reader asks for another
   // three.
   const [sheetBump, setSheetBump] = useState(0)
+  // ── THE DAY'S WORK IS NOT A GUESS DRESSED AS A PLAN ──────────────────
+  //
+  // The comment at the card says it renders nothing for a reader with no
+  // record. Measured on a clean browser it renders "TODAY, New ground 0 of
+  // 1, THE WORK, the lesson, Quadratic Equations", because with nothing to
+  // deal from the pick falls back to the first chapter. Simone saw it and
+  // said what it is: the site announcing today's session to somebody it has
+  // never met, before the three questions that decide where they start.
+  //
+  // So the sheet is withheld until there is something real behind it:
+  // either the three questions have been answered, or a skill has been
+  // rated, which means they have already done some work here. Until then
+  // the slot carries the invitation instead, which is the honest version of
+  // the same card: it does not say what today is, it says how to find out.
   const sheet = useMemo(() => {
+    const knowsYou = !!(profile && profile.level) ||
+      (() => { try { return Object.keys(getAllSkills()).length > 0 } catch { return false } })()
+    if (!knowsYou) return null
     try { return todaySheet(profile) } catch { return null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, visited, completed, sheetBump])
@@ -5524,8 +5550,23 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 talking over the end of a song. What comes after it now is
                 the one thing a reader actually wants next, which is what
                 the word on the door means. */}
-            <KausEtymology ink={ink} ink2={ink2} card={card} warm={warm} sand={sand}
-              sage={sage} darkMode={darkMode}/>
+            {/* 682px on a 390px phone, and the word is explained a second
+                time further down in the lexicon. The chain itself, causa to
+                caus- to Kaus, is the part that has to be seen; the two
+                paragraphs under it are for the reader who wants the rest,
+                and they are one press away. Desktop keeps all of it. */}
+            {/* 420, AND THE NUMBER IS THE DIAGRAM'S. Measured from the top
+                of the block, the causa → caus- → Kaus chain ends at 299px
+                and the fade is the bottom 120px of whatever window is
+                given, so 420 is the smallest height that leaves the whole
+                chain crisp. At 300 the fold cut through the word Kaus
+                itself, which is the one thing the chain exists to arrive
+                at: a diagram is cut in the prose under it or not at all. */}
+            <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+              more="Where the name comes from" height={420}>
+              <KausEtymology ink={ink} ink2={ink2} card={card} warm={warm} sand={sand}
+                sage={sage} darkMode={darkMode}/>
+            </FoldOnPhone>
 
             {/* THE WORKED EXAMPLE THAT USED TO STAND HERE IS GONE.
                 It showed x squared minus nine, the wrong option a reader
@@ -5626,6 +5667,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   that start something. */}
             <HurdleTrack ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand} darkMode={darkMode}/>
 
+              {/* The slot the day's sheet would have filled. One of the two
+                  is always here, never both: either the site knows enough to
+                  name today's work, or it asks the three questions that let
+                  it. */}
+              {!sheet && (
+                <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+                  darkMode={darkMode} onOpen={openOnboarding}/>
+              )}
+
               {/* ── THE SESSION FOR TODAY ───────────────────────────────────
                   It used to be the lower half of a card whose upper half was
                   the season, with a head over both of them naming the day and
@@ -5723,12 +5773,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
       </FoldOnPhone>
 
-      {/* Before the chapters, because that is where a reader is deciding
-          which one to open and the answers change what is suggested. */}
-      {!(profile && profile.level) && (
-        <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
-          darkMode={darkMode} onOpen={openOnboarding}/>
-      )}
+
 
       <PartMark id="you"/>
 
@@ -6004,6 +6049,19 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           measure is unchanged; only the pair of cards uses the extra
           room. */}
       <div style={{ maxWidth:1040, marginBottom:"2.6rem" }}>
+        {/* FOLDED ON A PHONE, LIKE EVERY OTHER EXPLANATION ON THIS PAGE.
+            Measured at 390: the eyebrow, the heading, the claim and the two
+            halves come to 945px, a screen and an eighth of prose about what
+            a chapter contains, standing between the reader and the
+            twenty-two chapters. It is what a reader wants to know BEFORE
+            opening one, which is exactly the reader who presses "What a
+            chapter is" to read it.
+            The verdict under it is deliberately OUTSIDE the fold: "None of
+            them is chapter one. Open the one you are most curious about" is
+            the invitation into the grid, and an invitation behind a button
+            is not an invitation. Desktop keeps all of it, unfolded. */}
+        <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+          more="What a chapter is" height={320}>
         {/* The eyebrow takes the warm of the Learn card below it rather than
             the sand it used to wear, so this section is one colour story and
             not three. */}
@@ -6116,7 +6174,9 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
 
       </div>
 
-        {/* IT SAID THE WRONG THING, AND IT SAID IT TOO QUIETLY.
+                </FoldOnPhone>
+
+{/* IT SAID THE WRONG THING, AND IT SAID IT TOO QUIETLY.
             "Open whichever name you have been avoiding" aimed a reader at
             dread, and Simone: that is wrong for the philosophy of the
             project, it has to be the one you are most curious about. He is

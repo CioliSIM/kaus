@@ -82,20 +82,43 @@ function kausSite() {
       // page naming an organisation or pointing at an image of it.
       //
       // This is the smallest graph that closes it. An Organization with a
-      // square logo, a WebSite that names it as the publisher, and the
+      // square logo, the site itself named in its own block below, and the
       // thing itself declared for what it is, a free learning resource that
       // runs in a browser. The logo is the 512px square, because a logo
       // offered to a search engine has to be a real image at a real size
       // rather than a favicon.
+      // ── THE SITE NAME IS ITS OWN BLOCK NOW, AND IT IS THE ONLY ONE ─────
+      // Google prints the name above the URL in a result from a site-name
+      // system of its own, and its documentation is explicit about two
+      // things: WebSite structured data is the most important signal if you
+      // want to state a preference, and there must not be a second WebSite
+      // block anywhere on the page. It also shows the shape it reads, which
+      // is a bare top-level WebSite with name and url and nothing else.
+      // Ours said Kaus already, but it said it as the middle node of an
+      // @graph, wearing an @id and a publisher reference. Nothing in the
+      // documentation forbids that and a graph is valid schema, so this is
+      // not a bug being fixed: it is the difference between stating a
+      // preference in the exact form the system is documented to read and
+      // stating it in a form that is merely legal. The graph keeps the
+      // organisation and the application, which is what it is for.
+      // What this cannot do is force the name. Google says the system is
+      // automated, that it may show a domain instead when it is "less
+      // confident in a name you provided", and that a recrawl takes days to
+      // weeks. A two-day-old domain with no mention of it anywhere else on
+      // the web is exactly the low-confidence case, so the rest of the work
+      // is off this page: references to the name, and time.
+      const site = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "Kaus",
+        url: `${SITE}/`,
+      }
       const ld = {
         "@context": "https://schema.org",
         "@graph": [
           { "@type": "Organization", "@id": `${SITE}/#org`, name: "Kaus",
             url: `${SITE}/`, logo: `${SITE}/icon-512.png`, image: `${SITE}/og.png`,
             founder: { "@type": "Person", name: "Simone Urciuoli" } },
-          { "@type": "WebSite", "@id": `${SITE}/#site`, name: "Kaus",
-            url: `${SITE}/`, inLanguage: "en",
-            publisher: { "@id": `${SITE}/#org` } },
           { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "Kaus",
             url: `${SITE}/`, applicationCategory: "EducationalApplication",
             operatingSystem: "Any browser",
@@ -109,6 +132,7 @@ function kausSite() {
       const head =
         `<link rel="canonical" href="${SITE}/" />\n    `
         + `<meta property="og:url" content="${SITE}/" />\n    `
+        + `<script type="application/ld+json">${JSON.stringify(site)}</script>\n    `
         + `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n    `
         + '<meta property="og:type"'
       return html

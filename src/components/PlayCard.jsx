@@ -1,6 +1,6 @@
 // PlayCard.jsx: the Impossible Play widget and the module cards on the
 // landing page.
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { getAllSkills } from "./useSkillRating"
@@ -176,12 +176,43 @@ export function ImpossiblePlayCard({ darkMode, onOpen, onTrainIt }) {
 // `motif` takes the already-rendered node, so this file needs no copy of
 // the 22 hand-drawn diagrams, which stay next to the module list they are
 // keyed off.
+// ── useNarrow ────────────────────────────────────────────────────────────────
+// A chapter card is the same object on both machines, but it does not have
+// the same amount of room. Measured on a 390px phone: twenty-two cards and
+// their six part headers come to 6280px, seven and a half screens of
+// scrolling for the catalogue alone, and the type is not what makes them
+// tall. The chrome is: an 84px colour band, 1.05/1.4/1.25rem of body
+// padding, and a hook block carrying 0.75rem above it and 0.85rem below it
+// inside a card that already pads its own foot. On a 665px column that
+// generosity is what makes the grid feel like a shelf of objects. In a
+// 268px column it is a third of every card.
+// So the type stays exactly where it is, which is the part a reader
+// actually reads, and the chrome tightens. Narrower side padding also buys
+// the hook about 36px of line, which is worth a line of wrapping on half
+// the cards.
+// 700px is the same threshold the page's other phone decisions use.
+const NARROW_Q = "(max-width: 700px)"
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => {
+    try { return window.matchMedia(NARROW_Q).matches } catch { return false }
+  })
+  useEffect(() => {
+    let mq
+    try { mq = window.matchMedia(NARROW_Q) } catch { return }
+    const f = e => setNarrow(e.matches)
+    mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f)
+    return () => { mq.removeEventListener ? mq.removeEventListener("change", f) : mq.removeListener(f) }
+  }, [])
+  return narrow
+}
+
 export function ModuleCard({
   mod, index = 0, isDone, isCurrent, pctScore, titleColor,
   onOpen, ink, ink2, bdr, card, darkMode, motif,
 }) {
   const accent = mod?.color || "#c8602a"
   const tilt = index % 2 === 0 ? -0.6 : 0.6
+  const phone = useNarrow()
 
   return (
     <motion.div
@@ -226,7 +257,7 @@ export function ModuleCard({
           arrives as the third thing seen. The emoji sits on the title line
           instead, as a small chip: icon and name together form one identity
           row, and nothing else on the card reads at that size. */}
-      <div style={{ height:84, background:accent, position:"relative" }}>
+      <div style={{ height: phone ? 62 : 84, background:accent, position:"relative" }}>
         <div aria-hidden="true" style={{ position:"absolute", inset:0,
           background:"linear-gradient(135deg, rgba(255,255,255,0.38), rgba(255,255,255,0) 55%)" }}/>
         <div aria-hidden="true" style={{ position:"absolute", inset:0,
@@ -304,15 +335,16 @@ export function ModuleCard({
         )}
       </div>
 
-      <div style={{ padding:"1.05rem 1.4rem 1.25rem" }}>
+      <div style={{ padding: phone ? "0.8rem 1rem 0.95rem" : "1.05rem 1.4rem 1.25rem" }}>
         {/* Identity row: the emoji chip and the module name together, with
             the name given the largest type on the card by a clear margin. */}
         <div style={{ display:"flex", alignItems:"flex-start", gap:"0.65rem" }}>
           <motion.span whileHover={{ scale:1.12, rotate:-5 }}
-            style={{ width:42, height:42, flexShrink:0, borderRadius:13,
+            style={{ width: phone ? 36 : 42, height: phone ? 36 : 42, flexShrink:0,
+                     borderRadius: phone ? 11 : 13,
                      background:`${accent}1f`, border:`1.5px solid ${accent}59`,
                      display:"flex", alignItems:"center", justifyContent:"center",
-                     fontSize:"1.4rem", lineHeight:1, marginTop:"0.12rem" }}>
+                     fontSize: phone ? "1.2rem" : "1.4rem", lineHeight:1, marginTop:"0.12rem" }}>
             {mod.icon}
           </motion.span>
           {/* THE NAME SHRINKS BEFORE IT BREAKS, because it cannot break.
@@ -349,8 +381,10 @@ export function ModuleCard({
           // last line ("and", "so", "zero"), and the hook is the one
           // sentence that has to make somebody press the card.
           style={{ "--hookAccent":textSafe(accent, darkMode), textWrap:"balance",
-            fontSize:"1.06rem", color:ink, lineHeight:1.58,
-                   marginTop:"0.75rem", marginBottom:"0.85rem", padding:"0.7rem 0.9rem",
+            fontSize:"1.06rem", color:ink, lineHeight: phone ? 1.5 : 1.58,
+                   marginTop: phone ? "0.55rem" : "0.75rem",
+                   marginBottom: phone ? "0.1rem" : "0.85rem",
+                   padding: phone ? "0.55rem 0.7rem" : "0.7rem 0.9rem",
                    borderRadius:13, background:`${accent}0f` }}>
           <style>{`.mod-hook strong { color: var(--hookAccent); font-weight: 700; }`}</style>
           {mod.desc}
