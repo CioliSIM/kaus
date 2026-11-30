@@ -138,7 +138,7 @@ export const Q = [
       hint:"Write the two conversion formulas and put the angle into each.",
       point:"Polar coordinates name a point by how far and which way, and converting to Cartesian is one cosine and one sine, never a relabelling.",
       championMove:"<strong>x = r cos θ, y = r sin θ, and check the quadrant against the picture.</strong> The two formulas are the parametric circle with the radius left as a letter, which is why polar and parametric are the same idea written twice.",
-      viz:{ kind:"parametric", x:t => 2*Math.cos(t), y:t => 2*Math.sin(t), tmin:0, tmax:6.283, marks:[{ t:1.5708, label:"(0, 2)" }] },
+      viz:{ kind:"parametric", x:t => 2*Math.cos(t), y:t => 2*Math.sin(t), tmin:0, tmax:6.283, marks:[{ t:1.5708, label:"θ=90°" }] },
       how:{ steps:["cos 90° = <strong>0</strong>, so x = 2 × 0 = 0.","sin 90° = <strong>1</strong>, so y = 2 × 1 = 2."],
             note:{ label:"Why (2, 90) is not a point", text:"(2, 90) is the polar pair written in Cartesian brackets, which puts the point 90 units up rather than 2 units at 90 degrees." } } },
 

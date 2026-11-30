@@ -112,7 +112,7 @@ export const Q = [
       explanation:"A square can never be negative, so 2(x−1)² adds nothing only when x−1 is zero, which fixes the turning point at x=1. At that x the expression collapses to the leftover constant, putting the vertex at <strong>(1,3)</strong>, and the 2 out in front changes only how steeply the arms leave it.", skill:"parabola-vertex-form", difficulty:2,
       hint:"In vertex form y=a(x−h)²+k, the vertex is read directly as (h,k).", visual:"parabola",
       point:"Vertex form is arranged so the squared bracket is the only part that can vary, and it is zero exactly at the turning point.",
-      viz:{ kind:"plot", f:x => 2 * (x - 1) * (x - 1) + 3, xmin:-1, xmax:3, ymin:0, ymax:12, vlines:[1], marks:[{ x:1, y:3, label:"(1,3)" }] },
+      viz:{ kind:"plot", f:x => 2 * (x - 1) * (x - 1) + 3, xmin:-1, xmax:3, ymin:0, ymax:12, vlines:[1], marks:[{ x:1, y:3 }] },
       why:{"(−1,3)": "root-sign-from-bracket", "(2,3)": "coefficient-read-as-position", "(1,−3)": "vertex-flips-both-numbers"},
       championMove:"<strong>In y = a(x−h)² + k the vertex is (h, k), with the sign inside the bracket flipped and the outside number taken as it stands</strong>. The a never moves the vertex; it only opens or pinches the arms.",
       how:{ facts:[{ term:"(x−1)²", read:"falls to zero at x=1, and twice zero adds nothing." }, { term:"+3", read:"is all that is left, so the vertex sits at <strong>(1,3)</strong>." }, { term:"2 in front", read:"steepens the arms, but it never moves the vertex.", color:"warm" }] } },
@@ -143,7 +143,7 @@ export const Q = [
       explanation:"Averaging the x’s gives (−2+6)/2=2 and averaging the y’s gives (3−1)/2=1, each pair settled without reference to the other. Both results sit between their own endpoints, so <strong>(2,1)</strong> is trapped inside the segment in each direction at once, which is the only place halfway can be.", skill:"midpoint-formula", difficulty:1,
       hint:"Average the x-coordinates and the y-coordinates separately.", visual:"coordinate-plane",
       point:"An average always falls between the two numbers that made it, which is why the midpoint lands on the segment rather than near it.",
-      viz:{ kind:"plot", f:x => 2 - 0.5 * x, xmin:-5, xmax:9, ymin:-3, ymax:5, marks:[{ x:-2, y:3, label:"(−2,3)" }, { x:2, y:1, label:"(2,1)", color:"sand" }, { x:6, y:-1, label:"(6,−1)" }] },
+      viz:{ kind:"plot", f:x => 2 - 0.5 * x, xmin:-5, xmax:9, ymin:-3, ymax:5, marks:[{ x:-2, y:3, label:"(−2,3)" }, { x:2, y:1, color:"sand" }, { x:6, y:-1, label:"(6,−1)" }] },
       why:{"(4,2)": "skips-the-halving", "(2,−1)": "answer-is-already-on-the-page", "(4,1)": "skips-the-halving"},
       championMove:"<strong>Average the x’s and average the y’s, and sanity-check that each answer sits between its pair</strong>. A midpoint outside the two values given is a sign that a subtraction crept in where an addition belonged.",
       how:{ steps:["Averaging the x’s gives (−2+6)/2=<strong>2</strong> and averaging the y’s gives (3−1)/2=<strong>1</strong>.", "Each pair was settled with no reference to the other, so the midpoint is <strong>(2,1)</strong>."] } },
@@ -169,7 +169,7 @@ export const Q = [
       hint:"Halve each of the two middle coefficients, and remember what completing a square borrows from the constant.",
       point:"A circle’s equation only shows its centre once each variable is wrapped in a square, and completing those squares is what moves the information from the middle terms to the brackets.",
       championMove:"<strong>Halve the middle coefficient, square it, pay for it on the other side.</strong> Done to x and to y it turns any x² + y² + Dx + Ey + F = 0 into the centre-and-radius form in two lines, with no formula to remember.",
-      viz:{ kind:"plot", f:x=>-2+Math.sqrt(Math.max(0,25-(x-3)*(x-3))), g:x=>-2-Math.sqrt(Math.max(0,25-(x-3)*(x-3))), xmin:-3, xmax:9, ymin:-8, ymax:4, marks:[{ x:3, y:-2, label:"(3, −2)", open:true }] },
+      viz:{ kind:"plot", f:x=>-2+Math.sqrt(Math.max(0,25-(x-3)*(x-3))), g:x=>-2-Math.sqrt(Math.max(0,25-(x-3)*(x-3))), xmin:-3, xmax:9, ymin:-8, ymax:4, marks:[{ x:3, y:-2, open:true }] },
       how:{ steps:["x² − 6x = (x − 3)² − <strong>9</strong>.","y² + 4y = (y + 2)² − <strong>4</strong>.","So (x − 3)² + (y + 2)² = 12 + 9 + 4 = <strong>25</strong>: centre (3, −2), radius 5."] } },
 
     { type:"mcq", q:"The dot product of two vectors comes out negative. What does that say about the angle between them?",
@@ -205,7 +205,7 @@ export const Q = [
       hint:"Draw the line from the point through the origin and continue it the same distance out the other side.",
       point:"A half turn negates both coordinates, a quarter turn swaps them and negates one, and knowing which is which is a matter of picturing the point rather than recalling a rule.",
       championMove:"<strong>Rotate the point (1, 0) first and see where it goes.</strong> Every rotation rule can be rebuilt from that one check in a couple of seconds, which beats remembering four sign patterns that look alike.",
-      viz:{ kind:"plot", f:x=>(4/3)*x, xmin:-6, xmax:6, ymin:-6, ymax:6, marks:[{ x:3, y:4, label:"(3, 4)" }, { x:-3, y:-4, label:"(−3, −4)" }] },
+      viz:{ kind:"plot", f:x=>(4/3)*x, xmin:-6, xmax:6, ymin:-6, ymax:6, marks:[{ x:3, y:4, label:"(3, 4)" }, { x:-3, y:-4 }] },
       how:{ facts:[{ term:"half turn", read:"(x, y) → (−x, −y)." }, { term:"quarter turn anticlockwise", read:"(x, y) → (−y, x), which here gives (−4, 3)." }],
             steps:["Both coordinates flip: <strong>(−3, −4)</strong>.","The distance from the origin is 5 before and after, as every rotation requires."] } },
 
@@ -241,7 +241,7 @@ export const Q = [
       hint:"Rewrite the right-hand side as a square plus a leftover, then ask where that square is smallest.",
       point:"The vertex is where the squared bracket vanishes, so completing the square turns a curve’s equation into a statement of where its turning point is.",
       championMove:"<strong>x = −b/2a for the position, then substitute for the height.</strong> It takes two short steps, it works whichever way the parabola opens, and the sign of a tells you at once whether the point found is the lowest or the highest.",
-      viz:{ kind:"plot", f:x=>x*x-6*x+5, xmin:-1, xmax:7, ymin:-5, ymax:6, marks:[{ x:3, y:-4, label:"(3, −4)" }, { x:1, y:0, label:"1" }, { x:5, y:0, label:"5" }] },
+      viz:{ kind:"plot", f:x=>x*x-6*x+5, xmin:-1, xmax:7, ymin:-5, ymax:6, marks:[{ x:3, y:-4 }, { x:1, y:0, label:"1" }, { x:5, y:0, label:"5" }] },
       how:{ steps:["x² − 6x + 5 = (x − 3)² − 9 + 5 = <strong>(x − 3)² − 4</strong>.","The square is never negative and is zero only at x = 3.","So the lowest point is <strong>(3, −4)</strong>, midway between the roots at 1 and 5, as symmetry demands."] } },
     // r405. line-equation had one question and it asked for the
     // y-intercept, which is the number already printed in the equation.

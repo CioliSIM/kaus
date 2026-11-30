@@ -814,10 +814,15 @@ function VLabel({ x, y, fill, pal, size = FS, weight = 700, anchor = "middle", c
 // are always legible and nothing else moves. `part` is what splits the two
 // passes; a picture with nothing painted over its axis still asks for both
 // at once and is unchanged.
+// xticks and yticks are usually true or false, but xticks also takes an
+// ARRAY of the exact values to number. A sequence needs that: its x axis
+// carries term numbers, and niceTicks, which is built for a real interval,
+// prints 0.5 and 1.5 under a picture whose first and second terms are all
+// there is. There is no term one and a half.
 function Axes({ S, pal, xticks = true, yticks = true, hide = [], part = "all" }) {
   const y0 = S.ymin <= 0 && S.ymax >= 0 ? S.py(0) : null
   const x0 = S.xmin <= 0 && S.xmax >= 0 ? S.px(0) : null
-  const tx = xticks ? niceTicks(S.xmin, S.xmax, 5) : []
+  const tx = Array.isArray(xticks) ? xticks : xticks ? niceTicks(S.xmin, S.xmax, 5) : []
   const ty = yticks ? niceTicks(S.ymin, S.ymax, 4) : []
   const lines = part !== "labels", labels = part !== "lines"
   return (
@@ -1127,7 +1132,7 @@ function VizSequence({ spec, pal }) {
   const S = makeScale({ xmin: 0.4, xmax: n + 0.6, ymin: lo - (hi - lo || 1) * 0.2, ymax: hi + (hi - lo || 1) * 0.2 })
   return (
     <Frame>
-      <Axes S={S} pal={pal} yticks/>
+      <Axes S={S} pal={pal} yticks xticks={terms.map((_, i) => i + 1)}/>
       {terms.map((v, i) => {
         const on = highlight.includes(i)
         return (
