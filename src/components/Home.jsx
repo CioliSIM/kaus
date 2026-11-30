@@ -1148,6 +1148,57 @@ function InfoCard({ icon, accent, title, lead, beats, kicker, children, card, bd
   )
 }
 
+// ── A LONG SECTION, FOLDED ON A PHONE ────────────────────────────────────
+//
+// Measured on a 390px screen before this existed: the home page was 24,734
+// pixels tall, twenty nine phone screens, and a reader had to scroll NINE
+// of them through prose before reaching a chapter they could open. Simone:
+// "sul telefono si vede a schermate giganti, devi scorrere tantissimo",
+// and he is right, and he also said what the answer is not: shrinking the
+// phone down to the desktop layout, where nothing can be read.
+//
+// So this is the middle. Nothing is deleted and nothing is reworded. On a
+// narrow screen a long section opens folded: its first screenful is there,
+// it fades out, and one press gives the rest. On a wide screen it does not
+// exist at all and the section renders exactly as it did.
+//
+// It is a fold and not a toggle in the chrome: the reader is not asked to
+// configure anything, they are shown the top of something and offered the
+// rest of it.
+function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, darkMode, height = 300 }) {
+  const [narrow, setNarrow] = useState(() => {
+    try { return window.matchMedia("(max-width: 700px)").matches } catch { return false }
+  })
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    let mq
+    try { mq = window.matchMedia("(max-width: 700px)") } catch { return }
+    const f = e => setNarrow(e.matches)
+    mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f)
+    return () => { mq.removeEventListener ? mq.removeEventListener("change", f) : mq.removeListener(f) }
+  }, [])
+  if (!narrow || open) return children
+  return (
+    <div>
+      <div style={{ position:"relative", maxHeight:height, overflow:"hidden" }}>
+        {children}
+        {/* The fade is the paper, not a grey: a grey band over cream reads
+            as a bug on the one screen this exists for. */}
+        <div aria-hidden="true" style={{ position:"absolute", left:0, right:0, bottom:0, height:120,
+          background:`linear-gradient(to bottom, ${darkMode ? "rgba(26,23,20,0)" : "rgba(250,247,240,0)"}, ${darkMode ? "#1a1714" : "#faf7f0"})` }}/>
+      </div>
+      <button onClick={() => setOpen(true)}
+        style={{ display:"block", width:"100%", marginTop:"-0.4rem", marginBottom:"2.2rem",
+                 background:"none", border:"none", borderTop:`1px solid ${bdr}`,
+                 paddingTop:"0.9rem", cursor:"pointer", color:ink2, minHeight:48,
+                 fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:700,
+                 letterSpacing:"0.12em", textTransform:"uppercase" }}>
+        {more} ↓
+      </button>
+    </div>
+  )
+}
+
 function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
   // An accent used as TEXT needs more separation from the paper than the
   // same accent used as a fill. textSafe() returns it untouched when it
@@ -5564,8 +5615,11 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           moment this scrolls past, a slim rail down the left edge of the
           window: the only door to Cross-Training that is not nine thousand
           pixels down. */}
-      <PartRail parts={PARTS} ink={ink} bdr={bdr} card={card}
-        warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
+      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+        more="All four of them" height={260}>
+        <PartRail parts={PARTS} ink={ink} bdr={bdr} card={card}
+          warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
+      </FoldOnPhone>
 
       <PartMark id="you"/>
 
@@ -5587,7 +5641,9 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           chapter card is now about two screens further down than it was.
           The button on the record card in the hero jumps straight to the
           grid for anybody who does not want the tour. */}
-      <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
+      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things">
+        <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
+      </FoldOnPhone>
 
       {/* The reader's own shape, live. */}
       {/* The thing itself rather than an explanation of it: the shape,
@@ -6562,8 +6618,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       {/* Why this exists, then an honest ask for feedback, deliberately the
           last two things on the page and in that order: explain the why
           first, then invite the reader to help shape what comes next. */}
-      <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
-      <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
+      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" height={240}>
+        <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
+      </FoldOnPhone>
+      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it">
+        <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
+      </FoldOnPhone>
 
       {/* Anything anybody has said about this, and nothing else. It draws
           nothing at all while there is nothing real to draw, which is the

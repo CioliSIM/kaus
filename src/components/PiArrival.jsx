@@ -196,38 +196,33 @@ const DRIFT = [{ x: 0, y: 0 }, { x: -22, y: -16 }, { x: 8, y: -7 }, { x: -14, y:
 // poked Pi could be told the same fact twice in one visit. Replaced with
 // eight he does not say anywhere else.
 const QUIPS = [
+  // ── WHAT PI SAYS ON THE WAY IN, AND IT IS NOT A MATHS FACT ─────────────
+  // Simone, 30 November: "nella home vorrei che dicesse cose divertenti e
+  // brevi, intriganti sull'utente e per incuriosirlo ad aprire il tutto."
+  //
+  // These used to be anecdotes: the taxi and the number 1729, the rice on
+  // the chessboard, the soap bubble. All true, all good, and all the wrong
+  // job. A person standing outside a door does not want to be taught
+  // something, they want a reason to open it. So every line here is short,
+  // is about the READER rather than about mathematics, and leaves something
+  // unfinished that is only finished inside.
+  //
+  // NOTHING HERE INVENTS A NUMBER. No line claims a proportion of people
+  // get anything wrong, because nobody has measured it. What they claim is
+  // what the app actually does, which is checkable in ten minutes.
   "Still here.",
-  // THIS SLOT USED TO BE "I was counting the chapters you have not
-  // opened. It is restful." It is the second thing he ever says
-  // unprompted, and it was a remark about the reader's attendance,
-  // delivered as a joke, which is the worst version of that remark
-  // because it cannot be answered. The second thing he says is now
-  // something nobody knows.
-  "Here is one. Take any three-digit number and write it twice, so 412 becomes 412412. That number always divides by seven, by eleven and by thirteen. Always.",
+  "I know nothing about you yet. Open one chapter and that changes quickly.",
   "Ask me something inside a chapter. Out here I am mostly decorative.",
-  "The Romans had no symbol for nothing at all, and their engineers built aqueducts anyway. "
-    + "I find that mildly unsettling.",
-  "I do not get bored. I get curious. From outside they look the same.",
-  "Somebody asked a mathematician in a taxi once whether 1729 was a dull number. He said no: it is "
-    + "the smallest that is two different sums of two cubes. He had worked it out on the way there.",
-  // The wave-is-a-circle line lives in the home page's hooks, where it
-  // introduces a chapter. Saying it here as well made Pi repeat himself
-  // across two scripts on one screen.
-  "Fold a sheet of A4 in half and you get the same shape again, smaller. That is why it is one to root two and not something rounder.",
-  "The word algebra comes from the title of a book about restoring what is missing from "
-    + "both sides. We are still doing exactly that.",
-  "I cannot flip a coin for you. I am made of arithmetic, so I would have to decide, and then it is "
-    + "not a coin any more.",
-  "Pi keeps turning up in questions with no circle anywhere in them. I have stopped being "
-    + "surprised by it and started being suspicious.",
-  "One grain of rice on the first square of a chessboard, doubling every square. The whole board "
-    + "comes to eighteen quintillion grains, about as much rice as the world grows in a year. The "
-    + "king in that story did not check.",
-  "Gauss kept a private diary of things he had worked out and published almost none of it. People "
-    + "kept discovering things and then finding them already in there, decades old.",
-  "A soap bubble solves a problem nobody taught it: least surface for the air inside. It gets the "
-    + "answer right every time, instantly, with no algebra at all.",
-  "The largest prime anybody has written down has more than forty million digits. Somebody checked it.",
+  "Six questions is usually enough for me to name something you believe that is not true.",
+  "You are allowed to be wrong in here. That is the entire point of it.",
+  "Most of this kind of thing tells you the answer was wrong. I tell you what made the wrong one look right.",
+  "Nothing you do here leaves your browser. Not the answers, not the mistakes, none of it.",
+  "The chapters are further down. I have no plans, I will wait.",
+  "Open anything at all. Worst case you lose four minutes.",
+  "It is free and there is nothing to sign up for. I checked twice, it made me suspicious too.",
+  "You scroll like someone deciding. Decide.",
+  "Twenty-two doors down there and I have no idea which one is yours.",
+  "I am better at this than I look. Admittedly I look like a pi sign in a tracksuit.",
 ]
 // ONE unprompted second thought, somewhere between a minute and two after
 // he settles, and never a second one. This is the line that decides
@@ -237,32 +232,18 @@ const QUIPS = [
 // you. Twice would be nagging, so there is a flag and it is only ever set
 // once.
 const AFTERTHOUGHTS = [
+  // The second thing he says, a minute later, once. Same rule as the quips:
+  // short, about the reader, and a reason to open something rather than a
+  // fact to be taught. Somebody who stands in a corner in silence forever
+  // is a greeter. Somebody who, a minute later, says one more thing is in
+  // the room with you. Twice would be nagging, so there is a flag and it is
+  // only ever set once.
   "One more thing and then I will leave you alone. The chapters are further down.",
-  // "I like that in a person" is the streak opener's line on the home page,
-  // and hearing the same compliment twice in one visit makes both of them
-  // sound automatic.
   "Still reading, I see. I will stop hovering.",
-  // THIS LINE WAS BROKEN AND MEANT NOTHING: "Take your time. I have nothing
-  // but." The idiom needs its last word, and a coach whose jokes do not
-  // parse is worse than a coach with no jokes.
   "Take your time. I have nothing but time.",
   "If you are looking for the one everybody finds hard, it is Limits. Chapter seven.",
-  // THIS LINE TEASED AND DELIVERED NOTHING: "I thought of something. It can
-  // wait. It was about parabolas." Simone: "è noioso". Its neighbours in
-  // this pool all hand the reader a true thing that startles them, and this
-  // one handed over an ellipsis. Parabolas have the better fact anyway, and
-  // almost nobody has been told it: ellipses come in every shape from
-  // circle to splinter, hyperbolas open at every angle, and parabolas are
-  // all one curve. The whole family has exactly one member.
-  "One about parabolas, since you are here. There is only one of them. Every parabola you have ever drawn is that same curve, seen from nearer or further off.",
-  // THE GOOD HALF OF THIS LINE WAS THE FIRST CLAUSE. It used to go on to
-  // explain itself, "it would wreck the one-factorisation rule if it were",
-  // which is a rule the reader has not met and which arrives as homework.
-  // Simone: "e interessante ma accorcialo e miglioralo." The consequence is
-  // more startling than the rule it breaks, so the line now ends on the
-  // consequence.
-  "A thought, while you are here. One is not prime by decision, not by discovery. Let it in and six breaks into primes in infinitely many ways.",
-  "One more. There are only five regular solids in three dimensions. Not five known: five possible, and the Greeks proved there is no sixth.",
+  "Whatever you pick first, I will have something to say about how you answered it. That is a promise and a warning.",
+  "You have read more of this page than most people read of anything. Go on then.",
   "No rush. The mathematics has been here for two thousand years, it will hold.",
 ]
 
