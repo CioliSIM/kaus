@@ -397,3 +397,22 @@ input:focus-visible {
   .kaus-cardx { padding-left: 0.7rem !important; padding-right: 0.7rem !important; }
   .kaus-point { font-size: clamp(1.14rem, 4.2vw, 1.46rem) !important; line-height: 1.45 !important; }
 }
+
+/* ── THE SAME TYPE IS NOT THE SAME READ ───────────────────────────────────
+   Measured, and the number is the whole explanation. The prose is 19px on
+   a desktop and 19px on a phone: identical. What differs is the column it
+   sits in, 665px against 268px, so a line holds 68 characters on one and
+   29 on the other. Twenty nine characters is four words: the eye reaches
+   the end of a line before it has started, and the page reads as enormous
+   however small the letters are. Simone asked for a middle between the two
+   and that middle is a number, somewhere around forty.
+   Two things get it there. The side gutter stops being a desktop measure
+   (see Home.jsx), and the root size comes down on a narrow screen, which
+   carries every rem in the project with it. Nothing is restyled one block
+   at a time, and the desktop is untouched.
+   Anything sized in px stays where it is, which is deliberate: a 44px
+   touch target is 44px because a thumb is a thumb, not because the text
+   around it is a certain size. */
+@media (max-width: 700px) {
+  html { font-size: 14px; }
+}

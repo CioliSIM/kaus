@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, Suspense } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { getProgress, getPctForModule, getModuleStats } from "./useProgress"
+import { getProgress, getPctForModule, getModuleStats, onboardingInviteDue, dismissOnboardingPrompt} from "./useProgress"
 import { getRecommendation } from "./recommend"
 import { getRankProgress, getOverallRating, rankForPoints, getAllSkills, RANKS, dueSkills } from "./useSkillRating"
 import KausMark from "./KausMark"
@@ -1213,6 +1213,53 @@ function VoiceSection({ ink, ink2, bdr, card, sand, darkMode }) {
   )
 }
 
+// ── THE THREE QUESTIONS, OFFERED AND NOT IMPOSED ─────────────────────────
+//
+// They used to stand in front of the first chapter anybody pressed. That is
+// the fault Simone reported: a press that opens something else. They are
+// still worth asking, because the level, the field and the goal are what
+// every recommendation in the app is built on, so they move here, onto the
+// page the reader is already on, where taking them is a choice and leaving
+// them costs nothing.
+//
+// It appears only for a reader who has not answered, it can be sent away,
+// and once sent away it does not come back for a fortnight. That is the
+// same machinery the old gate used; what has changed is that it no longer
+// has a door behind it.
+function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen }) {
+  const [gone, setGone] = useState(false)
+  const due = (() => { try { return onboardingInviteDue() } catch { return false } })()
+  if (gone || !due) return null
+  const warmT = textSafe(warm, darkMode)
+  return (
+    <div style={{ marginBottom:"2.6rem", padding:"1.1rem 1.2rem", background:card,
+                  border:`1px solid ${bdr}`, borderLeft:`4px solid ${warmT}`, borderRadius:14 }}>
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", letterSpacing:"0.14em",
+                    textTransform:"uppercase", color:warmT, fontWeight:800, marginBottom:"0.45rem" }}>
+        Three questions
+      </div>
+      <p style={{ margin:"0 0 0.9rem", fontSize:"1.08rem", lineHeight:1.55, color:ink }}>
+        Where you are, what you are drawn to, and what you want out of this. A minute,
+        and everything this page suggests afterwards is aimed at you rather than at nobody.
+      </p>
+      <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap" }}>
+        <button onClick={onOpen}
+          style={{ background:warmT, border:"none", borderRadius:11, color:"#fff", cursor:"pointer",
+                   minHeight:46, padding:"0 1.1rem", fontFamily:"'DM Mono',monospace",
+                   fontSize:"0.9rem", fontWeight:800, letterSpacing:"0.06em" }}>
+          Answer them
+        </button>
+        <button onClick={() => { try { dismissOnboardingPrompt() } catch {} ; setGone(true) }}
+          style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:11, color:ink2,
+                   cursor:"pointer", minHeight:46, padding:"0 1.1rem",
+                   fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", fontWeight:700 }}>
+          Not now
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, darkMode, height = 300 }) {
   const [narrow, setNarrow] = useState(() => {
     try { return window.matchMedia("(max-width: 700px)").matches } catch { return false }
@@ -1239,7 +1286,7 @@ function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, d
         style={{ display:"block", width:"100%", marginTop:"-0.4rem", marginBottom:"2.2rem",
                  background:"none", border:"none", borderTop:`1px solid ${bdr}`,
                  paddingTop:"0.9rem", cursor:"pointer", color:ink2, minHeight:48,
-                 fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:700,
+                 fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", fontWeight:700,
                  letterSpacing:"0.12em", textTransform:"uppercase" }}>
         {more} ↓
       </button>
@@ -5108,7 +5155,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // be ignored.
   if (caseSession) {
     return (
-      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem 2rem 6rem" }}>
+      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(0.7rem,3vw,2rem) 6rem" }}>
         <BackPill onClick={() => setCaseSession(null)}
           style={{ marginBottom:"1.8rem" }} hue={warm} dark={darkMode}>
           Back to training ground
@@ -5123,7 +5170,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
 
   if (ctSession) {
     return (
-      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem 2rem 6rem" }}>
+      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(0.7rem,3vw,2rem) 6rem" }}>
         {/* NOT "back to the training ground". That is the name of part 02,
             the twenty-two chapters, and leaving a mixed run does not go
             there: it goes back out to the page this section lives on.
@@ -5149,7 +5196,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   }
 
   return (
-    <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem 2rem 6rem" }}>
+    <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(0.7rem,3vw,2rem) 6rem" }}>
 
       {/* Top bar: the streak, and nothing else. */}
       <div style={{ display:"flex", justifyContent:"flex-end", alignItems:"center", marginBottom:"2rem" }}>
@@ -5337,6 +5384,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 built under it, and the hundred things a day nobody notices
                 are this subject. The third, that you have to be born with
                 it, belongs to the athlete, so the athlete answers it. */}
+            {/* THE MANIFESTO IS THE POINT AND IT IS ALSO THREE SCREENS. On a
+                phone the pull quote opens at its first lines with the rest one
+                press away, so the chapters are reachable in a screen and a half
+                instead of five. On a desktop this wrapper does not exist. */}
+            <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+              more="The rest of the case" height={300}>
             <motion.div className="kaus-pullquote"
               initial={{ opacity:0, y:14, x:10, rotate:-1.1 }}
               animate={{ opacity:1, y:0, x:0, rotate:-0.6 }}
@@ -5365,6 +5418,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 noticing they were mathematics at all.
               </p>
             </motion.div>
+            </FoldOnPhone>
 
             <motion.p initial={{ opacity:0, y:12, x:8 }} animate={{ opacity:1, y:0, x:0 }}
               transition={{ duration:0.5, delay:0.78, ease:"easeOut" }}
@@ -5668,6 +5722,13 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
         <PartRail parts={PARTS} ink={ink} bdr={bdr} card={card}
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
       </FoldOnPhone>
+
+      {/* Before the chapters, because that is where a reader is deciding
+          which one to open and the answers change what is suggested. */}
+      {!(profile && profile.level) && (
+        <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+          darkMode={darkMode} onOpen={openOnboarding}/>
+      )}
 
       <PartMark id="you"/>
 

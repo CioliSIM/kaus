@@ -532,8 +532,23 @@ export default function App() {
   // and leave the reader to find the rest, which is the difference between a
   // plan and a list of links. `opts` is optional and the old call shape, one
   // argument, still opens the lesson at the top.
+  // ── A PRESS OPENS THE THING PRESSED ───────────────────────────────────
+  //
+  // This used to divert. A visitor who pressed Quadratics on their first
+  // visit was taken to #/start and handed three questions, with the chapter
+  // they had asked for held in `pendingModule` and offered again at the
+  // bottom of the form. The note above says asking is not blocking, and the
+  // way out was real, but measured from the reader's side it is a press
+  // that opens something else, and Simone reported it as a bug before
+  // anybody told him it was deliberate: "quando premo un chapter capita che
+  // mi riporta alla schermata iniziale".
+  //
+  // He is right. A questionnaire in front of a door is a door that does not
+  // work. The three questions are worth asking and they are still asked:
+  // the invitation now sits on the home page, where it can be taken or left
+  // (see the onboarding offer in Home.jsx), and `pendingModule` still works
+  // for the reader who opens the questions from there.
   function openChapter(n, opts) {
-    if (mustAsk) { setPendingModule(n); setScreen("onboarding"); return }
     setCurrentModule(n)
     setOpenAt(Number.isInteger(opts?.at) && opts.at >= 0 ? opts.at : null)
     setOpenMode(opts?.mode === "practice" || opts?.mode === "match" ? opts.mode : null)

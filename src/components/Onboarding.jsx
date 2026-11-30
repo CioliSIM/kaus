@@ -223,15 +223,15 @@ const GOAL_CLAUSE = {
 const QUESTIONS = [
   { kicker: "Where it stops",
     title: "Where does it stop being easy?",
-    sub: "Nine lines, easiest first. Point at the first one you could not do today.",
+    sub: "Easiest first. Tap the first one you could not do today.",
     pi: "Do not be generous with yourself here. If I place you too high you will spend a week quietly lost, and that would be my fault rather than yours." },
   { kicker: "What you want",
     title: "What do you most want to get properly good at?",
-    sub: "Not where you are weakest. Where you want to end up. Whatever you pick goes to the front of the plan.",
+    sub: "Not where you are weakest. Where you want to end up.",
     pi: "You are allowed to choose something you can already do. Wanting to go back and own it properly is a better reason than not knowing it." },
   { kicker: "What for",
     title: "And what are you training for?",
-    sub: "All four get you the same twenty-two chapters. What changes is the road through them.",
+    sub: "Same chapters either way. What changes is the road through them.",
     pi: "There is no ambitious answer here and no modest one. There is only the true one, and it is the only one I can plan around." },
 ]
 
@@ -242,7 +242,17 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
   const sandT = textSafe(pal.sand, dark)
   const T = { pal, dark, warmT, sageT, sandT }
 
-  const [open, setOpen] = useState(false)   // past the coach's hello
+  // ── THE HELLO IS GONE, BECAUSE IT IS NOW THE SECOND TIME ─────────────
+  // It made sense while these questions STOOD in front of a chapter: the
+  // reader had not asked for them and Pi owed them an explanation and a way
+  // out. Since the gate was removed they arrive here by pressing a card on
+  // the home page that says Three questions and has an Answer them button on
+  // it, so a screen of 87 words explaining that there are three questions is
+  // a tax on somebody who has already agreed. Simone: "rendiamole migliori
+  // sia esteticamente che in pratica, piu veloci e divertenti."
+  // The way out has not gone anywhere, it moved onto the questions
+  // themselves, which is where somebody actually changes their mind.
+  const [open, setOpen] = useState(true)
   const [step, setStep] = useState(0)       // 0,1,2 = the three, 3 = the season
   // One press, one step. The ref is set synchronously so a second press
   // cannot slip in before React has rendered the step the first one asked
@@ -429,10 +439,6 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
             <Head q={q} i={0} T={T} />
             <PiPanel T={T} mood="thinking" text={q.pi} size={54} />
             <Ladder T={T} hover={hover} setHover={setHover} onPick={v => answer(0, v)} />
-            <p style={{ fontSize: "1rem", color: pal.ink2, margin: "1.1rem 0 0",
-                        lineHeight: 1.6 }}>
-              There is no wrong place to stop, and nothing above it is ever locked.
-            </p>
           </motion.div>
         )}
 
@@ -478,6 +484,26 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
             rung={rung} field={field} goal={goal} onRedo={() => { setStep(0); setHover(null) }} />
         )}
       </AnimatePresence>
+
+      {/* ── THE WAY OUT, WHERE SOMEBODY ACTUALLY CHANGES THEIR MIND ────────
+          It used to live on the hello screen, which was the one place
+          nobody wanted it: a reader has not decided to leave before they
+          have seen what is being asked. It sits under the questions now,
+          quiet, and the fortnight's silence it buys is the same one the
+          home page's offer already honours. It is gone on the last screen,
+          where the season is being handed over and leaving means refusing
+          something that is already made. */}
+      {onSkip && !react && step < 3 && (
+        <div style={{ marginTop: "2rem", borderTop: `1px solid ${pal.bdr}`, paddingTop: "1rem" }}>
+          <button onClick={onSkip}
+            style={{ background: "none", border: "none", padding: "0.5rem 0", minHeight: 44,
+                     cursor: "pointer", textAlign: "left", fontFamily: MONO,
+                     fontSize: "0.86rem", fontWeight: 700, letterSpacing: "0.1em",
+                     textTransform: "uppercase", color: pal.ink2 }}>
+            Not now
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -850,6 +876,22 @@ function Reaction({ T, react, step, onGo }) {
   // screen reader has no way of noticing on its own.
   const r = react.rung != null ? LADDER[react.rung]
           : react.top ? TOP : null
+
+  // ── A SENTENCE DOES NOT NEED A SCREEN AND A PRESS ─────────────────────
+  // After the ladder this panel carries a worked solution of the very line
+  // the reader pointed at, which is worth stopping for and is the best
+  // thing in the whole flow. After the other two it carries one sentence of
+  // Pi's and a button, which is a screen and a tap spent on four seconds of
+  // reading. So when there is no card, the line is shown, read, and the
+  // flow moves on by itself. Pressing still moves it on at once, and
+  // nothing is removed: the words are the same words.
+  useEffect(() => {
+    if (r) return
+    const words = String(react.says || "").trim().split(/\s+/).length
+    const ms = Math.min(7000, Math.max(2600, words * 260))
+    const t = setTimeout(() => { try { onGo() } catch {} }, ms)
+    return () => clearTimeout(t)
+  }, [r, react, onGo])
   const cat = r ? textSafe(CAT_COLOR[r.cat] || pal.warm, dark) : null
   return (
     <motion.div {...slide} role="status" aria-live="polite">
