@@ -74,9 +74,42 @@ function kausSite() {
       // $1 inside a replacement STRING, so a domain containing a dollar
       // sign would quietly rewrite itself into the head. A function is
       // handed the match and returns exactly what it is given.
+      // ── WHAT A SEARCH ENGINE IS TOLD ABOUT THE SITE ITSELF ─────────────
+      // A page can describe itself in the title and the description and
+      // still leave an engine with no idea what the SITE is, who publishes
+      // it, or what its mark looks like. That is the gap behind "searching
+      // kaus.academy gives me no logo": there was nothing anywhere on the
+      // page naming an organisation or pointing at an image of it.
+      //
+      // This is the smallest graph that closes it. An Organization with a
+      // square logo, a WebSite that names it as the publisher, and the
+      // thing itself declared for what it is, a free learning resource that
+      // runs in a browser. The logo is the 512px square, because a logo
+      // offered to a search engine has to be a real image at a real size
+      // rather than a favicon.
+      const ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "Organization", "@id": `${SITE}/#org`, name: "Kaus",
+            url: `${SITE}/`, logo: `${SITE}/icon-512.png`, image: `${SITE}/og.png`,
+            founder: { "@type": "Person", name: "Simone Urciuoli" } },
+          { "@type": "WebSite", "@id": `${SITE}/#site`, name: "Kaus",
+            url: `${SITE}/`, inLanguage: "en",
+            publisher: { "@id": `${SITE}/#org` } },
+          { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "Kaus",
+            url: `${SITE}/`, applicationCategory: "EducationalApplication",
+            operatingSystem: "Any browser",
+            inLanguage: "en",
+            isAccessibleForFree: true,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+            publisher: { "@id": `${SITE}/#org` },
+            description: "Twenty-two chapters of mathematics worked rather than read, with a coach that names the belief behind a wrong answer." },
+        ],
+      }
       const head =
         `<link rel="canonical" href="${SITE}/" />\n    `
         + `<meta property="og:url" content="${SITE}/" />\n    `
+        + `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n    `
         + '<meta property="og:type"'
       return html
         .replace(/content="\/og\.png"/g, () => `content="${SITE}/og.png"`)

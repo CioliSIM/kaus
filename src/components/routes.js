@@ -176,7 +176,7 @@ const SKILLS_TITLE = {
 // takes over. They were "Kaus · train your mathematical mind" and "Kaus", so
 // a crawler that executes the page saw the short one replace the long one a
 // second after it loaded, which is the version it would have kept.
-const HOME_TITLE = "Kaus \u00b7 train your mathematical mind"
+const HOME_TITLE = "Kaus \u00b7 the maths trainer that tells you why you were wrong"
 export function titleFor(screen, { module: n, skillsView } = {}) {
   const site = "Kaus"
   if (screen === "module") {

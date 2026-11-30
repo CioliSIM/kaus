@@ -2419,17 +2419,30 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           </span>
         </motion.div>
       )}
+      {/* ── THE COACH READS LIKE THE COACH IN THE CHAPTERS NOW ──────────
+          Simone, 30 November: the lines in practice and in cross
+          training are "scritti piccolissimi" and sit in "caselle verdi
+          orrende", and they should look like the coach in the Learn
+          slides, which we worked on.
+          He was right and the numbers say by how much. A Learn slide
+          sets Pi at 1.22rem to 1.3rem, line height 1.6 to 1.78, in full
+          ink, against the paper, with a single rule down the left. This
+          strip set him at 0.98rem, in the MUTED ink, inside a tinted
+          box with a border on all four sides and a 16px radius. Two
+          different objects, and the smaller one was carrying the more
+          important sentence.
+          Worse in cross training, where chapterOpenerFor returns null:
+          the only line on the screen, the one that says what the whole
+          exercise is, was wearing the style written for a throwaway
+          greeting.
+          So the box goes and the chapter's own shape arrives: one rule
+          down the left, the paper behind it, and the sentence set at
+          reading size. */}
       {questionsShown === 1 && !feedback && (
         <motion.div initial={{ opacity:0, y:-8 }} animate={{ opacity:1, y:0 }}
           transition={{ duration:0.45 }}
-          style={{ marginBottom:"1rem", padding:"0.7rem 0.9rem 0.7rem 0.8rem",
-                   background: dark ? (isMatch ? "rgba(201,162,39,0.10)" : "rgba(45,90,78,0.14)")
-                                    : (isMatch ? "rgba(168,137,62,0.06)" : "rgba(45,90,78,0.07)"),
-                   borderTop: `1.5px solid ${isMatch ? pal.sand : pal.sage}3d`,
-                   borderRight: `1.5px solid ${isMatch ? pal.sand : pal.sage}3d`,
-                   borderBottom: `1.5px solid ${isMatch ? pal.sand : pal.sage}3d`,
-                   borderLeft:`4px solid ${isMatch ? pal.sand : pal.sage}`,
-                   borderRadius:16 }}>
+          style={{ marginBottom:"1.15rem", paddingLeft:"1.05rem",
+                   borderLeft:`3px solid ${isMatch ? pal.sand : pal.sage}` }}>
           <PiSays text={chapterOpen ? opener + " " + chapterOpen : opener}
             mood="idle" dark={dark} size={46} speakNow id="practice-open"
             markCol={isMatch ? pal.sand : pal.sage}>
@@ -2447,12 +2460,22 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 what THIS chapter's questions are really testing. The
                 greeting is a quiet opening line now, and the chapter's own
                 line is the one set at reading size in full ink. */}
-            <span style={{ fontSize:"0.98rem", lineHeight:1.45, color:pal.ink2, fontWeight:600 }}>
+            {/* WHICHEVER LINE IS THE ONLY ONE IS THE ONE SET AT READING
+                SIZE. With a chapter line under it the greeting is genuinely
+                the smaller thing and is set as such. Without one, as in
+                cross training and in a match, the greeting IS the address
+                and gets the full treatment rather than inheriting the
+                quiet one by accident. */}
+            <span style={{ display:"block",
+                           fontSize: chapterOpen ? "1.06rem" : "1.24rem",
+                           lineHeight: chapterOpen ? 1.5 : 1.62,
+                           color: chapterOpen ? pal.ink2 : pal.ink,
+                           fontWeight: 500 }}>
               {opener}
             </span>
             {chapterOpen && (
-              <span style={{ display:"block", marginTop:"0.4rem", fontSize:"1.1rem",
-                             lineHeight:1.52, color:pal.ink, fontWeight:500 }}>
+              <span style={{ display:"block", marginTop:"0.5rem", fontSize:"1.24rem",
+                             lineHeight:1.62, color:pal.ink, fontWeight:500 }}>
                 {chapterOpen}
               </span>
             )}
@@ -2756,13 +2779,12 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
               everywhere else. */}
           {!feedback && q.hint && hintRevealedForCurrent && (
             <motion.div initial={{ opacity:0, y:6 }} animate={{ opacity:1, y:0 }}
-              style={{ marginBottom:"1rem", background: dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.06)",
-                       borderTop:`1.5px solid ${pal.sage}3d`, borderRight:`1.5px solid ${pal.sage}3d`,
-                       borderBottom:`1.5px solid ${pal.sage}3d`, borderLeft:`4px solid ${pal.sage}`,
-                       borderRadius:16, padding:"0.7rem 0.9rem 0.7rem 0.8rem" }}>
+              style={{ marginBottom:"1.15rem", paddingLeft:"1.05rem",
+                       borderLeft:`3px solid ${pal.sage}` }}>
               <PiSays text={typeof q.hint === "string" ? q.hint : ""} mood="idle" dark={dark}
-                      size={40} speakNow id={`hint-${questionsShown}`} markCol={pal.sage}>
-                <span style={{ fontSize:"1.06rem", lineHeight:1.5, color:pal.ink, fontWeight:500 }}>
+                      size={44} speakNow id={`hint-${questionsShown}`} markCol={pal.sage}>
+                <span style={{ display:"block", fontSize:"1.22rem", lineHeight:1.6,
+                               color:pal.ink, fontWeight:500 }}>
                   {q.hint}
                 </span>
               </PiSays>

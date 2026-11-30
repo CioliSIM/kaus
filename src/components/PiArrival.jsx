@@ -247,7 +247,14 @@ const AFTERTHOUGHTS = [
   // parse is worse than a coach with no jokes.
   "Take your time. I have nothing but time.",
   "If you are looking for the one everybody finds hard, it is Limits. Chapter seven.",
-  "I thought of something. It can wait. It was about parabolas.",
+  // THIS LINE TEASED AND DELIVERED NOTHING: "I thought of something. It can
+  // wait. It was about parabolas." Simone: "è noioso". Its neighbours in
+  // this pool all hand the reader a true thing that startles them, and this
+  // one handed over an ellipsis. Parabolas have the better fact anyway, and
+  // almost nobody has been told it: ellipses come in every shape from
+  // circle to splinter, hyperbolas open at every angle, and parabolas are
+  // all one curve. The whole family has exactly one member.
+  "One about parabolas, since you are here. There is only one of them. Every parabola you have ever drawn is that same curve, seen from nearer or further off.",
   // THE GOOD HALF OF THIS LINE WAS THE FIRST CLAUSE. It used to go on to
   // explain itself, "it would wreck the one-factorisation rule if it were",
   // which is a rule the reader has not met and which arrives as homework.

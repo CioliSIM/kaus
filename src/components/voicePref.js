@@ -53,3 +53,29 @@ export function writeVoicePref(on) {
     if (s) s.setItem(VOICE_KEY, on ? "1" : "0")
   } catch {}
 }
+
+// ── WHICH VOICE, NOT JUST WHETHER ────────────────────────────────────────
+//
+// On a phone this is not a preference, it is a repair. iOS hands a web page
+// only the compact system voices: the Enhanced and Premium packs a reader
+// can download in Settings are for the operating system's own Spoken
+// Content and are never exposed to a browser, and since every browser on
+// iOS runs WebKit there is no browser that escapes it. So the best a page
+// can do on a phone is choose well among a short list of ordinary voices,
+// and which of them is least bad differs by device and by ear. Nobody can
+// decide that from here.
+//
+// Unlike the silence, this is remembered for good. A reader who has found
+// the voice they can stand should not have to find it again tomorrow.
+const VOICE_NAME_KEY = carryOver("delta_voice_name", "kaus_voice_name")
+
+export function readVoiceName() {
+  try { return window.localStorage.getItem(VOICE_NAME_KEY) || null } catch { return null }
+}
+
+export function writeVoiceName(name) {
+  try {
+    if (name) window.localStorage.setItem(VOICE_NAME_KEY, name)
+    else window.localStorage.removeItem(VOICE_NAME_KEY)
+  } catch {}
+}

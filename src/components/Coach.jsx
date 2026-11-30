@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useId } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { litText } from "./textSafe"
 import { runningAudioCtx } from "./audio"
-import { voiceOn, writeVoicePref } from "./voicePref"
+import { voiceOn, writeVoicePref, readVoiceName, writeVoiceName } from "./voicePref"
+import { speakable } from "./speakable"
 import { sfxTap } from "./sfx"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,6 +31,13 @@ const MOOD_SPEED = {
 }
 
 
+// Apple's phones and tablets run one speech engine with its own rules, and
+// three separate repairs below need to know when they are on it. iPadOS
+// reports itself as a Mac, so the touch test is part of the question.
+const IS_IOS = typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
+   (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1))
+
 let _userGestured = false
 // A LINE IS WAITING FOR THE FIRST TOUCH. Chrome refuses speechSynthesis
 // before the page has been interacted with, and refuses it silently, so
@@ -55,11 +63,57 @@ export function useAudioBlocked() {
   return b
 }
 const GESTURE_EVT = "delta-first-gesture"
+
+// ── UNLOCKING THE ENGINE INSIDE THE GESTURE, WHICH IS THE ONLY MOMENT ─────
+//
+// Everything below this line assumes that once the page has been touched,
+// speech works. On iOS that is not true. Safari accepts the FIRST
+// speechSynthesis.speak() of a page only while a user gesture is still being
+// handled: the same tick, not a second later. Every line Pi says arrives
+// later than that, after a render, after a route change, after a delay
+// measured in whole seconds, so on an iPhone the first line of a visit is
+// handed to an engine that has never been unlocked and is dropped without
+// an error, without an onstart, and without an onend.
+//
+// Reported exactly that way: "when a user enters for the first time the
+// first coach message is not heard".
+//
+// The fix is one silent utterance, spoken synchronously in the listener for
+// the very first press. It says nothing, at zero volume, and its only job is
+// to be the speak() that happens inside the gesture. Everything Pi says
+// after it is accepted normally.
+//
+// It runs on every browser rather than behind a user-agent test: elsewhere
+// it is a single empty utterance that costs nothing, and a user-agent test
+// is the thing that rots.
+let _engineUnlocked = false
+function unlockSpeech() {
+  if (_engineUnlocked) return
+  _engineUnlocked = true
+  try {
+    const synth = window.speechSynthesis
+    if (!synth) return
+    const u = new SpeechSynthesisUtterance(" ")
+    u.volume = 0
+    u.rate = 1
+    // iOS picks the device's own default for an utterance with no language,
+    // and on a phone set to Italian that default is an Italian voice. Even
+    // this silent one is told what it is, so the engine warms up on the
+    // right language.
+    const v = chosenVoice()
+    if (v) { u.voice = v; u.lang = v.lang || "en-GB" } else u.lang = "en-GB"
+    synth.speak(u)
+  } catch {}
+}
+
 if (typeof window !== "undefined") {
   const _markGesture = () => {
     const first = !_userGestured
     _userGestured = true
     setAudioBlocked(false)
+    // Synchronous, and before anything else: the unlock has to be the first
+    // thing this handler does or it is no longer inside the gesture.
+    unlockSpeech()
     if (first) { try { window.dispatchEvent(new Event(GESTURE_EVT)) } catch {} }
   }
   window.addEventListener("pointerdown", _markGesture, { once: false, passive: true })
@@ -107,10 +161,38 @@ export function useAudioNeedsGesture() {
   return need
 }
 
+// ── ONE VOICE, CHOSEN ONCE, AND NEVER LEFT TO THE SYSTEM ──────────────────
+//
+// Reported from an iPhone, and it was two faults wearing one coat: the voice
+// changed in the middle of a session, and one of the voices was reading
+// English with the wrong accent and the wrong sounds.
+//
+// Both come from the same place. buildUtterance used to call getVoices() and
+// choose again for EVERY line. On iOS that list is not stable: it is empty
+// for the first moments of a page, it can come back empty again later, and
+// it is populated in more than one step. So one line was built while the
+// list held the chosen voice and the next while it held nothing, and the
+// guard `if (voices.length)` meant the second line went out with no voice
+// set at all.
+//
+// An utterance with no voice is not read in a default English voice. It is
+// read by whatever the DEVICE prefers, and on an Italian iPhone that is an
+// Italian voice reading English words with Italian vowels. That is the
+// "pronuncia male", and the male and female alternating is simply the engine
+// handing back a different default from one line to the next.
+//
+// So: the name is chosen once from the first non-empty list and kept. Every
+// utterance looks that name up in the CURRENT list, because iOS can refuse a
+// voice object left over from an earlier call, and falls back to the last
+// object that worked rather than to nothing. And utt.lang is always set, so
+// that even in the worst case the engine is told which language this is.
+const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|junior|organ|pipe organ|princess|ralph|rocko|superstar|trinoids|whisper|wobble|zarvox|fred|grandma|grandpa|flo|eddy|reed|sandy|shelley|rocko)\b/i
+const FEMALE = /(samantha|karen|moira|tessa|fiona|victoria|zira|hazel|alice|allison|susan|aria|jenny|sonia|libby|cortana|martha|nicky|catherine|serena|female)/i
+
 function getBestVoice(voices) {
   // Microsoft neural voices ship with Edge and are available to every
-  // browser on Windows, so they head the list. The order runs from the
-  // deepest and warmest male voices down to the generic ones.
+  // browser on Windows, so they head the list. Then the Apple male voices,
+  // which is what an iPhone and a Mac actually carry, then the generic ones.
   const priority = [
     "Microsoft Ryan Online (Natural) - English (United Kingdom)",
     "Microsoft Guy Online (Natural) - English (United States)",
@@ -119,21 +201,82 @@ function getBestVoice(voices) {
     "Microsoft George - English (United Kingdom)",
     "Microsoft David - English (United States)",
     "Microsoft Mark - English (United States)",
-    "Daniel",              // macOS neural male
+    "Daniel",              // iOS and macOS, en-GB, the one to want
+    "Arthur",              // iOS, en-GB
+    "Aaron",               // iOS, en-US
     "Alex",                // macOS male
+    "Gordon",              // iOS, en-AU
     "Google UK English Male",
+    "Google US English",
   ]
   for (const name of priority) {
     const v = voices.find(v => v.name === name)
     if (v) return v
   }
-  // Avoid known female voices as fallback
-  const female = ["Samantha","Karen","Moira","Tessa","Fiona","Victoria","Zira",
-    "Hazel","Alice","Allison","Susan","Aria","Jenny","Sonia","Libby","Cortana",
-    "Google UK English Female","Google US English Female"]
-  return voices.find(v =>
-    v.lang.startsWith("en") && !female.some(f => v.name.includes(f))
-  ) || voices.find(v => v.lang.startsWith("en")) || voices[0]
+  // Nothing by name. Take an English voice that is neither a novelty voice
+  // nor a known female one, then any English voice. voices[0] is deliberately
+  // NOT the last resort any more: on a device whose system language is not
+  // English it is an Italian or a Spanish voice, which is worse than letting
+  // the engine choose by lang alone.
+  const en = voices.filter(v => (v.lang || "").toLowerCase().startsWith("en"))
+  return en.find(v => !NOVELTY.test(v.name) && !FEMALE.test(v.name))
+      || en.find(v => !NOVELTY.test(v.name))
+      || en[0]
+      || null
+}
+
+// The name chosen for this page, and the last object that was accepted.
+let _voiceName = null
+let _voiceObj = null
+export function chosenVoice() {
+  let list = []
+  try { list = window.speechSynthesis.getVoices() || [] } catch {}
+  if (!list.length) return _voiceObj        // keep whatever worked last time
+  // What the reader picked, if they ever picked, outranks everything. It is
+  // checked against the live list every time rather than trusted, because a
+  // voice can be removed from a device between one visit and the next.
+  const wanted = readVoiceName()
+  if (wanted) {
+    const theirs = list.find(v => v.name === wanted)
+    if (theirs) { _voiceName = wanted; _voiceObj = theirs; return theirs }
+  }
+  if (_voiceName) {
+    const again = list.find(v => v.name === _voiceName)
+    if (again) { _voiceObj = again; return again }
+    // The engine dropped it. Choose again rather than fall back to the
+    // device default, which is the fault this whole block exists to stop.
+  }
+  const v = getBestVoice(list)
+  if (v) { _voiceName = v.name; _voiceObj = v }
+  return v || _voiceObj
+}
+
+// ── THE READER CHOOSES, BECAUSE NOBODY HERE CAN HEAR THEIR PHONE ─────────
+//
+// Every English voice the device will give a web page, best guess first.
+// On a desktop this list is long and most of it is good. On a phone it is
+// short and none of it is, which is the whole reason the choice is handed
+// over: which of five ordinary voices is least annoying is a question about
+// an ear, not about a device, and it cannot be answered from here.
+export function englishVoices() {
+  let list = []
+  try { list = window.speechSynthesis.getVoices() || [] } catch {}
+  const en = list.filter(v => (v.lang || "").toLowerCase().startsWith("en") && !NOVELTY.test(v.name))
+  const best = getBestVoice(en)
+  // Best first, then the rest in the order the device gave them, which on
+  // every engine measured puts the ones it considers primary at the top.
+  return best ? [best, ...en.filter(v => v !== best)] : en
+}
+
+// Forget the page's cached choice so the next utterance resolves again.
+export function setVoiceName(name) {
+  writeVoiceName(name || null)
+  _voiceName = null
+  _voiceObj = null
+}
+export function currentVoiceName() {
+  const v = chosenVoice()
+  return v ? v.name : null
 }
 
 // THE FIRST LINE OF A PAGE IS HANDED TO AN ENGINE THAT IS NOT AWAKE YET.
@@ -210,14 +353,16 @@ function forSpeech(text) {
 
 function buildUtterance(text, mood) {
   const utt = new SpeechSynthesisUtterance(forSpeech(text))
-  utt.rate   = MOOD_SPEED[mood] || 0.95
-  utt.pitch  = mood === "celebrate" ? 1.15 : mood === "wrong" ? 0.88 : 1.0
+  // iOS reads the rate on a different curve from the desktop engines: 0.78
+  // there is not deliberate, it is slurred, and 1.18 clips the ends of
+  // words. The moods keep their shape and lose their extremes.
+  const rate = MOOD_SPEED[mood] || 0.95
+  utt.rate   = IS_IOS ? Math.min(1.08, Math.max(0.88, rate)) : rate
+  utt.pitch  = IS_IOS ? 1.0 : (mood === "celebrate" ? 1.15 : mood === "wrong" ? 0.88 : 1.0)
   utt.volume = 0.92
-  const voices = window.speechSynthesis.getVoices()
-  if (voices.length) {
-    const v = getBestVoice(voices)
-    if (v) utt.voice = v
-  }
+  const v = chosenVoice()
+  if (v) { utt.voice = v; utt.lang = v.lang || "en-GB" }
+  else utt.lang = "en-GB"
   return utt
 }
 
@@ -488,8 +633,15 @@ function webSpeechFallback(text, mood, onEnd, onStart, isStale = () => false) {
   synth.cancel()
   // The list first, then the line. Resolved instantly on every call after
   // the first of the page, so this costs one microtask and nothing else.
+  //
+  // Forty milliseconds is enough for the desktop engines to finish tearing
+  // down what cancel() just stopped. It is not enough on iOS: there the
+  // teardown is asynchronous and an utterance handed over inside that window
+  // is dropped in the usual way, in silence, which on a phone is most of
+  // Pi's lines because every one of them is preceded by a cancel.
+  const CANCEL_SETTLE_MS = IS_IOS ? 180 : 40
   voicesReady().then(() => {
-    setTimeout(() => { if (isStale()) { finish(); return } attempt(false) }, 40)
+    setTimeout(() => { if (isStale()) { finish(); return } attempt(false) }, CANCEL_SETTLE_MS)
   })
 }
 
@@ -510,148 +662,7 @@ let _speechGen   = 0   // bumped by stopSpeaking and by a priority
 // multi-character forms first, then single symbols, then the digit-level
 // subscripts and superscripts, so that a compound such as the inverse
 // marker becomes one word rather than two.
-const SPEECH_MAP = [
-  // ── typographic quotes, flattened before anything else ────────────────
-  // The prose is set with curly quotes and curly apostrophes, which is
-  // right on the page and a gamble in the voice: a speech engine that does
-  // not recognise U+2019 reads "don’t" as two words, and the project's
-  // apostrophes were only ever straight by accident, so nothing downstream
-  // was ever tested against the curly ones. The engine gets the ASCII
-  // forms; the bubble keeps the real ones.
-  [/[\u2018\u2019\u201B]/g, "'"],
-  [/[\u201C\u201D\u201F]/g, '"'],
-  // ── things that are marks, not words ──────────────────────────────────
-  // A tombstone, a tick and a lightning bolt are punctuation for the eye.
-  // Spoken they come out as "black square", "check mark" or nothing at all,
-  // and in every line that carries one the prose has already said it: the
-  // proof ends with "therefore", the case ends with "even", the
-  // contradiction is named in the sentence before the bolt.
-  [/\s*[∎✓↯]/g, ""],
-  // ── notation the engine cannot read on its own ────────────────────────
-  // Absolute value. Every pair of bars in this app is a size, never a
-  // "such that", and a bare pipe is read as "vertical line" or skipped.
-  [/\|\s*([^|\n]{1,16}?)\s*\|/g, " the absolute value of $1 "],
-  // Primes on a function name. f′ is read aloud constantly in the calculus
-  // chapters and the character itself is silent.
-  [/″/g, " double prime "],
-  [/′/g, " prime "],
-  [/\^/g, " to the power "],
-  [/⁻¹/g, " inverse "],
-  // A RUN of superscript characters is ONE exponent. 10⁷⁷ is ten to the
-  // power seventy-seven, not "ten to the seventh to the seventh", and
-  // pⁿ⁻ᵏ is p to the power n minus k, not "p to the n, superscript-minus,
-  // to the k". The single-character rules further down would make exactly
-  // those two noises of them, so the run is read first and as a whole.
-  [/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣᵏ⁻]{2,}/g, m => " to the power " + m.replace(/./g, c =>
-    ({"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7",
-      "⁸":"8","⁹":"9","ⁿ":"n","ˣ":"x","ᵏ":"k","⁻":" minus "}[c] || c)) + " "],
-  [/\bb²\s*[−-]\s*4ac\b/g, " b squared minus four a c "],
-  [/≠/g, " is not equal to "],
-  [/≈/g, " is approximately "],
-  [/≥/g, " is greater than or equal to "],
-  [/≤/g, " is less than or equal to "],
-  [/⇒/g, " implies "],
-  // Function composition. The ring is silent in every engine, so
-  // "g⁻¹ ∘ f⁻¹" reached the ear as two function names with nothing
-  // between them, which is the one thing the line was there to say.
-  [/∘/g, " composed with "],
-  // An arrow means two different things in this app and the spacing says
-  // which. "lim(x→0)" and "n→∞" are written tight, and the variable really
-  // is approaching the value. A derivation step is written with air round
-  // it, "n² = 2m + 1  →  n² is odd", and there "approaches" is nonsense.
-  [/\s+→\s+/g, " gives "],
-  [/→/g, " approaches "],
-  [/∞/g, " infinity "],
-  [/√/g, " the square root of "],
-  [/±/g, " plus or minus "],
-  [/∑/g, " the sum of "],
-  [/∫/g, " the integral of "],
-  [/∂/g, " partial "],
-  [/∈/g, " in "],
-  [/∪/g, " union "],
-  [/∩/g, " intersection "],
-  [/∅/g, " the empty set "],
-  // Set braces. An engine either drops them, leaving a bare list of
-  // numbers, or announces "left curly bracket". Naming the set once is
-  // what a person reading the line out loud would do.
-  [/\{\s*([^{}\n]{1,60}?)\s*\}/g, " the set $1 "],
-  [/∴/g, " therefore "],
-  // greek letters the app actually uses
-  [/Δ/g, " the discriminant "],
-  [/δ/g, " delta "],
-  [/π/g, " pi "],
-  [/θ/g, " theta "],
-  [/α/g, " alpha "], [/β/g, " beta "], [/γ/g, " gamma "],
-  [/λ/g, " lambda "], [/μ/g, " mu "], [/σ/g, " sigma "],
-  [/φ/g, " phi "], [/ω/g, " omega "], [/ε/g, " epsilon "],
-  // superscripts, single. The multi-digit run is already gone above.
-  [/⁰/g, " to the zero "],
-  [/¹/g, " to the first "],
-  [/ˣ/g, " to the x "],
-  [/ᵏ/g, " to the k "],
-  [/²/g, " squared "],
-  [/³/g, " cubed "],
-  [/⁴/g, " to the fourth "],
-  [/ⁿ/g, " to the n "],
-  [/⁵/g, " to the fifth "], [/⁶/g, " to the sixth "],
-  [/⁷/g, " to the seventh "], [/⁸/g, " to the eighth "], [/⁹/g, " to the ninth "],
-  // subscripts read as plain numbers, so x₁ becomes "x one"
-  [/₀/g, " zero "], [/₁/g, " one "], [/₂/g, " two "], [/₃/g, " three "],
-  [/₄/g, " four "], [/₅/g, " five "], [/₆/g, " six "], [/₇/g, " seven "],
-  [/₈/g, " eight "], [/₉/g, " nine "], [/ₙ/g, " n "], [/ᵢ/g, " i "],
-  // vulgar fractions, which engines read inconsistently or not at all
-  [/½/g, " one half "], [/¼/g, " one quarter "], [/¾/g, " three quarters "],
-  [/⅓/g, " one third "], [/⅔/g, " two thirds "],
-  // COMPARISONS RUN LATE, with the other operators, and not where they used
-  // to sit above the Greek letters. Both rules demand a word character on
-  // each side, and a Greek letter is not one as far as \w is concerned, so
-  // run early they left the sign standing in exactly the lines that matter
-  // most: "|f(x) − L| < ε" reached the ear as "the absolute value of f of x
-  // minus L, epsilon", with the whole claim of the epsilon-delta definition
-  // missing. Down here the Greek letters, the superscripts and the
-  // subscripts are already words, so the lookarounds find what they need.
-  [/([\w)\]])\s*>\s*(?=[\w(\[−+-])/g, "$1 is greater than "],
-  [/([\w)\]])\s*<\s*(?=[\w(\[−+-])/g, "$1 is less than "],
-  // operators, safe because these characters never appear in plain prose
-  [/([\w)\]])\s*=\s*(?=[\w(\[−+-])/g, "$1 equals "],
-  [/([\w)\]])\s*\+\s*(?=[\w(\[])/g, "$1 plus "],
-  [/([\w)\]])\s*×\s*(?=[\w(\[])/g, "$1 times "],
-  [/([\w)\]])\s*·\s*(?=[\w(\[])/g, "$1 times "],
-  [/([\w)\]])\s*÷\s*(?=[\w(\[])/g, "$1 divided by "],
-  [/([\w)\]])\s*\/\s*(?=[\w(\[])/g, "$1 over "],
-  // the real minus sign, only where it is actually arithmetic
-  [/−(?=\s*[\w(])/g, " minus "],
-  [/([\w)\]])\s*-\s*(?=\d)/g, "$1 minus "],
-  [/°/g, " degrees "],
-  [/(\d)\s*%/g, "$1 percent "],
-  // an em-dash is a pause when spoken, not a word
-  [/\s*—\s*/g, ", "],
-  [/…/g, ", "],
-  // money and approximation, as they are actually written in this app
-  [/€\s*([\d.,]+)/g, "$1 euro"],
-  [/~(?=\s*\d)/g, " around "],
-  // ── the catch-alls ────────────────────────────────────────────────────
-  // The operator rules above all demand a word character on BOTH sides, so
-  // they are safe but they miss the real lines: "p₁ × p₂ ×... × pₙ" leaves
-  // an × standing beside an ellipsis, "pᵏ·(1−p)" leaves a middot beside a
-  // superscript, and "t−½gt²" leaves a minus beside a fraction. Whatever
-  // survives to here is arithmetic, because these characters do not appear
-  // in this app's prose at all. A decorative middot belongs in a chip, not
-  // in a line Pi says out loud.
-  [/\s*×\s*/g, " times "],
-  [/\s*·\s*/g, " times "],
-  [/\s*÷\s*/g, " divided by "],
-  [/\s*−\s*/g, " minus "],
-]
 
-function speakable(text) {
-  if (!text) return ""
-  let out = String(text)
-  for (const [re, to] of SPEECH_MAP) out = out.replace(re, to)
-  // collapse the whitespace all those insertions leave behind, and never let
-  // a stray double punctuation mark survive into the voice
-  return out.replace(/\s{2,}/g, " ").replace(/\s+([.,!?;:])/g, "$1").trim()
-}
 
 // Every place that waits for a line to finish also needs a fallback for the
 // case where speech never reports back (autoplay blocked, engine error), and
@@ -2786,6 +2797,79 @@ export function useVoiceOn() {
   return on
 }
 
+// ── CHOOSING THE VOICE, WHERE STOPPING HIM ALREADY HAPPENS ───────────────
+//
+// The same press that offers silence offers a different voice, because they
+// are answers to the same complaint. A reader who has just stopped Pi
+// mid-sentence either wants him quiet or wants him to sound like something
+// else, and on a phone it is nearly always the second.
+//
+// Each name speaks a sample the moment it is pressed, because nobody can
+// choose a voice from a list of names. The sample is the shortest sentence
+// in the app that contains the two sounds these engines get wrong, a long
+// vowel and a consonant cluster.
+const VOICE_SAMPLE = "Here is a parabola, and here is where it turns."
+
+export function VoicePicker({ dark, onDone }) {
+  const [list, setList] = useState([])
+  const [now, setNow] = useState(null)
+  useEffect(() => {
+    let alive = true
+    voicesReady().then(() => {
+      if (!alive) return
+      setList(englishVoices())
+      setNow(currentVoiceName())
+    })
+    return () => { alive = false }
+  }, [])
+  const ink  = dark ? "#e8e0d4" : "#1a1814"
+  const ink2 = dark ? "#a89a88" : "#6b6356"
+  const line = dark ? "#4a4038" : "#d8cfc0"
+  const card = dark ? "#221d17" : "#fffdf8"
+  const pick = (name) => {
+    setVoiceName(name)
+    setNow(name)
+    try { window.speechSynthesis.cancel() } catch {}
+    setTimeout(() => { piSpeak(VOICE_SAMPLE, "idle", null, true).catch(() => {}) }, 200)
+  }
+  return (
+    <div role="group" aria-label="Choose the voice Pi speaks in"
+      style={{ background: card, border: `1px solid ${line}`, borderRadius: 14,
+               padding: "0.7rem 0.8rem", maxWidth: 320 }}>
+      <div style={{ fontSize: "0.92rem", color: ink2, lineHeight: 1.45, marginBottom: "0.55rem" }}>
+        Press one to hear it. On a phone the browser only offers these.
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+        {list.length === 0 && (
+          <span style={{ fontSize: "0.92rem", color: ink2 }}>
+            This browser offers no voice of its own.
+          </span>
+        )}
+        {list.map(v => {
+          const mine = v.name === now
+          return (
+            <button key={v.name} onClick={e => { e.stopPropagation(); pick(v.name) }}
+              aria-pressed={mine}
+              style={{ background: mine ? (dark ? "#2d5a4e" : "#e8f0ec") : "transparent",
+                       border: `1px solid ${mine ? "#2d5a4e" : line}`, borderRadius: 999,
+                       color: ink, cursor: "pointer", minHeight: 40,
+                       padding: "0 0.75rem", fontSize: "0.92rem", fontWeight: mine ? 700 : 500 }}>
+              {v.name.replace(/\s*\(.*\)\s*/, " ").trim()}
+            </button>
+          )
+        })}
+      </div>
+      <button onClick={e => { e.stopPropagation(); onDone() }}
+        style={{ marginTop: "0.6rem", background: "none", border: "none", cursor: "pointer",
+                 color: ink2, fontFamily: "'DM Mono',monospace", fontSize: "0.76rem",
+                 fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
+                 minHeight: 40, padding: 0 }}>
+        Done
+      </button>
+    </div>
+  )
+}
+
 // ── PI'S OWN MARK, NOT A SETTING IN THE CHROME ──────────────────────────
 //
 // There WAS a plain mute button up in the chapter's header, beside Learn
@@ -2871,17 +2955,18 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
   const on = useVoiceOn()
   const speaking = useSpeaking()
   const [offer, setOffer] = useState(false)
+  const [picking, setPicking] = useState(false)
   const offerTimer = useRef(null)
   useEffect(() => () => clearTimeout(offerTimer.current), [])
   // The offer belongs to the press that stopped a line, not to the page. It
   // goes when it is used, when the voice comes back, and on its own after a
   // few seconds, so it never becomes another standing button.
-  useEffect(() => { if (!on) setOffer(false) }, [on])
+  useEffect(() => { if (!on) { setOffer(false); setPicking(false) } }, [on])
   // A line can sit in the queue with the engine refusing to play it until
   // the reader touches the page, and `isSpeaking` is true for the whole of
   // that wait. A mark offering to stop a sound nobody has heard is the
   // permanent button all over again, so it waits for a real gesture too.
-  if (on && !offer && (!speaking || !_userGestured)) return null
+  if (on && !offer && !picking && (!speaking || !_userGestured)) return null
   const c = col || (dark ? "#e8e0d4" : "#1a1814")
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem",
@@ -2906,8 +2991,27 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
           display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
         <SpeakerGlyph size={size} state={on ? "speaking" : "muted"} col={c}/>
       </button>
-      {on && offer && (
-        <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
+      {on && offer && !picking && (
+        <>
+          <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
+          {/* The second half of the same answer. Stopping a line and
+              wanting a different voice are the same complaint, and on a
+              phone it is nearly always the second one. */}
+          <button
+            onClick={e => { e.stopPropagation(); clearTimeout(offerTimer.current); setPicking(true) }}
+            aria-label="Choose the voice Pi speaks in"
+            style={{ background: dark ? "#221d17" : "#fffdf8",
+                     border: `1px solid ${dark ? "#4a4038" : "#d8cfc0"}`,
+                     borderRadius: 999, cursor: "pointer", color: dark ? "#e8e0d4" : "#1a1814",
+                     flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize: "0.7rem",
+                     fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
+                     padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
+            His voice
+          </button>
+        </>
+      )}
+      {on && picking && (
+        <VoicePicker dark={dark} onDone={() => { setPicking(false); setOffer(false) }}/>
       )}
     </span>
   )
@@ -3013,6 +3117,7 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
   // offers the quiet switch in words instead, exactly as the mark in a
   // chapter header does. See QuietOffer.
   const [offer, setOffer] = useState(false)
+  const [picking, setPicking] = useState(false)
   const offerTimer = useRef(null)
   useEffect(() => () => clearTimeout(offerTimer.current), [])
   useEffect(() => { if (!on) setOffer(false) }, [on])
@@ -3106,8 +3211,23 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
       <SpeakerGlyph size={mark ? 17 : 19} state={!on ? "muted" : busy ? "speaking" : "idle"}
         col={busy ? mc : dim}/>
     </button>
-    {on && offer && (
-      <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
+    {on && offer && !picking && (
+      <>
+        <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
+        <button onClick={e => { e.stopPropagation(); setPicking(true) }}
+          aria-label="Choose the voice Pi speaks in"
+          style={{ background: dark ? "#221d17" : "#fffdf8",
+                   border: `1px solid ${dark ? "#4a4038" : "#d8cfc0"}`,
+                   borderRadius: 999, cursor: "pointer", color: dark ? "#e8e0d4" : "#1a1814",
+                   flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize: "0.7rem",
+                   fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
+                   padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
+          His voice
+        </button>
+      </>
+    )}
+    {on && picking && (
+      <VoicePicker dark={dark} onDone={() => { setPicking(false); setOffer(false) }}/>
     )}
     </span>
   )
