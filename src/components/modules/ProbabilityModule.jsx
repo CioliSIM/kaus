@@ -1,13 +1,19 @@
 import { useState, useEffect, useRef, useId, createContext, useContext } from "react"
+import { scrollPageToTop } from "../pageTop"
+import Path from "../SlidePath"
 import { motion, AnimatePresence } from "framer-motion"
+import { Seam, Upshot, Hi, useFigK, figPx } from "../slideKit"
 import { coachSay, piPresence, piSilence } from "../CoachOverlay"
+import { noteRep } from "../trainingLog"
 import { stopSpeaking, CoachRead } from "../Coach"
 import Coach from "../Coach"
-import ChapterVoice from "../ChapterVoice"
-import { CoachGuide, FixedLayer } from "../CoachCompanion"
+import { CoachGuide, useCoachCompanion, CoachTakeover } from "../CoachCompanion"
 import AskBlock from "../AskBlock"
-
-
+import { litText, whiteOn, quietText, axisLabel, figHalo } from "../textSafe"
+import { sliderKeys, sliderAria } from "../sliderA11y"
+import { ChapterTitle, ChapterDoors } from "../ChapterLanding"
+import SlideAside from "../SlideAside"
+import { sharedAudioCtx } from "../audio"
 // Two palette tokens exist so that an accent is a function of `dark` rather
 // than designed for one theme only.
 //   rust/rustT  the module's fourth accent: the Bayes card on S2, all of S3
@@ -22,7 +28,52 @@ import AskBlock from "../AskBlock"
 //               dark background is 2.3:1, so anything that colours type or a
 //               small label violet uses this token instead. Same hue (260
 //               deg), identical to `viol` in light mode.
-const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d4703a":"#b3541f",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#569182":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#7f6626",viol:"#6030c0", violT:dark?"#9a6ae8":"#6030c0",rust:dark?"#d24a38":"#c04030", rustT:dark?"#e8604f":"#c04030",gold:"#c89020"})
+// Superscript for exponents built at run time. Everything the reader sees
+// writes a power as a real superscript; a caret in the middle of a worked
+// line reads as a different notation from the one beside it.
+const TO_SUP={"0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074","5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079","-":"\u207b","\u2212":"\u207b","n":"\u207f","k":"\u1d4f","x":"\u02e3","(":"\u207d",")":"\u207e","+":"\u207a"}
+const sup=(v)=>String(v).split("").map(c=>TO_SUP[c]||c).join("")
+
+const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d97f4f":"#a24c1c",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#5b9a8a":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#786024",viol:"#6030c0", violT:dark?"#a87eeb":"#6030c0",rust:dark?"#d24a38":"#c04030", rustT:dark?"#e8604f":"#a8382a",gold:"#c89020",
+  // Text-safe partners. The raw hues above are fills, borders and glows;
+  // used as TEXT several of them measured under 4.5:1, so these are the
+  // same hues taken to at least 5:1 against white and against the dark
+  // card. Only type changes colour, never a surface.
+  goldT: dark ? "#c89020" : "#795813",
+
+  // The hue as a FILLED SURFACE: a third job beside the fill-and-glow hue and
+  // its text-safe partner. A chip or a button that carries white type is a
+  // surface, and the dark theme's hues are lifted precisely so they can be
+  // read AS text against a dark page, which is what makes them too light to
+  // be read ON. One value serves both themes here, because a filled button
+  // is its own surface and has no reason to change with the page behind it.
+  // Each is dark enough to hold white at 90% opacity, the faintest the app
+  // ever sets it, so a dimmed label on a filled header stays readable too.
+  warmF: "#ab5224",
+  sageF: "#2d5a4e",
+  sandF: "#816930",
+  goldF: "#8c6516",
+  violF: "#6030c0",
+  rustF: "#be3f2f",
+})
+
+// An accent handed back as the colour it has to be when used as TEXT. The raw
+// hues are fills, borders and glows; several of them measured under 4.5:1 as
+// type, so every label that takes a slide's accent goes through here. Only
+// type changes; no surface does.
+const _TXT = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["warm", "sage", "sand", "viol", "gold", "rust"]) if (p[k] && p[k + "T"]) m[dk ? "d" : "l"][p[k]] = p[k + "T"] }
+  return m })()
+// An accent handed back as the colour it has to be when used as TEXT, for the
+// surface it is read on. The raw hues are fills, borders and glows; several
+// of them measure under 4.5:1 as type, and which ones depends on the theme:
+// sage reads at 7.25 on the cream page and 2.28 on the dark card. A hue whose
+// literal is written the same in both themes cannot be answered by a map
+// keyed on the hue at all, so those come from the shared table. Leaving
+// `dark` out still answers for the light surface, which is what every call
+// site meant before the dark surface was measured.
+const TXT = (c, dark) => litText(c, dark) || (dark ? _TXT.d : _TXT.l)[c] || _TXT.l[c] || c
 // Multi-digit unicode superscript exponents (e.g. "365³⁰") render with digits
 // at inconsistent heights in most fonts, because the single-digit superscript
 // codepoints come from different Unicode blocks. Any run of 2+ superscript
@@ -37,16 +88,9 @@ function fixExp(text){if(typeof text!=="string")return text;return text.split(/(
 // goes silent with nothing in the console to say why. The context is built
 // lazily rather than at import time, because one built before any user
 // gesture starts suspended, which is what the resume on the way out handles.
-let _audioCtx=null
-function audioCtx(){
-  if(!_audioCtx){
-    const AC=window.AudioContext||window.webkitAudioContext
-    if(!AC)return null
-    _audioCtx=new AC()
-  }
-  if(_audioCtx.state==="suspended"){try{_audioCtx.resume()}catch{}}
-  return _audioCtx
-}
+// The context is shared with every other sound in the app. See audio.js:
+// each file solving the cap on its own is what put the application past it.
+function audioCtx() { return sharedAudioCtx() }
 function playSound(t){try{const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);if(t==="correct"){o.frequency.value=523;g.gain.setValueAtTime(0.18,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.4)}else{o.frequency.value=200;g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25)};o.start();o.stop(c.currentTime+0.5);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}}}catch(e){}}
 
 // Deferred UI steps. A bare setTimeout that schedules a setState keeps no
@@ -66,18 +110,51 @@ function useTimers(){
     return h
   }
 }
-function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(96,48,192,0.15)":"rgba(96,48,192,0.08)",border:`1.5px solid ${pal.viol}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.viol,fontWeight:700,textAlign:"center"}}>{label}</div>}
-function Next({dark,onClick,label}){const pal=P(dark);return<motion.button whileHover={{y:-2,boxShadow:`0 8px 24px ${pal.viol}44`}} whileTap={{scale:0.97}} onClick={onClick} style={{width:"100%",padding:"0.9rem",background:pal.viol,border:"none",borderRadius:12,color:"#fff",fontSize:"1.05rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.viol}44`}}>{label||"Got it →"}</motion.button>}
+// The staging band the other modules use: full column width, says what is
+// coming, and puts the join at the top of the screen when pressed.
+function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+  const pal = P(dark)
+  return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
+    step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
+}
+
+function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(96,48,192,0.15)":"rgba(96,48,192,0.11)",border:`1.5px solid ${pal.viol}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.violT,fontWeight:700,textAlign:"center"}}>{label}</div>}
+function Next({dark,onClick,label}){const pal=P(dark);return<motion.button data-kaus-next="" data-hold="" whileHover={{y:-2,boxShadow:`0 8px 24px ${pal.viol}44`}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }} style={{width:"100%",padding:"0.9rem",background:pal.violF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.viol}44`}}>{label||"Continue →"}</motion.button>}
 // Anti-repeat picker for Coach Pi's reaction lines. Each call site passes a
 // ref of its own (useRef(-1)), so the exact same line never lands twice in a
 // row there.
-function randomVariant(arr,ref){
-  if(!arr||arr.length===0)return ""
-  if(arr.length===1)return arr[0]
-  let idx=Math.floor(Math.random()*arr.length)
-  if(idx===ref.current)idx=(idx+1)%arr.length
-  ref.current=idx
-  return arr[idx]
+// A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
+// This used to draw an index at random and refuse only the one immediately
+// before it, remembered in a ref owned by the call site. Most call sites own
+// their own ref and a question is answered once, so the guard almost never
+// had anything to compare against: across a chapter the draws were
+// independent, and with six lines in a pool two questions in a row landing on
+// the same sentence is a one in six event. It happened, and a coach who says
+// the same sentence twice running stops sounding like anybody.
+// Each pool is now dealt from a shuffled bag held for the whole chapter, so
+// every line is used once before any line is used twice, and a fresh bag
+// never opens with the line the last one closed on. The ref is still written
+// for any caller that reads it.
+const _variantBags = new Map()
+function randomVariant(arr, ref) {
+  if (!arr || arr.length === 0) return ""
+  if (arr.length === 1) return arr[0]
+  let bag = _variantBags.get(arr)
+  if (!bag || bag.left.length === 0) {
+    const left = arr.slice()
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = left[i]; left[i] = left[j]; left[j] = t
+    }
+    const last = bag ? bag.last : null
+    if (left[0] === last && left.length > 1) { const t = left[0]; left[0] = left[1]; left[1] = t }
+    bag = { left, last }
+    _variantBags.set(arr, bag)
+  }
+  const out = bag.left.shift()
+  bag.last = out
+  if (ref) ref.current = arr.indexOf(out)
+  return out
 }
 // These pools fire from many different probability questions, so they stay
 // concept-agnostic. They react to how the right answer is usually reached
@@ -85,19 +162,37 @@ function randomVariant(arr,ref){
 // offering generic praise.
 const CORRECT_LINES=[
   "Yes, and I would bet that is not what your gut said thirty seconds ago.",
-  "That one. Counted instead of guessed, which is the entire trick in this chapter.",
+  "That one. Reasoned instead of guessed, which is the trick this chapter turns on.",
   "Right. Probability is where instinct usually goes to be wrong, and it was not this time.",
-  "Got it. The count says so, and the count does not care how it feels.",
-  "Yes. Once it is counted properly it could not have been anything else.",
+  "Got it, and you got there by naming what was actually being asked rather than what it sounded like.",
+  "Yes. Once it is set out properly it could not have been anything else.",
   "There. It only looks obvious now, which is the annoying thing about all of this.",
+  "Correct. You counted the outcomes that matter against all the outcomes there are, and nothing more.",
+  "Yes. You kept hold of what was already known, which is where most of these questions are won.",
+  "Right. You settled what the question was counting before you counted anything.",
+  "That one. A probability is a ratio, and you kept the same universe top and bottom.",
+  "Yes, and professional gamblers have lost money on exactly that question.",
+  "Got it. The hard part was the wording and you read it properly.",
 ]
+// A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
+// every wrong pick in the module, so no line in it can know which question it
+// landed on. Lines that asserted what the reader had just done were therefore
+// bluffing on most of the questions they reached, and a line that asserted how
+// many options the card held was false wherever a question has fewer. A line
+// may ask, or name something worth checking; the sentence that says what
+// actually went wrong is the per-question note, written for its own question,
+// and it is the only thing allowed to diagnose.
 const MCQ_WRONG_LINES=[
-  "No. In probability the answer that feels right is the first suspect.",
-  "Close, and that is the trap. Go count it rather than feel it.",
-  "Not it. Look at what is actually being counted, not at what sounds fair.",
-  "No. Run the logic once more, slower than feels necessary.",
-  "Off, and famously off. This wrong answer has fooled better people than either of us.",
-  "Not that one. Check whether an outcome got counted twice, or missed entirely.",
+  "Not it. In probability the answer that feels right is the first suspect, every time.",
+  "Close, and close is where the trap lives here. Go and count it rather than feel it.",
+  "No. Look at what is actually being asked, not at what sounds fair.",
+  "Not that. Run the logic once more, slower than feels necessary. This subject has embarrassed everybody.",
+  "Off, and this chapter is full of wrong answers that have fooled better people than either of us.",
+  "No. Half the wrong answers in here are right answers to a neighbouring question. Which question is this.",
+  "Not it. List the outcomes for a smaller version of the same thing and count them on the page.",
+  "No. Does one event change the odds of the other. That single question decides this one.",
+  "Close. What is the denominator, exactly. Most misses here are the wrong universe rather than the wrong count.",
+  "No. At least one and exactly one are different questions, and they have different answers.",
 ]
 // A challenge declares what KIND of moment it is, a quick check, a trap, a
 // prediction, the last one on an idea, so consecutive questions do not look
@@ -131,22 +226,32 @@ function SlideIntro({dark,beats}){
   // scrolled past still has one, and that is the distinction this guard
   // needs.
   const onScreen=()=>{const el=anchorRef.current;return !!el&&el.offsetParent!==null}
-  useEffect(()=>{
-    let fired=false
-    function trigger(){
-      if(fired||!onScreen())return   // another slide: stay armed
-      fired=true
-      setOpen(true)
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
+  // ARRIVING IS THE TRIGGER, NOT TOUCHING.
+  //
+  // This used to arm a listener and wait for the reader's first tap, which
+  // on a slide people read before they touch anything means Pi introducing
+  // the slide when the slide is already behind them. The line belongs at
+  // the top, so it goes out as soon as this slide is the one on screen.
+  //
+  // It still cannot simply fire on mount: every visited slide stays mounted
+  // and hidden, so a slide that mounts behind the current one would speak
+  // from off screen and fight for the voice. The poll below asks the one
+  // question that tells them apart, and keeps asking, so coming back with
+  // Previous also gets its line. The short delay lets the slide's entrance
+  // settle, so the guide does not land on a card still sliding in.
+  useEffect(() => {
+    let taken = false
+    let openTimer = null
+    function take() {
+      if (taken || !onScreen()) return
+      taken = true
+      clearInterval(poll)
+      openTimer = setTimeout(() => setOpen(true), 260)
     }
-    window.addEventListener("pointerdown",trigger)
-    window.addEventListener("scroll",trigger,true)
-    return()=>{
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
-    }
-  },[])
+    const poll = setInterval(take, 200)
+    take()
+    return () => { clearInterval(poll); if (openTimer) clearTimeout(openTimer) }
+  }, [])
   // Moving on while this intro is still talking hides the slide but keeps
   // this component mounted, so the guide would hold the voice channel and
   // fight the next slide's intro for it. Close it instead.
@@ -167,7 +272,20 @@ function SlideIntro({dark,beats}){
 // look as though it is already giving the answer away before a pick.
 const OPT_HUES = (dark) => dark
   ? ["#d4703a", "#5b8fb9", "#b89848", "#8f6bb0"]
+
   : ["#c8602a", "#3f7296", "#a8893e", "#75579b"]
+
+// The same four identities, deepened just enough to be legible AS TEXT on
+// their own 12% tint. Measured across 195 slides: the raw hues give 3.27,
+// 4.11, 2.74 and 4.61 against that tint, so three of the four option letters
+// sat under the bar and the gold one was badly under. Fills, borders and
+// glows keep the raw hues, so no option changes colour; only its letter does.
+// The option letter sits in a chip washed with its own hue at 12%, not on the
+// card, so these are measured against that chip and not against the page.
+// Three of the dark four were a tenth or two short of 4.5 there.
+const OPT_HUES_T = (dark) => dark
+  ? ["#d67744","#6093bc","#b89848","#a27dc4"]
+  : ["#a24e22","#3b6a8c","#7b642d","#75579b"]
 
 // ── EXPLANATION KIT ───────────────────────────────────────────────────
 // `explanation` as one paragraph gives every explanation in the project the
@@ -179,24 +297,36 @@ const OPT_HUES = (dark) => dark
 //   ExSteps    an argument that has to be walked in order
 //   ExFormula  the one expression the whole thing reduces to
 //   ExNote     the aside, the trap, the "watch out"
-export function ExFacts({dark,items=[],accent}){
-  const pal=P(dark)
-  const col=accent||pal.warm
-  return<div style={{display:"grid",gap:"0.6rem",marginTop:"0.2rem",
-    gridTemplateColumns:`repeat(auto-fit,minmax(${items.length>2?150:200}px,1fr))`}}>
-    {items.map((it,i)=>{
-      const c=it.color||col
-      return<motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-        transition={{delay:0.1+i*0.11,type:"spring",stiffness:300,damping:24}}
-        style={{borderRadius:14,padding:"0.75rem 0.85rem 0.85rem",
-          border:`1.5px solid ${c}4d`,background:dark?`${c}14`:`${c}0d`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-          color:c,lineHeight:1.1,marginBottom:"0.3rem"}}>{it.term}</div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,fontWeight:700,lineHeight:1.35}}>{it.does}</div>
-        {it.note&&<div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.3rem"}}>{it.note}</div>}
-      </motion.div>
-    })}
-  </div>
+export function ExFacts({ dark, items = [], accent }) {
+  const pal = P(dark)
+  const col = accent || pal.sand
+  // One reading per line, each a sentence that begins at its own term.
+  // This was a grid of cards holding a term, a verb phrase and a trailing
+  // grey fragment in three different sizes, which read as a summary table
+  // of everything that mattered rather than as somebody noticing
+  // something. `read` carries the whole clause now, so the term stays
+  // inside the sentence that gives it its meaning instead of being lifted
+  // out of it into a heading.
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"0.62rem", marginTop:"0.3rem" }}>
+      {items.map((it,i)=>{
+        const c = it.color || col
+        return (
+          <motion.div key={i} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+            transition={{delay:0.1+i*0.09,duration:0.3}}
+            style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start" }}>
+            <span aria-hidden="true" style={{ width:7, height:7, borderRadius:"50%",
+              background:c, flexShrink:0, marginTop:"0.64rem" }}/>
+            <span style={{ flex:1, minWidth:0, fontSize:"1.3rem", color:pal.ink, lineHeight:1.6 }}>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontWeight:800, color:TXT(c, dark),
+                borderBottom:`2.5px solid ${c}61`, padding:"0 0.06em 0.06em" }}>{it.term}</span>{" "}
+              {it.read}
+            </span>
+          </motion.div>
+        )
+      })}
+    </div>
+  )
 }
 
 export function ExSteps({dark,steps=[],accent}){
@@ -233,29 +363,74 @@ export function ExFormula({dark,formula,caption,accent}){
   const col=accent||pal.warm
   return<motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
     transition={{delay:0.18,type:"spring",stiffness:280,damping:22}}
-    style={{marginTop:"0.75rem",borderRadius:14,overflow:"hidden",border:`1.5px solid ${col}59`}}>
+    style={{marginTop:"0.75rem",borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}59`}}>
     <div style={{background:dark?`${col}20`:`${col}12`,padding:"0.85rem 1rem",textAlign:"center"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,
-        color:col,lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
+      {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
+        color:TXT(col, dark),lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
     </div>
-    {caption&&<div style={{padding:"0.8rem 1rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,
+    {caption&&<div style={{padding:"0.8rem 1rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,
       background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.55)"}}>{caption}</div>}
   </motion.div>
 }
 
-export function ExNote({dark,children,accent,label="Watch out"}){
+export // THE WARNING GLYPH USED TO STAND BESIDE THE TEXT, NOT ABOVE IT.
+// A 1.3rem emoji plus its 0.7rem gutter is about 31px, and this note is
+// usually three or four cards deep by the time it renders, so the body came
+// out at 117px on a phone: ten characters a line, which is a column of word
+// fragments rather than a paragraph. Three modules already set the mark as an
+// absolute bar with the label on its own row; this is that shape, so every
+// note in the project now reads the same and the text gets the full width.
+// BEATS WITH THEIR OWN NAMES.
+//
+// ExSteps draws a chain where the ORDER is the point. Some notes are not a
+// chain: they are two or three separate things said about one idea, and
+// numbering them implies a sequence that is not there. Those used to be one
+// paragraph with <br/><br/> in it, which is a block pretending to be three,
+// and measured on a phone it printed as thirty-eight lines with no landing
+// place in them.
+//
+// So: each beat carries a short name in mono above it, and a hairline
+// separates it from the next. The names are the argument in four words each.
+// A reader who only reads the names has still read the shape of the note,
+// which is the thing a paragraph can never offer.
+function ExBeats({dark,accent,beats=[]}){
+  const pal=P(dark)
+  const col=accent||pal.sand
+  return <div style={{marginTop:"0.15rem"}}>
+    {beats.filter(b=>b&&b.read).map((b,i)=>(
+      <div key={i} style={{minWidth:0,marginTop:i?"0.62rem":0,paddingTop:i?"0.58rem":0,
+        borderTop:i?`1px solid ${col}2e`:"none"}}>
+        {b.k&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),
+          marginBottom:"0.28rem"}}>{b.k}</div>}
+        <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.62}}>{b.read}</div>
+      </div>
+    ))}
+  </div>
+}
+
+function ExNote({dark,children,accent,label="Watch out"}){
   const pal=P(dark)
   const col=accent||pal.warm
-  return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
-    style={{marginTop:"0.85rem",display:"flex",gap:"0.7rem",alignItems:"flex-start",
-      borderRadius:12,padding:"0.8rem 1rem",borderLeft:`5px solid ${col}`,
-      background:dark?`${col}16`:`${col}0c`}}>
-    <span style={{fontSize:"1.2rem",lineHeight:1.4,flexShrink:0}}>⚠️</span>
-    <div style={{minWidth:0}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{label}</div>
-      <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
+  return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
+    className="kaus-notex" style={{marginTop:"0.85rem",position:"relative",overflow:"hidden",
+      borderRadius:12,padding:"0.78rem 1rem 0.88rem 1.15rem",
+      border:`1px solid ${col}33`,
+      background:dark?`${col}16`:`${col}0d`}}>
+    <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,width:5,
+      background:col}}/>
+    <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.3rem"}}>
+      <span aria-hidden="true" style={{fontSize:"1.03rem",lineHeight:1,flexShrink:0}}>⚠️</span>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:0}}>{label}</div>
     </div>
+    <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
   </motion.div>
 }
 
@@ -275,18 +450,26 @@ function HintButton({hint,dark,accent, onOpen}){
       onClick={()=>{setShown(true);onOpen&&onOpen()}}
       style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",
         border:`1.5px solid ${col}`,borderRadius:12,padding:"0.6rem 1.15rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:col,fontWeight:700,letterSpacing:"0.04em"}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink,fontWeight:700,letterSpacing:"0.04em"}}>
       <motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
-        style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
+        style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
       <span>Need a hint?</span>
     </motion.button>:<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
       transition={{type:"spring",stiffness:300,damping:20}}>
-      <div style={{borderRadius:14,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
-        <div style={{background:`linear-gradient(120deg, ${col}, ${col}bb)`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
+      <div style={{borderRadius:12,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
+        <div style={{background:dark
+              ? `linear-gradient(120deg, ${col}, ${col}bb)`
+              // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
+              // page is LIGHTER than the accent, so the white "HINT" ran
+              // over a washed-out tail and measured 4.07:1, and 3.33:1 on
+              // the palest accent. Two solid stops, each walked down by
+              // whiteOn until white clears the bar, keep the run and lose
+              // the hole in it.
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
           <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
             transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
-            style={{fontSize:"1.12rem",display:"inline-block"}}>💡</motion.span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
         </div>
         {/* The hint payload gets as much attention as the button that opens
             it: the text sits at reading size, a string hint arrives one
@@ -295,7 +478,7 @@ function HintButton({hint,dark,accent, onOpen}){
             monospace treatment the explanation panel uses, so a formula
             inside a hint reads as a formula. None of this requires a call
             site to change. */}
-        <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
+        <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",borderRight: `1.5px solid ${col}`, borderBottom: `1.5px solid ${col}`, borderLeft: `1.5px solid ${col}`,borderTop:"none"}}>
           <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over, and each sentence is its own beat, which
               turns a two-sentence hint into two visible moves instead of one
@@ -321,7 +504,7 @@ function HintButton({hint,dark,accent, onOpen}){
               last one's by construction. A hand-tuned `marginTop` on the
               first line drifts the moment the type size changes. */}
           {(()=>{
-            const parts=(typeof hint==="string"?hint.split(/(?<=[.!?])\s+/).filter(Boolean):[hint])
+            const parts=(typeof hint==="string"?hint.replace(/([.!?])\s+/g,"$1\u0000").split("\u0000").filter(Boolean):[hint])
             const many=parts.length>1
             const LINE="2.07rem"   // 1.23rem type at 1.68 line-height
             return<div style={{display:"flex",gap:"0.95rem",alignItems:"flex-start"}}>
@@ -348,7 +531,7 @@ function HintButton({hint,dark,accent, onOpen}){
                         background:col,display:"block",
                         boxShadow:lastOne?`0 0 0 3.5px ${col}2e`:"none"}}/>
                     </span>}
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.23rem",color:pal.ink,
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                       lineHeight:1.68,display:"block",flex:1,minWidth:0}}>
                       {part}
                     </span>
@@ -374,13 +557,13 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   return<>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+        <span aria-hidden="true" style={{fontSize:"1.12rem",display:"inline-block",
             lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark)}}>{FLAV.label}</span>
       </div>
-      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+        letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(col, dark),
         background:"transparent",border:`1px solid ${col}55`,
         padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
@@ -392,16 +575,22 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   </>
 }
 
-// Pi hands over from the lesson to the test ABOVE the question, because the
-// hand-over is about what has just been read rather than about a question not
-// yet reached. It is written per question, so it is never a reusable tease.
-// The avatar is 58px rather than 76px: it still carries the voice without
-// dominating the block it introduces.
-function CoachBridge({dark,bridge,answered}){
+// THE SET-UP IS THE FIRST LINE OF THE QUESTION, NOT A SPEECH ABOVE IT.
+// This was a bubble with an avatar, then a bare line with an avatar and a
+// speaker button, sitting above the challenge banner, with the question in
+// its own card underneath: one question drawn as three separate things.
+// Simone, about several slides: "voglio che la compatti alla domanda e che la
+// scrivi come la stessa, cosi organizzi anche meglio lo spazio."
+// It now renders exactly like AskBlock's own set-up line, directly above the
+// ask inside the same card, so the two read as one block. Pi still reads the
+// question aloud from the card's own controls.
+function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge)return null
-  return<div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
-  </div>
+  const pal=P(dark)
+  return(
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
+      color:pal.ink,lineHeight:1.5,marginBottom:"0.1rem"}}>{bridge}</div>
+  )
 }
 
 // Three things are offered around a question and each has to earn its place:
@@ -422,20 +611,46 @@ function CoachBridge({dark,bridge,answered}){
 // one, because the reader who just missed the question is the one who most
 // needs it stated outright.
 const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
-function Takeaway({dark,children}){
-  const pal=P(dark)
-  if(!children)return null
-  return<motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
-    style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
-      border:`2px solid ${pal.sand}`,
-      background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-      letterSpacing:"0.13em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
-      The point
-    </div>
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
-      fontWeight:700,color:pal.ink,lineHeight:1.5}}>{children}</div>
-  </motion.div>
+// THE ONE THING THE READER IS MEANT TO LEAVE WITH, and it is sized like it.
+// Simone, on chapter 1: "rendila piu bella e importante, cosi e brutta e
+// sottovalutata." It used to be a quiet card with a small mono label, which
+// read as a footnote to the slide rather than its conclusion. It is one
+// block in all twenty two chapters now: a filled band with a key, then the
+// sentence at heading size. The band fill is the hue's F-surface, which is
+// the only version of it that can carry white type at 4.5:1; the raw hue was
+// tuned to be read AS text on a light page and measures under 3:1 as a
+// surface.
+function Takeaway({ dark, children, col }) {
+  const pal = P(dark)
+  if (!children) return null
+  const c = col || pal.sand
+  const band = (() => { for (const k of ["warm","sage","sand","blue","viol","teal",
+    "bronze","rose","gold","plum","olive","sky","clay"])
+    if (pal[k] === c && pal[k + "F"]) return pal[k + "F"]
+    return c })()
+  return (
+    <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+      transition={{delay:0.3,duration:0.4,ease:"easeOut"}}
+      style={{borderRadius:16,overflow:"hidden",
+        border:`2px solid ${c}`,
+        background:dark?`${c}1e`:`${c}10`,
+        boxShadow:dark?`0 10px 30px ${c}26`:`0 8px 24px ${c}1f`}}>
+      <div style={{background:band,padding:"0.62rem 1.1rem",
+        display:"flex",alignItems:"center",gap:"0.6rem"}}>
+        <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          the one thing to keep
+        </div>
+      </div>
+      <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
+        <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
+          fontSize:"clamp(1.42rem,5vw,1.68rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.01em",
+          overflowWrap:"anywhere"}}>{children}</div>
+      </div>
+    </motion.div>
+  )
 }
 function ExplainPanel({children,dark,col,takeaway}){
   const pal=P(dark)
@@ -444,9 +659,9 @@ function ExplainPanel({children,dark,col,takeaway}){
     <div className="mcq-explain">
       <style>{MCQ_EXPLAIN_CSS}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.6rem"}}>
-        <span style={{fontSize:"1.05rem"}}>📐</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:col||pal.sageT}}>How it follows</span>
+        <span style={{fontSize:"1.12rem"}}>📐</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>How it follows</span>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
     </div>
@@ -476,6 +691,18 @@ function record(id, meta){
   if (meta && meta.firstTry) t.first += 1
   if (meta && meta.usedHint) t.hints += 1
   t.tries += (meta && meta.tries) || 1
+  // ── AND THE REP LEAVES THE CHAPTER ───────────────────────────────────────
+  // Everything above this line has been running in all twenty-two chapters
+  // for rounds and the number went nowhere: SlideVerdict, the one thing that
+  // ever read SLIDE_TALLY, was neutered to `return null`, so every check a
+  // reader answered inside a slide was counted and thrown away when they left
+  // the chapter. The work was being done and not written down.
+  //
+  // One line, in the one function every check in this chapter already funnels
+  // through, so no question and no slide has to know the diary exists.
+  // trainingLog keeps counts and nothing else: not which question, not which
+  // answer, not which chapter.
+  try { noteRep({ firstTry: !!(meta && meta.firstTry) && !(meta && meta.usedHint) }) } catch {}
   fireTally()
 }
 function SlideScope({ id, children }){
@@ -502,141 +729,49 @@ function useSlideTally(explicit){
 // Reads its own slide's tally and says one true thing about it. Every branch
 // is a fact about what just happened; none of them is praise for its own
 // sake.
-function SlideVerdict({ dark, accent, id }){
-  const ctx = useContext(SlideCtx)
-  const key = id || ctx
-  const cur = SLIDE_TALLY[key]
-  const n = cur ? cur.n : 0
-  const [, bump] = useState(0)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const f = () => bump(x => x + 1)
-    TALLY_SUBS.add(f)
-    return () => { TALLY_SUBS.delete(f) }
-  }, [])
-  useEffect(() => {
-    if (!n){ setShown(false); return }
-    const r = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(r)
-  }, [n])
-  const pal = P(dark)
-  if (!cur || n === 0) return null
-  const ks = String(key)
-  // A stable pick, not a random one: the same slide always says the same
-  // thing, but two slides in a row never say it the same way.
-  let h = 0
-  for (let i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) % 9973
-  const one = (arr) => arr[h % arr.length]
-  const ring = [pal.warm, pal.sage, pal.sand].filter(Boolean)
-  const col = accent || ring[h % (ring.length || 1)] || pal.ink2
-  const first = cur.first, hints = cur.hints
-  const missed = n - first
-  const s = hints === 1 ? "" : "s"
-  let mood = "idle", line = null
-  if (n === 1 && first && !hints){
-    mood = "correct"
-    line = one([
-      <>First time, no hint. Nothing on this slide was new to you.</>,
-      <>One question, one answer, hint untouched. This slide asked you something you already had.</>,
-      <>Straight through. Slides that cost you nothing are slides you can move faster through,
-        so take the win.</>,
-    ])
-  } else if (n === 1 && first){
-    mood = "correct"
-    line = one([
-      <>Straight through, with the hint open. Asking what a question means is not the same as not
-        knowing the answer.</>,
-      <>Right first time, after reading the hint. The hint told you what was being asked. The
-        answer was still yours.</>,
-    ])
-  } else if (n === 1 && hints){
-    mood = "thinking"
-    line = one([
-      <>Hint open, and it still took {cur.tries === 2 ? "a second go" : cur.tries + " goes"}. Good.
-        The hint was not the missing piece, which means you now know which step was.</>,
-      <>You read the hint and were still wrong first time, so the gap was not in the wording. It
-        was in the step underneath it, and you have just found out where.</>,
-    ])
-  } else if (n === 1){
-    mood = "thinking"
-    line = one([
-      <>You came back to it. The answer you get after being wrong is the only one you can be
-        certain was yours.</>,
-      <>It took you more than one go, so this is the version of the slide you will still have next
-        week. The ones that go straight through are the ones that fade.</>,
-    ])
-  } else if (missed === 0 && hints === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, hints untouched. This slide had nothing for you, which is worth
-        knowing before you give the next one an afternoon.</>,
-      <><b style={{ color: col }}>{n}</b> for {n}, no hints. Nothing here was new, so the useful
-        thing you just learned is that you can move quicker through this part than you thought.</>,
-      <>All {n} landed first time with the hints untouched. Take the free pass, and spend what you
-        saved on the slide that fights back.</>,
-    ])
-  } else if (missed === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, with {hints} hint{s} opened. Opening a hint is asking a question, and
-        asking questions is the entire activity.</>,
-      <>{n} out of {n}, with {hints} hint{s} read along the way, and{" "}
-        {hints === 1 ? "it cost you nothing" : "not one of them cost you an attempt"}. A hint you
-        open before answering is a question you asked, not one you failed.</>,
-    ])
-  } else if (first === 0){
-    mood = "thinking"
-    line = one([
-      <>None of those {n} landed first time, and nothing has gone wrong. You just found out exactly
-        which step you do not have yet. An hour of reading rarely tells you that.</>,
-      <>{n} questions, {cur.tries} attempts in all, and not one of them went in first time. That is
-        not a bad slide. That is the slide where the thing you were missing finally showed
-        itself.</>,
-    ])
-  } else {
-    mood = "thinking"
-    line = one([
-      <><b style={{ color: col }}>{first}</b> of {n} first time. {missed === 1
-        ? <>The one you had to come back to is the one that will still be here next week, so it is
-            worth a second look before you move on.</>
-        : <>The {missed} you had to come back to are the ones that will still be here next week, so
-            they are the ones worth a second look before you move on.</>}</>,
-      <><b style={{ color: col }}>{first}</b> landed straight away and {missed} did not. The {missed === 1
-        ? "one that fought back is the only part" : "ones that fought back are the only part"} of
-        this slide worth re-reading.</>,
-    ])
-  }
-  return (
-    <div style={{ display:"flex", alignItems:"flex-start", gap:"0.85rem", flexWrap:"wrap",
-      margin:"1.1rem 0 0.2rem", padding:"0.9rem 1.05rem", borderRadius:15,
-      border:`1.5px solid ${col}55`, background: dark ? `${col}12` : `${col}0a`,
-      opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)",
-      transition:"opacity 0.45s ease, transform 0.45s ease" }}>
-      <div style={{ flexShrink:0, marginTop:"-0.2rem" }}>
-        <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark}/>
-      </div>
-      <div style={{ flex:"1 1 230px", minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", fontWeight:800,
-          letterSpacing:"0.16em", textTransform:"uppercase", color:col, marginBottom:"0.25rem" }}>
-          how that went
-        </div>
-        <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.65 }}>{line}</div>
-      </div>
-    </div>
-  )
+function SlideVerdict(){
+  // DRAWS NOTHING, DELIBERATELY. This card used to sit at the foot of
+  // every slide and remark on how the reader had done on it. Simone:
+  // "perche sono futili". It also broke this project's own rule that Pi
+  // teaches rather than comments, and it was spending the last word of
+  // all 196 slides doing it. It was first neutered to `return null` with
+  // the body left unreachable below; the body is now gone from all
+  // sixteen chapters that carried a copy. The tally machinery above is
+  // still live, because the slides still record their answers.
+  return null
 }
-
-
-
-// Every question goes through here, so the slide it sits on knows how it
-// went. The card itself is untouched: this only watches.
 function MCQ(props){
   const tally = useSlideTally(props.slide)
   const outer = props.onAnswer
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+// WHERE IT WENT. A wrong pick used to be answered only by the coach's short
+// line and by material about the question itself, so the same words came back
+// whichever wrong option the reader chose. This band carries the sentence
+// written for THAT option, and it never names the answer: the card stays open.
+function WrongNote({ dark, children }) {
+  const pal = P(dark)
+  if (!children) return null
+  return (
+    <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+      style={{marginTop:"0.2rem", marginBottom:"0.75rem", position:"relative",
+        borderRadius:12, overflow:"hidden",
+        background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)",
+        border:"1.5px solid rgba(163,45,45,0.35)",
+        padding:"0.7rem 0.95rem 0.75rem 1.15rem"}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,
+        width:5,background:"#A32D2D"}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
+        overflowWrap:"anywhere"}}>{children}</div>
+    </motion.div>
+  )
+}
+
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const col=accent||pal.warm
   const[sel,setSel]=useState(null)
@@ -677,8 +812,8 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   // card of its own, and the options are a responsive grid rather than a
   // column, each letter with its own hue, dealing themselves in one at a
   // time.
-  return<div style={{position:"relative",overflow:"hidden",borderRadius:20,marginTop:"1.2rem",
-    border:`2px solid ${col}4d`,padding:"1.25rem 1.35rem 1.35rem",
+  return<div className="kaus-challenge" style={{position:"relative",overflow:"hidden",borderRadius:20,marginTop:"1.2rem",
+    border:`2px solid ${col}4d`,padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",
     background:dark?`linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
       :`linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
     boxShadow:dark?`0 10px 34px ${col}22`:`0 10px 30px ${col}1a`}}>
@@ -686,7 +821,6 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       borderRadius:"50%",background:col,opacity:dark?0.14:0.09,filter:"blur(60px)",pointerEvents:"none"}}/>
     {/* The hand-over sits ABOVE the banner: it is about the lesson the reader
         has just finished, not about the question underneath it. */}
-    <CoachBridge dark={dark} bridge={bridge} answered={sel!==null}/>
     <div style={{position:"relative"}}>
       <ChallengeBanner col={col} label={topic} dark={dark} flavour={flavour}/>
     </div>
@@ -695,10 +829,10 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         card, in a block of its own: it is part of the ask rather than a block
         stacked after it, and it shows only before a pick, because once the
         feedback box below has its own Coach the tip has been answered. */}
-    <div style={{position:"relative",borderRadius:15,padding:"0.95rem 1.1rem",
+    <div className="kaus-cardx" style={{position:"relative",borderRadius:16,padding:"0.95rem 1.1rem",
       border:`1.5px solid ${col}45`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
       marginBottom:"1rem"}}>
-      <AskBlock node={q} col={col} dark={dark}/>
+      <AskBlock lead={(sel!==null)?null:(bridge)} node={q} given={given} col={col} dark={dark}/>
       {/* Pi's read of the question, under the ask. Without this render
           `coachTip` is destructured and never shown, and every read written
           into the banks stays invisible. */}
@@ -706,24 +840,25 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.74rem",fontWeight:800,
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
         {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
     <div style={{position:"relative",display:"grid",gap:"0.65rem",
-      gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))"}}>
+      gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))"}}>
       {shuffled.map((origIdx,i)=>{
         const opt=options[origIdx]
         const hue=OPT_HUES(dark)[i%4]
+          const hueT=OPT_HUES_T(dark)[i%4]
         const isSelected=sel===i
         const isCorrectPick=isSelected&&ok
         const isWrongPick=isSelected&&!ok
-        const dimmed=sel!==null&&!isSelected&&!ok
+        const dimmed=ok&&!isSelected   // Dim only once the question is solved. Fading the alternatives after a wrong pick makes them look disabled exactly when the reader should be trying another one.
         let bg=dark?"rgba(255,255,255,0.03)":"#fff",brd=`${hue}55`,txt=pal.ink,fw=600,sh="none"
         if(isCorrectPick){bg=dark?"rgba(45,90,78,0.24)":"rgba(45,90,78,0.1)";brd=pal.sage;txt=pal.sage;fw=800;sh="0 6px 20px rgba(45,90,78,0.28)"}
-        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.08)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
+        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.11)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
         return<motion.button key={i}
           initial={{opacity:0,y:14,scale:0.97}}
           animate={isWrongPick
@@ -734,14 +869,14 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             :{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}} whileTap={!ok?{scale:0.975}:{}}
           onClick={()=>choose(i)}
-          style={{padding:"0.95rem 1.05rem",borderRadius:15,border:`2px solid ${brd}`,textAlign:"left",fontSize:"1.18rem",
-            cursor:ok?"default":"pointer",background:bg,color:txt,fontWeight:fw,fontFamily:"inherit",
-            display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",lineHeight:1.4,boxShadow:sh}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",width:36,height:36,flexShrink:0,
+          style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",fontSize:"1.3rem",
+            cursor:ok?"default":"pointer",background:bg,color:TXT(txt, dark),fontWeight:fw,fontFamily:"inherit",
+            display:"flex",alignItems:"center",gap:"clamp(0.5rem, 2vw, 0.8rem)",width:"100%",lineHeight:1.4,boxShadow:sh}}>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",width:"clamp(30px, 8.4vw, 36px)",height:"clamp(30px, 8.4vw, 36px)",flexShrink:0,
             fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",borderRadius:12,
-            background:isCorrectPick?pal.sage:isWrongPick?"#A32D2D":`${hue}1f`,
+            background:isCorrectPick?pal.sageF:isWrongPick?"#A32D2D":`${hue}1f`,
             border:`1.5px solid ${isCorrectPick?pal.sage:isWrongPick?"#A32D2D":`${hue}80`}`,
-            color:(isCorrectPick||isWrongPick)?"#fff":hue}}>
+            color:TXT((isCorrectPick||isWrongPick)?"#fff":hueT, dark)}}>
             {isCorrectPick?"✓":isWrongPick?"✗":String.fromCharCode(65+i)}
           </span>
           <span style={{minWidth:0}}>{opt}</span>
@@ -749,23 +884,26 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       })}
     </div>
     {sel!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
-      style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
+      className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
         <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
+          back through the order before it can index a source-ordered list. */}
+      {!ok && <WrongNote dark={dark}>
+        {(wrongNotes && sel!==null && wrongNotes[shuffled[sel]]) || wrongNote}
+      </WrongNote>}
       </div>
       <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
     </motion.div>}
   </div>
 }
 
-
-
 // Drag-based control, with no native <input type="range">. Pointer-drag
 // across a filled track, with a spring-animated knob (disabled while actively
 // dragging so that it tracks the pointer exactly).
-function RangeSlider({value,min,max,step=1,onChange,color,dark}){
+function RangeSlider({value,min,max,step=1,onChange,color,dark,ariaLabel,valueText}){
   const trackRef=useRef(null)
   const[dragging,setDragging]=useState(false)
   const pct=Math.max(0,Math.min(100,(value-min)/(max-min)*100))
@@ -773,7 +911,7 @@ function RangeSlider({value,min,max,step=1,onChange,color,dark}){
   function valAt(clientX){
     if(!trackRef.current)return value
     const rect=trackRef.current.getBoundingClientRect()
-    const t=Math.min(1,Math.max(0,(clientX-rect.left)/rect.width))
+    const t=Math.min(1,Math.max(0,(clientX - rect.left - 13) / Math.max(1, rect.width - 26)))
     const raw=min+t*(max-min)
     const snapped=Math.round(raw/step)*step
     return Math.min(max,Math.max(min,Math.round(snapped*1000)/1000))
@@ -787,24 +925,24 @@ function RangeSlider({value,min,max,step=1,onChange,color,dark}){
   function up(){ setDragging(false) }
   return <div style={{width:"100%"}}>
     <div ref={trackRef}
+      {...sliderKeys({value, min, max, step: step, onChange: onChange, disabled: undefined})}
+      {...sliderAria({value, min, max, label: ariaLabel, valueText, disabled: undefined})}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       style={{
-        position:"relative",width:"100%",height:34,borderRadius:17,
+        position:"relative",width:"100%",height:34,borderRadius:16,
         touchAction:"none",cursor:"pointer",
         background:`linear-gradient(to right, ${color} 0%, ${color} ${pct}%, ${trackBg} ${pct}%, ${trackBg} 100%)`,
       }}>
-      <motion.div animate={{left:`${pct}%`}}
+      <motion.div animate={{left:`calc(${pct}% + ${(13 - pct*26/100).toFixed(2)}px)`}}
         transition={dragging?{duration:0}:{type:"spring",stiffness:420,damping:32}}
         style={{
-          position:"absolute",top:"50%",width:26,height:26,borderRadius:"50%",
+          position:"absolute",top:"50%",width:26,height:26,borderRadius:"50%",boxSizing:"border-box",
           background:color,border:`3px solid ${dark?"#1a1510":"#ffffff"}`,
           boxShadow:"0 2px 8px rgba(0,0,0,0.35)",
-          transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
+          translate:"-50% -50%",pointerEvents:"none"}}/>
     </div>
   </div>
 }
-
-
 
 // No module-level combinations helper lives here. The one slide that needs
 // combinations (PROB_S6) defines its own multiplicative C(n,k), which is
@@ -815,36 +953,55 @@ function RangeSlider({value,min,max,step=1,onChange,color,dark}){
 // UI-mechanic instructions (drag this, tap that) since none of those controls
 // have been seen yet: a few real-world example cards, the core equation alone
 // in one big highlighted card, then short preview cards for what is ahead.
+// Every interactive element states, in one short line each: what it lets you
+// change, what to watch while you change it, and what it proves. A playground
+// that cannot answer the third one is a toy. Three chips, the third carrying
+// the weight.
+
 function PROB_S0({next,dark}){
   const pal=P(dark)
-  // Real-world grounding, placed as chips sitting on the rim of the wheel
-  // itself rather than as a separate row of cards.
-  const RIM_CHIPS=[
-    {icon:"🏥",label:"Medical testing",angle:{left:"50%",top:"6%"}},
-    {icon:"🎰",label:"Casino odds",angle:{left:"12%",top:"76%"}},
-    {icon:"🌦️",label:"Weather forecasts",angle:{left:"88%",top:"76%"}},
-  ]
-  // What is ahead: a fanned stack of poker chips instead of a row of cards.
-  const STACK=[
-    {icon:"🎲",text:"Two bets that broke a professional gambler",rot:-10},
-    {icon:"🧠",text:"Bayes' theorem, reversing a probability",rot:0},
-    {icon:"🚪",text:"Classic paradoxes that fooled real mathematicians",rot:10},
-  ]
+  // THE RIM CHIPS AND THE COMING-ATTRACTIONS STACK ARE BOTH GONE.
+  // Three dashed circles sat on the wheel — 🏥 Medical testing, 🎰 Casino
+  // odds, 🌦️ Weather forecasts — with a label row under the felt, and under
+  // the hero one line did the explaining: "A medical test, a roulette wheel,
+  // tomorrow's forecast. All the same move: count what you want, count what
+  // could happen, divide." Three names and a slogan. Lower down, three more
+  // chips promised what the chapter would cover later.
+  // Simone, about this pattern across the whole project: the page shows a
+  // lot and makes sure of nothing. One of the three is now told properly —
+  // the forecast, because it is the probability every reader has already
+  // been handed hundreds of times and almost nobody has had explained — and
+  // the promise chips are deleted outright.
+  // The slide promises that nothing gets explained before it is played, and
+  // the one condition it calls "the whole slide" used to be a reveal. It is
+  // the ask now, and this opens the statement of it.
+  const[condDone,setCondDone]=useState(false)
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"thinking",eyebrow:"Coach Pi",
        text:"Every odds question in here is counting wearing a disguise. Once you see that, the paradoxes stop being magic."},
     ]}/>
 
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    <Path stack dark={dark} col={pal.warm} beats={[
+      {node:<>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} style={{textAlign:"center",marginBottom:"1.1rem"}}>
-      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.55rem",marginBottom:"0.6rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.gold,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
-          color:pal.gold,textTransform:"uppercase",letterSpacing:"0.14em"}}>
-          ● Probability ●
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+          color:pal.goldT,textTransform:"uppercase",letterSpacing:"0.14em"}}>
+          {/* The gold dash to the left is the eyebrow mark, and it is the
+              same one on all sixty-one eyebrows in the project. This was the
+              only one that also wore a bullet on each side, so the first
+              thing a reader met in this chapter was decorated in a way
+              nothing else in the app is. */}
+          Probability
         </div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.22}}>
         Before you bet anything on anything:<br/>
         <span style={{color:pal.warmT}}>what is that number actually measuring?</span>
@@ -861,17 +1018,21 @@ function PROB_S0({next,dark}){
         background:dark?`radial-gradient(ellipse at center, #14261e 0%, #0d1a14 75%)`:`radial-gradient(ellipse at center, #1d4a3a 0%, #123024 75%)`,
         boxShadow:`inset 0 0 0 6px ${pal.gold}55, 0 14px 32px rgba(0,0,0,0.28)`}}>
 
-      {/* The fixed pointer the wheel turns under. */}
-      <div style={{position:"absolute",top:2,left:"50%",transform:"translateX(-50%)",
-        width:0,height:0,borderLeft:"7px solid transparent",borderRight:"7px solid transparent",
-        borderTop:`10px solid ${pal.gold}`,zIndex:3}}/>
-
       <div style={{position:"relative",width:"100%",aspectRatio:"1/1",margin:"0.6rem auto 0",maxWidth:260}}>
-        {/* the wheel disc, spinning slowly forever */}
-        <motion.div animate={{rotate:360}} transition={{duration:22,ease:"linear",repeat:Infinity}}
-          style={{position:"absolute",inset:0,borderRadius:"50%",
-            background:`repeating-conic-gradient(${pal.warm} 0deg 45deg, ${pal.viol} 45deg 90deg)`,
-            boxShadow:`0 0 0 4px ${pal.gold}, 0 0 0 8px ${dark?"#0d1a14":"#123024"}`}}/>
+        {/* THE DISC IS A CIRCLE AND IT SPINS, AND A SPINNING SQUARE BOX IS
+            WIDER THAN THE SQUARE. A rotated element contributes its rotated
+            bounding box to the page's scrollable area, so the wheel pushed the
+            page about 7px sideways on a 320 phone and the amount changed as it
+            turned. The rotation now happens inside a round clip that does not
+            rotate, so nothing of it leaves the 260px it was given. The two
+            rings move to the clip, because a box-shadow drawn outside an
+            element is not clipped by that element's own overflow. */}
+        <div style={{position:"absolute",inset:0,borderRadius:"50%",overflow:"hidden",
+          boxShadow:`0 0 0 4px ${pal.gold}, 0 0 0 8px ${dark?"#0d1a14":"#123024"}`}}>
+          <motion.div animate={{rotate:360}} transition={{duration:22,ease:"linear",repeat:Infinity}}
+            style={{position:"absolute",inset:0,borderRadius:"50%",
+              background:`repeating-conic-gradient(${pal.warm} 0deg 45deg, ${pal.viol} 45deg 90deg)`}}/>
+        </div>
         {/* Hub: the core concept, embedded in the wheel itself. */}
         <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",
           width:"58%",height:"58%",borderRadius:"50%",
@@ -882,58 +1043,61 @@ function PROB_S0({next,dark}){
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,letterSpacing:"-0.02em"}}>
             P(A) = |A|/|Ω|
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,color:pal.ink2,marginTop:"0.3rem",lineHeight:1.45}}>
-            0 = never<br/>1 = always
+          {/* The disc behind this hub is eight equal sectors, four of
+              them warm, so the formula in the hub has its own instance
+              directly underneath it rather than an abstract scale. */}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.ink2,marginTop:"0.3rem",lineHeight:1.45}}>
+            here: 4/8<br/>0 = never, 1 = always
           </div>
         </div>
 
-        {/* Rim chips: the real-world grounding, placed as bets on the
-            table. */}
-        {RIM_CHIPS.map((c,i)=>(
-          <motion.div key={c.label} initial={{opacity:0,y:-8,scale:0.6}} animate={{opacity:1,y:0,scale:1}}
-            transition={{delay:0.5+i*0.15,type:"spring",stiffness:340}}
-            style={{position:"absolute",left:c.angle.left,top:c.angle.top,transform:"translate(-50%,-50%)",
-              width:58,height:58,borderRadius:"50%",zIndex:2,
-              background:dark?"#1f1b15":"#fff",
-              border:`3px dashed ${pal.gold}`,
-              display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
-              boxShadow:"0 6px 14px rgba(0,0,0,0.25)"}}>
-            <div style={{fontSize:"1.15rem",lineHeight:1}}>{c.icon}</div>
-          </motion.div>
-        ))}
       </div>
 
-      {/* The labels are sorted by each chip's own left position, so a
-          label sits under the chip it names. Printing them in declaration
-          order puts the label at the left edge of the table under the
-          chip at the TOP of the wheel. */}
-      <div style={{display:"flex",justifyContent:"space-between",marginTop:"0.5rem",padding:"0 0.3rem",gap:"0.4rem"}}>
-        {[...RIM_CHIPS].sort((a,b)=>parseFloat(a.angle.left)-parseFloat(b.angle.left)).map(c=>(
-          <div key={c.label} style={{flex:1,textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"0.95rem",fontWeight:700,color:"#e8e0d4",opacity:0.9,letterSpacing:"0.01em"}}>{c.label}</div>
-        ))}
-      </div>
     </motion.div>
 
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.9}}
-      style={{textAlign:"center",fontSize:"1.18rem",color:pal.ink2,marginBottom:"1.1rem",lineHeight:1.7}}>
-      A medical test, a roulette wheel, tomorrow's forecast. All the same move:{" "}
-      <strong style={{color:pal.warmT}}>count what you want, count what could happen, divide</strong>.
+      style={{marginBottom:"1.2rem"}}>
+      {/* CUT FROM THREE PARAGRAPHS TO TWO: the wheel above is the figure,
+          and a page of prose under it is the thing Simone objects to. */}
+      <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
+        margin:"0 0 0.7rem"}}>
+        You have been handed probabilities your whole life without anyone explaining what they
+        say. Your phone says there is a{" "}
+        <strong style={{color:pal.warmT}}>70% chance of rain tomorrow</strong>.
+      </p>
+      <ExBeats dark={dark} accent={pal.warm} beats={[
+        {k:"What it does not say", read:<>Not rain over 70% of the city, not rain for 70% of the
+          day.</>},
+        {k:"What it claims", read:<>The forecaster pulls up every day on record that arrived
+          looking like today, this pressure, this wind, this much moisture, and counts. On about
+          seven hundred of every thousand of them, it rained.</>},
+        {k:"So it is a count, not a feeling", read:<>It is a{" "}
+          <strong>count over all the ways things like this have gone</strong>, written as one
+          number, and the wheel above is that same count stripped bare: eight equal slices, four
+          of them orange.</>},
+      ]}/>
+      <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
+        margin:"0.7rem 0 0"}}>
+        Every probability ahead is that one division, and every mistake people make with it is a
+        mistake about <b style={{color:pal.sandT,fontWeight:800}}><em>which cases were ever on the table</em></b>.
+      </p>
     </motion.div>
 
+      </>},
+      {cue:"What has to be true about the sample space", node:<>
     {/* The formula in the wheel's hub says what it computes but not what
         Ω is or, far more importantly, what has to be TRUE about Ω before
         the fraction is allowed. That condition is not a footnote: it is
         the single thing every surprise in this module turns on, so it
         gets its own panel. */}
     <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:1.0}}
-      style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
+      className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
         border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.09em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>
         The fraction, read out loud
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem",
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem",
         marginBottom:"0.85rem"}}>
         {[
           {sym:"|A|",name:"the numerator",body:<>how many outcomes count as the thing you asked about</>},
@@ -941,27 +1105,75 @@ function PROB_S0({next,dark}){
         ].map(({sym,name,body},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
             border:`1.5px solid ${pal.warm}66`}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
               color:pal.warmT,lineHeight:1.2}}>{sym}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.06em",textTransform:"uppercase",color:pal.warmT,
               marginBottom:"0.2rem"}}>{name}</div>
             {/* This line carries the idea of the card, so it sits at the
             1.15rem body floor: the sentence saying what the object MEANS must
             not read smaller than the label naming it. */}
-            <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
           </div>
         ))}
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-        And one condition, which is the most important sentence on this slide:
-        dividing like this is only legitimate when the outcomes in Ω are{" "}
-        <b style={{color:pal.warmT,fontWeight:800}}>equally likely</b>. A loaded die
-        still has six faces, so the fraction still hands you 1/6. It is simply wrong,
-        and nothing in the arithmetic will tell you so.
-      </div>
+      {/* No `!condDone` guard: the correct answer sets condDone, so the
+          card used to unmount in the same commit and the reader never saw
+          the explanation they had just earned. */}
+      <MCQ dark={dark} topic="One condition, before anything else" accent={pal.warm} flavour="predict"
+        coachTip="Both dice have six faces, so |A| and |Ω| come out the same for both. Ask what that means for a fraction built out of nothing but those two counts."
+        q={<>A fair die has six faces. A <b style={{color:pal.warmT,fontWeight:800}}>loaded</b> die,
+          weighted to land on six twice as often as anything else, also has six faces.
+          <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
+            For which of them does P(A) = |A|/|Ω| give the right answer?
+          </span></>}
+        options={[
+          "Only the fair one",
+          "Both: same six outcomes",
+          "Neither: no real die is fair",
+          "Both, if you count correctly",
+        ]}
+        wrongNotes={[
+          null,
+          "The same six outcomes is not the same six chances. A count treats everything it counts as equal, and this die hands a six twice the weight of any other face.",
+          "Fair here is a property of the model, not a claim about a plastic cube. Inside a model where the six faces really are equal, the counting rule is exact.",
+          "No count fixes it, because the counting was never the problem. The six outcomes are not equally likely, and a count has no way of saying so.",
+        ]}
+        correct={0}
+        explanation={<>
+          <ExNote dark={dark} accent={pal.warm} label="Why the loaded die breaks it">
+            <ExBeats dark={dark} accent={pal.warm} beats={[
+              {k:"What the fraction can see", read:<>How many outcomes you asked about, and how
+                many there were. It cannot see that one of them is heavier.</>},
+              {k:"So it answers anyway", read:<>A loaded die still has six faces, so the fraction
+                still says <strong>1/6</strong> for the six. It is wrong, and the arithmetic will
+                never tell you: nothing in the division is capable of noticing.</>},
+            ]}/>
+          </ExNote>
+          <ExNote dark={dark} accent={pal.warm} label="And why ‘neither’ is the wrong kind of careful">
+            Equally likely is a property of the Ω you chose to write down, not a claim about
+            physical dice. Choose Ω so its outcomes really are interchangeable and the fraction
+            is exact, which is the move every slide after this one is making.
+          </ExNote>
+        </>}
+        takeaway={<>P(A) = |A|/|Ω| is a counting argument, and a count treats everything it counts as the same size. The whole of this chapter is about choosing an Ω where that is true.</>}
+        hint="Write the fraction for ‘the die shows a six’ on each of the two dice. Compare the two fractions, then compare the two dice."
+        onAnswer={v=>{if(v){pi.clearWrong();setCondDone(true)}else{pi.bumpWrong("Write out |A|/|Ω| for a six on each die. The two fractions are identical, and the two dice are not, so the fraction cannot be telling the truth about both.")}}}/>
+
+      {/* A SENTENCE THAT SAYS IT IS THE WHOLE SLIDE IS NOT SOMETHING THAT
+          FOLLOWS A QUESTION. This was behind a correct answer, so a reader
+          who missed the MCQ never met the one condition the counting
+          argument rests on. */}
+      {<div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        One condition, and nothing on this slide works without it: this division only works when the outcomes in
+        Ω are <b style={{color:pal.warmT,fontWeight:800}}>equally likely</b>. A loaded die still
+        has six faces, so the fraction still says 1/6. It is wrong, and the arithmetic will
+        never tell you.
+      </div>}
     </motion.div>
 
+      </>},
+      {cue:"The spine of everything here", node:<>
     {/* The spine of this module. The paradoxes ahead are not four
         separate surprises: in every single case the intuitive answer is
         correct for a DIFFERENT sample space than the one the question is
@@ -969,20 +1181,20 @@ function PROB_S0({next,dark}){
         module from a collection of tricks into one skill that transfers
         to a problem nobody showed. */}
     <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:1.15}}
-      style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1.2rem",
+      className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1.2rem",
         border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}16`:`${pal.viol}0a`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.52rem",fontWeight:800,color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
         lineHeight:1.35,marginBottom:"0.5rem"}}>
         Every paradox in this module is the{" "}
-        <span style={{color:pal.viol}}>same mistake</span>.
+        <span style={{color:pal.violT}}>same mistake</span>.
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
         Not one of them is a flaw in the mathematics. In each case intuition quietly
-        answers a question about a <b style={{color:pal.viol,fontWeight:800}}>different
+        answers a question about a <b style={{color:pal.violT,fontWeight:800}}>different
         Ω</b> than the one you were asked about, usually because it did not notice
         that something you already know has narrowed the possibilities.
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
         {[
           // The pair this card contrasts is P(positive | sick) = 90% against
           // P(sick | positive) = 9%, a factor of ten, which is what the Bayes
@@ -990,59 +1202,42 @@ function PROB_S0({next,dark}){
           // the first one as a positive firing on a HEALTHY person makes it
           // the false positive rate, which on that same example is 9% too, so
           // the two clauses would have identical answers.
-          {q:"Two questions that sound identical",a:<>"How likely is a positive test to fire on a sick person" and "how likely is a positive patient to be sick" are not the same question, and on the medical test ahead their answers are ten times apart.</>},
+          {q:"Two questions that sound identical",a:<>“How likely is a positive test to fire on a sick person” and “how likely is a positive patient to be sick” are not the same question, and on the medical test ahead their answers are ten times apart.</>},
           {q:"One habit that catches all of them",a:<>Before answering, say out loud what Ω is, and whether anything you were just told has removed outcomes from it.</>},
         ].map(({q,a},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
             border:`1.5px solid ${pal.viol}66`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.25rem"}}>{q}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.06em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.25rem"}}>{q}</div>
             {/* This line carries the idea of the card, so it sits at the
             1.15rem body floor: the sentence saying what the object MEANS must
             not read smaller than the label naming it. */}
-            <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.6}}>{a}</div>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{a}</div>
           </div>
         ))}
       </div>
     </motion.div>
+      </>},
+    ]}/>
 
-    {/* What is ahead: a fanned stack of poker chips, overlapping and tilted,
-        instead of a row of equal-width cards. */}
-    <div style={{display:"flex",justifyContent:"center",marginBottom:"0.5rem"}}>
-      {STACK.map((c,i)=>(
-        <motion.div key={i} initial={{opacity:0,y:16,rotate:0}} animate={{opacity:1,y:0,rotate:c.rot}}
-          transition={{delay:1.05+i*0.12,type:"spring",stiffness:260}}
-          whileHover={{y:-10,zIndex:5}}
-          style={{position:"relative",width:88,height:88,borderRadius:"50%",flexShrink:0,
-            marginLeft:i===0?0:-22,zIndex:i+1,cursor:"default",
-            background:dark?"#1a1714":"#fff",
-            border:`3px solid ${[pal.warm,pal.sand,pal.sage][i%3]}`,
-            boxShadow:`0 0 0 3px ${dark?"#181510":"#fffdf8"} inset, 0 8px 18px rgba(0,0,0,0.18)`,
-            display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
-            padding:"0.4rem"}}>
-          <div style={{fontSize:"1.3rem"}}>{c.icon}</div>
-        </motion.div>
-      ))}
-    </div>
-    <div style={{display:"flex",justifyContent:"center",gap:"0.6rem",flexWrap:"wrap",marginBottom:"1.1rem",maxWidth:480,marginLeft:"auto",marginRight:"auto"}}>
-      {STACK.map((c,i)=>(
-        <motion.div key={i} initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.4+i*0.1}}
-          style={{fontSize:"1rem",color:pal.ink2,textAlign:"center",flex:"1 1 130px",lineHeight:1.45}}>
-          {c.text}
-        </motion.div>
-      ))}
-    </div>
-
-    <div style={{textAlign:"center",fontSize:"1.05rem",color:pal.ink2,fontStyle:"italic",marginBottom:"0.4rem"}}>
-      Nothing in here is explained before you have played it first.
-    </div>
-
+    {/* THE THREE COMING-ATTRACTION CHIPS AND THE CLOSING SLOGAN STOOD
+        HERE: 🎲 "Two bets that broke a professional gambler", 🧠 "Bayes'
+        theorem, reversing a probability", 🚪 "Classic paradoxes that fooled
+        real mathematicians", and then "Nothing in here is explained before
+        you have played it first." A table of contents in circles, plus a
+        claim the slide makes about itself. The reader has just answered the
+        one question this screen exists to ask; what follows should be the
+        next screen, not an advertisement for it. */}
+    {condDone&&<SlideVerdict dark={dark}/>}
     <Next dark={dark} onClick={next} label="Place a bet →"/>
   </>
 }
 
 // -- S1: two bets that look identical, and the law of large numbers
 function PROB_S1({next,dark}){
+  // The story and the rule after the playground are asked for: 1=the 1654
+  // wager  2=P(at least one) = 1 - P(none).
+  const [told, setTold] = useState(0)
   const pal=P(dark)
   // Two bets, run simultaneously
   const[trials,setTrials]=useState(0)
@@ -1111,23 +1306,40 @@ function PROB_S1({next,dark}){
   const freqB=trials>0?winsB/trials:null
   const diff=freqA!==null&&freqB!==null?freqA-freqB:null
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"A professional gambler bet his fortune on these two being the same bet. They are not, and the difference is tiny."},
+       text:"Two bets, and the gap between them is under three per cent. Everything here lives in that gap."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Probability
+          Two bets
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.75rem"}}>
         Two bets that look identical.<br/>
-        <span style={{color:pal.warmT}}>One of them quietly took a man's money for years.</span>
+        <span style={{color:pal.warmT}}>One of them quietly took a man’s money for years.</span>
+      </div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        A probability is a count: the cases you asked about, <b style={{color:pal.sandT,fontWeight:800}}>over the cases there were</b>. Fine
+        on a wheel with eight equal slices. Here are two bets where that count is harder to
+        take than it looks, and the man who got it wrong was a professional.
       </div>
 
       {/* Bet intro, which also states in plain language the one distinction
@@ -1139,18 +1351,20 @@ function PROB_S1({next,dark}){
           it stands, because a looser restatement of it would be false. */}
       <div style={{borderRadius:12,padding:"0.8rem 1rem",marginBottom:"0.7rem",
         border:`1.5px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.65}}>
-          Probability never predicts <em>"what happens next."</em>{" "}
+          Probability never predicts <em>“what happens next.”</em>{" "}
           It only predicts what happens <strong style={{color:pal.warmT}}>on average, across many repetitions</strong>.
         </div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      {/* The 2.63% is the answer to the commit below, since the commit's
+          third option is "they’re about the same". It waits until a call
+          has been made. */}
+      {guessed!==null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.7,marginBottom:"0.65rem"}}>
-        A professional gambler staked his fortune on these two bets being equivalent.
-        He was wrong by{" "}
-        <span style={{color:pal.warmT,fontFamily:"'DM Mono',monospace",fontWeight:800}}>2.63%</span>.
-      </div>
+        The Chevalier de Méré staked his fortune on them being equivalent, and was wrong by{" "}
+        <span className="kaus-nowrap-wide" style={{color:pal.warmT,fontFamily:"'DM Mono',monospace",fontWeight:800}}>2.63%</span>.
+      </div>}
 
       {/* The two bets */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.9rem"}}>
@@ -1162,19 +1376,19 @@ function PROB_S1({next,dark}){
            rule:"Roll two dice 24 times",
            win:"win with at least one double ⚅⚅"},
         ].map(({key,col,emoji,label,rule,win})=>(
-          <div key={key} style={{padding:"0.75rem 0.85rem",borderRadius:13,
+          <div key={key} style={{padding:"0.75rem 0.85rem",borderRadius:12,
             background:dark?`${col}14`:`${col}09`,
-            border:`2px solid ${col}45`,
+            borderTop: `2px solid ${col}45`, borderRight: `2px solid ${col}45`, borderBottom: `2px solid ${col}45`,
             borderLeft:`4px solid ${col}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
-              color:col,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.3rem"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+              color:TXT(col, dark),textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.3rem"}}>
               {emoji} {label}
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,fontWeight:700,lineHeight:1.4,marginBottom:"0.2rem"}}>
               {rule}
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink2,lineHeight:1.45}}>{win}</div>
           </div>
         ))}
@@ -1182,21 +1396,23 @@ function PROB_S1({next,dark}){
     </motion.div>
 
     {/* Guess first */}
-    {guessed===null&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+    {/* THE GUESS STAYS ON THE PAGE. Written {guessed===null}, picking a
+        bet deleted the premise the rest of the slide then answers. */}
+    {<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
       style={{marginBottom:"0.9rem"}}>
       {/* Question header */}
-      <div style={{borderRadius:"14px 14px 0 0",padding:"0.85rem 1.1rem",
+      <div className="kaus-cardx" style={{borderRadius:"14px 14px 0 0",padding:"0.85rem 1.1rem",
         background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff4ea,#ffe8cc)",
-        border:`2px solid ${pal.warm}`,borderBottom:"none",
+        borderTop: `2px solid ${pal.warm}`, borderRight: `2px solid ${pal.warm}`, borderLeft: `2px solid ${pal.warm}`,borderBottom:"none",
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <div style={{width:10,height:10,borderRadius:"50%",background:pal.warm,
           boxShadow:`0 0 10px ${pal.warm}`,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           your call, before any numbers
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
         borderLeft:`2px solid ${pal.warm}`,borderRight:`2px solid ${pal.warm}`,
         background:dark?"#120a04":"#fffaf4"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
@@ -1210,7 +1426,7 @@ function PROB_S1({next,dark}){
             // across the whole slide.
             {key:"A",label:"Bet A",sub:"at least one 6 in 4 rolls",col:pal.warm,emoji:"🎲"},
             {key:"B",label:"Bet B",sub:"at least one double-6 in 24 rolls",col:pal.sage,emoji:"🎲🎲"},
-            {key:"same",label:"No preference",sub:"they're about the same",col:pal.ink2,emoji:"🤷"},
+            {key:"same",label:"No preference",sub:"they’re about the same",col:pal.ink2,emoji:"🤷"},
           ].map(({key,label,sub,col,emoji})=>(
             <motion.button key={key}
               whileHover={{scale:1.02,x:5}}
@@ -1225,26 +1441,31 @@ function PROB_S1({next,dark}){
                 transition:"all 0.15s"}}>
               <span style={{fontSize:"1.3rem",flexShrink:0}}>{emoji}</span>
               <div style={{flex:1}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",
-                  fontWeight:700,color:col,marginBottom:"0.12rem"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                  fontWeight:700,color:TXT(col, dark),marginBottom:"0.12rem"}}>
                   {label}
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.4}}>
                   {sub}
                 </div>
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
-                color:col,opacity:0.5,flexShrink:0}}>›</div>
+              {/* The chevron is the "this row is tappable" cue. At half
+                  opacity it measured 1.3:1 and simply was not there, which
+                  is the worst outcome: it takes the space of a signal and
+                  gives none. The row's own accent, at full strength, reads
+                  as a chevron and ties to the label above it. */}
+              <div aria-hidden="true" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                color:TXT(col, dark),flexShrink:0}}>›</div>
             </motion.button>
           ))}
         </div>
       </div>
       <div style={{borderRadius:"0 0 14px 14px",padding:"0.55rem 1.1rem",
         background:dark?`${pal.warm}10`:`${pal.warm}08`,
-        border:`2px solid ${pal.warm}`,borderTop:`1px solid ${pal.warm}30`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,fontStyle:"italic"}}>
+        borderRight: `2px solid ${pal.warm}`, borderBottom: `2px solid ${pal.warm}`, borderLeft: `2px solid ${pal.warm}`,borderTop:`1px solid ${pal.warm}30`,
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        fontWeight:500,color:pal.ink}}>
         Pick one. Guessing and then checking beats reading, every time.
       </div>
     </motion.div>}
@@ -1253,10 +1474,10 @@ function PROB_S1({next,dark}){
     {guessed!==null&&<>
       {/* Reveal guess feedback */}
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-        style={{padding:"0.6rem 0.9rem",borderRadius:10,marginBottom:"0.85rem",
+        style={{padding:"0.6rem 0.9rem",borderRadius:12,marginBottom:"0.85rem",
           background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
           border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",
-          fontSize:"1.15rem",color:pal.ink2,fontStyle:"italic"}}>
+          fontSize:"1.2rem",color:pal.ink2,fontStyle:"italic"}}>
         You picked: <strong style={{color:pal.ink}}>
           {guessed==="A"?"Bet A, at least one 6 in 4 rolls":
            guessed==="B"?"Bet B, at least one double-6 in 24 rolls":
@@ -1272,10 +1493,10 @@ function PROB_S1({next,dark}){
         {/* Header */}
         <div style={{background:dark?"linear-gradient(135deg,#2a1408,#3a1c0c)":"linear-gradient(135deg,#7a2808,#c8602a)",
           padding:"0.8rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:"rgba(255,255,255,0.72)"}}>
-            {trials===0?"run both bets simultaneously":`after ${trials.toLocaleString()} rounds each`}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.72)"}}>
+            {trials===0?"run both bets simultaneously":`after ${trials.toLocaleString("en-GB")} rounds each`}
           </div>
-          {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+          {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:"rgba(255,255,255,0.9)",fontWeight:700}}>
             {diff!==null&&Math.abs(diff)>0.01
               ?`${diff>0?"A":"B"} wins more by ${(Math.abs(diff)*100).toFixed(1)}%`
@@ -1293,35 +1514,35 @@ function PROB_S1({next,dark}){
             ].map(({label,sub,freq,true_p,col,wins})=>(
               <div key={label} style={{padding:"0.7rem 0.8rem",borderRadius:12,
                 background:dark?`${col}12`:`${col}08`,border:`2px solid ${col}40`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-                  fontWeight:700,color:col,marginBottom:"0.1rem"}}>{label}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"0.95rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                  fontWeight:700,color:TXT(col, dark),marginBottom:"0.1rem"}}>{label}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",
                   color:pal.ink2,marginBottom:"0.45rem",fontStyle:"italic"}}>{sub}</div>
                 {/* Win rate bar */}
-                <div style={{height:8,borderRadius:4,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
+                <div style={{height:8,borderRadius:2,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
                   marginBottom:"0.4rem",overflow:"hidden"}}>
                   <motion.div
                     animate={{width:`${(freq??0)*100}%`}}
                     transition={{type:"spring",stiffness:60,damping:16}}
-                    style={{height:"100%",borderRadius:4,background:col}}/>
+                    style={{height:"100%",borderRadius:2,background:col}}/>
                 </div>
                 <div style={{display:"flex",justifyContent:"space-between",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.82rem"}}>
+                  fontFamily:"'DM Mono',monospace",fontSize:"0.93rem"}}>
                   <motion.span key={freq?.toFixed(3)}
                     initial={{scale:1.2}} animate={{scale:1}}
-                    style={{fontWeight:800,color:col,fontSize:"1.8rem",lineHeight:1.1}}>
+                    style={{fontWeight:800,color:TXT(col, dark),fontSize:"1.7rem",lineHeight:1.1}}>
                     {freq!==null?`${(freq*100).toFixed(1)}%`:"·"}
                   </motion.span>
                   {/* The observed frequency and the true probability it is
                       converging to are the two numbers the reader is asked to
                       compare, so they are set at the same size. */}
-                  <span style={{color:pal.ink2,fontSize:"1.15rem",fontWeight:700,alignSelf:"flex-end"}}>
+                  <span style={{color:pal.ink2,fontSize:"1.2rem",fontWeight:700,alignSelf:"flex-end"}}>
                     true: {(true_p*100).toFixed(1)}%
                   </span>
                 </div>
-                {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",
+                {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                   color:pal.ink2,marginTop:"0.2rem"}}>
-                  {wins.toLocaleString()} wins
+                  {wins.toLocaleString("en-GB")} wins
                 </div>}
               </div>
             ))}
@@ -1335,18 +1556,18 @@ function PROB_S1({next,dark}){
               2.63% gap is devastating over thousands shows nothing
               accumulating. */}
           {trials>=200&&<motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
-            style={{padding:"0.75rem 0.9rem",borderRadius:10,marginBottom:"0.75rem",
-              background:dark?"rgba(200,96,42,0.12)":"rgba(200,96,42,0.08)",
+            style={{padding:"0.75rem 0.9rem",borderRadius:12,marginBottom:"0.75rem",
+              background:dark?"rgba(200,96,42,0.12)":"rgba(200,96,42,0.11)",
               border:`1.5px solid ${pal.warm}45`,textAlign:"center"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.warmT,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase"}}>
               the real difference
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.4rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
               color:pal.warmT,lineHeight:1.15,marginBottom:"0.35rem"}}>
               {((pA-pB)*100).toFixed(2)}%
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,
               marginBottom:"0.65rem"}}>
               {guessed==="same"?"Your instinct was close, but not quite: the gap is small and it never goes away.":
                guessed==="A"?"Your instinct was right. Bet A wins more often, and the edge never goes away.":
@@ -1360,14 +1581,14 @@ function PROB_S1({next,dark}){
                   {/* This strip is the slide's answer to "invisible in one
                       evening, ruinous across a thousand", so the horizon and
                       what it costs both sit above fine-print size. */}
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",color:pal.ink2}}>
-                    {rounds.toLocaleString()} bets
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
+                    {rounds.toLocaleString("en-GB")} bets
                   </div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,
-                    color:i===2?pal.warmT:pal.ink,lineHeight:1.2}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+                    color:TXT(i===2?pal.warmT:pal.ink, dark),lineHeight:1.2}}>
                     {((pA-pB)*rounds).toFixed(rounds===10?1:0)}
                   </div>
-                  <div style={{fontSize:"1.05rem",color:pal.ink2,lineHeight:1.3}}>
+                  <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.3}}>
                     extra wins for A
                   </div>
                 </div>
@@ -1379,18 +1600,18 @@ function PROB_S1({next,dark}){
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
             <motion.button whileHover={{scale:1.04,y:-2}} whileTap={{scale:0.95}}
               onClick={startAuto} disabled={running}
-              style={{flex:1,padding:"0.65rem",borderRadius:10,border:"none",
+              style={{flex:1,padding:"0.65rem",borderRadius:12,border:"none",
                 cursor:running?"default":"pointer",
-                background:running?`${pal.warm}60`:pal.warm,color:"#fff",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+                background:running?`${pal.warmF}60`:pal.warmF,color:"#fff",
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
                 boxShadow:running?"none":`0 4px 14px ${pal.warm}44`}}>
               {running?"simulating…":"▶ run 1,500 rounds"}
             </motion.button>
             {trials>0&&<motion.button whileHover={{scale:1.04,borderColor:pal.warm,color:pal.warmT}} whileTap={{scale:0.95}} onClick={reset}
-              style={{padding:"0.65rem 1rem",borderRadius:10,
+              style={{padding:"0.65rem 1rem",borderRadius:12,
                 border:`1.5px solid ${pal.bdr}`,cursor:"pointer",
                 background:"none",color:pal.ink2,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.85rem"}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem"}}>
               ↺ reset
             </motion.button>}
           </div>
@@ -1398,12 +1619,12 @@ function PROB_S1({next,dark}){
           {/* Commentary */}
           {trials>0&&<motion.div key={Math.floor(trials/200)}
             initial={{opacity:0}} animate={{opacity:1}}
-            style={{marginTop:"0.75rem",borderRadius:10,overflow:"hidden"}}>
+            style={{marginTop:"0.75rem",borderRadius:12,overflow:"hidden"}}>
             <div style={{padding:"0.6rem 0.85rem",
               background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
               borderLeft:`3px solid ${pal.warm}60`}}>
               {/* Observed vs theoretical explanation */}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 fontWeight:700,color:pal.warmT,textTransform:"uppercase",
                 letterSpacing:"0.07em",marginBottom:"0.3rem"}}>
                 {trials<100?"short run, high variance":
@@ -1411,7 +1632,7 @@ function PROB_S1({next,dark}){
                  trials<900?"almost there":
                  "converged"}
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.7}}>
                 {trials<100&&<>
                   The frequencies you see, <strong style={{color:pal.warmT}}>
@@ -1434,12 +1655,12 @@ function PROB_S1({next,dark}){
                   {trials} rounds in. Observed: <strong style={{color:pal.warmT}}>
                   {((freqA??0)*100).toFixed(1)}%</strong> vs <strong style={{color:pal.sageT}}>
                   {((freqB??0)*100).toFixed(1)}%</strong>.
-                  Theory: 51.8% vs 49.1%. The observed values are converging to the true ones.
+                  Theory: 51.8% vs 49.1%. The observed values are converging to the true ones.{" "}
                   {/* The same edge stated as the count it actually produces,
                       rather than a slogan about certain financial ruin, which
                       overstates it and is easier to shrug off. */}
                   The {((pA-pB)*100).toFixed(2)}% gap is barely visible in 400 rounds,
-                  yet across a million rounds it is {Math.round((pA-pB)*1e6).toLocaleString()} wins
+                  yet across a million rounds it is {Math.round((pA-pB)*1e6).toLocaleString("en-GB")} wins
                   handed to the other side.
                 </>}
                 {trials>=900&&<>
@@ -1447,7 +1668,7 @@ function PROB_S1({next,dark}){
                   {((freqA??0)*100).toFixed(1)}%</strong> vs <strong style={{color:pal.sageT}}>
                   {((freqB??0)*100).toFixed(1)}%</strong>.
                   Theory: 51.8% vs 49.1%. The small remaining difference is just{" "}
-                  <em>sampling noise</em>: run 100,000 rounds and both would match theory exactly.
+                  <em>sampling noise</em>: run 100,000 rounds and both would sit close to theory, though never exactly on it. The law promises the gap shrinks, not that it closes.
                   This is the Law of Large Numbers in action.
                 </>}
               </div>
@@ -1456,36 +1677,75 @@ function PROB_S1({next,dark}){
         </div>
       </div>
 
-      {/* The gambler's story, AFTER the playground */}
-      <div style={{borderRadius:13,padding:"0.85rem 1.1rem",marginBottom:"0.9rem",
-        background:dark?"rgba(168,137,62,0.08)":"rgba(168,137,62,0.06)",
-        border:`1.5px solid ${pal.sand}35`,
-        display:"flex",gap:"0.75rem",alignItems:"flex-start"}}>
-        <div style={{fontSize:"1.4rem",flexShrink:0}}>📜</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          <strong style={{color:pal.warmT,fontSize:"1.25rem"}}>Paris, 1654. The gambler who broke mathematics.</strong>
-          <br/><br/>
-          The Chevalier de Méré had spent years winning money on Bet A.
-          Then one evening he switched to Bet B, same logic scaled up, he thought.
-          He started losing, night after night, and could not understand why.
-          His intuition said the bets were equivalent. The money said otherwise.
-          <br/><br/>
-          In desperation he wrote to Blaise Pascal, the greatest mathematician in France.
-          Pascal wrote to Fermat. For five months, two geniuses exchanged letters about gambling,
-          and out of it came <strong style={{color:pal.warmT}}>probability theory</strong>,
-          born from a gambler's losing streak.
-          {/* Only the clause that hands over to the explanation
-              underneath. A third paragraph restating the two percentages
-              and the "invisible in one evening, ruinous across a
-              thousand" line makes the slide state its point three times,
-              since the hero panel above shows the gap and the closing
-              card below the challenge already uses that sentence word for
-              word. */}
-          <br/><br/>
-          De Méré felt that gap before he could explain it. The next card is the explanation.
-        </div>
-      </div>
+      {/* ONE PRESS, ONE THING. Committing to a guess used to open the
+          simulator, the story of the 1654 wager and the complement rule
+          together, so the thing to play with arrived with its own moral
+          already printed underneath. Each waits. */}
+      <ContinueButton dark={dark} done={told>=1} step={1} of={2} onClick={()=>setTold(1)}
+        color={pal.sand} label="Where the whole subject came from"/>
 
+      {told>=1&&<>
+      {/* The gambler's story, AFTER the playground.
+          IT USED TO BE ONE CARD OF FOUR PARAGRAPHS, twenty-seven lines tall on
+          a phone, with the scroll running past an emoji holding a narrow
+          column open beside it. It is three beats, so it is three beats: what
+          he bet, what he did about it, and what came out. Each one keeps its
+          own words; what changed is that the eye can see where one ends. */}
+      <div className="kaus-cardx" style={{borderRadius:12,padding:"0.95rem 1.1rem",marginBottom:"0.9rem",
+        background:dark?"rgba(168,137,62,0.11)":"rgba(168,137,62,0.11)",
+        border:`1.5px solid ${pal.sand}35`}}>
+        <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.6rem"}}>
+          <span aria-hidden="true" style={{fontSize:"1.3rem",flexShrink:0,lineHeight:1}}>📜</span>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
+            color:pal.warmT,lineHeight:1.25,minWidth:0}}>
+            Paris, 1654. The gambler who broke mathematics.
+          </span>
+        </div>
+        {/* A THIRD BEAT CAME OUT HERE, and the comment that recorded why was
+            left INSIDE the array, between two elements. A JSX comment in JS
+            context is not a comment, it is `{}`: the array carried a fourth,
+            empty beat, and the only thing standing between it and a blank
+            bordered row on the page was a `.filter(x => x && x.k)` added
+            afterwards. The comment belongs out here, where it documents the
+            deletion without being an element, and the filter is gone with it.
+            This is the project's oldest JSX trap and it had come back.
+
+            What came out: the clause that handed over to the explanation
+            underneath. A third paragraph restating the two percentages and
+            the "invisible in one evening, ruinous across a thousand" line
+            makes the slide state its point three times, since the hero panel
+            above shows the gap and the closing card below the challenge
+            already uses that sentence word for word. */}
+        {[
+          {k:"The bet",
+           t:<>The Chevalier de Méré had spent years winning money on Bet A. Then one evening he
+              switched to Bet B, same logic scaled up, he thought. He started losing, night after
+              night, and could not understand why. His intuition said the bets were equivalent.
+              The money said otherwise.</>},
+          {k:"The letters",
+           t:<>In desperation he wrote to Blaise Pascal, the greatest mathematician in France.
+              Pascal wrote to Fermat. For five months, two geniuses exchanged letters about
+              gambling, and out of it came <strong style={{color:pal.warmT}}>probability
+              theory</strong>, born from a gambler’s losing streak.</>},
+          {k:"What he could not say",
+           t:<>De Méré felt that gap before he could explain it. The next card is the explanation.</>},
+        ].map(({k,t},n)=>(
+          <div key={k} style={{marginTop:n?"0.7rem":0,paddingTop:n?"0.7rem":0,
+            borderTop:n?`1px solid ${pal.sand}33`:"none"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.11em",textTransform:"uppercase",color:pal.sandT,
+              marginBottom:"0.25rem"}}>{k}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.8}}>{t}</div>
+          </div>
+        ))}
+      </div>
+      </>}
+
+      {told>=1&&<ContinueButton dark={dark} done={told>=2} step={2} of={2} onClick={()=>setTold(2)}
+        color={pal.sage} label="So here is the explanation"/>}
+
+      {told>=2&&<>
       {/* The complement trick is the load-bearing idea on this slide and the
           most reused technique in the module: it is what produces 51.8% and
           49.1%, and what diagnoses the gambler's error. Without it here the
@@ -1494,41 +1754,41 @@ function PROB_S1({next,dark}){
           line inside a symbol card that starts collapsed. So it gets hero
           treatment, its own "when you reach for it", and the worked numbers
           that close the story. */}
-      <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"0.9rem",
+      <div className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"0.9rem",
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.09em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
           So here is the explanation
         </div>
         <div style={{textAlign:"center",marginBottom:"0.8rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:800,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
             color:pal.sageT,letterSpacing:"-0.02em",lineHeight:1.2}}>
             P(at least one) = 1 − P(none)
           </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.65,marginTop:"0.35rem",fontWeight:600}}>
-            "At least one" has dozens of ways to happen. "None" has exactly one.
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.35rem",fontWeight:600}}>
+            “At least one” has dozens of ways to happen. “None” has exactly one.
           </div>
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:"0.65rem",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(240px, 100%), 1fr))",gap:"0.65rem",
           marginBottom:"0.85rem"}}>
           {[
             {tag:"Bet A",col:pal.warm,line:"1 − (5/6)⁴",val:"51.8%",
-             body:<>Four rolls, each missing the six with probability 5/6. Miss all four and you lose, so multiply four times and subtract from 1.</>},
+             body:<>Four rolls, each missing the six with probability 5/6, and no roll changes the die for the next one. So the four misses multiply: (5/6)⁴, and the win is what is left after subtracting it from 1.</>},
             {tag:"Bet B",col:pal.sage,line:"1 − (35/36)²⁴",val:"49.1%",
              body:<>Twenty-four throws, each missing the double six with probability 35/36. Same shape, different numbers, and it lands just under half.</>},
           ].map(({tag,col,line,val,body},i)=>(
-            <div key={i} style={{borderRadius:13,padding:"0.8rem 0.9rem",background:pal.card,
+            <div key={i} style={{borderRadius:12,padding:"0.8rem 0.9rem",background:pal.card,
               border:`1.5px solid ${col}`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:800,
-                letterSpacing:"0.07em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{tag}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.07em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>{tag}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
-                color:col,lineHeight:1.35}}>{fixExp(line)}</div>
+                color:TXT(col, dark),lineHeight:1.35}}>{fixExp(line)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-                color:col,lineHeight:1.2,marginBottom:"0.2rem"}}>{val}</div>
+                color:TXT(col, dark),lineHeight:1.2,marginBottom:"0.2rem"}}>{val}</div>
               {/* The sentence explaining each bet's complement calculation
                   sits at the 1.15rem body floor, under a percentage at 2rem,
                   rather than below that floor. */}
-              <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
             </div>
           ))}
         </div>
@@ -1537,22 +1797,48 @@ function PROB_S1({next,dark}){
             color:pal.ink,lineHeight:1.4,marginBottom:"0.2rem"}}>
             And here is exactly where de Méré went wrong.
           </div>
-          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
+          {/* HIS MISTAKE, HIS ASSUMPTION AND THE TRUTH IN ONE BLOCK.
+              Seventeen rendered lines, and the whole thing turns on a single
+              contrast: he added where the arithmetic multiplies. So the
+              contrast is set as a contrast, with the two numbers that settle
+              it underneath, and the reader can see the error before reading
+              the sentence that names it. */}
+          <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
             He reasoned that 4 rolls out of 6 faces scales up to 24 throws out of 36
-            pairs, so the bets must be equal. That would be true if probabilities{" "}
-            <b style={{color:pal.viol,fontWeight:800}}>added</b>. They do not. The
-            chance of missing every time <b style={{color:pal.viol,fontWeight:800}}>multiplies</b>,
-            and (5/6)⁴ is not equal to (35/36)²⁴. Scaling both numbers by six kept his
-            arithmetic tidy and quietly moved the answer across 50%.
+            pairs, so the bets must be equal.
+          </div>
+          <div style={{display:"grid",gap:"0.45rem",marginTop:"0.6rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(180px, 100%),1fr))"}}>
+            {[
+              {k:"What he assumed", v:"probabilities add", ok:false},
+              {k:"What they do", v:"probabilities multiply", ok:true},
+            ].map(({k,v,ok})=>{
+              const c=ok?pal.sage:pal.viol
+              return <div key={k} style={{minWidth:0,padding:"0.55rem 0.7rem",borderRadius:12,
+                border:`1.5px solid ${c}55`,background:dark?`${c}14`:`${c}0a`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
+                  letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(c, dark)}}>{k}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:700,
+                  color:pal.ink,lineHeight:1.4,marginTop:"0.15rem"}}>{v}</div>
+              </div>
+            })}
+          </div>
+          <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
+            marginTop:"0.6rem"}}>
+            The chance of missing every time{" "}
+            <b style={{color:pal.violT,fontWeight:800}}>multiplies</b>, because no throw changes
+            the odds of the next, and (5/6)⁴ is not equal to (35/36)²⁴. Scaling both numbers by
+            six kept his arithmetic tidy and quietly moved the answer across 50%.
           </div>
         </div>
-        <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
           <b style={{color:pal.sageT,fontWeight:800}}>Reach for the complement</b>{" "}
-          whenever a question contains the words "at least one". Counting the ways to
+          whenever a question contains the words “at least one”. Counting the ways to
           succeed means counting overlapping cases; counting the single way to fail
           never does.
         </div>
       </div>
+      </>}
     </>}
 
     {/* The prompt separates the observation from the question, the topic
@@ -1562,52 +1848,99 @@ function PROB_S1({next,dark}){
     {/* Flavour `trap`: the two wrong options are the gambler's fallacy and its
         superstitious cousin, which is as tempting as a distractor gets in this
         subject. */}
-    {/* The coachTip names what separates the three options, not which one
-        wins. Saying that neither the die nor any memory of past rolls has
-        changed settles both wrong options before they have been read. */}
+    {/* THE DEFINITION AT THE TOP OF THE SLIDE WAS THE ANSWER. It says in
+        bold that probability never predicts what happens next and only
+        predicts what happens on average across many repetitions, and the
+        question underneath used to ask what a long-run frequency says about
+        the next single round, with the correct option reading that card back
+        almost word for word. The card stays exactly where it is, because a
+        reader who taps nothing still has to be able to read the definition.
+        The question moves on to what the definition does not settle by
+        itself: whether a bad run leans on the round after it. All three
+        options now name the same number and disagree about which way it
+        moves, so none of them can be picked off by wording alone. */}
+    {/* The coachTip names the axis the three options disagree on, not which
+        one wins: what a finished round could possibly send forward into the
+        next one. */}
+    {/* THE QUESTION USED TO NAME BET A'S LONG-RUN PERCENTAGE, AND THE POLL
+        TWO TILES UP IS HEADED "YOUR CALL, BEFORE ANY NUMBERS". Printing
+        51.8% for Bet A handed that poll most of its answer and made its own
+        eyebrow a lie, since the poll stays on the page for a reader who has
+        tapped nothing. The gambler's fallacy needs a repeated bet and a
+        long-run frequency, nothing else, so it runs on a plain one-roll side
+        bet at one in six: the trap is untouched and neither bet in the poll
+        is costed. */}
     <MCQ dark={dark} topic="What a probability predicts" flavour="trap"
-      coachTip="All three answers read the same 51.8% as a statement about a different thing: one roll, a run of rolls, or the die itself."
+      coachTip="Three answers, three different claims about what nine finished rounds send forward into the tenth. Name the thing that would have to carry it."
       q={<>
-        <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.5rem"}}>
-          Bet A bounced around, then settled near{" "}
-          <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>51.8%</b>{" "}
-          over hundreds of rounds.
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6,marginBottom:"0.5rem"}}>
+          A side bet pays whenever one roll of a fair die shows a{" "}
+          <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>six</b>,
+          so in the long run it wins one round in six. A player has just lost nine
+          rounds in a row.
         </div>
-        <div style={{fontSize:"1.32rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          What does that number tell you about the very{" "}
-          <b style={{color:pal.warmT}}>next single roll</b>?
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+          What are the odds that the{" "}
+          <b style={{color:pal.warmT}}>tenth round</b> wins?
         </div>
       </>}
       options={[
-        "Nothing about that one roll: it is the long-run frequency across many repetitions",
-        "That next roll is now more likely to win, since the average sits above 50%",
-        "The dice must be biased if the next roll doesn't land on the 'winning' side",
+        "One in six, the same as the first round and the thousandth",
+        "More than one in six, because the frequency has to climb back up to it",
+        "Less than one in six, because this die is plainly running cold",
+      ]}
+      wrongNotes={[
+        null,
+        "Nothing carries the nine losses forward into the tenth throw. The long-run frequency settles because the rounds pile up and outweigh any run, not because a run gets repaid.",
+        "A die has no memory of nine rounds, or of nine hundred. Each throw meets the same six faces in the same state.",
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.warm} items={[
-          {term:"The long run", does:"Settles down", note:<>Across hundreds or thousands of rounds the frequency stops wandering and sits near <strong>51.8%</strong>. That is the Law of Large Numbers.</>},
-          {term:"The next roll", does:"Still pure chance", note:"Nothing inside it was changed by what the simulation did before it."},
+          {term:"The long run", read:<>settles down: across hundreds or thousands of rounds the frequency stops wandering and sits near <strong>one win in six</strong>, which is the Law of Large Numbers.</>},
+          {term:"The next round", read:"is still the same one in six, since nothing inside its single roll was changed by the rounds that went before it."},
         ]}/>
+        {/* Three paragraphs in one note ran to thirty-six lines on a phone,
+            and two of them are a pair: what the number says against what it
+            does not. Set as a pair they are read as a pair. */}
         <ExNote dark={dark} accent={pal.warm} label="What the wrong answers assume">
           That past rolls reach forward somehow and lean on the next one. Nothing connects them.
-          The die has no memory, no sense of fairness and no idea what the simulation has been
-          doing, which is exactly why the long-run number never predicts the next throw.
+          The die has no memory, no sense of fairness and no idea how the last nine rounds went.
         </ExNote>
+        <ExFacts dark={dark} accent={pal.warm} items={[
+          {term:"What one in six says", read:<>the share of rounds whose roll shows a six, and it is the same for the first round, the next one and the thousandth.</>},
+          {term:"What it does not say", read:<>which way any single roll falls. It is not a debt either: nothing is owed, nothing is due, and no run of losses makes the next throw lean your way.</>},
+        ]}/>
       </>}
-      takeaway={<>The Law of Large Numbers promises the average settles down. About any one trial it promises nothing whatsoever, and hearing it as a promise about the next one is the gambler's fallacy.</>}
-      hint="Ask what the simulation actually measured: hundreds of rounds, or one round. Then ask what a number earned by the whole pile could possibly say about any single member of it."
-      onAnswer={v=>{if(v){setAns(true)}}}
+      /* A POINT THAT RUNS TWENTY-ONE LINES IS NOT A POINT.
+         This one is two: why the average settles, and then the thing that
+         argument never used. The second half is what separates the law of
+         large numbers from the gambler's fallacy, so it stays, under a rule
+         of its own rather than at the end of a block. */
+      takeaway={<>
+        <div>The average settles for a reason worth knowing: across n rounds the wins pile up in
+          proportion to n, while a run of luck either way grows far more slowly than the count it
+          is sitting inside. Divide by n and the luck is crushed against a total that outgrew it,
+          leaving p.</div>
+        <div style={{marginTop:"0.6rem",paddingTop:"0.55rem",borderTop:`1px solid ${pal.sand}66`,
+          fontSize:"1.22rem",fontWeight:400,lineHeight:1.62}}>
+          Notice what that argument never needed: nothing about the next trial. The dice do not
+          correct themselves, the denominator just outgrows the noise, and mistaking the first for
+          the second is the gambler’s fallacy.
+        </div>
+      </>}
+      hint="Ask what would have to travel out of those nine rounds and into the tenth for its odds to move. Then go looking for the thing that could carry it, roll by roll, and see whether it exists."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Ask what would have to be true for the next roll to be more likely. The die would have to know what the previous rolls were. Nothing carries that information from one roll to the next, so nothing can change the odds of this one.")}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           Two things you now own, and they are not the same thing.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           A <b style={{color:pal.sageT,fontWeight:800}}>method</b>, P(at least one) =
           1 − P(none), which is how both bets were actually computed. And a{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>warning</b>: the 2.63% edge
@@ -1617,15 +1950,20 @@ function PROB_S1({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="P(A)=|A|/|Ω| · at least one = 1 − none · misses multiply, they do not add · long-run frequency only"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="The eight symbols →"/>
     </motion.div>}
   </>
 }
 
-
 function PROB_S2({next,dark}){
+  // See the note beside this slide’s closing question.
+  const [walked, setWalked] = useState(false)
   const pal=P(dark)
-  const[open,setOpen]=useState(null)
+  // A SET, NOT ONE INDEX. These cards were an exclusive accordion, so
+  // opening the next one unmounted the one just read. Rule: nothing on
+  // the page disappears once it has been shown.
+  const[open,setOpen]=useState(()=>new Set())
+  const toggleOpen=k=>setOpen(p=>{const n=new Set(p); n.has(k)?n.delete(k):n.add(k); return n})
   const[ans,setAns]=useState(null)
   const ok=ans
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
@@ -1637,13 +1975,17 @@ function PROB_S2({next,dark}){
      lines:[
        {t:"Before any formula exists, you must define Ω.",bold:true,col:pal.warm},
        {t:"Roll a die: Ω = {1, 2, 3, 4, 5, 6}. Flip a coin: Ω = {H, T}. Draw a card: Ω has 52 elements."},
-       {t:"Probability = favourable outcomes ÷ |Ω|. Define Ω wrong, and every number you calculate is wrong, even if the algebra is perfect.",bold:true},
+       {t:"Probability = favourable outcomes ÷ |Ω|, and only when the outcomes in Ω are equally likely. Define Ω wrong, or weight it wrong, and every number you calculate is wrong even if the algebra is perfect.",bold:true},
      ]},
+    // The one-liner used to open "A number between 0 and 1", which is word
+    // for word the claim the bounds card at the foot of this list exists to
+    // make. That card keeps it; this one says instead what the number is
+    // measuring, which is the thing its own formula below computes.
     {sym:"P(A)", col:pal.viol, name:"Probability of A",
-     short:"A number between 0 and 1. How likely is A to happen?",
+     short:"The share of Ω that A covers. How likely is A to happen?",
      lines:[
        {t:"P(A) = |A| / |Ω|",bold:true,col:pal.viol},
-       {t:"Count the outcomes where A happens. Divide by the total number of outcomes. 0 means impossible. 1 means certain. Everything else lives between them."},
+       {t:"Count the outcomes where A happens. Divide by the total number of outcomes, which is honest only while every outcome in Ω is equally likely. 0 means impossible. 1 means certain. Everything else lives between them."},
        {t:"P(rolling a 3) = 1/6.  P(drawing a heart) = 13/52 = 1/4.  P(rolling a 7) = 0.",col:pal.viol},
      ]},
     {sym:"Aᶜ", col:pal.sage, name:"Complement",
@@ -1672,23 +2014,29 @@ function PROB_S2({next,dark}){
      lines:[
        {t:"P(A|B) = P(A∩B) / P(B)",bold:true,col:pal.warm},
        {t:"It shrinks the world. You stop looking at all of Ω and look only at the outcomes where B happened, counting A inside that."},
-       {t:"P(draw a king | card is a face card) = 4/12 = 1/3.  Not 4/52, because you already know it's a face card.",col:pal.warm,bold:true},
+       {t:"Defined only when P(B) > 0. Conditioning on something that cannot happen does not give you a smaller Ω, it gives you an empty one."},
+       {t:"P(draw a king | card is a face card) = 4/12 = 1/3.  Not 4/52, because you already know it’s a face card.",col:pal.warm,bold:true},
      ]},
     {sym:"Bayes", col:pal.rust, name:"Bayes' Theorem",
      short:"How to reverse a conditional probability. From P(B|A) to P(A|B).",
      lines:[
        {t:"P(A|B) = P(B|A) · P(A) / P(B)",bold:true,col:pal.rust},
-       {t:"You know how often a test is positive when you're sick. Bayes tells you how likely you are sick when the test is positive. Those are different numbers."},
-       // Bayes gets a slide of its own two slides on from here. The slide
-       // immediately after this one is conditional probability.
-       {t:"P(B) = P(B|A)·P(A) + P(B|Aᶜ)·P(Aᶜ), the total probability theorem. Bayes gets a slide of its own two slides from here.",col:pal.rust},
+       {t:"You know how often a test is positive when you’re sick. Bayes tells you how likely you are sick when the test is positive. Those are different numbers."},
+       // The denominator is the part of Bayes nobody explains, so the card
+       // names it here rather than promising a later page.
+       {t:"P(B) = P(B|A)·P(A) + P(B|Aᶜ)·P(Aᶜ), the total probability theorem. It is the denominator Bayes needs, and the piece that is usually left out.",col:pal.rust},
      ]},
     // This card wears sand rather than pal.ink2, so the two hard boundaries
     // of the whole subject do not arrive as the only grey-on-grey tile in a
     // coloured row of eight and read as a footnote. Sand is the accent this
     // row otherwise leaves unused, so it separates this card from the four
     // warm ones without colliding with anything.
-    {sym:"0 · 1", col:pal.sandT, name:"Impossible & Certain",
+    // "0 · 1" in mono reads as a product, and the card is about a range.
+    // It is spelled out rather than set as [0,1]: interval brackets are not
+    // introduced anywhere in this chapter, and the one chip in this list
+    // that is a word rather than a symbol, Bayes, has already made room for
+    // this one.
+    {sym:"0 to 1", col:pal.sandT, name:"Impossible & Certain",
      short:"Every probability is between 0 (never) and 1 (always). No exceptions.",
      lines:[
        {t:"P(A) = 0 : A never happens.  P(A) = 1 : A always happens.",bold:true},
@@ -1697,15 +2045,25 @@ function PROB_S2({next,dark}){
      ]},
   ]
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"Eight symbols. That is the whole alphabet. Everything ahead is these eight rearranged."},
+       text:"Nothing ahead of you uses a symbol that is not one of these eight. That is the alphabet, complete."},
     ]}/>
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    <Path stack dark={dark} col={pal.viol} beats={[
+      {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.6rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           The Language of Probability
         </div>
@@ -1715,13 +2073,28 @@ function PROB_S2({next,dark}){
         Eight symbols, and then you can read anything.<br/>
         <span style={{color:pal.warmT}}>Fewer than the notes on a piano.</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.85,marginBottom:"0.7rem"}}>
-        Nothing after this slide introduces a ninth. I checked.
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Both of those bets turned on one phrase: <i>at least one</i>. English is slippery
+        about phrases like that, and <b style={{color:pal.sandT,fontWeight:800}}>the counting goes wrong exactly where the words do</b>. So
+        here is the short alphabet that makes the question unambiguous before you count.
+      </div>
+      {/* A ROLL-CALL OF COMING ATTRACTIONS. This named five things the
+           reader has not met, in one sentence, on a page whose job is to
+           make eight symbols readable. The claim worth keeping is the one
+           about the page they are on. */}
+      <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+        color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
+        Everything built on top of these is built out of what is on this slide.
       </div>
       <div style={{textAlign:"center",marginBottom:"1rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
           letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
@@ -1732,83 +2105,38 @@ function PROB_S2({next,dark}){
       </div>
     </motion.div>
 
-    {/* These four rules are used constantly for the rest of the module, so
-        they are always on screen, at real size, each with the one line saying
-        what it MEANS. Behind an accordion that starts closed, the union rule
-        the question at the bottom of this very slide requires can be reached
-        with nothing opened, and a formula that appears only as the answer to
-        an exercise has not been taught. The wording of each formula is copied
-        verbatim from its own symbol card below: a reworded
-        conditional-probability statement is exactly the kind of restatement
-        that silently changes what is true. */}
-    <div style={{marginBottom:"1.1rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.35,marginBottom:"0.15rem",textAlign:"center"}}>
-        Four of the eight do nearly all the work.
-      </div>
-      {/* This line claims which four rules the rest of the module leans on,
-          and it sits at the body floor. The instruction to open the cards is
-          carried by the "Tap a symbol" pill above instead. */}
-      <div style={{fontSize:"1.16rem",color:pal.ink2,lineHeight:1.55,marginBottom:"0.75rem",
-        textAlign:"center"}}>
-        These four you will use on every slide ahead.
-      </div>
-      {/* The union card is the one the challenge at the bottom of this
-          slide checks, and its `col` paints a 1.32rem formula as well as
-          its border. On `viol` that formula is 2.3:1 on the dark
-          background while its three neighbours sit at 4.0 and 5.4, so the
-          one card carrying the rule under test becomes the one card that
-          cannot be read. `violT` is the same colour in light mode and the
-          same hue in dark, and it is what the challenge below wears, so
-          the claim and the check are one colour in both themes. */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))",gap:"0.6rem"}}>
-        {[
-          {col:pal.sage,f:"P(A) + P(Aᶜ) = 1",n:"Complement",
-           w:<>Turns a hard "at least one" into an easy "none". You used it on both of de Méré's bets.</>},
-          {col:pal.violT,f:"P(A∪B) = P(A) + P(B) − P(A∩B)",n:"Union: A or B",
-           w:<>Adding P(A)+P(B) counts the overlap twice. Subtract it once to correct.</>},
-          {col:pal.warm,f:"P(A∩B) = P(A) · P(B|A)",n:"Intersection: A and B",
-           w:<>For "and". When the two are independent, P(B|A) is just P(B) and you multiply straight across.</>},
-          {col:pal.warm,f:"P(A|B) = P(A∩B) / P(B)",n:"Conditional",
-           w:<>Restricts the sample space: instead of all of Ω, you now only look at the outcomes where B happened.</>},
-        ].map(({col,f,n,w},i)=>(
-          <motion.div key={i} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-            transition={{delay:0.1+i*0.08,type:"spring",stiffness:280}}
-            style={{borderRadius:14,padding:"0.85rem 0.95rem",
-              border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-              letterSpacing:"0.07em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{n}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.32rem",fontWeight:800,
-              color:col,lineHeight:1.4,marginBottom:"0.3rem",wordBreak:"break-word"}}>{f}</div>
-            {/* These four lines are what each formula MEANS, the part the
-                reader is meant to carry, so they sit at the 1.15rem body
-                floor rather than being the smallest text in the card. */}
-            <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.6}}>{w}</div>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-
+    {/* THE EIGHT SYMBOLS OPEN THE SLIDE NOW. They were the last beat of
+        the route, two taps down, while the pill that says to tap a symbol
+        has been on the first screen from the opening frame: a reader who
+        tapped nothing met a slide headed "eight symbols" with not one
+        symbol on it, and the one instruction it gave pointed at a list
+        that had not been rendered. The alphabet is this page, so it
+        arrives with the sentence that promises it, and the four rules
+        that lean on it hardest are the stretch that follows. */}
     <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"1.1rem"}}>
       {SYMS.map(({sym,col,name,short,lines},i)=>{
-        const isOpen=open===i
+        const isOpen=open.has(i)
         return<motion.div key={i} layout
-          style={{borderRadius:16,overflow:"hidden",
+          style={{borderRadius:16,overflow:"hidden",minWidth:0,
             border:`2px solid ${isOpen?col:pal.bdr}`,
             boxShadow:isOpen?`0 8px 28px ${col}35`:"none",
             transition:"border-color 0.2s, box-shadow 0.25s"}}>
 
-          {/* Header row */}
+          {/* Header row. A fixed 1.1rem padding and a 1rem gap beside a 64px
+              tile put the longest of these names past the frame at 360, and
+              the button had no border-box, so its own padding counted twice.
+              Both follow the width now. */}
           <motion.button whileHover={!isOpen?{scale:1.008,background:dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.035)"}:{}} whileTap={{scale:0.985}}
-            onClick={()=>setOpen(isOpen?null:i)}
-            style={{width:"100%",padding:"0.9rem 1.1rem",border:"none",cursor:"pointer",
+            onClick={()=>toggleOpen(i)}
+            style={{width:"100%",boxSizing:"border-box",
+              padding:"0.9rem clamp(0.55rem,3vw,1.1rem)",border:"none",cursor:"pointer",
               background:isOpen?(dark?`${col}18`:`${col}0c`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
-              display:"flex",alignItems:"center",gap:"1rem",textAlign:"left",
+              display:"flex",alignItems:"center",gap:"clamp(0.55rem,2.6vw,1rem)",textAlign:"left",
               transition:"background 0.2s"}}>
 
             {/* Symbol: the mathematical notation, front and centre */}
             <div style={{
-              width:64,height:52,borderRadius:12,flexShrink:0,
+              width:"clamp(52px,16vw,64px)",height:52,borderRadius:12,flexShrink:0,
               background:isOpen?col:(dark?`${col}25`:`${col}14`),
               display:"flex",alignItems:"center",justifyContent:"center",
               boxShadow:isOpen?`0 4px 18px ${col}55`:`0 1px 6px ${col}20`,
@@ -1816,35 +2144,49 @@ function PROB_S2({next,dark}){
               <span style={{
                 fontFamily:"'DM Mono',monospace",
                 fontSize:sym.length>5?"1rem":sym.length>3?"1.15rem":"1.5rem",
-                fontWeight:700,color:isOpen?"#fff":col,lineHeight:1,
+                fontWeight:700,color:TXT(isOpen?"#fff":col, dark),lineHeight:1,
                 letterSpacing:"-0.01em"}}>
                 {sym}
               </span>
             </div>
 
-            <div style={{flex:1,minWidth:0}}>
+            {/* overflow:hidden as well as minWidth:0. The column wraps and
+                draws correctly either way, but a flex container reports the
+                MAX-CONTENT width of its items as its own scrollWidth, so
+                without it the row reads as 25px of clipping to anything
+                measuring the page. */}
+            <div style={{flex:1,minWidth:0,overflow:"hidden"}}>
               {/* Mathematical name, monospace and uppercase */}
               <div style={{
-                fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                fontWeight:700,color:isOpen?col:pal.ink2,
-                textTransform:"uppercase",letterSpacing:"0.09em",
+                // The longest of these names, CONDITIONAL PROBABILITY, in
+                // letterspaced mono caps beside a 64px symbol tile, ran 25px
+                // off a 286px row. Size and spacing follow the width.
+                fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.84rem,3.2vw,1rem)",
+                fontWeight:700,color:TXT(isOpen?col:pal.ink2, dark),
+                textTransform:"uppercase",letterSpacing:"0.05em",
+                overflowWrap:"anywhere",
                 marginBottom:"0.28rem"}}>
                 {name}
               </div>
               {/* One-line description at readable size */}
               <div style={{
-                fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 fontWeight:isOpen?600:400,
                 color:pal.ink,lineHeight:1.55}}>
                 {short}
               </div>
             </div>
 
-            <motion.div
+            {/* This chevron is the only thing telling you the row opens, so
+                drawing the closed state in the border colour had it backwards:
+                invisible exactly when it is needed, visible only once you had
+                already found it. Closed it takes the secondary ink; open it
+                takes the row's accent, so the two states still read apart. */}
+            <motion.div aria-hidden="true"
               animate={{rotate:isOpen?90:0}}
               transition={{duration:0.2}}
               style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
-                color:isOpen?col:pal.bdr,flexShrink:0,fontWeight:700,lineHeight:1}}>
+                color:TXT(isOpen?TXT(col, dark):pal.ink2, dark),flexShrink:0,fontWeight:700,lineHeight:1}}>
               ›
             </motion.div>
           </motion.button>
@@ -1854,7 +2196,7 @@ function PROB_S2({next,dark}){
           {isOpen&&<motion.div
             initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}}
             exit={{height:0,opacity:0}} transition={{duration:0.25,ease:"easeInOut"}}>
-            <div style={{
+            <div className="kaus-cardx" style={{
               padding:"1rem 1.1rem 1.1rem",
               background:dark?"rgba(0,0,0,0.25)":"rgba(255,255,255,0.7)",
               borderTop:`1.5px solid ${col}25`}}>
@@ -1867,20 +2209,20 @@ function PROB_S2({next,dark}){
                 background:dark?`${col}14`:`${col}09`,
                 border:`1.5px solid ${col}35`}}>
                 <div style={{
-                  fontFamily:"'DM Mono',monospace",fontSize:"2.4rem",
-                  fontWeight:800,color:col,lineHeight:1,flexShrink:0,
+                  fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
+                  fontWeight:800,color:TXT(col, dark),lineHeight:1,flexShrink:0,
                   minWidth:70,textAlign:"center"}}>
                   {sym}
                 </div>
                 <div>
                   <div style={{
-                    fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                    fontWeight:700,color:col,textTransform:"uppercase",
+                    fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    fontWeight:700,color:TXT(col, dark),textTransform:"uppercase",
                     letterSpacing:"0.09em",marginBottom:"0.18rem"}}>
                     {name}
                   </div>
                   <div style={{
-                    fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                    fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                     color:pal.ink,lineHeight:1.6,fontStyle:"italic"}}>
                     {short}
                   </div>
@@ -1892,15 +2234,15 @@ function PROB_S2({next,dark}){
                 {lines.map(({t,bold,col:lc},li)=>(
                   <div key={li} style={{
                     padding:"0.7rem 1rem",
-                    borderRadius:11,
+                    borderRadius:12,
                     background:bold
                       ?(dark?`${lc||col}18`:`${lc||col}0c`)
                       :(dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.025)"),
                     borderLeft:`3px solid ${lc||col}${bold?"":"50"}`,
                     fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
-                    fontSize:"1.15rem",
+                    fontSize:"1.2rem",
                     fontWeight:bold?700:400,
-                    color:bold?(lc||col):pal.ink,
+                    color:TXT(bold?(lc||col):pal.ink, dark),
                     lineHeight:bold?1.7:1.9,
                     letterSpacing:bold?"-0.01em":"normal"}}>
                     {fixExp(t)}
@@ -1913,6 +2255,125 @@ function PROB_S2({next,dark}){
         </motion.div>
       })}
     </div>
+
+      </>},
+      {cue:"Which four you will use constantly", node:<>
+    {/* These four rules are used constantly for the rest of the module, so
+        they are spelled out at real size, each with the one line saying what
+        it MEANS. Behind an accordion that starts closed, the union rule the
+        question at the bottom of this very slide requires can be reached
+        with nothing opened, and a formula that appears only as the answer to
+        an exercise has not been taught. The wording of each formula is copied
+        verbatim from its own symbol card in the alphabet above: a reworded
+        conditional-probability statement is exactly the kind of restatement
+        that silently changes what is true. */}
+    <div style={{marginBottom:"1.1rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,color:pal.ink,
+        lineHeight:1.35,marginBottom:"0.15rem",textAlign:"center"}}>
+        Four of the eight do nearly all the work.
+      </div>
+      {/* This line used to say which LATER pages the four rules carry, by
+          name: conditional probability, Bayes, the paradoxes at the end.
+          The headline directly above already makes the claim that matters,
+          and naming three unmet things is the kind of sentence a reader can
+          only answer with "why am I being told this now". */}
+      {/* The union card is the one the challenge at the bottom of this
+          slide checks, and its `col` paints a 1.32rem formula as well as
+          its border. On `viol` that formula is 2.3:1 on the dark
+          background while its three neighbours sit at 4.0 and 5.4, so the
+          one card carrying the rule under test becomes the one card that
+          cannot be read. `violT` is the same colour in light mode and the
+          same hue in dark, and it is what the challenge below wears, so
+          the claim and the check are one colour in both themes. */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))",gap:"0.6rem"}}>
+        {[
+          {col:pal.sage,f:"P(A) + P(Aᶜ) = 1",n:"Complement",
+           w:<>Turns a hard “at least one” into an easy “none”. It is what settles both of de Méré's bets.</>},
+          {col:pal.violT,f:"P(A∪B) = P(A) + P(B) − P(A∩B)",n:"Union: A or B",
+           w:<>Adding P(A)+P(B) counts the overlap twice. Subtract it once to correct.</>},
+          {col:pal.warm,f:"P(A∩B) = P(A) · P(B|A)",n:"Intersection: A and B",
+           w:<>For “and”. When the two are independent, P(B|A) is just P(B) and you multiply straight across.</>},
+          {col:pal.warm,f:"P(A|B) = P(A∩B) / P(B)",n:"Conditional",
+           w:<>Restricts the sample space: instead of all of Ω, you now only look at the outcomes where B happened.</>},
+        ].map(({col,f,n,w},i)=>(
+          <motion.div key={i} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+            transition={{delay:0.1+i*0.08,type:"spring",stiffness:280}}
+            style={{borderRadius:12,padding:"0.85rem 0.95rem",
+              border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.07em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>{n}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              color:TXT(col, dark),lineHeight:1.4,marginBottom:"0.3rem",wordBreak:"break-word"}}>{f}</div>
+            {/* These four lines are what each formula MEANS, the part the
+                reader is meant to carry, so they sit at the 1.15rem body
+                floor rather than being the smallest text in the card. */}
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{w}</div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* MUTUALLY EXCLUSIVE WAS TESTED AND NEVER TAUGHT. Chapter 12 declares
+          a `mutually-exclusive` skill and the practice pool carries two
+          questions against it, and the words did not appear anywhere in this
+          module. It belongs exactly here, under the union rule, because it
+          is not a separate rule at all: it is the one case where the
+          correction term in that rule is zero. Teaching it anywhere else
+          would make it a fifth thing to remember instead of a reading of the
+          second one. */}
+      <div style={{borderRadius:12,padding:"0.9rem 1rem",marginTop:"0.7rem",
+        border:`2px solid ${pal.violT}`,background:dark?`${pal.violT}12`:`${pal.violT}08`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(pal.violT, dark),
+          marginBottom:"0.3rem"}}>when the subtraction disappears</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+          color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
+          Some pairs of events cannot both happen. Those are called{" "}
+          <span style={{color:TXT(pal.violT, dark)}}>mutually exclusive</span>.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.65rem"}}>
+          There is nothing in the overlap, so P(A∩B) is 0, and the union rule above loses its
+          correction entirely: <b style={{color:TXT(pal.violT, dark)}}>P(A∪B) = P(A) + P(B)</b>.
+          That is the only situation in which adding two probabilities straight together is
+          honest.
+        </div>
+        <div style={{display:"grid",gap:"0.5rem",
+          gridTemplateColumns:"repeat(auto-fit,minmax(min(215px,100%),1fr))"}}>
+          {[
+            {ok:true, head:"one die: 2, or 5",
+             body:<>A single roll cannot be both, so there is no overlap to take back out:{" "}
+               <b>1/6 + 1/6 = 2/6</b>.</>},
+            {ok:false, head:"one die: even, or under 3",
+             body:<>Both are true at 2, so these are <b>not</b> exclusive. Adding gives 3/6 + 2/6
+               = 5/6, and the honest answer is <b>4/6</b>, because 2 was counted twice.</>},
+          ].map(({ok,head,body})=>{
+            // `RED` is a local of the paradox slide much further down this
+            // file, not a module constant, so the hue is named from the
+            // palette here.
+            const c = ok ? pal.sage : pal.rust
+            return (
+              <div key={head} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.85rem",
+                border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  letterSpacing:"0.05em",textTransform:"uppercase",color:TXT(c, dark),
+                  marginBottom:"0.2rem"}}>{ok ? "exclusive" : "not exclusive"}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                  color:pal.ink,lineHeight:1.35,marginBottom:"0.2rem"}}>{head}</div>
+                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+
+      </>},
+    ]} onDone={()=>setWalked(true)}/>
+    {/* THE QUESTION WAS OPEN BEFORE ITS RULE WAS ON SCREEN. Written after
+        the route, the union question rendered from the first frame while
+        the reader had only reached beat 0: the four rule cards and
+        P(A∪B) = P(A) + P(B) − P(A∩B) are a beat further on. A
+        question waits for the route it is about. */}
+    {walked && (<>
 
     {/* The prompt states the constraint the question turns on: the two events
         are not separate. */}
@@ -1932,17 +2393,17 @@ function PROB_S2({next,dark}){
         same colour, and in dark mode `viol` is a 2.3:1 violet that the banner
         label and the hint button would wear as type. */}
     <MCQ dark={dark} topic="Union with an overlap" flavour="prove" accent={pal.violT}
-      coachTip="All three answers count the same six faces. What they disagree about is what to do with the one face that satisfies both conditions at once."
+      coachTip="Three different counts of the same six faces. Write out which faces each answer is paying for, and which one it is paying for twice."
       q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+        <div className="kaus-nowrap-wide" style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,6.0vw,2rem)",fontWeight:800,
           color:pal.violT,lineHeight:1.25,marginBottom:"0.4rem",textAlign:"center"}}>
           P(even <span style={{color:pal.ink2}}>or</span> greater than 4)
         </div>
-        <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.55,marginBottom:"0.45rem",
+        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.55,marginBottom:"0.45rem",
           textAlign:"center"}}>
           one throw of a fair die, so Ω = {"{1, 2, 3, 4, 5, 6}"}
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
           Careful: the two events are <b style={{color:pal.violT}}>not</b> separate.
         </div>
       </>}
@@ -1957,6 +2418,11 @@ function PROB_S2({next,dark}){
         "5/6, from 3/6 + 2/6",
         "1/2, the faces {2,4,6}",
       ]}
+      wrongNotes={[
+        null,
+        "The two sets were added whole. 6 is in both of them, so adding counts it twice: subtract the overlap once and 5/6 comes back to 4/6.",
+        "That is the even faces on their own. The question also lets in anything above 4, which brings 5 along with them.",
+      ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.violT} steps={[
@@ -1967,19 +2433,19 @@ function PROB_S2({next,dark}){
           Adding blindly. That answer counts the 6 as though the die had two different sixes on it.
         </ExNote>
       </>}
-      takeaway={<>You may add probabilities only when the two events cannot both happen. Look for a shared outcome first, every single time, because that one look is the whole difference between 2/3 and 5/6.</>}
+      takeaway={<>You may add probabilities only when the two events cannot both happen. Look for a shared outcome first, every single time, because that one look is the difference between 2/3 and 5/6.</>}
       hint="Leave the formula alone. Write both events out as actual faces and count how many distinct ones would make you win. Now add the two set sizes and find where the two counts disagree."
-      onAnswer={v=>{if(v){setAns(true)}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("List the even faces, then the faces above 4, and write them down. One face turns up in both lists, and if you just add the counts you have paid for it twice.")}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           Eight symbols, and only one of them is really a definition.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           Ω is the choice you make; everything else is forced once you have made it.
           Get Ω wrong and every formula on this slide will run perfectly and return
           the wrong number, which is why{" "}
@@ -1989,17 +2455,19 @@ function PROB_S2({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="Ω first, always · P(A)=|A|/|Ω| · P(A)+P(Aᶜ)=1 · union subtracts the overlap · P(A|B) shrinks Ω to B"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="When one draw changes the next →"/>
     </motion.div>}
+    </>)}
   </>
 }
 
 function PROB_S3({next,dark}){
   const pal=P(dark)
   const[mode,setMode]=useState(null)   // null | 'indep' | 'dep'
-  const[call,setCall]=useState(null)   // null | 'up' | 'same' | 'down', committed before either box opens
-  const[ans,setAns]=useState(null)
-  const ok=ans
+  const[call,setCall]=useState(null)   // null | 'same' | 'half' | 'drop', committed before either box opens
+  // The forced call IS this slide’s question, and it reported nothing, which
+  // left a SlideVerdict mounted below that could never render.
+  const callTally=useSlideTally()
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
@@ -2031,10 +2499,10 @@ function PROB_S3({next,dark}){
         return<motion.div key={i}
           animate={{opacity:isFade?0.18:1,scale:isFade?0.5:isHi?1.1:1}}
           transition={{type:"spring",stiffness:200,damping:20}}
-          style={{width:36,height:36,borderRadius:8,flexShrink:0,
-            background:b.c,display:"flex",alignItems:"center",
+          style={{width:36,height:36,borderRadius:6,flexShrink:0,
+            background:whiteOn(b.c),display:"flex",alignItems:"center",
             justifyContent:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"0.85rem",fontWeight:700,color:"#fff",
+            fontSize:"0.93rem",fontWeight:700,color:"#fff",
             boxShadow:isHi?`0 0 14px ${b.c}80`:`0 2px 6px ${b.c}40`}}>
           {b.l}
         </motion.div>
@@ -2045,13 +2513,13 @@ function PROB_S3({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"Everything here turns on one thing: does the first ball go back in the box, or not."},
+       text:"The arithmetic is not what settles this slide. A choice made before any of it is."},
     ]}/>
 
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           Conditional Probability
         </div>
@@ -2061,23 +2529,33 @@ function PROB_S3({next,dark}){
         One box, two draws.<br/>
         <span style={{color:pal.warmT}}>Does the first one tell you anything about the second?</span>
       </div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every count so far has assumed the cases on the table never change. Now take something
+        out of the box and do not put it back. <b style={{color:pal.sandT,fontWeight:800}}>The cases that were on the table a second ago are not the cases on it now.</b>
+      </div>
     </motion.div>
 
     {/* Setup: the box and two events */}
-    <div style={{borderRadius:14,padding:"0.9rem 1.1rem",marginBottom:"0.85rem",
+    <div className="kaus-cardx" style={{borderRadius:12,padding:"0.9rem 1.1rem",marginBottom:"0.85rem",
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
       border:`1.5px solid ${pal.bdr}`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.55rem"}}>
         The setup
       </div>
       <div style={{marginBottom:"0.7rem"}}>
         <BallGrid balls={BOX_FULL}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           color:pal.ink2,marginTop:"0.35rem"}}>
-          <span style={{color:"#d44020",fontWeight:700}}>3 red</span>{"  "}
-          <span style={{color:"#3060c0",fontWeight:700}}>2 blue</span>{"  "}
-          <span style={{color:"#c8a020",fontWeight:700}}>4 yellow</span>{"  =  9 total"}
+          <span style={{color:TXT("#d44020", dark),fontWeight:700}}>3 red</span>{"  "}
+          <span style={{color:TXT("#3060c0", dark),fontWeight:700}}>2 blue</span>{"  "}
+          <span style={{color:TXT("#c8a020", dark),fontWeight:700}}>4 yellow</span>{"  =  9 total"}
         </div>
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
@@ -2085,15 +2563,18 @@ function PROB_S3({next,dark}){
           {label:"A",col:"#d44020",text:"first ball drawn is red",p:"P(A) = 3/9 = 1/3"},
           {label:"B",col:"#c8a020",text:"second ball drawn is yellow",p:"P(B) = 4/9 (before knowing anything)"},
         ].map(({label,col,text,p})=>(
+          /* "P(B) = 4/9 (before knowing anything)" is 329px of unbreakable
+             monospace. Held at flexShrink:0 it pushed the row 88px off a
+             phone; wrapping lets it drop under the sentence it belongs to. */
           <div key={label} style={{display:"flex",alignItems:"center",gap:"0.65rem",
-            padding:"0.45rem 0.7rem",borderRadius:9,
+            padding:"0.45rem 0.7rem",borderRadius:9,flexWrap:"wrap",
             background:dark?`${col}14`:`${col}09`,
             border:`1.5px solid ${col}40`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-              color:col,minWidth:22}}>{label}</div>
-            <div style={{flex:1,fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink}}>{text}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-              color:col,fontWeight:700,flexShrink:0,opacity:0.9}}>{p}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+              color:TXT(col, dark),minWidth:22}}>{label}</div>
+            <div style={{flex:"1 1 10rem",minWidth:0,fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>{text}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",minWidth:0,
+              overflowWrap:"anywhere",color:TXT(col, dark),fontWeight:700}}>{p}</div>
           </div>
         ))}
       </div>
@@ -2102,24 +2583,24 @@ function PROB_S3({next,dark}){
     {/* The core question */}
     {/* The question the whole slide answers carries hero weight instead of
         sitting as one line of a three line block. */}
-    <div style={{marginBottom:"0.75rem",padding:"0.9rem 1rem",borderRadius:11,textAlign:"center",
+    <div style={{marginBottom:"0.75rem",padding:"0.9rem 1rem",borderRadius:12,textAlign:"center",
       background:dark?`${pal.warm}12`:`${pal.warm}08`,
       border:`1.5px solid ${pal.warm}35`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:600,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,
         color:pal.ink,lineHeight:1.6,marginBottom:"0.4rem"}}>
-        A red ball comes out for A, then we draw again for B.
+        A red ball comes out for A, then you draw again for B.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
         color:pal.warmT,lineHeight:1.25,letterSpacing:"-0.015em"}}>
         Does knowing A change P(B)?
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
         fontWeight:600,color:pal.ink2,marginTop:"0.45rem"}}>
         It depends on one thing: is the first ball put back?
       </div>
       {/* The heading asks a question, so what follows it hands over to the
-          reader's call rather than being the answer. */}
-      {call===null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+          reader’s call rather than being the answer. */}
+      {call===null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.6,marginTop:"0.5rem",fontStyle:"italic"}}>
         Take the harder of the two cases first, and commit to an answer.
       </div>}
@@ -2129,64 +2610,91 @@ function PROB_S3({next,dark}){
         one and the panel says whether knowing A moved P(B). The call is taken
         first, so something is committed and there is something to be wrong
         about. It is aimed at the exact slip this slide exists to correct: the
-        yellow count does not change when a RED ball leaves, so "stays put" is
-        the honest instinct and it is wrong. Three chips, one line, and the
+        yellow count does not change when a RED ball leaves, so 4/9 is the
+        honest instinct and it is wrong. Three chips, one line, and the
         boxes stay shut until one of them is pressed. */}
-    {call===null&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-      style={{borderRadius:14,padding:"0.95rem 1.05rem",marginBottom:"0.85rem",
+    {/* THE CALL ASKS FOR THE NUMBER, NOT THE DIRECTION. It used to offer
+        up, stays put and down, and the closing pair of cards plus the level
+        badge sit further down this same slide with no gate on them: between
+        them "P(B|A) ≠ P(B)" and "conditioning shrinks Ω" rule out stays put
+        and point straight at up. Both of those have to stay readable to a
+        reader who taps nothing, so the call moves on to what they do not
+        settle, which is the fraction itself: 4/8, and not the 3/8 you get by
+        docking a yellow that never left. */}
+    {/* The card STAYS after the call. Swapping it out for the one-line
+        "You said" took 266px off the document, and the two panels below it,
+        which the reader can already see, jumped that far up the screen the
+        instant an option was touched. The chosen fraction is now marked in
+        place instead, so the claim stays readable beside the evidence. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+      style={{borderRadius:12,padding:"0.95rem 1.05rem",marginBottom:"0.85rem",
         border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.4rem"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.4rem"}}>
         Your call, before either box opens
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
         color:pal.ink,lineHeight:1.55,marginBottom:"0.75rem"}}>
         The red ball is drawn and kept out. None of the{" "}
-        <b style={{color:"#c8a020"}}>four yellows</b> was touched, and P(B) was{" "}
-        <b style={{fontFamily:"'DM Mono',monospace",color:pal.viol}}>4/9</b>. Where does it go?
+        <b style={{color:TXT("#c8a020", dark)}}>four yellows</b> was touched, and P(B) was{" "}
+        <b style={{fontFamily:"'DM Mono',monospace",color:pal.violT}}>4/9</b>. What is it now?
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:"0.5rem"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",gap:"0.5rem"}}>
         {[
-          {v:"up",   t:"Up",        s:"above 4/9"},
-          {v:"same", t:"Stays put", s:"still exactly 4/9"},
-          {v:"down", t:"Down",      s:"below 4/9"},
-        ].map(({v,t,s})=>(
-          <motion.button key={v} whileHover={{y:-3,scale:1.03}} whileTap={{scale:0.96}}
-            onClick={()=>setCall(v)}
-            style={{padding:"0.7rem 0.8rem",borderRadius:12,cursor:"pointer",textAlign:"left",
-              background:dark?`${pal.viol}18`:`${pal.viol}0c`,
-              border:`2px solid ${pal.viol}70`,boxShadow:`0 2px 12px ${pal.viol}22`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:800,
-              color:pal.viol,marginBottom:"0.12rem"}}>{t}</div>
-            {/* "above 4/9", "still exactly 4/9" and "below 4/9" ARE the three
-                answers on offer, so they sit at the body floor rather than
-                below it under the one-word label. */}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
+          {v:"same", t:"4/9", s:"exactly what it was"},
+          {v:"half", t:"4/8", s:"the yellows stay, the box does not"},
+          {v:"drop", t:"3/8", s:"one ball gone from both counts"},
+        ].map(({v,t,s})=>{
+          const chosen=call===v, answered=call!==null
+          return<motion.button key={v} whileHover={answered?{}:{y:-3,scale:1.03}}
+            whileTap={answered?{}:{scale:0.96}}
+            onClick={()=>{
+              if(call!==null)return
+              callTally.mark(v==="half")
+              setCall(v)
+              // The slide's own intro promises that one decision settles the
+              // whole thing. That decision is made here, and it used to be
+              // made in silence. None of these lines gives the number away.
+              coachSay(v==="same"?"challenge":"exploring",
+                v==="same" ? "That is the answer you would give if the ball had gone back in the box. Check whether it did."
+                : v==="half" ? "Possible. But say what left the box and what stayed before you decide that fraction grew."
+                :              "The ball that left the box was red. Check whether that touches the count of yellows at all.")
+            }}
+            style={{padding:"0.7rem 0.8rem",borderRadius:12,textAlign:"left",
+              cursor:answered?"default":"pointer",
+              opacity:answered&&!chosen?0.5:1,
+              background:chosen?(dark?`${pal.viol}2a`:`${pal.viol}18`):(dark?`${pal.viol}18`:`${pal.viol}0c`),
+              border:`2px solid ${chosen?pal.viol:`${pal.viol}70`}`,
+              boxShadow:chosen?`0 2px 14px ${pal.viol}3a`:`0 2px 12px ${pal.viol}22`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+              color:pal.violT,marginBottom:"0.12rem"}}>{t}</div>
+            {/* These sub-lines say what each of the three fractions above
+                them is claiming, so they sit at the body floor rather than
+                below it under the number. */}
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
               lineHeight:1.4}}>{s}</div>
           </motion.button>
-        ))}
+        })}
       </div>
-    </motion.div>}
+    </motion.div>
 
     {/* The call is about the box that is NOT refilled, so only the "keep it
         out" panel can settle it. Opening the other one first must not be told
         it was right or wrong about a case it is not looking at. */}
     {call!==null&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-      style={{padding:"0.65rem 0.95rem",borderRadius:11,marginBottom:"0.85rem",
-        borderLeft:`5px solid ${mode==="dep"?(call==="up"?pal.sage:pal.rust):pal.viol}`,
+      style={{padding:"0.65rem 0.95rem",borderRadius:12,marginBottom:"0.85rem",
+        borderLeft:`5px solid ${mode==="dep"?(call==="half"?pal.sage:pal.rust):pal.viol}`,
         background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-      You said P(B) would{" "}
-      <b style={{color:pal.viol,fontWeight:800}}>
-        {call==="up"?"go up":call==="down"?"go down":"stay exactly where it was"}
-      </b>.{" "}
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+      {/* The chosen fraction is marked in the card above, so repeating it
+          here was two lines of height saying what the reader can see. */}
       {mode===null
         ? "Open both boxes. Only one of them is the case you just called."
         : mode==="indep"
-          ? "This is the other box, the one that gets refilled. Open \"keep it out\" when you want your call settled."
-          : call==="up"
-            ? "It does, to 4 out of 8. The yellows never moved; the denominator did."
-            : "It goes up, to 4 out of 8. The yellows never moved, which is exactly why this one is easy to miss: the denominator did."}
+          ? "This is the other box, the one that gets refilled. Open “keep it out” when you want your call settled."
+          : call==="half"
+            ? "It is: 4 out of 8. The yellows never moved; the denominator did."
+            : "It is 4 out of 8. The yellows never moved, which is exactly why this one is easy to miss: the denominator did."}
     </motion.div>}
 
     {/* Mode selector */}
@@ -2199,17 +2707,17 @@ function PROB_S3({next,dark}){
         return<motion.button key={val}
           whileHover={{y:-2,scale:1.02}} whileTap={{scale:0.97}}
           onClick={()=>setMode(val)}
-          style={{padding:"0.85rem 0.9rem",borderRadius:13,
+          style={{padding:"0.85rem 0.9rem",borderRadius:12,
             cursor:"pointer",textAlign:"left",
             background:active?col:(dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)"),
             border:`2px solid ${active?col:pal.bdr}`,
             boxShadow:active?`0 4px 18px ${col}45`:"none",
             transition:"all 0.18s"}}>
           <div style={{fontSize:"1.4rem",marginBottom:"0.3rem"}}>{emoji}</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
-            color:active?"#fff":pal.ink,marginBottom:"0.15rem"}}>{title}</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"0.98rem",
-            color:active?"rgba(255,255,255,0.85)":pal.ink2,lineHeight:1.4}}>{sub}</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+            color:TXT(active?"#fff":pal.ink, dark),marginBottom:"0.15rem"}}>{title}</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",
+            color:TXT(active?"rgba(255,255,255,0.85)":pal.ink2, dark),lineHeight:1.4}}>{sub}</div>
         </motion.button>
       })}
     </div>}
@@ -2222,40 +2730,40 @@ function PROB_S3({next,dark}){
         border:`2px solid ${pal.sage}55`}}>
 
       <div style={{padding:"0.75rem 1.1rem",
-        background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)",
+        background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)",
         borderBottom:`1px solid ${pal.sage}25`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           With replacement: the box resets
         </div>
       </div>
 
-      <div style={{padding:"0.9rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
         background:dark?"#060c08":"#f8fdf9"}}>
 
         {/* A happens */}
         <div style={{marginBottom:"0.8rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-            color:"#d44020",fontWeight:700,marginBottom:"0.3rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+            color:TXT("#d44020", dark),fontWeight:700,marginBottom:"0.3rem"}}>
             A occurs: red ball drawn
           </div>
           <BallGrid balls={BOX_FULL} highlight={(_,i)=>i===0}/>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",
-            color:"#d44020",marginTop:"0.25rem",fontWeight:700}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+            color:TXT("#d44020", dark),marginTop:"0.25rem",fontWeight:700}}>
             That red ball came out, and it goes straight back in
           </div>
         </div>
 
         {/* Box after */}
         <div style={{marginBottom:"0.85rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.sageT,fontWeight:700,marginBottom:"0.3rem"}}>
             Box for second draw: unchanged, still 9 balls
           </div>
           <BallGrid balls={BOX_FULL} highlight={b=>b.l==="Y"}/>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.ink2,marginTop:"0.25rem"}}>
-            <span style={{color:"#c8a020",fontWeight:700}}>4 yellow</span> out of 9, highlighted
+            <span style={{color:TXT("#c8a020", dark),fontWeight:700}}>4 yellow</span> out of 9, highlighted
           </div>
         </div>
 
@@ -2267,18 +2775,18 @@ function PROB_S3({next,dark}){
             <div style={{textAlign:"center",flexShrink:0}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
                 fontWeight:700,color:pal.sageT,lineHeight:1}}>4</div>
-              <div style={{height:2,background:pal.sage,margin:"0.12rem 0"}}/>
+              <div style={{height:2,background:pal.sageF,margin:"0.12rem 0"}}/>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-                fontWeight:700,color:pal.ink2,lineHeight:1}}>9</div>
+                fontWeight:700,color:"#fff",lineHeight:1}}>9</div>
             </div>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
                 fontWeight:800,color:pal.sageT}}>P(B | A) = 4/9</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                 color:pal.ink2,marginTop:"0.15rem"}}>same as P(B) = 4/9</div>
             </div>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.75,
             borderTop:`1px solid ${pal.sage}25`,paddingTop:"0.5rem"}}>
             <strong style={{color:pal.sageT}}>P(B|A) = P(B).</strong>{" "}
@@ -2296,42 +2804,42 @@ function PROB_S3({next,dark}){
         border:`2px solid ${pal.warm}55`}}>
 
       <div style={{padding:"0.75rem 1.1rem",
-        background:dark?"rgba(200,96,42,0.15)":"rgba(200,96,42,0.08)",
+        background:dark?"rgba(200,96,42,0.15)":"rgba(200,96,42,0.11)",
         borderBottom:`1px solid ${pal.warm}25`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           Without replacement: the box changed
         </div>
       </div>
 
-      <div style={{padding:"0.9rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
         background:dark?"#120a04":"#fffaf6"}}>
 
         {/* A happens */}
         <div style={{marginBottom:"0.8rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-            color:"#d44020",fontWeight:700,marginBottom:"0.3rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+            color:TXT("#d44020", dark),fontWeight:700,marginBottom:"0.3rem"}}>
             A occurs: red ball drawn and kept out
           </div>
           <BallGrid balls={BOX_FULL} highlight={()=>false} fade={(_,i)=>i===0}/>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",
-            color:"#d44020",marginTop:"0.25rem",fontWeight:700}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+            color:TXT("#d44020", dark),marginTop:"0.25rem",fontWeight:700}}>
             One red removed, box now has 8 balls
           </div>
         </div>
 
         {/* Box after */}
         <div style={{marginBottom:"0.85rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.warmT,fontWeight:700,marginBottom:"0.3rem"}}>
             Box for second draw: 8 balls remain
           </div>
           <BallGrid balls={BOX_AFTER} highlight={b=>b.l==="Y"}/>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.ink2,marginTop:"0.25rem"}}>
-            <span style={{color:"#d44020",fontWeight:700}}>2 red</span>{" "}
-            <span style={{color:"#3060c0",fontWeight:700}}>2 blue</span>{" "}
-            <span style={{color:"#c8a020",fontWeight:700}}>4 yellow</span>{" = 8 total"}
+            <span style={{color:TXT("#d44020", dark),fontWeight:700}}>2 red</span>{" "}
+            <span style={{color:TXT("#3060c0", dark),fontWeight:700}}>2 blue</span>{" "}
+            <span style={{color:TXT("#c8a020", dark),fontWeight:700}}>4 yellow</span>{" = 8 total"}
           </div>
         </div>
 
@@ -2343,20 +2851,20 @@ function PROB_S3({next,dark}){
             <div style={{textAlign:"center",flexShrink:0}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
                 fontWeight:700,color:pal.warmT,lineHeight:1}}>4</div>
-              <div style={{height:2,background:pal.warm,margin:"0.12rem 0"}}/>
+              <div style={{height:2,background:pal.warmF,margin:"0.12rem 0"}}/>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-                fontWeight:700,color:pal.ink2,lineHeight:1}}>8</div>
+                fontWeight:700,color:"#fff",lineHeight:1}}>8</div>
             </div>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
                 fontWeight:800,color:pal.warmT}}>P(B | A) = 4/8 = 1/2</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                 color:pal.rustT,marginTop:"0.15rem",fontWeight:700}}>
                 ≠ P(B) = 4/9
               </div>
             </div>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.75,
             borderTop:`1px solid ${pal.warm}25`,paddingTop:"0.5rem"}}>
             <strong style={{color:pal.warmT}}>P(B|A) ≠ P(B).</strong>{" "}
@@ -2368,19 +2876,19 @@ function PROB_S3({next,dark}){
         </div>
 
         {/* The formula */}
-        <div style={{marginTop:"0.75rem",padding:"0.7rem 0.9rem",borderRadius:11,
+        <div style={{marginTop:"0.75rem",padding:"0.7rem 0.9rem",borderRadius:12,
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
           border:`1px solid ${pal.bdr}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             color:pal.ink2,marginBottom:"0.35rem",textTransform:"uppercase",
             letterSpacing:"0.06em",fontWeight:700}}>
             The formula, always:
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
             fontWeight:800,color:pal.warmT,marginBottom:"0.25rem"}}>
             P(B | A) = P(A ∩ B) / P(A)
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",color:pal.ink2}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
             = (3/9 · 4/8) / (3/9) = 4/8 = 1/2  ✓
           </div>
         </div>
@@ -2389,10 +2897,10 @@ function PROB_S3({next,dark}){
     </AnimatePresence>
 
     {/* Compare both */}
-    {mode&&<div style={{padding:"0.7rem 0.9rem",borderRadius:11,marginBottom:"0.9rem",
+    {mode&&<div style={{padding:"0.7rem 0.9rem",borderRadius:12,marginBottom:"0.9rem",
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
       border:`1px solid ${pal.bdr}`,
-      fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",lineHeight:1.7}}>
+      fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",lineHeight:1.7}}>
       <div style={{color:pal.sageT,fontWeight:700}}>with replacement:{"    "}
         P(B|A) = 4/9 = P(B){"  →  "}independent</div>
       <div style={{color:pal.warmT,fontWeight:700}}>without replacement: P(B|A) = 4/8 ≠ P(B){"  →  "}dependent</div>
@@ -2407,14 +2915,14 @@ function PROB_S3({next,dark}){
         "independent" is a numerical condition and not a judgement about
         whether two things feel related. */}
     {mode&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-      style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
+      className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
         border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.52rem",fontWeight:800,color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
         lineHeight:1.35,marginBottom:"0.6rem"}}>
         Conditioning is not a new formula. It is a{" "}
-        <span style={{color:pal.viol}}>smaller Ω</span>.
+        <span style={{color:pal.violT}}>smaller Ω</span>.
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem",
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem",
         marginBottom:"0.8rem"}}>
         {[
           {tag:"Before",f:"P(B) = |B| / |Ω|",body:<>You divide by everything that could have happened. Nine balls.</>},
@@ -2422,34 +2930,34 @@ function PROB_S3({next,dark}){
         ].map(({tag,f,body},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
             border:`1.5px solid ${pal.viol}66`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.25rem"}}>{tag}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-              color:pal.viol,lineHeight:1.4,marginBottom:"0.25rem"}}>{f}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.06em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.25rem"}}>{tag}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              color:pal.violT,lineHeight:1.4,marginBottom:"0.25rem"}}>{f}</div>
             {/* "nine balls" against "eight balls" is the whole point of the
                 pair of cards, so it sits at the body floor rather than being
                 the smallest type in them. */}
-            <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
           </div>
         ))}
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
         Same fraction, same rule, new universe. Learning something{" "}
-        <b style={{color:pal.viol,fontWeight:800}}>deletes outcomes from Ω</b>, and
+        <b style={{color:pal.violT,fontWeight:800}}>deletes outcomes from Ω</b>, and
         the numbers move because the denominator moved. Every surprise left in this
         module is a case where somebody forgot to delete them.
       </div>
       <div style={{borderTop:`1px solid ${pal.viol}44`,paddingTop:"0.8rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.3rem"}}>
-          "Independent" is a calculation, not a feeling.
+          “Independent” is a calculation, not a feeling.
         </div>
         <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
-          fontWeight:800,color:pal.sageT,padding:"0.45rem 0.6rem",borderRadius:10,
+          fontWeight:800,color:pal.sageT,padding:"0.45rem 0.6rem",borderRadius:12,
           background:pal.card,border:`1.5px solid ${pal.sage}`,marginBottom:"0.5rem"}}>
           A and B are independent exactly when P(A∩B) = P(A) · P(B)
         </div>
-        <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
           Which is the same as saying P(B|A) = P(B), the line you just watched come
           true with replacement and fail without it. Two things can feel completely
           unrelated and still fail this test, and two things can feel connected and
@@ -2470,36 +2978,216 @@ function PROB_S3({next,dark}){
       {/* Two contrasted cases as two bordered cards, each in the colour it
           already wears above, rather than three <br/>-separated lines at one
           weight. */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(235px,1fr))",gap:"0.6rem",
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))",gap:"0.6rem",
         marginBottom:"0.8rem"}}>
         {[
           {col:pal.sage,head:"Independent",f:"P(B|A) = P(B)",
            body:<>A leaves no trace on the box. You may multiply straight across.</>},
           {col:pal.warm,head:"Dependent",f:"P(B|A) ≠ P(B)",
-           body:<>A changed the conditions for B, so B's probability has to be recomputed inside the new box.</>},
+           body:<>A changed the conditions for B, so B’s probability has to be recomputed inside the new box.</>},
         ].map(({col,head,f,body},i)=>(
-          <div key={i} style={{borderRadius:14,padding:"0.85rem 0.95rem",
+          <div key={i} style={{borderRadius:12,padding:"0.85rem 0.95rem",
             border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-              letterSpacing:"0.07em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{head}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,
-              color:col,lineHeight:1.35,marginBottom:"0.3rem"}}>{f}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.07em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>{head}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+              color:TXT(col, dark),lineHeight:1.35,marginBottom:"0.3rem"}}>{f}</div>
             {/* The independent against dependent contrast is carried by these
                 two sentences, so they sit at the body floor. */}
-            <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
           </div>
         ))}
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="P(B|A)=P(A∩B)/P(A) · conditioning shrinks Ω · independent ⟺ P(A∩B)=P(A)P(B) · check, don't assume"/>
-      <Next dark={dark} onClick={next}/>
+      <LevelBadge dark={dark} label="P(B|A)=P(A∩B)/P(A) · conditioning shrinks Ω · independent ⟺ P(A∩B)=P(A)P(B) · check, don’t assume"/>
+      <Next dark={dark} onClick={next} label="Reversing a probability →"/>
     </motion.div>
   </>
 }
 
+// ── WhichDenominator ─────────────────────────────────────────────────────────
+// THE ONE PICTURE BAYES NEEDS, AND THE SLIDE DID NOT HAVE IT. Before this,
+// the theorem arrived as symbols and was followed straight away by four
+// abstract names for its four parts, so the reader held P(A), P(B|A), P(B)
+// and P(A|B) with nothing to put them on, for two screens, before the
+// thousand-people panel further down the route finally made any of it
+// concrete.
+//
+// Two blocks that overlap say the whole thing: the ill, the ones the test
+// calls positive, and the slice that is both. The slice NEVER MOVES. What
+// moves is which block you divide it by, and that is the entire content of
+// "the number you can measure points the wrong way". Pressing the two
+// buttons swaps the denominator and nothing else, which is the point made
+// as a gesture rather than as a sentence.
+//
+// No numbers on the figure on purpose: the moment real percentages go on it,
+// the reader starts arithmetic and stops seeing that one quantity is being
+// divided two different ways.
+function WhichDenominator({dark}){
+  const pal=P(dark)
+  const ref=useRef(null), k=useFigK(ref)
+  const [side,setSide]=useState("lab")   // "lab" = divide by the ill, "want" = divide by the positives
+  const lab=axisLabel(dark)
+  const bg=dark?"#0e0804":"#fffbf7"
+  // THE PROPORTIONS ARE THE LESSON, so they are not drawn for convenience.
+  // Out of a thousand tested with a one-per-cent condition and a good test,
+  // about sixty come back positive and only about nine of those are ill. So
+  // the positive block is a MINORITY of everybody, the ill block is smaller
+  // still, and most of the positive block is not ill. A picture where the
+  // positives fill the frame teaches the opposite of what the slide says.
+  const W=330, H=196
+  const FX=10, FW=W-20, TOP=46, BH=60
+  // The ill block is drawn wide enough that the part of it the test MISSES
+  // is still visible: at 24 units the solid slice swallowed it and "ill" and
+  // "both" looked like the same block, which is the one thing the figure
+  // must not say.
+  const AX=40, AW=36          // the ill
+  const BX=46, BW=118         // everyone the test calls positive
+  const OX=BX, OW=AX+AW-BX    // both, and it is almost the whole of the ill block
+  const ill=pal.rust, pos=pal.warm
+  // The size the longest label is actually drawn at, and the room it needs:
+  // the figure is set in DM Mono, so a glyph is about two thirds of the size
+  // wide, and the estimate is deliberately generous because a label cut off
+  // is a fault and a label a few units further left is not.
+  const POSS = figPx(11.8,k,11.8)
+  const POSW = "test says positive".length * POSS * 0.68
+  const onIll = side==="lab"
+  return <div style={{padding:"0.9rem 0.9rem 0.8rem",background:bg,
+    borderTop:`1.5px solid ${pal.warm}33`}}>
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}}
+      role="img" aria-label={`A wide frame holding everybody who was tested. Inside it, well to the left, a block holds everyone the test called positive, and it takes up only about a third of the frame: most people test negative and are never in this story. Inside that, a much narrower block holds the people who are ill, and nearly all of it falls inside the positive block, because the test catches nearly everybody who has the condition. That shared slice is filled solid and labelled both. ${onIll?"The narrow ill block is outlined, which is the reading a laboratory can measure: the solid slice divided by everyone who is ill. Almost the whole of that block is solid, so the answer is large.":"The wider positive block is outlined, which is the reading you actually want: the same solid slice divided by everyone the test called positive. Most of that block is empty, so the answer is small."} The solid slice does not change between the two; only the block it is divided by does.`}>
+      {/* everybody tested */}
+      <rect x={FX} y={TOP-6} width={FW} height={BH+12} rx={10}
+        fill="none" stroke={lab} strokeWidth={1.2} opacity={0.4}/>
+      {/* on the right, because the ill block's leader comes up on the left
+          and the two labels were printing across each other */}
+      <text x={FX+FW-4} y={TOP-14} fontSize={figPx(11.5,k,11.5)} fontWeight={700} textAnchor="end"
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>everybody tested</text>
+      {/* the positives */}
+      <rect x={BX} y={TOP} width={BW} height={BH} rx={6} fill={pos} opacity={0.2}/>
+      <rect x={BX} y={TOP} width={BW} height={BH} rx={6} fill="none"
+        stroke={TXT(pos,dark)} strokeWidth={onIll?1.4:3.4} opacity={onIll?0.5:1}/>
+      {/* the ill */}
+      <rect x={AX} y={TOP} width={AW} height={BH} rx={5} fill={ill} opacity={0.2}/>
+      <rect x={AX} y={TOP} width={AW} height={BH} rx={5} fill="none"
+        stroke={TXT(ill,dark)} strokeWidth={onIll?3.4:1.4} opacity={onIll?1:0.5}/>
+      {/* both: the same slice whichever reading is on screen */}
+      <rect x={OX} y={TOP} width={OW} height={BH} rx={3} fill={TXT(ill,dark)} opacity={0.9}/>
+      {/* names on leaders, so nothing is written across the picture */}
+      <line x1={AX+AW/2} y1={TOP-2} x2={AX+AW/2} y2={TOP-12} stroke={TXT(ill,dark)} strokeWidth={1.3}/>
+      <text x={AX+AW/2} y={TOP-16} fontSize={figPx(11.8,k,11.8)} fontWeight={800} textAnchor="middle"
+        fontFamily="'DM Mono',monospace" fill={TXT(ill,dark)} {...figHalo(bg)}>ill</text>
+      <line x1={OX+OW/2} y1={TOP+BH+2} x2={OX+OW/2} y2={TOP+BH+12} stroke={TXT(ill,dark)} strokeWidth={1.3}/>
+      <text x={OX+OW/2+5} y={TOP+BH+22} fontSize={figPx(11.8,k,11.8)} fontWeight={800}
+        fontFamily="'DM Mono',monospace" fill={TXT(ill,dark)} {...figHalo(bg)}>both</text>
+      <line x1={BX+BW-14} y1={TOP+BH+2} x2={BX+BW-14} y2={TOP+BH+28} stroke={TXT(pos,dark)} strokeWidth={1.3}/>
+      {/* THE LONGEST NAME ON THE FIGURE, AND THE FRAME CUT IT. Started at the
+          block's right edge it needs 195 of the 330 units the frame has once
+          the type grows on a 320px phone, and the reader saw "test says
+          positi". It is pulled left only as far as it has to be to stay
+          inside, so on a wider screen it starts where it always did. */}
+      <text x={Math.min(BX+BW-9, W-6-POSW)} y={TOP+BH+38} fontSize={POSS} fontWeight={800}
+        fontFamily="'DM Mono',monospace" fill={TXT(pos,dark)} {...figHalo(bg)}>test says positive</text>
+      {/* the reading on screen, written as the division it is */}
+      <text x={FX+4} y={H-8} fontSize={figPx(13.5,k,13.5)} fontWeight={800}
+        fontFamily="'DM Mono',monospace" fill={onIll?TXT(ill,dark):TXT(pos,dark)} {...figHalo(bg)}>
+        both ÷ {onIll?"ill":"test says positive"}
+      </text>
+    </svg>
+    <div style={{display:"flex",gap:"0.4rem",marginTop:"0.6rem",flexWrap:"wrap"}}>
+      {[{k:"lab",t:"what a lab can measure",c:ill},{k:"want",t:"what you actually want",c:pos}].map(({k:kk,t,c})=>(
+        <button key={kk} onClick={()=>setSide(kk)}
+          aria-pressed={side===kk}
+          style={{flex:"1 1 150px",padding:"0.55rem 0.7rem",borderRadius:10,cursor:"pointer",
+            border:`2px solid ${side===kk?TXT(c,dark):pal.bdr}`,
+            background:side===kk?(dark?`${c}22`:`${c}12`):"transparent",
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:side===kk?800:600,
+            color:side===kk?TXT(c,dark):pal.ink2,lineHeight:1.3}}>
+          {t}
+        </button>
+      ))}
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      lineHeight:1.65,marginTop:"0.55rem"}}>
+      {onIll
+        ? <>Almost the whole of the narrow block is solid, so this reading comes out high. It is
+            the one a laboratory can run, and it is not the one you are asking.</>
+        : <>The same solid slice, divided by a far bigger block, so this reading comes out low.
+            It is the one you are asking, and nobody can measure it directly.</>}
+    </div>
+  </div>
+}
+
+
+// ── BellFromCounts ───────────────────────────────────────────────────────────
+// THE SLIDE IS ABOUT A CURVE AND NEVER DREW ONE. It counted the ways ten
+// pushes can land, 1 and 10 and 252, said "that is the bell", and the reader
+// met no bell for another two screens. The counts ARE the bell, so they are
+// drawn: one bar per outcome, each as tall as the number of ways to reach it,
+// and a dial for how many pushes are being added. At one push there are two
+// bars of the same height and nothing resembling a curve; by ten the shape is
+// unmistakable, and nothing about the pushes changed on the way. That is the
+// claim of the slide, performed instead of asserted.
+//
+// C(n,k) is chapter eleven, one chapter back, so nothing is borrowed here
+// that the reader has not been given.
+function BellFromCounts({dark}){
+  const pal=P(dark)
+  const ref=useRef(null), k=useFigK(ref)
+  const [n,setN]=useState(10)
+  const lab=axisLabel(dark)
+  const bg=dark?"#1a1714":"#ffffff"
+  const W=330, H=138, x0=16, x1=W-16, base=H-30, top=18
+  // ways to land on each outcome: the binomial row, built the way the slide
+  // counts it rather than read off a formula
+  const row=[]
+  { let c=1; for(let i=0;i<=n;i++){ row.push(c); c=c*(n-i)/(i+1) } }
+  const max=Math.max(...row)
+  const bw=(x1-x0)/(n+1)
+  const hi = n===10 ? {0:pal.warm, 1:pal.sand, 5:pal.sage, 9:pal.sand, 10:pal.warm} : {}
+  return <div style={{marginBottom:"0.9rem",padding:"0.85rem 0.9rem 0.8rem",borderRadius:12,
+    border:`1.5px solid ${pal.bdr}`,background:dark?"rgba(0,0,0,0.18)":"#fffdf8"}}>
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}}
+      role="img" aria-label={`A row of ${n+1} bars, one for every way ${n} ${n===1?"push":"pushes"} can come out, each as tall as the number of ways to reach that outcome. ${n<3?"With this few pushes the bars are almost the same height and there is no curve to see.":n<6?"The middle bars are already taller than the ends, and the outline is starting to bend.":"The middle towers over the ends and the outline is a bell, with the two end bars so short they barely leave the axis."} Nothing but the number of pushes was changed to get here.`}>
+      {row.map((v,i)=>{
+        const h=Math.max(1.5,(v/max)*(base-top))
+        const c=hi[i]||pal.ink2
+        return <rect key={i} x={x0+i*bw+bw*0.12} y={base-h} width={bw*0.76} height={h} rx={2}
+          fill={TXT(c,dark)} opacity={hi[i]?0.95:0.5}/>
+      })}
+      <line x1={x0} y1={base} x2={x1} y2={base} stroke={lab} strokeWidth={1.3} opacity={0.6}/>
+      <text x={x0} y={base+15} fontSize={figPx(11.5,k,11.5)} fontWeight={700}
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>all down</text>
+      <text x={x1} y={base+15} fontSize={figPx(11.5,k,11.5)} fontWeight={700} textAnchor="end"
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>all up</text>
+      <text x={(x0+x1)/2} y={base+15} fontSize={figPx(11.5,k,11.5)} fontWeight={700} textAnchor="middle"
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>an even mixture</text>
+    </svg>
+    <div style={{marginTop:"0.5rem"}}>
+      <RangeSlider value={n} min={1} max={20} step={1} onChange={setN} color={pal.warm} dark={dark}
+        ariaLabel="how many pushes are being added" valueText={`${n} ${n===1?"push":"pushes"}`}/>
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      lineHeight:1.65,marginTop:"0.45rem"}}>
+      {n<3
+        ? <>With this few pushes there is no shape at all, only outcomes.</>
+        : n<6
+        ? <>The middle is pulling ahead already, and nothing about the pushes has changed.</>
+        : <>Every bar is a count of ways, and the bell is what counting does.</>}
+    </div>
+  </div>
+}
+
 function PROB_S4({next,dark}){
+  // See the note beside this slide’s closing question.
+  const [walked, setWalked] = useState(false)
+  // The question after the Bayes card is asked for, not delivered with it.
+  const [asked, setAsked] = useState(false)
   const pal=P(dark)
   const[prev,setPrev]=useState(0.01)
+  // The slide's conclusion is written in the past tense ("while you
+  // dragged"), so it has to know whether anyone has.
+  const[prevMoved,setPrevMoved]=useState(false)
   const[ans,setAns]=useState(null)
   const ok=ans
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
@@ -2514,25 +3202,33 @@ function PROB_S4({next,dark}){
   const col=prev<0.25?pal.rust:prev<0.65?pal.warm:pal.sage
   const pop=1000
   const has=Math.round(pop*prev)
-  const tp=Math.round(has*0.9)
+  // Floor, not round: at the slider minimum has = 5 and Math.round(4.5)
+  // is 5, so all five sick people were caught by a test that catches 90%.
+  const tp=Math.floor(has*0.9)
   const fp=Math.round((pop-has)*0.09)
   const totalPos=tp+fp
   const posterior=totalPos>0?tp/totalPos:0
   const pA=prev
   const pB=0.9*pA+0.09*(1-pA)
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"thinking",eyebrow:"Coach Pi",
        text:"The same positive test result means two wildly different things depending on how rare the disease is. This one took me a while."},
     ]}/>
 
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Bayes' Theorem
+          Bayes’ Theorem
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
@@ -2540,49 +3236,92 @@ function PROB_S4({next,dark}){
         Your test came back positive.<br/>
         <span style={{color:pal.warmT}}>Now: what are the odds you are actually ill?</span>
       </div>
-      {/* This slide opens by connecting itself to the one before it:
-          conditioning is exactly what the reader has just finished doing, and
-          what is new here is that the conditional you can measure runs the
-          opposite way to the one you want. That is the sentence that makes
-          Bayes inevitable rather than merely introduced. A general remark
-          about updating beliefs connects to nothing. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        You can now say how a known cause changes the odds of an effect. Real life almost
+        always hands you the opposite: <b style={{color:pal.sandT,fontWeight:800}}>you see the effect and want the cause</b>. Those two are
+        not the same question, and confusing them is the single most expensive mistake in this
+        subject.
+      </div>
+      {/* This slide opens by connecting itself to the idea it comes out of:
+          conditioning is exactly what the reader has been doing, and what is
+          new here is that the conditional you can measure runs the opposite
+          way to the one you want. That is the sentence that makes Bayes
+          inevitable rather than merely introduced. A general remark about
+          updating beliefs connects to nothing. */}
+      {/* THE LAST SENTENCE DESCRIBED A SLIDER THAT IS NOT ON THIS SCREEN.
+          The prevalence slider is a route beat further on, so on the opening
+          page the sentence pointed at a control that is not rendered, and it
+          did it while printing the two numbers the slider exists to make the
+          reader discover: 90% holding still and the other one swinging from
+          under a tenth of it to almost all of it. It now says which two
+          quantities get swapped and stops there, which is the part that
+          belongs in an opening. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.9rem"}}>
-        You have just watched conditioning shrink Ω using a fact you were handed.
-        Bayes is for the harder case, where the conditional you can{" "}
-        <b style={{color:pal.warmT,fontWeight:800}}>measure runs the wrong way
-        round</b>. A laboratory can tell you how often the test fires when you are
-        sick. What you actually need is how often you are sick when the test fires,
-        and on the worked example below those two numbers are 90% and 9%.
+        Bayes is for when the number you can measure{" "}
+        <b style={{color:pal.warmT,fontWeight:800}}>points the wrong way</b>. A lab can tell you{" "}
+        {/* THE COMMENT BELOW STANDS INSIDE THE SENTENCE, so the fragment above
+            it ends with {" "}. It used to sit between
+            "when the" and "test fires", and a JSX expression between two text
+            nodes eats the whitespace-only newlines on both sides of it. The
+            page printed "when thetest fires". A note about the paragraph
+            belongs above the paragraph.
+            What it said: "Those are two different questions" ends the
+            hand-off directly above this one, word for word, and that one also
+            says what it costs to confuse them. The two sentences of lab and
+            patient ARE the difference, so saying it again between them and
+            the theorem is the third telling on one screen. */}
+        how often the test fires when you are sick. You need how often you are sick when the
+        test fires. The theorem is the only honest way of getting from the one you have to the
+        one you want.
       </div>
     </motion.div>
 
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    <Path stack dark={dark} col={pal.sage} beats={[
+      {node:<>
     {/* THE THEOREM, front and centre */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
       border:`2px solid ${pal.warm}55`,
       boxShadow:dark?`0 8px 32px ${pal.warm}25`:`0 6px 22px ${pal.warm}15`}}>
 
       {/* Formula: big and immediate */}
-      <div style={{padding:"1.2rem 1.3rem",
+      <div className="kaus-cardx" style={{padding:"1.2rem 1.3rem",
         background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff4ea,#ffe8cc)",
         borderBottom:`2px solid ${pal.warm}30`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.5rem"}}>
-          Bayes' Theorem
+          Bayes’ Theorem
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",fontWeight:800,
-          color:pal.warmT,marginBottom:"0.4rem",letterSpacing:"-0.02em",lineHeight:1.2,
-          wordBreak:"break-word"}}>
-          P(A|B) = P(B|A) · P(A) / P(B)
+        {/* THE THEOREM IS THE SLIDE AND IT WAS IN THREE PIECES. At a flat
+            2.3rem it needs 621px and the card has 274, so wordBreak cut it
+            wherever the line ran out. It breaks after the equals sign now,
+            which is the one place it means anything. */}
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.05rem,5.8vw,2.3rem)",
+          fontWeight:800,color:pal.warmT,marginBottom:"0.4rem",letterSpacing:"-0.02em",
+          lineHeight:1.25}}>
+          <div className="kaus-nowrap-wide">P(A|B) =</div>
+          <div className="kaus-nowrap-wide">P(B|A) · P(A) / P(B)</div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
           lineHeight:1.65}}>
-          Read it as: <em>"the probability of A given B"</em> equals
-          {" "}<em>"the probability of B given A"</em> times
-          {" "}<em>"the probability of A"</em> divided by
-          {" "}<em>"the probability of B."</em>
+          Read it as: <em>“the probability of A given B”</em> equals
+          {" "}<em>“the probability of B given A”</em> times
+          {" "}<em><i>the probability of A</i></em> divided by
+          {" "}<em><i>the probability of B</i>.</em>
         </div>
       </div>
+
+      {/* THE PICTURE BEFORE THE NAMES. The four terms below are a lookup, and
+          a lookup wants the thing it refers to already on screen. */}
+      <WhichDenominator dark={dark}/>
 
       {/* What each piece means, clean and spaced */}
       <div style={{background:dark?"#0e0804":"#fffbf7"}}>
@@ -2591,7 +3330,7 @@ function PROB_S4({next,dark}){
            name:"Prior: your starting belief",
            explain:"What you believed about A before observing anything. How likely is A in general?"},
           {sym:"P(B|A)", col:pal.sage,
-           name:"Likelihood: how well B explains A",
+           name:"Likelihood: how likely B would be if A were true",
            explain:"If A is true, how probable is it to observe B? This connects the two events."},
           {sym:"P(B)",   col:pal.ink2,
            name:"Evidence: how common is B overall",
@@ -2607,15 +3346,15 @@ function PROB_S4({next,dark}){
               display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",
               borderRight:`1px solid ${pal.bdr}`,
               background:dark?`${tc}12`:`${tc}09`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",
-                fontWeight:800,color:tc,textAlign:"center",lineHeight:1}}>{sym}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
+                fontWeight:800,color:TXT(tc, dark),textAlign:"center",lineHeight:1}}>{sym}</div>
             </div>
             {/* Content column */}
-            <div style={{flex:1,padding:"1rem 1.1rem"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                fontWeight:700,color:tc,textTransform:"uppercase",
+            <div className="kaus-cardx" style={{flex:1,padding:"1rem 1.1rem"}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                fontWeight:700,color:TXT(tc, dark),textTransform:"uppercase",
                 letterSpacing:"0.08em",marginBottom:"0.3rem"}}>{name}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.75}}>{explain}</div>
             </div>
           </div>
@@ -2623,20 +3362,70 @@ function PROB_S4({next,dark}){
       </div>
 
       {/* The key idea */}
-      <div style={{padding:"0.85rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",
         background:dark?`${pal.warm}12`:`${pal.warm}08`,
         borderTop:`1.5px solid ${pal.warm}30`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-          <strong style={{color:pal.warmT}}>In plain words:</strong>{" "}
-          you start with a belief about A.
-          You observe B. You ask: does B make A more or less likely?
-          Bayes gives you the exact updated probability, not an approximation.
+        {/* This used to open "In plain words: you start with a belief about
+            A. You observe B. You ask: does B make A more or less likely?"
+            The four cards immediately above had just said all three of
+            those, one per card, with the names attached. Only the last
+            sentence was adding anything, and it is the one worth keeping. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+          <strong style={{color:pal.warmT}}>And it is exact.</strong>{" "}
+          Bayes does not nudge the belief in the right direction, it returns the updated
+          probability itself. Nothing new was assumed to get it, either: P(A∩B) is one number
+          written two ways, P(A|B)·P(B) and P(B|A)·P(A). Set those equal, divide by P(B), and
+          the formula above is already there.
+        </div>
+        {/* THE WORD THAT CONTRADICTS THE FIRST SLIDE OF THE CHAPTER. Slide
+            one is emphatic: a probability is a count over the cases, not a
+            feeling. Four cards up, the same quantity is called a belief that
+            gets updated. A reader who took the opening seriously has just
+            caught the chapter apparently changing its mind, and nothing on
+            the slide acknowledges it. The resolution is the chapter's own
+            trick, count people, and the honest bit is that the divide is
+            real and old. Naming it defends slide one instead of quietly
+            abandoning it. _TEACHING_STANDARD rule 13. */}
+        <div style={{marginTop:"0.7rem",paddingTop:"0.65rem",
+          borderTop:`1.5px dashed ${pal.warm}55`,
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+          One thing to settle, because the first slide of this chapter was blunt about it: a
+          probability is a count over the cases, and emphatically{" "}
+          <i>not</i> a feeling. And now there are two cards up there calling it a{" "}
+          <strong style={{color:pal.warmT}}>belief</strong>.{" "}
+          <strong style={{color:pal.warmT}}>Nothing has gone soft.</strong> Every prior in what
+          follows is a count: ten people in a thousand have the thing, which is as hard a
+          number as any on this slide. Belief is only the word for whichever count you are
+          carrying before you look, and update is the word for what the arithmetic does to it.
+        </div>
+        <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+          color:pal.ink,lineHeight:1.78}}>
+          {/* "is worth one line" was a stage direction, and a false one: four
+              sentences follow it. The substance leads instead. */}
+          {/* "People have argued about this for two centuries, and the
+              argument is a real one" opened this, and the beat below
+              closed with "is a real quarrel". The quarrel is named once
+              now, where the examples that make it real have just been
+              given. */}
+          The softer word is there because Bayes keeps working when there is no population
+          left to count over: how likely is it that this suspect did it, that this theory is
+          right, that it rains tomorrow. There is one tomorrow and you cannot run it a
+          thousand times.
+        </div>
+        <div style={{marginTop:"0.6rem"}}>
+          Whether a number like that is a probability in the same sense as a count on a die is
+          a real quarrel, two centuries old, and not one this chapter has to settle. Everything
+          ahead of you is countable, so take every prior here literally, as people in a room.
         </div>
       </div>
     </div>
 
-    {/* THE APPLICATION, once the theorem is understood */}
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:700,
+      </>},
+      {cue:"Now put it on a real test result", node:<>
+    {/* THE APPLICATION, once the theorem is understood. This block used to
+        sit OUTSIDE the bayesStep >= 2 fragment, which was empty, so it was
+        already on screen when the button offering it appeared. */}
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
       color:pal.ink,lineHeight:1.4,marginBottom:"0.65rem"}}>
       Now apply it.
     </div>
@@ -2646,78 +3435,84 @@ function PROB_S4({next,dark}){
       boxShadow:dark?`0 6px 24px ${col}20`:`0 4px 16px ${col}12`}}>
 
       {/* Setup */}
-      <div style={{padding:"0.85rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",
         background:dark?`${col}15`:`${col}0a`,
         borderBottom:`1.5px solid ${col}22`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
           lineHeight:1.75,marginBottom:"0.55rem"}}>
-          A disease test is <strong style={{color:pal.sageT}}>90% accurate</strong>:
-          if you're sick, it catches you 9 times in 10.
-          But 9% of healthy people also test positive (false alarm).
+          A disease test has a <strong style={{color:pal.sageT}}>hit rate of 90%</strong>:
+          if you’re sick, it catches you 9 times in 10.
+          But 9% of healthy people also test positive (false alarm), so “90% accurate” would be
+          the wrong name for it: the two numbers answer different questions.
           You test positive. How likely are you actually sick?{" "}
           <strong style={{color:pal.warmT}}>It depends on how common the disease is.</strong>
         </div>
         {/* Prevalence dial: drag it, and everything below tracks live */}
         <div style={{marginBottom:"0.6rem"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"0.4rem"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.06em"}}>
               how common is the disease?
             </span>
             <motion.span key={Math.round(prev*1000)} initial={{scale:1.25}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
-              style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,color:col}}>
+              style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:TXT(col, dark)}}>
               {(prev*100).toFixed(1)}%
             </motion.span>
           </div>
-          <RangeSlider value={prev} min={0.005} max={0.9} step={0.005} onChange={setPrev} color={col} dark={dark}/>
+          <RangeSlider value={prev} min={0.005} max={0.9} step={0.005} onChange={v=>{setPrev(v);setPrevMoved(true)}} color={col} dark={dark}
+            ariaLabel="how common the condition is" valueText={`${(prev*100).toFixed(1)} percent`}/>
         </div>
         {/* Scenario shortcuts */}
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {PRESETS.map(({emoji,label,val},i)=>{
             const on=Math.abs(prev-val)<0.004
             return<motion.button key={i} whileHover={!on?{scale:1.05,y:-1}:{}} whileTap={{scale:0.93}}
-              onClick={()=>setPrev(val)}
+              onClick={()=>{setPrev(val);setPrevMoved(true)}}
               style={{padding:"0.34rem 0.7rem",borderRadius:9,
                 cursor:"pointer",display:"flex",alignItems:"center",gap:"0.35rem",
                 background:on?col:(dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)"),
                 border:`1.5px solid ${on?col:pal.bdr}`,
                 boxShadow:on?`0 2px 10px ${col}50`:"none",transition:"all 0.15s"}}>
-              <span style={{fontSize:"0.85rem"}}>{emoji}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                fontWeight:on?700:500,color:on?"#fff":pal.ink}}>{label}</span>
+              <span style={{fontSize:"0.93rem"}}>{emoji}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                fontWeight:on?700:500,color:TXT(on?"#fff":pal.ink, dark)}}>{label}</span>
             </motion.button>
           })}
         </div>
       </div>
 
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"#0e0804":"#fdfaf7"}}>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0e0804":"#fdfaf7"}}>
         <div>
 
           {/* Bayes applied step by step */}
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.85rem"}}>
             {[
-              {sym:"P(A)",   val:`${(pA*100).toFixed(0)}%`,col:pal.ink2,
-               note:`${(pA*100).toFixed(0)} in 100 have the disease. Prior.`},
+              {sym:"P(A)",   val:`${(pA*100).toFixed(1)}%`,col:pal.ink2,
+               note:`${Math.round(pop*prev)} in 1,000 have the disease. Prior.`},
               {sym:"P(B|A)", val:"90%",                   col:pal.sage,
                note:"test catches 90% of sick people. Likelihood."},
               {sym:"P(B)",   val:`${(pB*100).toFixed(1)}%`,col:pal.ink2,
                note:`${(0.9*pA*100).toFixed(1)}% sick test positive + ${(0.09*(1-pA)*100).toFixed(1)}% healthy test positive`},
               {sym:"P(A|B)", val:`${(posterior*100).toFixed(0)}%`,col:col,
-               note:"probability you're sick, given the positive test. Posterior.",big:true},
+               note:"probability you’re sick, given the positive test. Posterior.",big:true},
             ].map(({sym,val,col:tc,note,big})=>(
-              <div key={sym} style={{display:"flex",alignItems:"center",gap:"0.75rem",
-                padding:`${big?"0.75":"0.55"}rem 0.9rem`,borderRadius:11,
+              /* The symbol and the value are fixed width and the note took
+                 whatever was left, which on a phone was 128px: three words a
+                 line under a 2.4rem number. The note wraps to its own line
+                 there instead. */
+              <div key={sym} style={{display:"flex",alignItems:"center",gap:"0.75rem",flexWrap:"wrap",
+                padding:`${big?"0.75":"0.55"}rem 0.9rem`,borderRadius:12,
                 background:big?(dark?`${col}18`:`${col}0c`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
                 border:`${big?2:1}px solid ${tc}${big?"55":"20"}`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
-                  fontSize:big?"1.15rem":"1.05rem",color:tc,minWidth:70,flexShrink:0}}>{sym} =</div>
+                  fontSize:big?"1.15rem":"1.05rem",color:TXT(tc, dark),minWidth:70,flexShrink:0}}>{sym} =</div>
                 <motion.div key={val} initial={{scale:1.2,opacity:0}} animate={{scale:1,opacity:1}}
                   transition={{type:"spring",stiffness:420,damping:17}}
                   style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
-                    fontSize:big?"2.4rem":"1.35rem",color:tc,flexShrink:0}}>{val}</motion.div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                  color:big?pal.ink:pal.ink2,lineHeight:1.5}}>{note}</div>
+                    fontSize:big?"2.4rem":"1.35rem",color:TXT(tc, dark),flexShrink:0}}>{val}</motion.div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",flex:"1 1 190px",minWidth:0,
+                  color:TXT(big?pal.ink:pal.ink2, dark),lineHeight:1.5}}>{note}</div>
               </div>
             ))}
           </div>
@@ -2727,11 +3522,11 @@ function PROB_S4({next,dark}){
             {/* These three counts ARE the "count people, not percentages"
                 trick this slide hands over, they move live with the dial, and
                 they sit above the smallest type in the playground. */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
               color:pal.ink2,marginBottom:"0.35rem",display:"flex",gap:"1rem",flexWrap:"wrap"}}>
-              <span><span style={{color:col,fontWeight:700}}>■</span> {tp} true positive</span>
-              <span><span style={{color:"#c05030",fontWeight:700}}>■</span> {fp} false positive</span>
-              <span><span style={{color:dark?"rgba(255,255,255,0.15)":"rgba(0,0,0,0.12)",fontWeight:700}}>■</span> {pop-tp-fp} negative</span>
+              <span><span style={{color:TXT(col, dark),fontWeight:700}}>■</span> {tp} true positive</span>
+              <span><span style={{color:TXT("#c05030", dark),fontWeight:700}}>■</span> {fp} false positive</span>
+              <span><span style={{color:TXT(dark?"rgba(255,255,255,0.15)":"rgba(0,0,0,0.12)", dark),fontWeight:700}}>■</span> {pop-tp-fp} negative</span>
             </div>
             {/* Plain divs with a CSS transition, not framer-motion nodes.
                 The prevalence dial fires on every pointermove, so a
@@ -2754,25 +3549,36 @@ function PROB_S4({next,dark}){
           </div>
 
           {/* Insight */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.75,borderLeft:`3px solid ${col}`,paddingLeft:"0.75rem"}}>
-            {posterior<0.25&&<>Out of {totalPos} positive results, only {tp} are real cases. The disease is so rare that false alarms ({fp}) outnumber real positives ({tp}). <strong style={{color:col}}>The prior dominates everything.</strong></>}
-            {posterior>=0.25&&posterior<0.65&&<>Out of {totalPos} positives, {tp} are real. More balanced, and the test becomes useful at this prevalence. <strong style={{color:col}}>Prior and likelihood balance out.</strong></>}
-            {posterior>=0.65&&<>Out of {totalPos} positives, {tp} are real. When the disease is common, most positives are genuine. <strong style={{color:col}}>High prior means high posterior.</strong></>}
+            {posterior<0.25&&<>Out of {totalPos} positive results, only {tp} are real cases. The disease is so rare that false alarms ({fp}) outnumber real positives ({tp}). <strong style={{color:TXT(col, dark)}}>The prior dominates everything.</strong></>}
+            {posterior>=0.25&&posterior<0.65&&<>Out of {totalPos} positives, {tp} are real. More balanced, and the test becomes useful at this prevalence. <strong style={{color:TXT(col, dark)}}>Prior and likelihood balance out.</strong></>}
+            {posterior>=0.65&&<>Out of {totalPos} positives, {tp} are real. When the disease is common, most positives are genuine. <strong style={{color:TXT(col, dark)}}>High prior means high posterior.</strong></>}
           </div>
         </div>
       </div>
     </div>
-
+      </>},
+    ]} onDone={()=>setWalked(true)}/>
+    {/* THE QUESTION WAS OPEN BEFORE ITS RULE WAS ON SCREEN. Written after
+        the route, the union question rendered from the first frame while
+        the reader had only reached beat 0: the four rule cards and
+        P(A∪B) = P(A) + P(B) − P(A∩B) were two beats further on. A
+        question waits for the route it is about. */}
+    {walked && (<>
     {/* The playground computes in whole people (the true and false positive
         counts in the grid above), which is the single most effective thing
         known about teaching Bayes. Named, it is portable: the next base rate
-        problem can be done on a napkin without the theorem. The three lines
-        below it are what the prevalence dial lets the reader change, what to
-        watch, and what it proves. */}
-    <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
+        problem can be done on a napkin without the theorem.
+
+        THERE USED TO BE A "CHANGE / WATCH / IT PROVES" GRID AT THE FOOT OF
+        this card. Two of its three cells told the reader to go back up and
+        operate a slider they had already operated, and the third gave away
+        the finding in the same breath. The finding is below the card now,
+        as an upshot, and the instructions are gone. */}
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.09em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
         The trick that makes Bayes easy
       </div>
@@ -2780,38 +3586,41 @@ function PROB_S4({next,dark}){
         lineHeight:1.35,marginBottom:"0.6rem"}}>
         Stop using percentages. Count <span style={{color:pal.sageT}}>people</span>.
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
-        That is what the grid above is doing, and it is why the answer feels obvious
-        there and impossible in the abstract. Imagine 1,000 people. Work out how many
-        are sick, how many of those test positive, and how many healthy people test
-        positive anyway. Then just look at the positives and ask{" "}
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+        Picture 1,000 people. How many are sick, how many of those test positive, how many
+        healthy ones test positive anyway. Now look only at the positives and ask{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>what fraction of them are actually
-        sick</b>. No theorem, no division of conditionals, and it is exactly Bayes.
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:"0.55rem"}}>
-        {[
-          {k:"Change",v:<>how common the disease is, from very rare to very common</>},
-          {k:"Watch",v:<>the two bars of positives, and which one is longer</>},
-          // The two figures quoted are the two presets the reader can press,
-          // so the claim is checkable on the screen it is printed on. The
-          // rare preset gives 9 true positives out of 98 and the common
-          // preset gives 630/657. No setting of this dial produces 87%, and
-          // the top of the slider gives 99%.
-          {k:"It proves",v:<>the test never changed, yet the same positive result means 9% on the rare preset and 96% on the common one. The evidence alone was never the answer.</>},
-        ].map(({k,v},i)=>(
-          <div key={i} style={{borderRadius:11,padding:"0.6rem 0.8rem",background:pal.card,
-            border:`1.5px solid ${i===2?pal.sage:pal.bdr}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-              letterSpacing:"0.08em",textTransform:"uppercase",
-              color:i===2?pal.sageT:pal.ink2,marginBottom:"0.2rem"}}>{k}</div>
-            {/* The "it proves" line is the one the playground exists for, so
-                it sits at the body floor. */}
-            <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.5}}>{v}</div>
-          </div>
-        ))}
+        sick</b>. That is Bayes, with no theorem in sight.
       </div>
     </div>
 
+    {/* THIS WAS WRITTEN IN THE PAST TENSE AND RENDERED UNCONDITIONALLY.
+        The note above it even says "after the dial has been dragged", and
+        there was no guard, so the dial's whole finding was printed above
+        the dial and the reader had nothing left to find. Until the dial
+        moves it says what to watch for; afterwards it says what happened. */}
+    <Upshot dark={dark} accent={pal.sage} ink={pal.ink}>
+      {prevMoved ? <>
+        Nothing about the test itself moved while you dragged: same hit rate,
+        same false alarm rate. The same positive result still meant{" "}
+        <Hi dark={dark} accent={pal.sage}>9% on one preset and 96% on the other</Hi>.
+        The evidence was never the answer on its own. How common the thing is
+        was always half of it.
+      </> : <>
+        Drag it, and watch which of the two numbers moves. The hit rate and the
+        false alarm rate are fixed by the test; only one thing on this screen is
+        yours to change.
+      </>}
+    </Upshot>
+
+    {/* ONE PRESS, ONE THING. Walking the grid used to put the trick, the
+        finding under it and a fresh question on screen together, so the card
+        was read with a question already waiting below it. The question is
+        asked for. */}
+    <ContinueButton dark={dark} done={asked} onClick={()=>setAsked(true)}
+      color={pal.viol} label="Change the disease, keep the test"/>
+
+    {asked&&<>
     {/* The hint points at the move. A stage direction telling the reader to
         move a slider and read the answer off the screen teaches nothing and
         defeats the question. */}
@@ -2822,9 +3631,12 @@ function PROB_S4({next,dark}){
         that positives arrive from two separate groups is the method, and
         it is also the hint's opening sentence. */}
     <MCQ dark={dark} topic="Total probability" flavour="trap"
-      coachTip="All three answers are percentages about the same test and the same people. What separates them is which population each percentage is taken over."
+      bridge={prevMoved
+        ? "You have just dragged the prevalence and watched the same test swing from useless to decisive. This one asks which population a percentage is taken over."
+        : "The dial above holds the test fixed and moves only how common the thing is. This one asks which population a percentage is taken over."}
+      coachTip="Three percentages. Same test, same people. What changes is the population each one is taken over."
       q={<>
-        <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.5rem",textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.5rem",textAlign:"center"}}>
           A different disease, same test
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
@@ -2834,12 +3646,12 @@ function PROB_S4({next,dark}){
             <span key={t} style={{display:"inline-flex",alignItems:"baseline",gap:"0.4rem",
               padding:"0.35rem 0.8rem",borderRadius:999,background:pal.card,
               border:`1.5px solid ${c}`}}>
-              <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:c,fontWeight:800}}>{n}</b>
-              <span style={{fontSize:"1rem",color:pal.ink2}}>{t}</span>
+              <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",color:TXT(c, dark),fontWeight:800}}>{n}</b>
+              <span style={{fontSize:"1.12rem",color:pal.ink2}}>{t}</span>
             </span>
           ))}
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
           What fraction of <b style={{color:pal.warmT}}>everybody</b> tests positive?
         </div>
       </>}
@@ -2847,6 +3659,11 @@ function PROB_S4({next,dark}){
         "12.24%, from 0.9×0.04 + 0.09×0.96",
         "90%, the same as test sensitivity",
         "4%, the same as prevalence",
+      ]}
+      wrongNotes={[
+        null,
+        "90% is how often a sick person tests positive, which is one of the two paths to a positive and not all of it. The healthy are 96% of everybody and 9% of them test positive too.",
+        "4% is how many have the disease, not how many test positive. Most positives in a rare disease come from the healthy majority.",
       ]}
       correct={0}
       // The thousand people lead and the formula arrives afterwards as the
@@ -2863,37 +3680,40 @@ function PROB_S4({next,dark}){
       </>}
       takeaway={<>Split the population into the cases that can produce the outcome, work each one out on its own, and add. That splitting move is the law of total probability, and it is the denominator underneath every Bayes calculation.</>}
       hint="Positives arrive from two different groups and you need both of them. Take a thousand people. How many are sick and test positive, and how many are healthy and test positive anyway? Add those two and hold the total up against the thousand."
-      onAnswer={v=>{if(v){setAns(true)}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("There are two ways to test positive: sick and correctly flagged, or healthy and wrongly flagged. Work out each one as a fraction of everybody and add them.")}}}
     />
+    </>}
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* The rule and its consequence are split, with the consequence given
           the weight it earns, rather than three flat lines at one weight for
           the module's most important single result. */}
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
           color:pal.sageT,lineHeight:1.4,marginBottom:"0.5rem",textAlign:"center",
           wordBreak:"break-word"}}>
           prior × likelihood ÷ evidence = posterior
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.5rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.5rem"}}>
           Start with what you believed, observe something, and update by exactly this
           much. Not more, not less.
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           And the consequence worth carrying out of this module:{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>strong evidence about a rare thing
-          is still weak evidence</b>. A 90% accurate test on a 1-in-100 disease leaves
-          you far more likely healthy than sick, and no amount of confidence in the
-          test changes that, because the prior was never part of the test.
+          is still weak evidence</b>. The test above catches 90% of the ill and
+          cries wolf on 9% of the well, and on a 1-in-100 disease a positive still
+          leaves you far more likely healthy than sick. No amount of confidence in
+          the test changes that, because the prior was never part of the test.
         </div>
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="P(A|B)=P(B|A)·P(A)/P(B) · count people, not percentages · P(B) splits into sick + healthy · the prior never goes away"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="What a bet is actually worth →"/>
     </motion.div>}
+    </>)}
   </>
 }
 
@@ -2904,8 +3724,8 @@ function PROB_S5({next,dark}){
   const[running,setRunning]=useState(false)
   const[results,setResults]=useState([null,null,null]) // gains for each bet after sim
   const[trials,setTrials]=useState(0)
-  const[ans,setAns]=useState(null)
-  const ok=ans
+  // The instinct pick IS this slide's question, and it reported nothing.
+  const betTally=useSlideTally()
   const timerRef=useRef(null)
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
@@ -2926,9 +3746,11 @@ function PROB_S5({next,dark}){
 
   const BETS_FIXED=BETS.map(b=>({
     ...b,
-    ev: b.winProb*b.winGain + (1-b.winProb)*(-b.cost),
+    // Rounded once at the source: in IEEE-754 (1/6)·10 + (5/6)·(−2) comes
+    // out at −2.22e−16, whose toFixed(2) is the string "-0.00", printed
+    // beside a badge reading FAIR GAME.
+    ev: Math.round((b.winProb*b.winGain + (1-b.winProb)*(-b.cost))*1e6)/1e6,
   }))
-
 
   function runSim(){
     if(running)return
@@ -2961,17 +3783,16 @@ function PROB_S5({next,dark}){
     setTrials(0); setResults([null,null,null]); setRunning(false)
   }
 
-  const bet=chosen!==null?BETS_FIXED[chosen]:BETS_FIXED[0]
 
   return<>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"challenge",eyebrow:"Coach Pi",
        text:"One of these three quietly bleeds you dry, and it does not look any worse than the others."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           Expected Value
         </div>
@@ -2981,14 +3802,25 @@ function PROB_S5({next,dark}){
         Three bets on the table.<br/>
         <span style={{color:pal.warmT}}>Pick the one you would actually take.</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Knowing the odds of a thing is not the same as knowing whether it is worth doing. A
+        one-in-a-million ticket is <b style={{color:pal.sandT,fontWeight:800}}>a terrible bet at €2 and a wonderful one at a cent</b>, and
+        nothing you have learned so far can tell those two apart.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.7rem"}}>
         One of them is genuinely good. One is roughly fair. One will eat you alive, slowly,
         and nothing on its face gives that away.
       </div>
       <div style={{textAlign:"center",marginBottom:"0.9rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
           letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
@@ -3003,39 +3835,67 @@ function PROB_S5({next,dark}){
     {chosen===null&&<div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.9rem"}}>
       {BETS_FIXED.map(({id,emoji,title},i)=>(
         <motion.button key={id} whileHover={{scale:1.02,x:4}} whileTap={{scale:0.97}}
-          onClick={()=>setChosen(i)}
-          style={{padding:"0.9rem 1.1rem",borderRadius:14,cursor:"pointer",
+          onClick={()=>{
+            if(chosen===null)betTally.mark(i===1)
+            setChosen(i)
+            // A bet picked on instinct deserves an answer on instinct. The
+            // verdict comes later; this only names what to go and check.
+            coachSay("thinking","Picked. Now work out what each one actually pays against how often it actually lands, because one of the three is counting on you not to.")
+          }}
+          className="kaus-cardx" style={{padding:"0.9rem 1.1rem",borderRadius:12,cursor:"pointer",
             textAlign:"left",display:"flex",alignItems:"center",gap:"0.85rem",
             background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)",
             border:`2px solid ${pal.bdr}`,transition:"all 0.15s"}}>
           <span style={{fontSize:"1.5rem",flexShrink:0}}>{emoji}</span>
           <div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
               fontWeight:700,color:pal.warmT,marginBottom:"0.12rem"}}>Bet {id}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.5}}>{title}</div>
           </div>
-          <div style={{marginLeft:"auto",fontFamily:"'DM Mono',monospace",
-            fontSize:"1rem",color:pal.bdr,flexShrink:0}}>›</div>
+          {/* Same chevron, same reason. These rows carry no per-row accent,
+              so it takes the colour of the "Bet N" label above it. Drawn in
+              the border colour it was invisible. */}
+          <div aria-hidden="true" style={{marginLeft:"auto",fontFamily:"'DM Mono',monospace",
+            fontSize:"1.12rem",color:pal.warmT,flexShrink:0}}>›</div>
         </motion.button>
       ))}
     </div>}
 
     {/* Step 2: reveal EV for all three */}
-    {chosen!==null&&!revealed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+    {/* Stays mounted past the reveal: this is the only place on the slide
+        where E[X] is actually worked out, and it used to be unmounted by
+        the button underneath it, leaving the simulator's finished chips as
+        the only trace of the derivation. */}
+    {chosen!==null&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
       style={{marginBottom:"0.9rem"}}>
-      <div style={{padding:"0.75rem 1rem",borderRadius:11,marginBottom:"0.75rem",
+      <div style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"0.75rem",
         background:dark?`${pal.warm}12`:`${pal.warm}08`,
         border:`1.5px solid ${pal.warm}35`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
         You picked <strong style={{color:pal.warmT}}>Bet {BETS_FIXED[chosen].id}</strong>:{" "}
         {BETS_FIXED[chosen].title}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
           color:pal.warmT,textAlign:"center",margin:"0.6rem 0 0.35rem",lineHeight:1.25}}>
           E[X] = Σ xᵢ · P(xᵢ)
         </div>
-        <div style={{textAlign:"center",fontSize:"1.1rem",color:pal.ink2}}>
+        <div style={{textAlign:"center",fontSize:"1.2rem",color:pal.ink}}>
           Multiply each outcome by its probability, then sum.
+        </div>
+        {/* FOUR SYMBOLS AND A GREEK LETTER IN ONE LINE, AND X HAD NEVER
+            APPEARED IN THE CHAPTER. The sentence under the formula says
+            what to DO and still leaves the reader unable to say what any
+            of the marks stand for, which is the difference between
+            copying a recipe and owning one. */}
+        <div style={{marginTop:"0.6rem",paddingTop:"0.55rem",
+          borderTop:`1.5px dashed ${pal.warm}55`,fontSize:"1.2rem",
+          color:pal.ink,lineHeight:1.66}}>
+          Reading it: <b style={{color:pal.warmT}}>X</b> is the amount you end up with, a number
+          that is not settled until the thing happens. <b style={{color:pal.warmT}}>xᵢ</b> is one
+          of the amounts it could be, and <b style={{color:pal.warmT}}>P(xᵢ)</b> the chance of
+          that one. <b style={{color:pal.warmT}}>Σ</b> says do it for every outcome and add.
+          <b style={{color:pal.warmT}}> E[X]</b> is the answer: not what will happen, but the
+          average of what would happen if you played it for ever.
         </div>
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.75rem"}}>
@@ -3049,30 +3909,30 @@ function PROB_S5({next,dark}){
             ?[`${pal.rust}1f`,"✗ NEGATIVE, HOUSE WINS"]
             :[dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)","≈ FAIR GAME"]
           const insight= evPos
-            ?"Play this forever and you profit. The Law of Large Numbers guarantees it, not hope."
+            ?"Play long enough and the AVERAGE lands here, which is what the law promises. Not the same as a guaranteed profit: any finite run can still lose, and with a finite bankroll you can go broke before the average arrives."
             :evNeg
-            ?"The house extracts €1.30 from you per play on average. Feeling lucky? The math doesn't care."
+            ?"The house extracts €1.30 from you per play on average. Feeling lucky? The maths doesn’t care."
             :"Neither side has an edge. Your expected result after any number of plays is exactly zero."
           const formula=`${winProb===1/6?"1/6":winProb===0.5?"1/2":"1/20"} × €${winGain} + ${(1-winProb)===5/6?"5/6":(1-winProb)===0.5?"1/2":"19/20"} × (−€${cost})`
 
-          return<div key={id} style={{padding:"0.85rem 1rem",borderRadius:13,
+          return<div key={id} style={{padding:"0.85rem 1rem",borderRadius:12,
             background:isChosen?(dark?`${pal.warm}12`:`${pal.warm}07`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
-            border:`2px solid ${isChosen?pal.warm:evCol}35`,
+            borderTop: `2px solid ${isChosen?pal.warm:evCol}35`, borderRight: `2px solid ${isChosen?pal.warm:evCol}35`, borderBottom: `2px solid ${isChosen?pal.warm:evCol}35`,
             borderLeft:`4px solid ${evCol}`}}>
 
             {/* Header */}
             <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.5rem"}}>
-              <span style={{fontSize:"1.2rem",flexShrink:0}}>{emoji}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                fontWeight:800,color:isChosen?pal.warmT:pal.ink}}>
+              <span style={{fontSize:"1.3rem",flexShrink:0}}>{emoji}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                fontWeight:800,color:TXT(isChosen?pal.warmT:pal.ink, dark)}}>
                 Bet {id}
               </span>
-              {isChosen&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",
-                fontWeight:700,color:"#fff",background:pal.warm,
-                padding:"0.1rem 0.45rem",borderRadius:5}}>your pick</span>}
+              {isChosen&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                fontWeight:700,color:"#fff",background:pal.warmF,
+                padding:"0.1rem 0.45rem",borderRadius:6}}>your pick</span>}
               {/* Verdict badge, right */}
               <div style={{marginLeft:"auto",fontFamily:"'DM Mono',monospace",
-                fontSize:"0.85rem",fontWeight:700,color:evCol,
+                fontSize:"0.93rem",fontWeight:700,color:TXT(evCol, dark),
                 background:tagBg,padding:"0.22rem 0.55rem",borderRadius:6,
                 letterSpacing:"0.04em",flexShrink:0}}>
                 {tagLabel}
@@ -3080,13 +3940,13 @@ function PROB_S5({next,dark}){
             </div>
 
             {/* Scenario description */}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>{title}</div>
 
             {/* Formula */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink2,marginBottom:"0.4rem",
-              padding:"0.35rem 0.6rem",borderRadius:7,
+              padding:"0.35rem 0.6rem",borderRadius:6,
               background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"}}>
               E[X] = {formula}
             </div>
@@ -3097,16 +3957,16 @@ function PROB_S5({next,dark}){
                 padding:"0.4rem 0.7rem",borderRadius:9,
                 background:`${evCol}14`,border:`1.5px solid ${evCol}35`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-                  fontWeight:800,color:evCol,lineHeight:1.1}}>
+                  fontWeight:800,color:TXT(evCol, dark),lineHeight:1.1}}>
                   {ev>0?"+":""}{ev.toFixed(2)}€
                 </div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   color:pal.ink2,marginTop:"0.15rem"}}>per play</div>
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.65,flex:1,
                 borderLeft:`2px solid ${evCol}40`,paddingLeft:"0.65rem"}}>
-                <span style={{color:evCol,fontWeight:700}}>
+                <span style={{color:TXT(evCol, dark),fontWeight:700}}>
                   {evPos?"Good bet. ":evNeg?"Bad bet. ":"Fair game. "}
                 </span>
                 {insight}
@@ -3115,16 +3975,16 @@ function PROB_S5({next,dark}){
           </div>
         })}
       </div>
-      <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
+      {!revealed&&<motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
         onClick={()=>setRevealed(true)}
-        style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",
-          background:pal.warm,color:"#fff",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+        style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",
+          background:pal.warmF,color:"#fff",cursor:"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           boxShadow:`0 4px 16px ${pal.warm}50`}}>
         {/* The button label names the action the button performs, rather than
             promising what the reader will feel afterwards. */}
-        Run 10,000 plays →
-      </motion.button>
+        Now watch all three play it out →
+      </motion.button>}
     </motion.div>}
 
     {/* Step 3: simulation, all 3 bets in parallel */}
@@ -3134,11 +3994,11 @@ function PROB_S5({next,dark}){
       {/* Header */}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",
         marginBottom:"0.65rem"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           fontWeight:700,color:pal.warmT}}>
           {trials===0?"run all 3 bets simultaneously":
            trials>=10000?"10,000 plays, converged ✓":
-           `${trials.toLocaleString()} plays running…`}
+           `${trials.toLocaleString("en-GB")} plays running…`}
         </div>
         {trials>0&&trials<10000&&<div style={{display:"flex",gap:4}}>
           {[0,1,2].map(i=>(
@@ -3161,7 +4021,7 @@ function PROB_S5({next,dark}){
           const gap=avg!==null?avg-ev:null
           const converged=gap!==null&&Math.abs(gap)<0.2
 
-          return<div key={id} style={{borderRadius:14,overflow:"hidden",
+          return<div key={id} style={{borderRadius:12,overflow:"hidden",
             border:`2px solid ${isChosen?pal.warm:evCol}40`,
             boxShadow:isChosen?`0 4px 16px ${pal.warm}28`:"none"}}>
 
@@ -3170,16 +4030,16 @@ function PROB_S5({next,dark}){
               padding:"0.6rem 0.9rem",
               background:isChosen?(dark?`${pal.warm}15`:`${pal.warm}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
               borderBottom:`1px solid ${evCol}20`}}>
-              <span style={{fontSize:"1.1rem"}}>{emoji}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-                fontWeight:800,color:isChosen?pal.warmT:pal.ink}}>
+              <span style={{fontSize:"1.2rem"}}>{emoji}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                fontWeight:800,color:TXT(isChosen?pal.warmT:pal.ink, dark)}}>
                 Bet {id}{isChosen&&<span style={{fontFamily:"'DM Mono',monospace",
-                  fontSize:"0.88rem",fontWeight:500,color:pal.warmT,
+                  fontSize:"0.93rem",fontWeight:500,color:pal.warmT,
                   marginLeft:"0.4rem"}}>← your pick</span>}
               </span>
               <span style={{marginLeft:"auto",fontFamily:"'DM Mono',monospace",
-                fontSize:"1rem",fontWeight:700,color:evCol,
-                padding:"0.15rem 0.5rem",borderRadius:5,background:`${evCol}15`}}>
+                fontSize:"1.12rem",fontWeight:700,color:TXT(evCol, dark),
+                padding:"0.15rem 0.5rem",borderRadius:6,background:`${evCol}15`}}>
                 E[X] = {ev>0?"+":""}{ev.toFixed(2)}€
               </span>
             </div>
@@ -3191,33 +4051,33 @@ function PROB_S5({next,dark}){
 
               {/* Total gain */}
               <div style={{flex:1}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   color:pal.ink2,marginBottom:"0.15rem",textTransform:"uppercase",
-                  letterSpacing:"0.06em"}}>total after {trials>0?trials.toLocaleString():"0"} plays</div>
+                  letterSpacing:"0.06em"}}>total after {trials>0?trials.toLocaleString("en-GB"):"0"} plays</div>
                 <motion.div key={gain===null?-1:Math.floor((gain||0)/100)}
                   initial={{scale:1.08}} animate={{scale:1}}
-                  style={{fontFamily:"'DM Mono',monospace",fontSize:"1.9rem",
+                  style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
                     fontWeight:800,lineHeight:1.1,
-                    color:gain===null?pal.bdr:(gain||0)>5?pal.sageT:(gain||0)<-5?pal.rustT:pal.ink2}}>
-                  {gain===null?"·":`${(gain||0)>=0?"+€":"-€"}${Math.abs(gain||0).toLocaleString()}`}
+                    color:TXT(gain===null?pal.bdr:(gain||0)>5?pal.sageT:(gain||0)<-5?pal.rustT:pal.ink2, dark)}}>
+                  {gain===null?"·":`${(gain||0)>=0?"+€":"-€"}${Math.abs(gain||0).toLocaleString("en-GB")}`}
                 </motion.div>
               </div>
 
               {/* Average against theory */}
               <div style={{textAlign:"right",flexShrink:0}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   color:pal.ink2,marginBottom:"0.15rem",textTransform:"uppercase",
                   letterSpacing:"0.06em"}}>avg / play</div>
                 <div style={{display:"flex",alignItems:"baseline",gap:"0.4rem",justifyContent:"flex-end"}}>
                   <motion.div key={avg===null?-1:Math.floor((avg||0)*100)}
                     initial={{scale:1.08}} animate={{scale:1}}
-                    style={{fontFamily:"'DM Mono',monospace",fontSize:"1.55rem",
+                    style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
                       fontWeight:800,
-                      color:avg===null?pal.bdr:avg>0.05?pal.sageT:avg<-0.05?pal.rustT:pal.ink2}}>
+                      color:TXT(avg===null?pal.bdr:avg>0.05?pal.sageT:avg<-0.05?pal.rustT:pal.ink2, dark)}}>
                     {avg===null?"·":`${avg>0?"+":""}${avg.toFixed(2)}€`}
                   </motion.div>
                   {converged&&<span style={{fontFamily:"'DM Mono',monospace",
-                    fontSize:"0.88rem",fontWeight:700,color:pal.sageT}}>≈ E[X]</span>}
+                    fontSize:"0.93rem",fontWeight:700,color:pal.sageT}}>≈ E[X]</span>}
                 </div>
               </div>
             </div>
@@ -3234,13 +4094,13 @@ function PROB_S5({next,dark}){
       </div>
 
       {/* Narrative */}
-      {trials>0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      {trials>0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         fontStyle:"italic",color:pal.ink,lineHeight:1.7,
         borderLeft:`3px solid ${trials>=10000?pal.sage:pal.warm}50`,
         paddingLeft:"0.75rem",marginBottom:"0.85rem"}}>
         {trials<2000?"Noisy so far. The averages are still jumping about, and this is what randomness actually looks like from inside it.":
-         trials<6000?"The gaps are closing. Each bet is drifting toward its own E[X] and staying there.":
-         trials<10000?"Almost there. Bet C's total keeps sinking while Bet B's climbs, and neither of them has changed its mind once.":
+         trials<6000?"The gaps are closing. Each bet is drifting towards its own E[X] and staying there.":
+         trials<10000?"Almost there. Bet C’s total keeps sinking while Bet B’s climbs, and neither of them has changed its mind once.":
          "Done. Three bets, three E[X] values, three long-run fates, and every one of them was readable from a single line of arithmetic before the first trial ran."}
       </div>}
 
@@ -3248,20 +4108,20 @@ function PROB_S5({next,dark}){
       <div style={{display:"flex",gap:"0.5rem"}}>
         <motion.button whileHover={{scale:1.04,y:-2}} whileTap={{scale:0.95}}
           onClick={runSim} disabled={running||trials>=10000}
-          style={{flex:1,padding:"0.68rem",borderRadius:11,border:"none",
+          style={{flex:1,padding:"0.68rem",borderRadius:12,border:"none",
             cursor:running||trials>=10000?"default":"pointer",
-            background:running||trials>=10000?`${pal.warm}50`:pal.warm,
+            background:running||trials>=10000?`${pal.warmF}50`:pal.warmF,
             color:"#fff",fontFamily:"'DM Mono',monospace",
-            fontSize:"0.92rem",fontWeight:700,
+            fontSize:"1.03rem",fontWeight:700,
             boxShadow:running?"none":`0 4px 16px ${pal.warm}50`}}>
           {running?"running all 3…":trials===0?"▶  run 10,000 plays, all 3 bets":
            trials>=10000?"✓  completed":"▶  run again"}
         </motion.button>
         <motion.button whileHover={{scale:1.04,borderColor:pal.warm,color:pal.warmT}} whileTap={{scale:0.95}} onClick={reset}
-          style={{padding:"0.68rem 1.1rem",borderRadius:11,
+          style={{padding:"0.68rem 1.1rem",borderRadius:12,
             border:`1.5px solid ${pal.bdr}`,background:"none",
             cursor:"pointer",fontFamily:"'DM Mono',monospace",
-            fontSize:"0.85rem",color:pal.ink2}}>
+            fontSize:"0.93rem",color:pal.ink2}}>
           ↺ reset
         </motion.button>
       </div>
@@ -3271,12 +4131,12 @@ function PROB_S5({next,dark}){
     {revealed&&<div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.9rem",
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
       border:`1px solid ${pal.bdr}`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-        Casinos don't gamble. They run <strong style={{color:pal.warmT}}>millions of plays</strong> of games
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+        Casinos don’t gamble. They run <strong style={{color:pal.warmT}}>millions of plays</strong> of games
         where E[X] {"<"} 0 for the player, and the Law of Large Numbers guarantees they profit:
         never on a single hand, always in the long run.
         Every lottery, every insurance policy, every casino game is the same idea,
-        selling a negative-EV product to people who feel the thrill, not the math.
+        selling a negative-EV product to people who feel the thrill, not the maths.
       </div>
     </div>}
 
@@ -3286,52 +4146,52 @@ function PROB_S5({next,dark}){
         expectation ADDS whatever the pieces are, which is the one property
         that turns genuinely hard problems into one-line answers and that
         school books mention, if at all, in a footnote. */}
-    {revealed&&<div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
+    {revealed&&<div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:800,color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,color:pal.ink,
         lineHeight:1.35,marginBottom:"0.3rem"}}>
-        The expected value is often an <span style={{color:pal.viol}}>impossible</span> outcome.
+        The expected value is often an <span style={{color:pal.violT}}>impossible</span> outcome.
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.9rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.9rem"}}>
         {/* Bet C's E[X] is the one the card further up this slide
             computes, −€1.30 from (1/20)·50 + (19/20)·(−4). The point
             survives either number, but the slide must not disagree with
             itself about which one it is. */}
         A die has E[X] = 3.5 and no face reading 3.5. Bet C loses you €1.30 a play
         and there is no play on which you lose exactly €1.30. E[X] is the{" "}
-        <b style={{color:pal.viol,fontWeight:800}}>centre of gravity</b> of the
+        <b style={{color:pal.violT,fontWeight:800}}>centre of gravity</b> of the
         outcomes, not a prediction of any one of them, which is why it is
         meaningless for a single bet and decisive across ten thousand.
       </div>
       <div style={{borderTop:`1px solid ${pal.viol}44`,paddingTop:"0.85rem"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-          letterSpacing:"0.09em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.3rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
           The property that does the real work
         </div>
-        <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.9rem",
-          fontWeight:800,color:pal.viol,lineHeight:1.25,marginBottom:"0.45rem"}}>
+        <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2rem",
+          fontWeight:800,color:pal.violT,lineHeight:1.25,marginBottom:"0.45rem"}}>
           E[X + Y] = E[X] + E[Y]
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
           Always. Whether or not X and Y have anything to do with each other, whether
           or not they are independent, whether or not their joint behaviour is
           anything you could write down. Almost nothing else in probability is that
           generous, and it means you can break a{" "}
-          <b style={{color:pal.viol,fontWeight:800}}>tangled total into simple
+          <b style={{color:pal.violT,fontWeight:800}}>tangled total into simple
           pieces</b>, average each piece on its own, and add.
         </div>
         <div style={{borderRadius:12,padding:"0.8rem 0.9rem",background:pal.card,
           border:`1.5px solid ${pal.viol}66`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.25rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.06em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.25rem"}}>
             What that buys you
           </div>
-          <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.65}}>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
             A hundred people throw their hats in a pile and each takes one at random.
             How many get their own hat back, on average? Whether one person succeeds
             is hopelessly tangled with whether the others did. But each person has a
             1/100 chance on their own, and expectation adds regardless, so the answer
-            is <b style={{color:pal.viol,fontWeight:800}}>100 × 1/100 = 1</b>. One
+            is <b style={{color:pal.violT,fontWeight:800}}>100 × 1/100 = 1</b>. One
             person, on average. For a thousand people, still one. That calculation is
             genuinely hard any other way, and it took one line.
           </div>
@@ -3350,14 +4210,14 @@ function PROB_S5({next,dark}){
         second sentence. */}
     {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           E[X] is a verdict on the strategy, never on the play.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           <b style={{color:pal.sageT,fontWeight:800}}>Reach for it</b> whenever you are
           choosing between repeatable options: which bet, which insurance policy,
           which of two business decisions you will make a thousand times. Positive
@@ -3367,7 +4227,7 @@ function PROB_S5({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="E[X]=Σxᵢ·P(xᵢ) · every outcome gets a row · E[X] need not be attainable · E[X+Y]=E[X]+E[Y], always"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Five shots, three in →"/>
     </motion.div>
   </>
 }
@@ -3376,8 +4236,8 @@ function PROB_S6({next,dark}){
   const pal=P(dark)
   const[step,setStep]=useState(0)  // 0=concept, 1=build, 2=explore
   const[k,setK]=useState(3)        // chosen k for phase 1
-  const[n,setN]=useState(5)
-  const[p,setP]=useState(0.7)
+  const n=5
+  const p=0.7
   const[runs,setRuns]=useState([])
   const[lastShots,setLastShots]=useState([])
   const[running,setRunning]=useState(false)
@@ -3427,7 +4287,6 @@ function PROB_S6({next,dark}){
   const freq=Array.from({length:n+1},(_,kk)=>runs.filter(r=>r===kk).length)
   const maxFreq=Math.max(...freq,1)
   const maxTheo=Math.max(...Array.from({length:n+1},(_,kk)=>binom(kk,n,p)))
-  const showTheo=runs.length>=30
 
   // Build sequences for chosen k: all C(n,k) of them
   function allCombos(n,k){
@@ -3440,7 +4299,6 @@ function PROB_S6({next,dark}){
     return result
   }
   const combos=C(n,k)<=20?allCombos(n,k):null
-  const seqProb=Math.pow(p,k)*Math.pow(1-p,n-k)
   const totalProb=binom(k,n,p)
 
   // step-0 build-your-sequence derived values (fixed scenario: n=5, p=0.7)
@@ -3448,79 +4306,101 @@ function PROB_S6({next,dark}){
   const buildSeqProb=Math.pow(0.7,buildK)*Math.pow(0.3,5-buildK)
   const buildCount=C(5,buildK)
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"exploring",eyebrow:"Coach Pi",
        text:"Tap out one sequence of flips and the whole binomial formula just falls out of it. Watch."},
     ]}/>
 
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           Binomial Distribution
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.55rem"}}>
-        Ten flips. Exactly seven heads.<br/>
+        Five shots at 70%. Exactly three go in.<br/>
         <span style={{color:pal.warmT}}>Say the odds out loud before you scroll.</span>
       </div>
-      {/* The formula the whole slide derives appears at hero size up
-          front, colour keyed to the three pieces the derivation cards
-          below build one at a time. */}
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.1rem",fontWeight:800,
-        lineHeight:1.25,marginBottom:"0.8rem",textAlign:"center",letterSpacing:"-0.02em",
-        wordBreak:"break-word"}}>
-        <span style={{color:pal.ink}}>P(X=k) = </span>
-        <span style={{color:pal.sageT}}>C(n,k)</span>
-        <span style={{color:pal.viol}}> pᵏ</span>
-        <span style={{color:pal.warmT}}> (1−p)ⁿ⁻ᵏ</span>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        One shot at 70% is easy. The moment the same thing is repeated (five shots, ten flips,
+        a thousand customers) the question stops being about one outcome and starts
+        being about <i>how many</i>, and <b style={{color:pal.sandT,fontWeight:800}}>the counting from the combinatorics chapter walks straight back in</b>.
       </div>
-
-      {/* Three concrete rows: what the question really is */}
-      <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.85rem"}}>
-        {[
-          {icon:"🎯",text:"n = number of trials. Always the same experiment, repeated independently."},
-          {icon:"📊",text:"p = probability of success on each trial. Fixed, doesn't change between trials."},
-          {icon:"❓",text:"P(X = k) = probability of getting exactly k successes out of n."},
-        ].map(({icon,text},i)=>(
-          <div key={i} style={{display:"flex",alignItems:"flex-start",gap:"0.75rem",
-            padding:"0.65rem 0.9rem",borderRadius:11,
-            background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-            border:`1px solid ${pal.bdr}`}}>
-            <span style={{fontSize:"1.1rem",flexShrink:0,marginTop:"0.05rem"}}>{icon}</span>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-              color:pal.ink,lineHeight:1.7}}>{text}</span>
-          </div>
-        ))}
+      {/* THE FINISHED FORMULA USED TO OPEN THE SLIDE at hero size, with
+          three glossary rows under it defining n, p and P(X = k), and then
+          a line admitting that "that formula is never memorised, it is
+          derived". The slide was contradicting itself: it handed over the
+          thing first and said afterwards that handing it over is not how it
+          should be learnt. A reader who has already read the formula will
+          treat the derivation below as decoration, because the answer is
+          already in their hand.
+          Simone's rule: the curious question comes first, the result
+          arrives when it has been earned. The formula is assembled two
+          beats down, at "Put the two together", out of the two pieces the
+          reader builds themselves, with the same colours. Here there is
+          only the question and what it will take to answer it. The letters
+          are not defined in the abstract either: n, p and k turn up in the
+          scenario below as 5, 70% and 3, which is where they mean
+          something. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.8,marginBottom:"0.9rem"}}>
+        That is not a question you can answer by counting equally likely cases, which has been
+        the whole method so far. <b style={{color:pal.sandT,fontWeight:800}}>The five shots are not equally likely to go in and out</b>, and
+        there is more than one way for exactly three of them to land.
       </div>
-
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-        lineHeight:1.85,borderLeft:`3px solid ${pal.warm}`,paddingLeft:"0.85rem",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.8,borderLeft:`3px solid ${pal.warm}`,paddingLeft:"0.85rem",
         marginBottom:"0.9rem"}}>
-        That formula is never memorized, it is <strong style={{color:pal.warmT}}>derived</strong>
-        from two ideas: the probability of one sequence, and how many sequences exist.
+        So it gets split into two questions you can already answer:{" "}
+        <strong style={{color:pal.violT}}>how likely is one particular run of five shots</strong>,
+        and <strong style={{color:pal.sageT}}>how many different runs have exactly three
+        hits</strong>. Answer those two and multiply.
+        {/* "and there is no formula to remember, there is a formula you
+            wrote. Which is exactly what happens below" closed this: a
+            promise about the next two screens, made on a slide that then
+            keeps it. The reader can be told afterwards that they wrote the
+            formula, and they are. */}
       </div>
     </motion.div>
 
     {/* Tab navigator */}
     <div style={{display:"flex",gap:"0.3rem",marginBottom:"0.9rem"}}>
+      {/* SHORTER, UNLOCKED, AND ALLOWED TO SHRINK. "① Where the formula
+          comes from" wrapped to five lines in a third of the column and the
+          row ran 4px off the page, and tabs 2 and 3 were dead until the
+          reader had been through 1, which is a lock on reading order that
+          nothing on this slide needs: each tab keeps its own state, so
+          moving between them loses no work. */}
       {[
-        {i:0,label:"① Where the formula comes from"},
-        {i:1,label:"② Build P(X=k) step by step"},
-        {i:2,label:"③ See the full distribution"},
+        {i:0,label:"① The derivation"},
+        {i:1,label:"② Build it"},
+        {i:2,label:"③ The distribution"},
       ].map(({i,label})=>{
         const on=step===i
-        const locked=i>0&&step<i
-        return<motion.button key={i} whileTap={!locked?{scale:0.96}:{}}
-          onClick={()=>{if(!locked){setStep(i);setTimeout(()=>{if(tabContentRef.current){tabContentRef.current.scrollIntoView({behavior:"smooth",block:"start"})}},50)}}}
-          style={{flex:1,padding:"0.7rem 0.5rem",borderRadius:11,
+        const locked=false
+        return<motion.button key={i} whileTap={!locked?{scale:0.96}:{}} aria-disabled={locked||undefined}
+          onClick={()=>{if(!locked){setStep(i);setTimeout(()=>{if(tabContentRef.current){tabContentRef.current.scrollIntoView({behavior:"instant",block:"start"})}},50)}}}
+          style={{flex:"1 1 0",minWidth:0,padding:"0.7rem 0.35rem",borderRadius:12,
             cursor:locked?"default":"pointer",textAlign:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:on?700:500,
-            background:on?pal.warm:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
-            color:on?"#fff":locked?(dark?"rgba(255,255,255,0.2)":"rgba(0,0,0,0.2)"):pal.ink,
+            fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.92rem,3.4vw,1.1rem)",fontWeight:on?700:500,
+            background:on?pal.warmF:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
+            color:on?"#fff":locked?quietText(dark):TXT(pal.ink, dark),
             border:`1.5px solid ${on?pal.warm:pal.bdr}`,
             boxShadow:on?`0 3px 12px ${pal.warm}50`:"none",
             transition:"all 0.15s",lineHeight:1.4}}>
@@ -3534,16 +4414,16 @@ function PROB_S6({next,dark}){
     {step===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
       {/* Context */}
-      <div style={{padding:"0.9rem 1.1rem",borderRadius:13,marginBottom:"0.85rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",borderRadius:12,marginBottom:"0.85rem",
         background:dark?`${pal.warm}12`:`${pal.warm}08`,
-        border:`2px solid ${pal.warm}40`,borderLeft:`5px solid ${pal.warm}`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+        borderTop: `2px solid ${pal.warm}40`, borderRight: `2px solid ${pal.warm}40`, borderBottom: `2px solid ${pal.warm}40`,borderLeft:`5px solid ${pal.warm}`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.3rem"}}>
           Fixed scenario
         </div>
         {/* This is the scenario every card on the tab refers back to, so it
             sits at the 1.15rem body floor. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.65}}>
           A basketball player makes{" "}
           <strong style={{color:pal.warmT}}>p = 70%</strong> of free throws.
@@ -3553,36 +4433,36 @@ function PROB_S6({next,dark}){
       </div>
 
       {/* Card 1: build a sequence yourself */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.65rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.65rem",
         border:`2px solid ${pal.viol}45`}}>
         <div style={{padding:"0.7rem 1.05rem",
           background:dark?`${pal.viol}22`:`${pal.viol}10`,
           borderBottom:`1.5px solid ${pal.viol}25`,
           display:"flex",alignItems:"center",gap:"0.6rem"}}>
-          <div style={{width:28,height:28,borderRadius:7,
-            background:pal.viol,display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:"#fff",
+          <div style={{width:28,height:28,borderRadius:6,
+            background:pal.violF,display:"flex",alignItems:"center",justifyContent:"center",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff",
             flexShrink:0}}>①</div>
           {/* The numeral lives in the badge only. In the badge AND at the
               front of the label, all three cards read "① ① Build any
               sequence". */}
           <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-            color:pal.viol,fontSize:"1.05rem"}}>Build any sequence</div>
+            color:pal.violT,fontSize:"1.12rem"}}>Build any sequence</div>
         </div>
         <div style={{padding:"0.9rem 1.05rem",background:dark?"#0a0806":"#fff"}}>
           {/* The teaching sentence starts on the mathematics. The
               instruction to tap a shot to flip hit or miss is a pill on
               the control, since the coloured squares and their hover lift
               already say it. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
             lineHeight:1.8,marginBottom:"0.6rem"}}>
-            Every shot is <strong style={{color:pal.viol}}>independent</strong>,
-            so the probability of the exact sequence you build is just the product of each shot's chance.
+            Every shot is <strong style={{color:pal.violT}}>independent</strong>,
+            so the probability of the exact sequence you build is just the product of each shot’s chance.
           </div>
           <div style={{marginBottom:"0.6rem"}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-              letterSpacing:"0.08em",textTransform:"uppercase",color:pal.viol,
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.08em",textTransform:"uppercase",color:pal.violT,
               background:dark?`${pal.viol}22`:`${pal.viol}12`,border:`1.5px solid ${pal.viol}`,
               borderRadius:20,padding:"0.32rem 0.85rem"}}>
               <motion.span animate={{scale:[1,1.25,1]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
@@ -3595,10 +4475,15 @@ function PROB_S6({next,dark}){
             {seq.map((hit,i)=>(
               <motion.button key={i} whileHover={{scale:1.08,y:-2}} whileTap={{scale:0.9}}
                 onClick={()=>setSeq(s=>s.map((v,j)=>j===i?!v:v))}
-                style={{width:58,height:58,borderRadius:13,border:"none",cursor:"pointer",
-                  background:hit?pal.sage:pal.rust,
+                // FIVE TICKS AND CROSSES, AND NOT ONE OF THEM HAD A NAME.
+                // A screen reader met five buttons called "✓" or "✗" with
+                // nothing to say which shot they were or what pressing one
+                // would do.
+                aria-label={`Shot ${i+1}: ${hit?"a hit":"a miss"}. Tap to make it ${hit?"a miss":"a hit"}.`}
+                style={{width:58,height:58,borderRadius:12,border:"none",cursor:"pointer",
+                  background:hit?pal.sageF:pal.rustF,
                   display:"flex",alignItems:"center",justifyContent:"center",
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:700,color:"#fff",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:700,color:"#fff",
                   boxShadow:hit?`0 3px 14px ${pal.sage}55`:`0 3px 14px ${pal.rust}55`}}>
                 {hit?"✓":"✗"}
               </motion.button>
@@ -3606,17 +4491,17 @@ function PROB_S6({next,dark}){
           </div>
           {/* Live product */}
           <motion.div key={seq.join("")} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
-            style={{padding:"0.75rem 1rem",borderRadius:11,marginBottom:"0.65rem",
+            style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"0.65rem",
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
             border:`1.5px solid ${pal.viol}30`}}>
             {/* This product recomputes under the reader's finger as the
                 sequence is tapped, which makes it a live value, so it is not
                 the smallest thing in the card that exists to show it. */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.18rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.9}}>
               {seq.map((hit,i)=>(
                 <span key={i}>
-                  <span style={{color:hit?pal.sageT:pal.rustT,fontWeight:700}}>{hit?"0.7":"0.3"}</span>
+                  <span style={{color:TXT(hit?pal.sageT:pal.rustT, dark),fontWeight:700}}>{hit?"0.7":"0.3"}</span>
                   {i<seq.length-1?" × ":""}
                 </span>
               ))}
@@ -3627,59 +4512,103 @@ function PROB_S6({next,dark}){
                   named renders as a pair of two digit numbers. The live
                   values keep matching the notation as the sequence is
                   tapped. */}
-              <span style={{color:pal.viol,fontWeight:700}}>
+              <span style={{color:pal.violT,fontWeight:700}}>
                 p<sup>{buildK}</sup>×(1−p)<sup>{5-buildK}</sup> = {buildSeqProb.toFixed(4)}
               </span>
             </div>
           </motion.div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.ink2,lineHeight:1.75,fontStyle:"italic"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
             This sequence has {buildK} hit{buildK!==1?"s":""}. Rearrange the ✓s and ✗s however you like:
             every arrangement with exactly {buildK} hit{buildK!==1?"s":""} and {5-buildK} miss{5-buildK!==1?"es":""} shares this exact probability, because order never changes the product.
           </div>
         </div>
       </div>
 
+      {/* A route: the way on names where it goes, one beat fills the
+          screen, and nothing waits below the fold. */}
+      <Path stack dark={dark} col={pal.viol} beats={[
+        {node:<>
       {/* Card 2: count arrangements, driven by whichever k was built */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.65rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.65rem",
         border:`2px solid ${pal.sage}45`}}>
         <div style={{padding:"0.7rem 1.05rem",
           background:dark?`${pal.sage}22`:`${pal.sage}10`,
           borderBottom:`1.5px solid ${pal.sage}25`,
           display:"flex",alignItems:"center",gap:"0.6rem"}}>
-          <div style={{width:28,height:28,borderRadius:7,
-            background:pal.sage,display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:"#fff",
+          <div style={{width:28,height:28,borderRadius:6,
+            background:pal.sageF,display:"flex",alignItems:"center",justifyContent:"center",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff",
             flexShrink:0}}>②</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-            color:pal.sageT,fontSize:"1.05rem"}}>How many arrangements exist?</div>
+            color:pal.sageT,fontSize:"1.12rem"}}>How many arrangements exist?</div>
         </div>
         <div style={{padding:"0.9rem 1.05rem",background:dark?"#0a0806":"#fff"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.8,marginBottom:"0.75rem"}}>
             How many ways can {buildK} hit{buildK!==1?"s":""} appear in 5 shots?
             You need to <strong style={{color:pal.sageT}}>choose {buildK} position{buildK!==1?"s":""} out of 5</strong>, which is a combinatorics problem:
           </div>
           <motion.div key={buildK} initial={{opacity:0,y:3}} animate={{opacity:1,y:0}}
-            style={{padding:"0.65rem 1rem",borderRadius:10,marginBottom:"0.7rem",
+            style={{padding:"0.65rem 1rem",borderRadius:12,marginBottom:"0.7rem",
             background:dark?`${pal.sage}15`:`${pal.sage}09`,
             border:`1.5px solid ${pal.sage}40`,
-            fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.sageT}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,color:pal.sageT}}>
             C(5,{buildK}) = {buildCount} way{buildCount!==1?"s":""}
           </motion.div>
+          {/* Where that number comes from. Without it C(n,k) is a black box
+              and the slide's own formula stops working the moment n leaves 5. */}
+          {/* THE DERIVATION WAS AN 81-WORD PARAGRAPH, AND IT IS THREE MOVES.
+              Counting, then correcting the count, then the division: a
+              reader who loses the thread halfway through a wall of prose
+              cannot see where to pick it back up. On the rail each move
+              waits for the one before it. */}
+          <div style={{marginBottom:"0.75rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.8,marginBottom:"0.3rem"}}>
+              And there is no magic in that number. Count it yourself, with three hits
+              in five shots:
+            </div>
+            <ExSteps dark={dark} accent={pal.sage} steps={[
+              <>Pick the hit positions one at a time: 5 choices, then 4, then 3.
+                That is <strong style={{color:pal.sageT}}>60</strong> ordered picks.</>,
+              <>But order was never part of the question, and every set of three
+                got counted in all <strong style={{color:pal.sageT}}>3! = 6</strong> orders
+                it could have been picked in.</>,
+              <>So 60 ÷ 6 = <strong style={{color:pal.sageT}}>10</strong>.</>,
+            ]}/>
+            {/* Written as a real fraction rather than with a slash: on a
+                phone the one-line version broke after the numerator and
+                left / k! stranded underneath, which reads as a separate
+                thing instead of a denominator. */}
+            <ExFormula dark={dark} accent={pal.sage}
+              formula={<span style={{display:"inline-flex",flexDirection:"column",
+                alignItems:"center",gap:"0.2rem",fontSize:"0.78em",lineHeight:1.25}}>
+                <span>C(n,k) =</span>
+                <span style={{display:"inline-flex",flexDirection:"column",
+                  alignItems:"center",gap:"0.1rem"}}>
+                  <span>n(n−1)···(n−k+1)</span>
+                  <span style={{alignSelf:"stretch",height:2,borderRadius:2,
+                    background:"currentColor",opacity:0.75}}/>
+                  <span>k!</span>
+                </span>
+              </span>}
+              caption={<>The same two steps, written once for any n and k. It is how
+                C(10,7) = 120 arrives without anybody listing a thing.</>}/>
+          </div>
           {!showArrangements&&<motion.button whileHover={{scale:1.03}} whileTap={{scale:0.96}}
             onClick={()=>setShowArrangements(true)}
             style={{width:"100%",padding:"0.55rem",borderRadius:9,border:`1.5px solid ${pal.sage}50`,
               background:"none",color:pal.sageT,cursor:"pointer",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>
             show all {buildCount} arrangement{buildCount!==1?"s":""} →
           </motion.button>}
           {showArrangements&&<div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
             {allCombos(5,buildK).map((combo,i)=>(
               <motion.div key={i} initial={{opacity:0,scale:0.8}} animate={{opacity:1,scale:1}}
                 transition={{delay:i*0.02}}
-                style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",
-                padding:"0.28rem 0.55rem",borderRadius:7,
+                style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                padding:"0.28rem 0.55rem",borderRadius:6,
                 background:dark?`${pal.sage}18`:`${pal.sage}0d`,
                 color:pal.sageT,letterSpacing:"0.08em",fontWeight:600}}>
                 {Array.from({length:5},(_,j)=>combo.includes(j)?"✓":"✗").join("")}
@@ -3689,34 +4618,38 @@ function PROB_S6({next,dark}){
         </div>
       </div>
 
+      {/* Third in the chain, inside the second: closed before this, both
+          buttons stood open at binStep 0 and the second skipped the first. */}
+        </>},
+        {cue:"Put the two together", node:<>
       {/* Card 3: multiply into the formula, live from the built sequence */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`2px solid ${pal.warm}55`}}>
         <div style={{padding:"0.7rem 1.05rem",
           background:dark?`${pal.warm}22`:`${pal.warm}10`,
           borderBottom:`1.5px solid ${pal.warm}30`,
           display:"flex",alignItems:"center",gap:"0.6rem"}}>
-          <div style={{width:28,height:28,borderRadius:7,
-            background:pal.warm,display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:"#fff",
+          <div style={{width:28,height:28,borderRadius:6,
+            background:pal.warmF,display:"flex",alignItems:"center",justifyContent:"center",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff",
             flexShrink:0}}>③</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-            color:pal.warmT,fontSize:"1.05rem"}}>Multiply, and the formula appears</div>
+            color:pal.warmT,fontSize:"1.12rem"}}>Multiply, and the formula appears</div>
         </div>
         <div style={{padding:"0.9rem 1.05rem",background:dark?"#0a0806":"#fff"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.8,marginBottom:"0.75rem"}}>
             Each of the {buildCount} arrangements has the same probability.
             Multiply the number of arrangements by the probability of each:
           </div>
           <motion.div key={buildK} initial={{opacity:0,y:3}} animate={{opacity:1,y:0}}
-            style={{padding:"0.75rem 1rem",borderRadius:11,marginBottom:"0.75rem",
+            style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"0.75rem",
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
             border:`1.5px solid ${pal.warm}30`,
-            fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",color:pal.ink,lineHeight:2}}>
-            <span style={{color:pal.viol,fontWeight:700}}>{buildCount}</span>{" × "}
-            <span style={{color:pal.sageT,fontWeight:700}}>0.7{buildK>0?`^${buildK}`:""}</span>{" × "}
-            <span style={{color:pal.rustT,fontWeight:700}}>0.3{5-buildK>0?`^${5-buildK}`:""}</span>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,lineHeight:2}}>
+            <span style={{color:pal.violT,fontWeight:700}}>{buildCount}</span>{" × "}
+            <span style={{color:pal.sageT,fontWeight:700}}>0.7{buildK>0?sup(buildK):""}</span>{" × "}
+            <span style={{color:pal.rustT,fontWeight:700}}>0.3{5-buildK>0?sup(5-buildK):""}</span>
             {" = "}
             <span style={{color:pal.warmT,fontWeight:700,fontSize:"1.4rem"}}>{(binom(buildK,5,0.7)*100).toFixed(1)}%</span>
           </motion.div>
@@ -3724,11 +4657,11 @@ function PROB_S6({next,dark}){
           <div style={{padding:"0.8rem 1rem",borderRadius:12,
             background:dark?`${pal.warm}14`:`${pal.warm}09`,
             border:`2px solid ${pal.warm}45`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
               color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
               General formula
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,color:pal.warmT,marginBottom:"0.45rem",letterSpacing:"-0.01em"}}>
               P(X=k) = C(n,k) · pᵏ · (1−p)ⁿ⁻ᵏ
             </div>
@@ -3740,9 +4673,9 @@ function PROB_S6({next,dark}){
               ].map(({sym,col,def})=>(
                 <div key={sym} style={{display:"flex",gap:"0.6rem",alignItems:"center",
                   padding:"0.25rem 0"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                    fontWeight:700,color:col,minWidth:90,flexShrink:0}}>{sym}</span>
-                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                    fontWeight:700,color:TXT(col, dark),minWidth:90,flexShrink:0}}>{sym}</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                     color:pal.ink}}>→ {def}</span>
                 </div>
               ))}
@@ -3751,11 +4684,13 @@ function PROB_S6({next,dark}){
         </div>
       </div>
 
+        </>},
+      ]}/>
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setStep(1);setTimeout(()=>{if(tabContentRef.current)tabContentRef.current.scrollIntoView({behavior:"smooth",block:"start"})},50)}}
-        style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",
-          background:pal.warm,color:"#fff",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+        onClick={()=>{setStep(1);setTimeout(()=>{if(tabContentRef.current)tabContentRef.current.scrollIntoView({behavior:"instant",block:"start"})},50)}}
+        style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",
+          background:pal.warmF,color:"#fff",cursor:"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           boxShadow:`0 4px 16px ${pal.warm}50`}}>
         compute it yourself for any k →
       </motion.button>
@@ -3763,7 +4698,7 @@ function PROB_S6({next,dark}){
 
     {/* STEP 1: build P(X=k) for a chosen k */}
     {step===1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.8rem"}}>
         Same scenario: <strong style={{color:pal.warmT}}>n=5 shots, p=0.7</strong>.
         Pick a k and the formula reassembles live, step by step.
@@ -3772,16 +4707,16 @@ function PROB_S6({next,dark}){
       {/* k selector */}
       <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.9rem",flexWrap:"wrap",
         alignItems:"center"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           color:pal.ink2,marginRight:"0.2rem",fontWeight:700}}>k =</span>
         {Array.from({length:n+1},(_,kk)=>{
           const on=k===kk
           return<motion.button key={kk} whileHover={{y:-3}} whileTap={{scale:0.9}}
             onClick={()=>setK(kk)}
-            style={{width:48,height:48,borderRadius:11,cursor:"pointer",
-              fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
-              background:on?pal.warm:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-              color:on?"#fff":pal.warmT,
+            style={{width:48,height:48,borderRadius:12,cursor:"pointer",
+              fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,
+              background:on?pal.warmF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+              color:TXT(on?"#fff":pal.warmT, dark),
               border:`2px solid ${on?pal.warm:pal.warm+"40"}`,
               boxShadow:on?`0 4px 14px ${pal.warm}55`:"none",
               transition:"all 0.15s"}}>
@@ -3795,29 +4730,29 @@ function PROB_S6({next,dark}){
         exit={{opacity:0,y:-6}} transition={{duration:0.18}}>
 
         {/* Card 1: what does p^k mean? */}
-        <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.55rem",
+        <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.55rem",
           border:`2px solid ${pal.sage}45`}}>
           <div style={{padding:"0.6rem 1rem",
             background:dark?`${pal.sage}20`:`${pal.sage}0d`,
             borderBottom:`1px solid ${pal.sage}25`,
             display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               fontWeight:700,color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
-              Probability of {k} hits: p^{k}
+              Probability of {k} hits: p{sup(k)}
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,color:pal.sageT}}>
               {Math.pow(p,k).toFixed(4)}
             </div>
           </div>
           <div style={{padding:"0.85rem 1rem",background:dark?"#0a0806":"#fff"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
               lineHeight:1.85,marginBottom:k>0?"0.6rem":"0"}}>
-              Each shot is independent: whether the previous one went in doesn't affect the next.
+              Each shot is independent: whether the previous one went in doesn’t affect the next.
               So the probability of {k} consecutive hits is just{" "}
               <strong style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>p multiplied by itself {k} times</strong>:
             </div>
-            {k>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+            {k>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink,lineHeight:2,
               padding:"0.5rem 0.8rem",borderRadius:9,
               background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
@@ -3830,7 +4765,7 @@ function PROB_S6({next,dark}){
               {" = "}
               <span style={{color:pal.sageT,fontWeight:700}}>{Math.pow(p,k).toFixed(4)}</span>
             </div>}
-            {k===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            {k===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink2,fontStyle:"italic"}}>
               p⁰ = 1. Zero hits means there are no hit probabilities to multiply, so the product is 1 by convention.
             </div>}
@@ -3838,29 +4773,29 @@ function PROB_S6({next,dark}){
         </div>
 
         {/* Card 2: what does (1-p)^(n-k) mean? */}
-        <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.55rem",
+        <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.55rem",
           border:`2px solid ${pal.rust}45`}}>
           <div style={{padding:"0.6rem 1rem",
             background:dark?`${pal.rust}2e`:`${pal.rust}14`,
             borderBottom:`1px solid ${pal.rust}33`,
             display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               fontWeight:700,color:pal.rustT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
-              Probability of {n-k} misses: (1−p)^{n-k}
+              Probability of {n-k} misses: (1−p){sup(n-k)}
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,color:pal.rustT}}>
               {Math.pow(1-p,n-k).toFixed(4)}
             </div>
           </div>
           <div style={{padding:"0.85rem 1rem",background:dark?"#0a0806":"#fff"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
               lineHeight:1.85,marginBottom:n-k>0?"0.6rem":"0"}}>
               The remaining {n-k} shots must all miss. Each miss has probability{" "}
               <strong style={{color:pal.rustT,fontFamily:"'DM Mono',monospace"}}>1 − p = {(1-p).toFixed(1)}</strong>.
               Again independent, so multiply {n-k} times:
             </div>
-            {n-k>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+            {n-k>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink,lineHeight:2,
               padding:"0.5rem 0.8rem",borderRadius:9,
               background:dark?`${pal.rust}1a`:`${pal.rust}0f`}}>
@@ -3873,7 +4808,7 @@ function PROB_S6({next,dark}){
               {" = "}
               <span style={{color:pal.rustT,fontWeight:700}}>{Math.pow(1-p,n-k).toFixed(4)}</span>
             </div>}
-            {n-k===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            {n-k===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink2,fontStyle:"italic"}}>
               (1−p)⁰ = 1. Zero misses means no miss probabilities to multiply, so the product is 1.
             </div>}
@@ -3881,72 +4816,74 @@ function PROB_S6({next,dark}){
         </div>
 
         {/* Card 3: what does C(n,k) mean? */}
-        <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.55rem",
+        <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.55rem",
           border:`2px solid ${pal.viol}45`}}>
           <div style={{padding:"0.6rem 1rem",
             background:dark?`${pal.viol}20`:`${pal.viol}0d`,
             borderBottom:`1px solid ${pal.viol}25`,
             display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
-              fontWeight:700,color:pal.viol,textTransform:"uppercase",letterSpacing:"0.07em"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              fontWeight:700,color:pal.violT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
               Number of arrangements: C({n},{k})
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-              fontWeight:700,color:pal.viol}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+              fontWeight:700,color:pal.violT}}>
               {C(n,k)}
             </div>
           </div>
           <div style={{padding:"0.85rem 1rem",background:dark?"#0a0806":"#fff"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
               lineHeight:1.85,marginBottom:"0.6rem"}}>
               Any sequence with exactly {k} hits and {n-k} misses has the same probability,
-              <strong style={{color:pal.viol}}>{" "}p^{k} × (1−p)^{n-k}</strong>.
-              But there are <strong style={{color:pal.viol}}>C({n},{k}) = {C(n,k)}</strong> different ways to arrange {k} hits among {n} shots.
+              <strong style={{color:pal.violT}}>{" "}p{sup(k)} × (1−p){sup(n-k)}</strong>.
+              But there are <strong style={{color:pal.violT}}>C({n},{k}) = {C(n,k)}</strong> different ways to arrange {k} hits among {n} shots.
               Each one counts separately.
             </div>
             {combos&&k>0&&k<n&&<div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem"}}>
               {combos.map((combo,i)=>(
-                <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                  padding:"0.22rem 0.5rem",borderRadius:7,
+                <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                  padding:"0.22rem 0.5rem",borderRadius:6,
                   background:dark?`${pal.viol}18`:`${pal.viol}0d`,
-                  color:pal.viol,letterSpacing:"0.06em",fontWeight:600}}>
+                  color:pal.violT,letterSpacing:"0.06em",fontWeight:600}}>
                   {Array.from({length:n},(_,j)=>combo.includes(j)?"✓":"✗").join("")}
                 </div>
               ))}
             </div>}
-            {k===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-              color:pal.ink2,fontStyle:"italic"}}>
+            {k===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+              color:pal.ink,fontStyle:"italic"}}>
               C(5,0) = 1. There is only one way to have zero hits: miss every shot.
             </div>}
-            {k===n&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-              color:pal.ink2,fontStyle:"italic"}}>
+            {k===n&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+              color:pal.ink,fontStyle:"italic"}}>
               C(5,5) = 1. There is only one way to hit every shot: make them all.
             </div>}
           </div>
         </div>
 
-        {/* Final result: multiply all three */}
-        <div style={{padding:"1rem 1.1rem",borderRadius:13,marginBottom:"0.85rem",
+        {/* Final result: multiply all three. Inside cardStep>=1, because
+            outside it the whole assembled answer stood above an unpressed
+            button offering to take the formula apart. */}
+        <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.85rem",
           background:dark?`${pal.warm}15`:`${pal.warm}09`,
           border:`2px solid ${pal.warm}55`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
             Put it together
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:pal.ink,marginBottom:"0.5rem",lineHeight:2}}>
-            <span style={{color:pal.viol,fontWeight:700}}>C({n},{k})={C(n,k)}</span>
+            <span style={{color:pal.violT,fontWeight:700}}>C({n},{k})={C(n,k)}</span>
             {" × "}
-            <span style={{color:pal.sageT,fontWeight:700}}>p^{k}={Math.pow(p,k).toFixed(4)}</span>
+            <span style={{color:pal.sageT,fontWeight:700}}>p{sup(k)}={Math.pow(p,k).toFixed(4)}</span>
             {" × "}
-            <span style={{color:pal.rustT,fontWeight:700}}>(1−p)^{n-k}={Math.pow(1-p,n-k).toFixed(4)}</span>
+            <span style={{color:pal.rustT,fontWeight:700}}>(1−p){sup(n-k)}={Math.pow(1-p,n-k).toFixed(4)}</span>
           </div>
           <motion.div key={k} initial={{scale:1.1,opacity:0}} animate={{scale:1,opacity:1}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
               fontWeight:700,color:pal.warmT,lineHeight:1,marginBottom:"0.3rem"}}>
             P(X={k}) = {(totalProb*100).toFixed(2)}%
           </motion.div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.7,fontStyle:"italic"}}>
             {totalProb>0.3
               ?"Near the peak. This is roughly what the thing is trying to do when you leave it alone."
@@ -3959,10 +4896,10 @@ function PROB_S6({next,dark}){
       </AnimatePresence>
 
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setStep(2);setRuns([]);setTimeout(()=>{if(tabContentRef.current)tabContentRef.current.scrollIntoView({behavior:"smooth",block:"start"})},50)}}
-        style={{width:"100%",padding:"0.65rem",borderRadius:11,border:"none",
-          background:pal.warm,color:"#fff",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
+        onClick={()=>{setStep(2);setRuns([]);setTimeout(()=>{if(tabContentRef.current)tabContentRef.current.scrollIntoView({behavior:"instant",block:"start"})},50)}}
+        style={{width:"100%",padding:"0.65rem",borderRadius:12,border:"none",
+          background:pal.warmF,color:"#fff",cursor:"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           boxShadow:`0 4px 16px ${pal.warm}50`}}>
         {/* The button label names the action rather than promising an
             outcome. */}
@@ -3973,7 +4910,7 @@ function PROB_S6({next,dark}){
     {/* STEP 2: empirical against theoretical */}
     {step===2&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.85rem"}}>
         {/* The lead line says what the run IS. The histogram and the
             dashed outline carry the rest, so nothing here narrates the
@@ -3982,23 +4919,23 @@ function PROB_S6({next,dark}){
       </div>
 
       {/* Last experiment: the actual shots */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.7rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.7rem",
         border:`2px solid ${pal.warm}45`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?`${pal.warm}15`:`${pal.warm}09`,
           borderBottom:`1px solid ${pal.warm}25`,
           display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             fontWeight:700,color:pal.warmT}}>
             {runs.length===0?"press 'run once' to shoot":"last experiment"}
           </div>
-          {runs.length>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+          {runs.length>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.ink2}}>{runs.length} total runs</div>}
         </div>
-        <div style={{padding:"1rem 1.1rem",background:dark?"#0a0806":"#fff",
+        <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#0a0806":"#fff",
           minHeight:80,display:"flex",flexDirection:"column",
           alignItems:"center",justifyContent:"center"}}>
-          {runs.length===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+          {runs.length===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink2,fontStyle:"italic"}}>
             Nothing yet. Each run is 5 independent shots at p=0.7
           </div>}
@@ -4011,7 +4948,7 @@ function PROB_S6({next,dark}){
                   animate={{scale:1,opacity:1}}
                   transition={{delay:i*0.08,type:"spring",stiffness:200,damping:14}}
                   style={{width:48,height:48,borderRadius:12,
-                    background:hit?pal.sage:pal.rust,
+                    background:hit?pal.sageF:pal.rustF,
                     display:"flex",alignItems:"center",justifyContent:"center",
                     fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
                     fontWeight:700,color:"#fff",
@@ -4020,13 +4957,19 @@ function PROB_S6({next,dark}){
                 </motion.div>
               ))}
             </div>
+            {/* ONE NOWRAP LINE RAN 20px OFF A 286px ROW. The two halves of
+                the readout are a block each now, so the prediction drops
+                under the count instead of past the frame. */}
             <motion.div key={runs[runs.length-1]}
               initial={{scale:1.3,opacity:0}} animate={{scale:1,opacity:1}}
-              style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
+              style={{fontFamily:"'DM Mono',monospace",
+                fontSize:"clamp(1.05rem,4vw,1.3rem)",
                 fontWeight:700,color:pal.warmT}}>
-              k = {runs[runs.length-1]} hit{runs[runs.length-1]!==1?"s":""}
-              {"  →  "}
-              <span style={{color:pal.ink2,fontSize:"1rem"}}>
+              <span style={{display:"block"}}>
+                k = {runs[runs.length-1]} hit{runs[runs.length-1]!==1?"s":""}
+              </span>
+              <span style={{display:"block",color:pal.ink2,
+                fontSize:"clamp(0.95rem,3.6vw,1.1rem)"}}>
                 P(X={runs[runs.length-1]}) = {(binom(runs[runs.length-1],n,p)*100).toFixed(1)}% predicted
               </span>
             </motion.div>
@@ -4036,24 +4979,27 @@ function PROB_S6({next,dark}){
 
       {/* Distribution: bars plus formula overlay */}
       {runs.length>=3&&<motion.div initial={{opacity:0}} animate={{opacity:1}}
-        style={{borderRadius:14,overflow:"hidden",marginBottom:"0.7rem",
+        style={{borderRadius:12,overflow:"hidden",marginBottom:"0.7rem",
           border:`1.5px solid ${pal.bdr}`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
           borderBottom:`1px solid ${pal.bdr}`,
-          display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",
+          display:"flex",justifyContent:"space-between",alignItems:"center",
+          flexWrap:"wrap",gap:"0.3rem 0.7rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             fontWeight:700,color:pal.ink2}}>
             frequency after {runs.length} runs
           </div>
-          <div style={{display:"flex",gap:"1rem"}}>
+          {/* The legend and the caption shared one nowrap row and ran 6px
+              past the frame at 360. */}
+          <div style={{display:"flex",gap:"0.7rem",flexWrap:"wrap"}}>
             <div style={{display:"flex",alignItems:"center",gap:"0.35rem"}}>
-              <div style={{width:14,height:10,borderRadius:2,background:pal.warm,opacity:0.85}}/>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2}}>observed</span>
+              <div style={{width:14,height:10,borderRadius:2,background:pal.warmF,opacity:0.85}}/>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff"}}>observed</span>
             </div>
             <div style={{display:"flex",alignItems:"center",gap:"0.35rem"}}>
               <div style={{width:14,height:10,border:`1.5px dashed ${pal.warm}60`,borderRadius:2}}/>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2}}>formula</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>formula</span>
             </div>
           </div>
         </div>
@@ -4082,21 +5028,21 @@ function PROB_S6({next,dark}){
           <div style={{display:"flex",gap:"0.4rem"}}>
             {Array.from({length:n+1},(_,kk)=>(
               <div key={kk} style={{flex:1,textAlign:"center",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 fontWeight:700,color:pal.warmT}}>{kk}</div>
             ))}
           </div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"0.8rem",color:pal.ink2,marginTop:"0.2rem"}}>k (number of hits)</div>
+            fontSize:"0.93rem",color:pal.ink2,marginTop:"0.2rem"}}>k (number of hits)</div>
         </div>
         {/* Insight */}
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.warm}10`:`${pal.warm}07`,
           borderTop:`1px solid ${pal.warm}20`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
-          {runs.length<20&&"Still noisy: a few runs aren't enough. Each experiment is random, but the pattern emerges from many."}
-          {runs.length>=20&&runs.length<100&&"A shape is forming. The bars are approaching the dashed outline, which is the formula's prediction."}
-          {runs.length>=100&&<><strong style={{color:pal.sageT}}>The formula wins.</strong>{" "}The observed frequencies have converged to P(X=k) = C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ. Run a million and the bars would be exact.</>}
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          {runs.length<20&&"Still noisy: a few runs aren’t enough. Each experiment is random, but the pattern emerges from many."}
+          {runs.length>=20&&runs.length<100&&"A shape is forming. The bars are approaching the dashed outline, which is the formula’s prediction."}
+          {runs.length>=100&&<><strong style={{color:pal.sageT}}>The formula wins.</strong>{" "}The observed frequencies have converged to P(X=k) = C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ. Run a million and the bars would be very close, though a small gap always survives: the law makes it shrink, it never makes it vanish.</>}
         </div>
       </motion.div>}
 
@@ -4108,20 +5054,20 @@ function PROB_S6({next,dark}){
             setLastShots(shots)
             setRuns(r=>[...r,shots.filter(Boolean).length])
           }}
-          style={{padding:"0.65rem 1.2rem",borderRadius:10,border:"none",
-            cursor:"pointer",background:pal.warm,color:"#fff",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+          style={{padding:"0.65rem 1.2rem",borderRadius:12,border:"none",
+            cursor:"pointer",background:pal.warmF,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             boxShadow:`0 3px 14px ${pal.warm}50`}}>
           run once
         </motion.button>
         {[10,100,500].map(amt=>(
           <motion.button key={amt} whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}}
             onClick={()=>runMany(amt)} disabled={running}
-            style={{padding:"0.65rem 0.9rem",borderRadius:10,
+            style={{padding:"0.65rem 0.9rem",borderRadius:12,
               cursor:running?"default":"pointer",
               background:running?`${pal.warm}40`:dark?`${pal.warm}22`:`${pal.warm}14`,
-              color:running?`${pal.warmT}80`:pal.warmT,
-              fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+              color:TXT(running?`${pal.warmT}80`:pal.warmT, dark),
+              fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               border:`1.5px solid ${pal.warm}40`}}>
             ×{amt}
           </motion.button>
@@ -4131,10 +5077,10 @@ function PROB_S6({next,dark}){
             if(timerRef.current){clearInterval(timerRef.current);timerRef.current=null}
             setRuns([]); setLastShots([]); setRunning(false)
           }}
-          style={{padding:"0.65rem 0.9rem",borderRadius:10,
+          style={{padding:"0.65rem 0.9rem",borderRadius:12,
             border:`1.5px solid ${pal.bdr}`,background:"none",
             cursor:"pointer",fontFamily:"'DM Mono',monospace",
-            fontSize:"0.88rem",color:pal.ink2,marginLeft:"auto"}}>
+            fontSize:"0.93rem",color:pal.ink2,marginLeft:"auto"}}>
           ↺ reset
         </motion.button>}
       </div>
@@ -4148,42 +5094,59 @@ function PROB_S6({next,dark}){
         slide before this one establishes that expectation adds whether or
         not the pieces are related. That is the payoff: a result that is
         normally an ugly sum over k comes out of nothing but "each flip
-        contributes p on average". */}
-    <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
+        contributes p on average". The derivation and the question that
+        follows it are a slide of their own now: this one ends with the
+        distribution built and run. */}
+    <Next dark={dark} onClick={next} label="What it costs you on average →"/>
+  </>
+}
+
+function PROB_S6B({next, dark}) {
+  const pal=P(dark)
+  const pi=useCoachCompanion({dark, wrongThreshold:1})
+  const[ans,setAns]=useState(null)
+  const ok=ans
+  const n=5, p=0.7
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"idle",eyebrow:"Coach Pi",
+       text:"Seventy free throws at eighty percent. You already know the answer, and the formula is only here to agree with you."},
+    ]}/>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
         How many successes should you expect?
       </div>
       <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:800,
-          color:pal.viol,letterSpacing:"-0.02em",lineHeight:1.2}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
+          color:pal.violT,letterSpacing:"-0.02em",lineHeight:1.2}}>
           E[X] = n · p
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem",fontWeight:600}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem",fontWeight:600}}>
           70 free throws at 80% is 56 baskets, and you did not need the formula above
           at all.
         </div>
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
-        Here is the whole derivation. Score each flip 1 for a success and 0 for a
-        failure. One flip has expected value p. The total is the sum of n such
-        flips, and <b style={{color:pal.viol,fontWeight:800}}>expectation adds</b>,
-        so the total's expectation is p added to itself n times. That is it. No sum
-        over k, no binomial coefficients, no algebra.
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+        The whole derivation: score each flip 1 or 0. One flip is worth p on average. The total
+        is n of those, and <b style={{color:pal.violT,fontWeight:800}}>expectation adds</b>, so
+        it is p added n times. No sum over k, no binomial coefficients.
       </div>
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.5rem",
         justifyContent:"center"}}>
         {["one flip: E = p","n flips: E = p + p + … + p","so E[X] = np"].map((t,i)=>(
           <span key={i} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
-            {i>0&&<span style={{color:pal.ink2,fontSize:"1.2rem"}}>→</span>}
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,
-              color:i===2?pal.viol:pal.ink,padding:"0.35rem 0.7rem",borderRadius:9,
+            {i>0&&<span style={{color:pal.ink2,fontSize:"1.3rem"}}>→</span>}
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+              color:TXT(i===2?pal.viol:pal.ink, dark),padding:"0.35rem 0.7rem",borderRadius:9,
               background:pal.card,border:`1.5px solid ${i===2?pal.viol:pal.bdr}`}}>{t}</span>
           </span>
         ))}
       </div>
-      <div style={{marginTop:"0.8rem",fontSize:"1.16rem",color:pal.ink2,lineHeight:1.7}}>
+      <div style={{marginTop:"0.8rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
         Worth noticing what was NOT required: the flips did not have to be
         independent for this. Independence is what the formula above needs. The
         average never needed it.
@@ -4203,16 +5166,17 @@ function PROB_S6({next,dark}){
         before the options are read, and it points at the exponent while
         the prompt asks about the coefficient. */}
     <MCQ dark={dark} topic="Why the coefficient is there" flavour="listen"
-      coachTip="A probability has to account for all five tosses, not only the three that went your way, and then for every order those three could have arrived in."
+      coachTip="All five tosses have to be accounted for, not just the three that went your way. Then every order they could have come in."
       q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,
+        <div className="kaus-nowrap-wide"
+          style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.1rem,5.3vw,2rem)",fontWeight:800,
           color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
           <span style={{color:pal.warmT}}>exactly 3</span> heads in{" "}
-          <span style={{color:pal.viol}}>5</span> fair flips
+          <span style={{color:pal.violT}}>5</span> fair flips
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          What is the probability, and what is the{" "}
-          <b style={{color:pal.warmT}}>10</b> doing in it?
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+          What is the probability, and how many of the 32 equally likely
+          five-flip sequences does it <b style={{color:pal.warmT}}>pay out</b> on?
         </div>
       </>}
       options={[
@@ -4224,6 +5188,11 @@ function PROB_S6({next,dark}){
         "12.5%, from (1/2)³",
         "50%, since three of five is more than half",
       ]}
+      wrongNotes={[
+        null,
+        "That prices ONE sequence of three heads and stops. There are ten different orders in which three heads can land, and each is worth that same amount.",
+        "More than half is a statement about the count, not about the probability, and the five flips land in 32 ways rather than two.",
+      ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
@@ -4232,20 +5201,20 @@ function PROB_S6({next,dark}){
           <>So P = <strong>10/32 = 31.25%</strong>. The tempting <strong>12.5%</strong> is <strong>(1/2)³ = 1/8</strong>, which prices three chosen flips and forgets the other two entirely.</>,
         ]}/>
       </>}
-      takeaway={<>pᵏ(1−p)ⁿ⁻ᵏ prices one particular sequence. C(n,k) counts how many sequences you would have been equally happy with. Every binomial probability there has ever been is those two numbers multiplied.</>}
-      hint="Price one specific run first, say heads heads heads tails tails. Then ask how many other orders of three heads and two tails would have made you just as happy. Those are your two numbers, and you multiply them."
-      onAnswer={v=>{if(v){setAns(true)}}}
+      takeaway={<>Price one sequence, then count how many sequences would have pleased you as much. Multiply.</>}
+      hint="Price one specific run first, say heads heads heads tails tails. Then ask how many other orders of three heads and two tails would have made you just as happy."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Drop the 10 and you have priced one named run, HHHTT and nothing else. The question pays out on ten different runs.")}}}
     />
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           Two halves, and each one is something you already had.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           <b style={{color:pal.sageT,fontWeight:800}}>C(n,k)</b> is pure counting, the
           combination from a different chapter entirely.{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>pᵏ(1−p)ⁿ⁻ᵏ</b> is the
@@ -4255,8 +5224,8 @@ function PROB_S6({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="P(X=k)=C(n,k)pᵏ(1−p)ⁿ⁻ᵏ · one sequence × how many qualify · E[X]=np from linearity alone"/>
-      <Next dark={dark} onClick={next}/>
     </motion.div>}
+    <Next dark={dark} onClick={next} label="One curve, everywhere →"/>
   </>
 }
 
@@ -4297,7 +5266,7 @@ function PROB_S7({next,dark}){
 
   const ZONES=[
     {n:1,label:"μ ± 1σ",pct:"68%",col:pal.warm,
-     explain:"About 2 in 3 values fall within one standard deviation of the mean."},
+     explain:"About 2 in 3 values fall within one standard deviation of the mean. These three numbers are not three facts: they are one area under one bell, measured at three widths. The z-score has already divided out μ and σ, so every normal curve there has ever been is this curve."},
     {n:2,label:"μ ± 2σ",pct:"95%",col:pal.sage,
      explain:"19 out of 20 values fall within two standard deviations."},
     {n:3,label:"μ ± 3σ",pct:"99.7%",col:pal.viol,
@@ -4305,108 +5274,108 @@ function PROB_S7({next,dark}){
   ]
   const currentZone=ZONES[zone-1]
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
-       text:"Heights, exam scores, measurement errors. Completely unrelated things, one identical curve. That should bother you."},
+      {mood:"thinking",eyebrow:"Coach Pi",
+       // The three chips this listed were cut from the body of the slide,
+       // for being an assertion where numbers belonged, and survived up here.
+       // What is left of them was also the headline word for word. The only
+       // original thing in the line was the last sentence, so that is what
+       // the beat now is.
+       text:"Nobody arranged this. That is the part worth being bothered by."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           Normal Distribution
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.75rem"}}>
-        This same curve keeps turning up.<br/>
+        One curve keeps turning up.<br/>
         <span style={{color:pal.warmT}}>In places that have nothing to do with each other.</span>
+      </div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Draw the binomial for ten flips and you get a lump in the middle with thin tails. Draw
+        it for a hundred and the lump is smoother. Keep going and it stops being about flips
+        at all: <b style={{color:pal.sandT,fontWeight:800}}>the same shape arrives whatever you are adding up</b>.
       </div>
       {/* The Central Limit Theorem statement is its own card, word for word,
           rather than buried mid-paragraph, since loosening it would make it
           false. */}
-      <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.7rem"}}>
-        {/* These three chips name the three things the whole slide is
-            about, so they sit at the body floor rather than smaller than
-            the sentence that merely comments on them. */}
-        {["📏 heights","📝 exam scores","🔬 measurement errors"].map(t=>(
-          <span key={t} style={{fontSize:"1.16rem",color:pal.ink,padding:"0.4rem 0.8rem",
-            borderRadius:20,border:`1.5px solid ${pal.warm}45`,
-            background:dark?`${pal.warm}12`:`${pal.warm}08`}}>{t}</span>
+      {/* THREE CHIPS AND AN ASSERTION USED TO DO THIS JOB: 📏 heights,
+          📝 exam scores, 🔬 measurement errors, then "Three things with
+          nothing in common, one identical shape. Nobody arranged that." The
+      {/* THREE PARAGRAPHS RAN HERE, and the middle one did its counting in
+          words, the one thing that should never be prose when the counts
+          can be printed. Simone, on openings made of text: "è noiosissimo e
+          la cosa peggiore che puoi fare." The asymmetry is three numbers to
+          compare at a glance now, and the words are cut to what numbers
+          cannot say. */}
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.85rem"}}>
+        Take human height. Nobody decides it: it is <b style={{color:pal.sandT,fontWeight:800}}>the sum of a great many small pushes with nothing to do with each other</b>: hundreds of genes each nudging up or down, how well
+        someone ate as a child, which illnesses they had. Say ten such pushes, each one up or
+        down, and count the ways each outcome can happen.
+      </p>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",margin:"0 0 0.85rem"}}>
+        {[
+          {ways:"1 way",    out:"all ten push up",    col:pal.warm, note:"very tall, and exactly one way to get there"},
+          {ways:"10 ways",  out:"nine up, one down",  col:pal.sand, note:"already ten times easier to land on"},
+          {ways:"252 ways", out:"five up, five down", col:pal.sage, note:"the middle, reachable 252 different ways"},
+        ].map(({ways,out,col,note},i)=>(
+          <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
+            transition={{delay:0.2+i*0.12}}
+            style={{display:"grid",gridTemplateColumns:"auto 1fr",columnGap:"0.8rem",
+              rowGap:"0.1rem",alignItems:"baseline",borderLeft:`4px solid ${col}`,
+              paddingLeft:"0.85rem"}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              color:TXT(col, dark),whiteSpace:"nowrap"}}>{ways}</span>
+            <span style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.5}}>{out}</span>
+            <span/>
+            <span style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.5}}>{note}</span>
+          </motion.div>
         ))}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.8,marginBottom:"0.7rem"}}>
-        Three things with nothing in common, one identical shape. Nobody arranged that.
-      </div>
-      {/* The most consequential theorem in the module gets hero
-          treatment, the line saying what it BUYS, and the case that
-          breaks a naive reading: the CLT is not a law of nature that
-          makes everything bell shaped, and believing that it is has cost
-          people real money. As a 1.15rem paragraph inside a small card it
-          reads smaller than the σ and μ definitions below it. The
-          statement itself is kept word for word, because a reworded limit
-          theorem is very easy to make false. */}
-      <div style={{borderRadius:14,padding:"1.05rem 1.15rem",marginBottom:"0.85rem",
-        border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>
-          The Central Limit Theorem
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.62rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
-          Add up enough small independent things and you get a{" "}
-          <span style={{color:pal.warmT}}>bell curve</span>, whatever they were.
-        </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
-          When you add together many independent random variables, regardless of what distribution
-          each one has, the result tends toward a normal distribution.
-          Nature is full of quantities that are sums of many small effects,
-          and that is why the bell curve is everywhere.
-        </div>
-        <div style={{borderRadius:12,padding:"0.75rem 0.9rem",marginBottom:"0.6rem",
-          background:pal.card,border:`1.5px solid ${pal.sage}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.25rem"}}>
-            What it buys you
-          </div>
-          {/* At the body floor, like every line that carries an idea. */}
-          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.65}}>
-            You almost never know the true distribution of anything real. The CLT says
-            you often do not have to: as soon as your quantity is a sum or an average
-            of many small independent contributions, the{" "}
-            <b style={{color:pal.sageT,fontWeight:800}}>one curve on this slide</b>{" "}
-            describes it. Every poll margin of error, every quality control limit and
-            every statistical test you will ever meet is cashing in on that.
-          </div>
-        </div>
-        {/* The case that breaks the naive reading. */}
-        <div style={{borderRadius:12,padding:"0.75rem 0.9rem",
-          background:pal.card,border:`1.5px dashed ${pal.viol}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.25rem"}}>
-            And where it does not apply
-          </div>
-          {/* This card carries the three conditions the CLT needs, so it sits
-              at the body floor and must not read as fine print. */}
-          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.65}}>
-            Read the conditions, because they are not decoration.{" "}
-            <b style={{color:pal.viol,fontWeight:800}}>Independent</b>: in a market
-            crash everything falls together, so the sum is nothing like a bell.{" "}
-            <b style={{color:pal.viol,fontWeight:800}}>Added</b>: returns compound,
-            they multiply, and a product of many small factors is not normal.{" "}
-            <b style={{color:pal.viol,fontWeight:800}}>Small</b>: if one contribution
-            can dwarf all the rest, the tail never thins out the way the curve
-            promises. Assuming a bell curve where these fail is one of the more
-            expensive mistakes in applied mathematics.
-          </div>
-        </div>
-      </div>
+      {/* THE BELL ITSELF, drawn from the counts just listed, before the
+          sentence that calls it a bell. */}
+      <BellFromCounts dark={dark}/>
+      <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
+        margin:"0 0 0.6rem"}}>
+        That is the bell, and nothing about height produced it.{" "}
+        <strong style={{color:pal.warmT}}>Adding produced it.</strong>
+      </p>
+      <ExBeats dark={dark} accent={pal.warm} beats={[
+        {k:"Why the middle is crowded", read:<>An extreme needs almost every push to go the same
+          way, which is rare; the middle takes any mixture at all.</>},
+        {k:"So the curve keeps turning up", read:<>In exam scores and in measurement error alike.
+          Both are totals of many small, unrelated nudges, which is exactly what the theorem
+          below says.</>},
+      ]}/>
+      <div style={{height:"0.7rem"}}/>
     </motion.div>
 
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    <Path stack dark={dark} col={pal.sage} beats={[
+      {node:<>
     {/* The two parameters, defined clearly before the curve */}
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem",
+    {/* Two definitions at half a phone each run six and seven lines of
+        two words. One column there. */}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.55rem",
       marginBottom:"0.9rem"}}>
       {[
         {sym:"μ",name:"Mean",col:pal.warm,
@@ -4414,20 +5383,20 @@ function PROB_S7({next,dark}){
         {sym:"σ",name:"Standard deviation",col:pal.sage,
          def:"The spread. How far values typically stray from μ. Small σ: narrow bell. Large σ: wide bell."},
       ].map(({sym,name,col,def})=>(
-        <div key={sym} style={{borderRadius:13,overflow:"hidden",
+        <div key={sym} style={{borderRadius:12,overflow:"hidden",
           border:`2px solid ${col}45`}}>
           <div style={{padding:"0.65rem 0.85rem",
             background:dark?`${col}20`:`${col}0d`,
             borderBottom:`1px solid ${col}25`,
             display:"flex",alignItems:"center",gap:"0.6rem"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-              fontWeight:700,color:col,lineHeight:1,minWidth:32}}>{sym}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",
-              fontWeight:700,color:col,textTransform:"uppercase",
+              fontWeight:700,color:TXT(col, dark),lineHeight:1,minWidth:32}}>{sym}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              fontWeight:700,color:TXT(col, dark),textTransform:"uppercase",
               letterSpacing:"0.07em"}}>{name}</div>
           </div>
           <div style={{padding:"0.7rem 0.85rem",background:dark?"#0a0806":"#fff",
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.75}}>
             {def}
           </div>
@@ -4439,21 +5408,25 @@ function PROB_S7({next,dark}){
     <div style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"0.9rem",
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
       border:`1px solid ${pal.bdr}`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.35rem"}}>
         Notation
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
         fontWeight:800,color:pal.warmT,marginBottom:"0.35rem"}}>
         X ~ N(μ, σ²)
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
-        Read as: "X follows a normal distribution with mean μ and variance σ²."
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+        Read as: <i>X follows a normal distribution with mean μ and variance σ²</i>.
         Every bell curve is the same shape, just shifted by μ and scaled by σ.
       </div>
     </div>
 
-    {/* The curve, with its interactive zone selector */}
+      </>},
+      {cue:"Now the curve, and the rule you read off it", node:<>
+    {/* The curve, with its interactive zone selector. It used to sit OUTSIDE
+        the normStep >= 2 fragment, which was empty, so the button naming it
+        pointed at something the reader was already looking at. */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
       border:`2px solid ${currentZone.col}50`,
       boxShadow:dark?`0 8px 28px ${currentZone.col}22`:`0 5px 18px ${currentZone.col}14`}}>
@@ -4462,9 +5435,9 @@ function PROB_S7({next,dark}){
       <div style={{padding:"0.7rem 1rem",
         background:dark?`${currentZone.col}14`:`${currentZone.col}09`,
         borderBottom:`1.5px solid ${currentZone.col}25`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.45rem"}}>
-          The 68–95–99.7 rule
+          The 68-95-99.7 rule
         </div>
         <div style={{display:"flex",gap:"0.4rem"}}>
           {ZONES.map(({n,label,pct,col})=>{
@@ -4473,13 +5446,13 @@ function PROB_S7({next,dark}){
               onClick={()=>setZone(n)}
               style={{flex:1,padding:"0.5rem 0.3rem",borderRadius:9,
                 cursor:"pointer",textAlign:"center",
-                background:on?col:(dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.05)"),
+                background:on?whiteOn(col):(dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.05)"),
                 border:`1.5px solid ${on?col:pal.bdr}`,
                 boxShadow:on?`0 2px 10px ${col}50`:"none",transition:"all 0.15s"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",
-                fontWeight:700,color:on?"#fff":col,lineHeight:1}}>{pct}</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-                color:on?"rgba(255,255,255,0.8)":pal.ink2,marginTop:"0.15rem"}}>{label}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                fontWeight:700,color:TXT(on?"#fff":col, dark),lineHeight:1}}>{pct}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                color:on?"#fff":TXT(pal.ink2, dark),marginTop:"0.15rem"}}>{label}</div>
             </motion.button>
           })}
         </div>
@@ -4487,8 +5460,18 @@ function PROB_S7({next,dark}){
 
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0804":"#fdfaf7"}}>
         {/* SVG bell curve */}
-        <svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:"auto",
-          display:"block",marginBottom:"0.65rem",borderRadius:10,overflow:"visible"}}>
+        {/* The three buttons above and the card below both print the
+            percentage, so the label does not lead with it. What the drawing
+            alone carries is how much of the bell the shading actually
+            swallows, and that the next band out adds far less than the one
+            before it: that shrinking is the whole reason the three numbers
+            are 68, 95 and 99.7 rather than 33, 66 and 99. */}
+        <svg role="img" aria-label={`A bell curve on an axis marked from minus 3 sigma to plus 3 sigma, with mu at the centre. The stretch from ${zoneX===1?"minus 1 sigma to plus 1 sigma":zoneX===2?"minus 2 sigma to plus 2 sigma":"minus 3 sigma to plus 3 sigma"} is shaded under the curve, ${
+            zoneX===1?"covering the tall middle of the bell and leaving a visible tail on each side"
+            :zoneX===2?"covering the middle and most of both shoulders, leaving only thin tails"
+            :"covering very nearly the whole bell, with the tails too thin to see"}. ${currentZone.pct} is written inside the shaded part.`}
+          viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:"auto",
+          display:"block",marginBottom:"0.65rem",borderRadius:12,overflow:"visible"}}>
           <defs>
             {/* Gradient for shaded region */}
             <linearGradient id={ID_SHADE} x1="0" y1="0" x2="0" y2="1">
@@ -4568,7 +5551,7 @@ function PROB_S7({next,dark}){
               <text x={xToSvg(z)} y={yToSvg(0)+15}
                 textAnchor="middle" fontSize={isCenter?15:13}
                 fontWeight={isCenter||isZoneBound?700:400}
-                fill={isCenter?currentZone.col:isZoneBound?currentZone.col:dark?"rgba(255,255,255,0.35)":"rgba(0,0,0,0.3)"}>
+                fill={isCenter||isZoneBound?TXT(currentZone.col, dark):axisLabel(dark)}>
                 {z===0?"μ":z>0?`+${z}σ`:`${z}σ`}
               </text>
             </g>
@@ -4589,23 +5572,23 @@ function PROB_S7({next,dark}){
         <AnimatePresence mode="wait">
         <motion.div key={zone} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
           exit={{opacity:0,y:-6}} transition={{duration:0.2}}
-          style={{padding:"0.75rem 0.9rem",borderRadius:11,
+          style={{padding:"0.75rem 0.9rem",borderRadius:12,
             background:dark?`${currentZone.col}15`:`${currentZone.col}0a`,
             border:`2px solid ${currentZone.col}40`}}>
           <div style={{display:"flex",alignItems:"baseline",gap:"0.75rem",
             marginBottom:"0.3rem",flexWrap:"wrap"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",
-              fontWeight:700,color:currentZone.col,lineHeight:1}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
+              fontWeight:700,color:TXT(currentZone.col, dark),lineHeight:1}}>
               {currentZone.pct}
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,color:pal.ink2}}>
               of all values fall within {currentZone.label}
             </div>
           </div>
           {/* This sentence says what the shaded band MEANS in people, so it
               sits at the body floor. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
             color:pal.ink,lineHeight:1.75}}>
             {currentZone.explain}
           </div>
@@ -4618,7 +5601,7 @@ function PROB_S7({next,dark}){
     <div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.9rem",
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
       border:`1px solid ${pal.bdr}`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.4rem"}}>
         The standard normal: N(0, 1)
       </div>
@@ -4628,92 +5611,173 @@ function PROB_S7({next,dark}){
           knowing. As one clause inside an eight line paragraph at 1.1rem
           it disappears. */}
       <div style={{textAlign:"center",marginBottom:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
           color:pal.warmT,letterSpacing:"-0.02em",lineHeight:1.2}}>
           z = (X − μ) / σ
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem",fontWeight:600}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem",fontWeight:600}}>
           how many standard deviations X sits from the mean
         </div>
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-        When μ=0 and σ=1, the result is the{" "}
-        <strong style={{color:pal.warmT}}>standard normal distribution</strong>, and
-        the z-score converts any normal into it. That is why there is only ever{" "}
-        <b style={{color:pal.warmT,fontWeight:800}}>one table and one set of
-        percentages</b> to learn: strip out μ and σ, and every bell curve in the
-        world is the same curve. A z-score of +2 means the value is 2σ above average,
-        whether it is an IQ, a height or a manufacturing tolerance.
-      </div>
+      <ExBeats dark={dark} accent={pal.warm} beats={[
+        {k:"The one curve", read:<>When μ=0 and σ=1, the result is the{" "}
+          <strong style={{color:pal.warmT}}>standard normal distribution</strong>, and the z-score
+          converts any normal into it.</>},
+        {k:"So there is one table", read:<>Strip out μ and σ, and every bell curve in the world is
+          the same curve, which is why there is only ever{" "}
+          <b style={{color:pal.warmT,fontWeight:800}}>one set of percentages</b> to learn.</>},
+        {k:"And the reading never changes", read:<>A z-score of +2 means the value is 2σ above
+          average, whether it is an IQ, a height or a manufacturing tolerance.</>},
+      ]}/>
     </div>
-
-    {/* The prompt does not hide its own hint inside itself, and the hint
-        points at the move rather than performing the conversion. */}
-    {/* Flavour `quick`: once both bounds are read in σ the answer is one of
-        three percentages already on the curve above, so there is genuinely
-        nothing to calculate. */}
-    {/* The coachTip frames all three percentages as true facts about a bell
-        curve, so recall is not what is being tested. Telling the reader to
-        check whether both bounds sit a whole number of σ away from 100 is the
-        hint's move word for word, and most of the answer besides. */}
-    <MCQ dark={dark} topic="Reading a range in σ" flavour="quick"
-      coachTip="85 and 115 are not arbitrary numbers here. Measure how far each one sits from the mean in units of σ before reaching for any percentage."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.95rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
-          IQ ~ <span style={{color:pal.warmT}}>N(100, 15²)</span>
+      </>},
+    // THE THEOREM USED TO COME BEFORE THE CURVE, which is the wrong way
+    // round twice over. Four hundred and seventy words, the Central Limit
+    // Theorem, its finite-variance exception, the Pascal counting argument
+    // and the heavy-tail warning, all read before the reader had seen a
+    // bell curve or touched a single band on one. The curve and the
+    // 68-95-99.7 rule come first, because that is the thing that can be
+    // played with; the theorem that says WHY this one curve keeps turning
+    // up now answers a question the reader already has.
+      {cue:"Now why it is this curve, every time", node:<>
+      {/* The most consequential theorem in the module gets hero
+          treatment, the line saying what it BUYS, and the case that
+          breaks a naive reading: the CLT is not a law of nature that
+          makes everything bell shaped, and believing that it is has cost
+          people real money. As a 1.15rem paragraph inside a small card it
+          reads smaller than the σ and μ definitions below it. The
+          statement itself is kept word for word, because a reworded limit
+          theorem is very easy to make false. */}
+      <div className="kaus-cardx" style={{borderRadius:12,padding:"1.05rem 1.15rem",marginBottom:"0.85rem",
+        border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>
+          The Central Limit Theorem
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          What fraction of people score between{" "}
-          <b style={{color:pal.warmT}}>85</b> and <b style={{color:pal.warmT}}>115</b>?
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
+          color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
+          Add up enough small independent things and you get a{" "}
+          <span style={{color:pal.warmT}}>bell curve</span>, whatever they were.
         </div>
-      </>}
-      options={[
-        // Option balance. Three bands, named the same way, so converting 85
-        // and 115 is the reader's job. "which would be" marks the 95% option
-        // as the counterfactual one, and an option that has already done the
-        // subtraction marks itself as the correct one.
-        "68%, the μ±1σ band",
-        "95%, the μ±2σ band",
-        "50%, one side of the mean",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.warm} items={[
-          {term:"85", does:"Lands on μ − σ", note:"100 − 15, exactly one standard deviation below the mean"},
-          {term:"115", does:"Lands on μ + σ", note:"100 + 15, exactly one above"},
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Notice what you did not need">
-          Anything about IQ. The 68–95–99.7 rule says 68% of values fall within μ±1σ, so once both
-          ends came out at one σ the answer was <strong>68%</strong>, fixed by the shape of the curve alone.
+        {/* THE THEOREM, ITS ONE EXCEPTION AND ITS CONSEQUENCE WERE ONE
+            74-WORD BLOCK, so the word that carries the whole exception,
+            almost, sat mid-paragraph where it reads as a hedge rather than
+            as the condition it is. The statement keeps its wording, the
+            condition gets the rail it deserves, and the reason the bell is
+            everywhere lands on its own line. */}
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          When you add together many independent random variables, almost regardless of what
+          distribution each one has, <strong style={{color:pal.sageT}}>the result tends towards a
+          normal distribution</strong>.
+        </div>
+        <ExNote dark={dark} accent={pal.warm} label="That word almost">
+          Each one does need a finite spread. A distribution with tails heavy enough to
+          have no variance never settles into a bell, however many of them you add.
         </ExNote>
-      </>}
-      takeaway={<>Convert every bound to a z-score before you do anything else at all. In σ units every normal distribution is the same distribution, and the three percentages you already know cover most of what anyone will ask you.</>}
-      hint="Never work in the original units. Measure each bound as a distance from the mean, then count that distance in standard deviations. Once both ends land on a whole number of σ, the answer is already printed on the curve above."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
-
-    {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
-          One curve, two numbers, and a theorem that says it is enough.
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,margin:"0.85rem 0 0.8rem"}}>
+          Nature, meanwhile, is full of quantities that are sums of many small
+          effects. That is why the bell curve keeps turning up in
+          places nobody put it.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
-          X~N(μ,σ²) needs only a centre and a spread. The{" "}
-          <b style={{color:pal.sageT,fontWeight:800}}>z-score</b> strips both away so
-          there is a single curve to know, the 68–95–99.7 rule reads answers straight
-          off it, and the <b style={{color:pal.sageT,fontWeight:800}}>Central Limit
-          Theorem</b> explains why so much of the real world agrees to sit on it in
-          the first place.
+        {/* Where the bell comes from, in the one case this chapter works
+            out by hand. Counting is the mechanism: the middle of a Pascal
+            row towers over the ends because there are vastly more ways to
+            be middling than to be extreme. That argument is honest and it
+            is also not the theorem, so the boundary is stated rather than
+            blurred. The sentence no longer credits the reader with having
+            built the row, because the builder that draws it is elsewhere
+            and a reader who tapped nothing there never touched it. */}
+        {/* THE COUNT IS THE ARGUMENT, SO THE COUNT GOES ON THE SCREEN. This
+            was 126 words in which the three numbers that settle it, one way,
+            n ways, astronomically many, were a clause between two other
+            clauses. Three rows and the reader has already believed it before
+            the sentence underneath explains why. */}
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.6rem"}}>
+          The bell is not mysterious. It is counting: in n coin flips the number of ways to land
+          on k heads is C(n,k), the Pascal row the binomial is built on.
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.7rem"}}>
+          {[["all heads","one way",1],["all but one","n ways",2],["roughly half","astronomically many",3]]
+            .map(([what,howmany,w])=>(
+            <div key={what} style={{borderRadius:12,padding:"0.5rem 0.8rem",minWidth:0,
+              border:`1.5px solid ${pal.warm}33`,
+              background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.55)"}}>
+              {/* The two labels share a wrapping row and the bar takes the
+                  full width underneath. Side by side with the bar between
+                  them, "astronomically many" could not shrink and pushed the
+                  card 10px past the screen at 390. */}
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",
+                gap:"0.6rem",flexWrap:"wrap",minWidth:0}}>
+                <span style={{fontSize:"1.12rem",color:pal.ink,minWidth:0}}>{what}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",minWidth:0,
+                  fontWeight:700,color:pal.warmT}}>{howmany}</span>
+              </div>
+              <span aria-hidden="true" style={{display:"block",height:8,borderRadius:2,
+                marginTop:"0.35rem",
+                background:`linear-gradient(90deg, ${pal.warm}, ${pal.warm}44)`,
+                transform:`scaleX(${w/3})`,transformOrigin:"left"}}/>
+            </div>
+          ))}
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+          The row towers in the middle because{" "}
+          <strong style={{color:pal.warmT}}>there are enormously more ways to be middling than to
+          be extreme</strong>. Add more flips and it gets more lopsided still, as long as you
+          measure the right thing: the raw count spreads out as n grows, and it is the{" "}
+          <strong style={{color:pal.warmT}}>proportion</strong> of heads that tightens around a
+          half. Sums land in the middle because the middle has more room.
+        </div>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.8rem"}}>
+          What that argument does <i>not</i> reach is the words <i>whatever they were</i>. That the
+          same curve shows up no matter what you are adding, dice or incomes or measurement
+          errors, is the real theorem, and proving it needs machinery this chapter does not
+          build. Worth knowing which half you have been shown.
+        </div>
+        <div style={{borderRadius:12,padding:"0.75rem 0.9rem",marginBottom:"0.6rem",
+          background:pal.card,border:`1.5px solid ${pal.sage}`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.06em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.25rem"}}>
+            What it buys you
+          </div>
+          {/* At the body floor, like every line that carries an idea. */}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+            You almost never know the real distribution of anything. The CLT says you do not
+            have to: add up enough small independent things and{" "}
+            <b style={{color:pal.sageT,fontWeight:800}}>this one curve</b> describes the total.
+            Every poll’s margin of error is cashing in on that.
+          </div>
+        </div>
+        {/* The case that breaks the naive reading. */}
+        <div style={{borderRadius:12,padding:"0.75rem 0.9rem",
+          background:pal.card,border:`1.5px dashed ${pal.viol}`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.06em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.25rem"}}>
+            And where it does not apply
+          </div>
+          {/* This card carries the three conditions the CLT needs, so it sits
+              at the body floor and must not read as fine print. */}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+            The three conditions are load-bearing.{" "}
+            <b style={{color:pal.violT,fontWeight:800}}>Independent</b>: in a crash everything
+            falls together, so no bell.{" "}
+            <b style={{color:pal.violT,fontWeight:800}}>Added</b>: returns multiply, and a
+            product is not normal.{" "}
+            <b style={{color:pal.violT,fontWeight:800}}>Small</b>: one giant contribution and
+            the tail never thins. Assuming a bell anyway is how people lose money.
+          </div>
         </div>
       </div>
-      <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="X~N(μ,σ²) · CLT: sums of many small independent things · 68–95–99.7 · z=(X−μ)/σ makes every bell the same bell"/>
-      <Next dark={dark} onClick={next}/>
-    </motion.div>}
+      </>},
+    ]}/>
+
+    {/* NO WAY OFF THIS SLIDE. The chapter only ever moves forward through
+        each slide's own `next`, and this one never called it: there is no
+        question here to hang a Continue on, so the route's last beat ended
+        the page and the reader was left on the normal distribution with
+        Previous as the only control. The close is ungated, the same as the
+        chapter's opening page, because nothing here is a check that could
+        gate it. The label names what is coming rather than counting to it. */}
+    <Next dark={dark} onClick={next} label="Now the paradoxes →"/>
   </>
 }
 
@@ -4774,9 +5838,9 @@ function MontyHallGame({dark,col}){
   const switchPct=stats.switch.t>0?(stats.switch.w/stats.switch.t*100):null
 
   return<div>
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
       Three doors, one car, two goats. You pick a door; the host, who knows where the car is, always opens a
-      different door with a goat behind it. Then you decide: stay, or switch?
+      different door with a goat behind it. <strong style={{color:pal.warmT}}>Then you decide: stay, or switch?</strong>
     </div>
 
     <div style={{display:"flex",gap:"0.6rem",marginBottom:"0.85rem"}}>
@@ -4790,11 +5854,27 @@ function MontyHallGame({dark,col}){
         if(isOpened&&!choice)icon="🐐"
         if(choice)icon=revealCar?"🚗":"🐐"
         const doorCol=isFinal?(win?pal.sage:pal.rust):isPick?pal.warm:isOpened?pal.rust:pal.bdr
+        // One colour was doing two jobs. As a BORDER, bdr is right for a door
+        // that has no state yet: the door is there and says nothing. As the
+        // door's NAME it measured 1.34:1, and "Door 2" is the only thing on the
+        // card that says which door is which. So the name takes the ink while
+        // the door is neutral and picks up the hue once the door has a state.
+        const doorInk=doorCol===pal.bdr?pal.ink:doorCol
+        // THE DOOR IS THE WHOLE INTERACTION OF THIS SLIDE, and it was a
+        // div: the tap gesture gave it a tab stop, and a reader who landed
+        // on it was told nothing about what it was and had no key that
+        // opened it. It is a button while it can be pressed, and plain
+        // content once the choice is made, which is also what the cursor
+        // and the hover already say.
         return<motion.div key={i}
           whileHover={clickable?{scale:1.05,y:-3}:{}}
           whileTap={clickable?{scale:0.95}:{}}
+          role={clickable?"button":undefined}
+          tabIndex={clickable?0:undefined}
+          aria-label={clickable?`Pick door ${i+1}`:undefined}
+          onKeyDown={clickable?(e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();pickDoor(i)}}):undefined}
           onClick={()=>clickable&&pickDoor(i)}
-          style={{flex:1,padding:"1rem 0.5rem",borderRadius:14,
+          style={{flex:1,padding:"1rem 0.5rem",borderRadius:12,
             border:`2.5px solid ${doorCol}${isFinal?"":"70"}`,
             background:isFinal?(win?(dark?`${pal.sage}20`:`${pal.sage}10`):(dark?`${pal.rust}26`:`${pal.rust}14`))
               :isPick?(dark?`${pal.warm}18`:`${pal.warm}0d`)
@@ -4804,9 +5884,9 @@ function MontyHallGame({dark,col}){
             display:"flex",flexDirection:"column",alignItems:"center",gap:"0.35rem",
             transition:"all 0.2s"}}>
           <span style={{fontSize:"2rem",lineHeight:1}}>{icon}</span>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,color:doorCol}}>Door {i+1}</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-            color:doorCol,textTransform:"uppercase",letterSpacing:"0.05em",minHeight:"1em"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,color:TXT(doorInk, dark)}}>Door {i+1}</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:TXT(doorInk, dark),textTransform:"uppercase",letterSpacing:"0.05em",minHeight:"1em"}}>
             {isPick&&!choice?"your pick":isOpened&&!choice?"opened":isFinal?"final choice":""}
           </div>
         </motion.div>
@@ -4816,15 +5896,15 @@ function MontyHallGame({dark,col}){
     {pick!==null&&!choice&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
       style={{display:"flex",gap:"0.5rem",marginBottom:"0.85rem"}}>
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}} onClick={()=>decide("stay")}
-        style={{flex:1,padding:"0.75rem",borderRadius:11,border:`2px solid ${pal.warm}`,
+        style={{flex:1,padding:"0.75rem",borderRadius:12,border:`2px solid ${pal.warm}`,
           background:"none",color:pal.warmT,cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>
         Stay: Door {pick+1}
       </motion.button>
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}} onClick={()=>decide("switch")}
-        style={{flex:1,padding:"0.75rem",borderRadius:11,border:"none",
-          background:pal.sage,color:"#fff",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+        style={{flex:1,padding:"0.75rem",borderRadius:12,border:"none",
+          background:pal.sageF,color:"#fff",cursor:"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           boxShadow:`0 4px 14px ${pal.sage}50`}}>
         Switch: Door {[0,1,2].find(d=>d!==pick&&d!==opened)+1}
       </motion.button>
@@ -4832,32 +5912,32 @@ function MontyHallGame({dark,col}){
 
     {choice&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
       style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.85rem",
-        background:win?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?`${pal.rust}26`:`${pal.rust}14`),
+        background:win?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?`${pal.rust}26`:`${pal.rust}14`),
         border:`2px solid ${win?pal.sage:pal.rust}`}}>
       {/* The strategy leads and the outcome follows it, which is the
           pairing the record below is built out of. The verdict line is
           also the only place that records which strategy was played, and
           an exclamation mark with an emoji inside the sentence is
           cheerleading. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,
-        color:win?pal.sageT:pal.rustT,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+        color:TXT(win?pal.sageT:pal.rustT, dark),marginBottom:"0.3rem"}}>
         You chose to {choice}, and you {win?"won":"lost"}.
       </div>
       {/* This line reveals where the car was, which is the result of the
           round, so it is not the smallest text in the verdict box. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,lineHeight:1.6,marginBottom:"0.7rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6,marginBottom:"0.7rem"}}>
         The car was behind Door {carDoor+1}. One round proves nothing, so play again or run the simulation below.
       </div>
       <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.96}} onClick={playAgain}
-        style={{padding:"0.6rem 1.2rem",borderRadius:10,border:"none",background:col,color:"#fff",
-          cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:700}}>
+        style={{padding:"0.6rem 1.2rem",borderRadius:12,border:"none",background:whiteOn(col),color:"#fff",
+          cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>
         play again →
       </motion.button>
     </motion.div>}
 
-    <div style={{padding:"0.85rem 1rem",borderRadius:13,marginBottom:"0.4rem",
+    <div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.4rem",
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:"0.55rem"}}>
         running record: stay vs switch
       </div>
@@ -4866,14 +5946,33 @@ function MontyHallGame({dark,col}){
         {label:"Switch",pct:switchPct,t:stats.switch.t,w:stats.switch.w,theo:66.7,c:pal.sage},
       ].map(({label,pct,t,w,theo,c})=>(
         <div key={label} style={{marginBottom:"0.5rem"}}>
-          <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",
-            fontSize:"1rem",color:pal.ink2,marginBottom:"0.25rem"}}>
-            <span style={{color:c,fontWeight:800}}>{label} ({w}/{t})</span>
-            <span style={{fontWeight:700,color:c}}>{pct!==null?`${pct.toFixed(1)}%`:"·"} <span style={{opacity:0.6,color:pal.ink2,fontWeight:400}}>· theory {theo}%</span></span>
+          {/* THE THEORY COLUMN USED TO PRINT FROM FRAME ZERO, beside two
+              empty bars, on the one simulation in the chapter whose whole
+              value is that the reader does not believe 2/3 until they
+              see it. It arrives once a batch has run.
+
+              AND THE ROW WITH NOTHING IN IT WAS THREE PLACEHOLDERS. With no
+              plays the left read "Stay (0/0)", a score of nothing out of
+              nothing, and the right put a lone middot where the percentage
+              goes directly in front of the middot already leading "call it
+              first", so the row arrived as "Stay (0/0) · · call it first" and
+              the doubled separator read as a value that had failed to load.
+              It was also long enough to wrap "Switch" away from its own
+              count. Until a side has been played the row is its name and
+              the one instruction, both unbreakable; the count, the
+              percentage and the theory column appear together with the
+              first result. */}
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",
+            gap:"0.6rem",fontFamily:"'DM Mono',monospace",
+            fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.25rem"}}>
+            <span style={{color:TXT(c, dark),fontWeight:800,whiteSpace:"nowrap"}}>{t>0?`${label} (${w}/${t})`:label}</span>
+            {t>0
+              ? <span style={{fontWeight:700,color:TXT(c, dark)}}>{pct.toFixed(1)}% <span style={{color:TXT(pal.ink2, dark),fontWeight:400}}>· theory {theo}%</span></span>
+              : <span className="kaus-nowrap-wide" style={{fontWeight:400,color:TXT(pal.ink2, dark)}}>call it first</span>}
           </div>
-          <div style={{height:8,borderRadius:4,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",overflow:"hidden"}}>
+          <div style={{height:8,borderRadius:2,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",overflow:"hidden"}}>
             <motion.div animate={{width:`${pct??0}%`}} transition={{type:"spring",stiffness:60,damping:16}}
-              style={{height:"100%",background:c,borderRadius:4}}/>
+              style={{height:"100%",background:c,borderRadius:2}}/>
           </div>
         </div>
       ))}
@@ -4881,22 +5980,34 @@ function MontyHallGame({dark,col}){
         <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.95}} onClick={()=>autoSim("stay",500)} disabled={autoRunning}
           style={{flex:1,padding:"0.5rem",borderRadius:9,border:`1.5px solid ${pal.warm}50`,
             background:"none",color:pal.warmT,cursor:autoRunning?"default":"pointer",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,opacity:autoRunning?0.5:1}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,opacity:autoRunning?0.5:1}}>
           simulate 500 stays
         </motion.button>
         <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.95}} onClick={()=>autoSim("switch",500)} disabled={autoRunning}
           style={{flex:1,padding:"0.5rem",borderRadius:9,border:`1.5px solid ${pal.sage}50`,
             background:"none",color:pal.sageT,cursor:autoRunning?"default":"pointer",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,opacity:autoRunning?0.5:1}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,opacity:autoRunning?0.5:1}}>
           simulate 500 switches
         </motion.button>
       </div>
     </div>
 
-    {stats.stay.t+stats.switch.t>=40&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+    {/* A side nobody has played is not a side that lost. This line used to
+        print 0% for it, so running 500 stays and no switches produced
+        "switching won 0%", which is both false and the opposite of what the
+        slide is trying to show. A side with no games is now named as
+        untried, and the sentence asks for the games that would settle it. */}
+    {stats.stay.t+stats.switch.t>=40&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
       color:pal.ink,lineHeight:1.7,fontStyle:"italic",borderLeft:`3px solid ${col}50`,paddingLeft:"0.7rem",marginTop:"0.7rem"}}>
-      Across {stats.stay.t+stats.switch.t} plays, staying won {stayPct!==null?stayPct.toFixed(0):"0"}% of the time
-      and switching won {switchPct!==null?switchPct.toFixed(0):"0"}%. The host can never open your door or the car's,
+      {stayPct!==null&&switchPct!==null
+        ? <>Across {stats.stay.t+stats.switch.t} plays, staying won {stayPct.toFixed(0)}% of the
+           time and switching won {switchPct.toFixed(0)}%.</>
+        : stayPct!==null
+        ? <>Across {stats.stay.t} stays, staying won {stayPct.toFixed(0)}% of the time. Switching
+           has not been tried yet, and it is the half that decides this.</>
+        : <>Across {stats.switch.t} switches, switching won {switchPct.toFixed(0)}% of the time.
+           Staying has not been tried yet, and the comparison needs both.</>}
+      {" "}The host can never open your door or the car’s,
       and that forced move is what quietly hands the switcher a 2-in-3 shot.
     </div>}
   </div>
@@ -4972,7 +6083,7 @@ function BirthdayParadoxGame({dark,col}){
   const empPct=trials>0?(matches/trials*100):null
 
   return<div>
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
       {/* The lead line states what the two figures beside the room mean,
           which is what makes filling it worth doing, rather than naming
           which control to move first. */}
@@ -4982,21 +6093,31 @@ function BirthdayParadoxGame({dark,col}){
 
     <div style={{marginBottom:"0.7rem"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"0.4rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:pal.ink2,
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2,
           textTransform:"uppercase",letterSpacing:"0.06em"}}>people in the room: {n}</span>
         <motion.span key={n} initial={{scale:1.25}} animate={{scale:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
-          style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:800,color:col}}>
+          style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:TXT(col, dark)}}>
           {(theo*100).toFixed(1)}% theoretical
         </motion.span>
       </div>
-      <RangeSlider value={n} min={2} max={80} step={1} onChange={setN} color={col} dark={dark}/>
+      <RangeSlider value={n} min={2} max={80} step={1} onChange={setN} color={col} dark={dark}
+        ariaLabel="people in the room" valueText={`${n} people`}/>
+      {/* Where the theoretical figure comes from. It was computed in a
+          function the reader never sees, on the one slide whose whole point
+          is that the number is not the one anybody guesses. */}
+      <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,lineHeight:1.7}}>
+        Count the misses, as on slide two. Each new person has to miss everybody already in the
+        room, so P(no match) = (365/365) × (364/365) × … × ({366-n}/365), and the number above is
+        1 minus that. It crosses a half at 23 people.
+      </div>
     </div>
 
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",border:`2px solid ${col}45`}}>
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",border:`2px solid ${col}45`}}>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0a0806":"#fff",minHeight:96,
         display:"flex",flexDirection:"column",justifyContent:"center"}}>
-        {!lastDraw&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+        {!lastDraw&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
           fontStyle:"italic",textAlign:"center"}}>
           Nobody in the room yet. Fill it and watch what {n} random birthdays get up to
         </div>}
@@ -5006,11 +6127,11 @@ function BirthdayParadoxGame({dark,col}){
               const hit=i===lastDraw.i1||i===lastDraw.i2
               return<motion.div key={i} initial={{opacity:0,scale:0.4}} animate={{opacity:1,scale:1}}
                 transition={{delay:i*0.01}}
-                style={{width:14,height:14,borderRadius:4,background:hit?pal.rust:col,opacity:hit?1:0.45}}/>
+                style={{width:14,height:14,borderRadius:2,background:hit?pal.rust:col,opacity:hit?1:0.45}}/>
             })}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-            color:lastDraw.hasMatch?pal.rustT:pal.ink,textAlign:"center"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+            color:TXT(lastDraw.hasMatch?pal.rustT:pal.ink, dark),textAlign:"center"}}>
             {/* The match line names the two red squares in the row above,
                 which is what ties the picture to the sentence, and it opens
                 with neither an emoji nor an exclamation. */}
@@ -5024,38 +6145,38 @@ function BirthdayParadoxGame({dark,col}){
 
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.75rem",flexWrap:"wrap"}}>
       <motion.button whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}} onClick={drawRoom}
-        style={{flex:1,padding:"0.65rem",borderRadius:10,border:"none",background:col,color:"#fff",
-          cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+        style={{flex:1,padding:"0.65rem",borderRadius:12,border:"none",background:whiteOn(col),color:"#fff",
+          cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           boxShadow:`0 4px 14px ${col}50`}}>
         fill the room →
       </motion.button>
       <motion.button whileHover={{scale:1.04}} whileTap={{scale:0.95}} onClick={()=>simMany(300)} disabled={autoRunning}
-        style={{padding:"0.65rem 0.9rem",borderRadius:10,border:`1.5px solid ${col}50`,background:"none",
-          color:col,cursor:autoRunning?"default":"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",
+        style={{padding:"0.65rem 0.9rem",borderRadius:12,border:`1.5px solid ${col}50`,background:"none",
+          color:TXT(col, dark),cursor:autoRunning?"default":"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           fontWeight:700,opacity:autoRunning?0.5:1}}>
         simulate 300 more
       </motion.button>
       {trials>0&&<motion.button whileTap={{scale:0.95}} onClick={reset}
-        style={{padding:"0.65rem 0.9rem",borderRadius:10,border:`1.5px solid ${pal.bdr}`,background:"none",
-          color:pal.ink2,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.82rem"}}>
+        style={{padding:"0.65rem 0.9rem",borderRadius:12,border:`1.5px solid ${pal.bdr}`,background:"none",
+          color:pal.ink2,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem"}}>
         ↺ reset
       </motion.button>}
     </div>
 
-    {trials>0&&<div style={{padding:"0.7rem 0.9rem",borderRadius:11,
+    {trials>0&&<div style={{padding:"0.7rem 0.9rem",borderRadius:12,
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
       {/* The observed figure against the theoretical one is the entire point
           of running the playground, and the bar above them carries no numbers
           at all, so neither is printed at fine-print size. */}
       <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",
-        fontSize:"1.15rem",marginBottom:"0.35rem"}}>
-        <span style={{color:col,fontWeight:700}}>observed: {empPct.toFixed(1)}% ({matches}/{trials})</span>
+        fontSize:"1.2rem",marginBottom:"0.35rem"}}>
+        <span style={{color:TXT(col, dark),fontWeight:700}}>observed: {empPct.toFixed(1)}% ({matches}/{trials})</span>
         <span style={{color:pal.ink2}}>theory: {(theo*100).toFixed(1)}%</span>
       </div>
-      <div style={{height:8,borderRadius:4,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
+      <div style={{height:8,borderRadius:2,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
         overflow:"hidden",position:"relative"}}>
         <motion.div animate={{width:`${empPct??0}%`}} transition={{type:"spring",stiffness:60,damping:16}}
-          style={{height:"100%",background:col,borderRadius:4}}/>
+          style={{height:"100%",background:col,borderRadius:2}}/>
         <div style={{position:"absolute",top:0,bottom:0,left:`${theo*100}%`,width:2,background:pal.ink2}}/>
       </div>
     </div>}
@@ -5151,7 +6272,7 @@ function GamblersRuinGame({dark,col}){
   const empPct=stats.total>0?(stats.wins/stats.total*100):null
 
   return<div>
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
       {/* The rules of the game stay; a tour of the controls that sit directly
           under this line does not. */}
       Start with €5. Each flip is +€1 or −€1, and you stop at €0 or €10. The edge below is
@@ -5160,11 +6281,11 @@ function GamblersRuinGame({dark,col}){
 
     <div style={{marginBottom:"0.75rem"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"0.4rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:pal.ink2,
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2,
           textTransform:"uppercase",letterSpacing:"0.06em"}}>chance of winning each flip: {(edge*100).toFixed(0)}%</span>
         <motion.span key={Math.round(edge*100)} initial={{scale:1.25}} animate={{scale:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
-          style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:800,color:col}}>
+          style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:TXT(col, dark)}}>
           theory: {(theo*100).toFixed(1)}%
         </motion.span>
       </div>
@@ -5173,6 +6294,7 @@ function GamblersRuinGame({dark,col}){
           bar with games nobody asked for, next to a theory figure for a
           different edge. */}
       <RangeSlider value={edge} min={0.4} max={0.6} step={0.01}
+        ariaLabel="your chance of winning each flip" valueText={`${(edge*100).toFixed(0)} percent`}
         onChange={v=>{
           if(batchTimerRef.current){clearInterval(batchTimerRef.current);batchTimerRef.current=null}
           setBatchRunning(false)
@@ -5180,29 +6302,29 @@ function GamblersRuinGame({dark,col}){
         }} color={col} dark={dark}/>
     </div>
 
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",border:`2px solid ${col}45`}}>
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",border:`2px solid ${col}45`}}>
       <div style={{padding:"1rem 1rem 0.7rem",background:dark?"#0a0806":"#fff"}}>
         <div style={{position:"relative",height:34,marginBottom:"0.5rem"}}>
-          <div style={{position:"absolute",top:14,left:0,right:0,height:6,borderRadius:3,
+          <div style={{position:"absolute",top:14,left:0,right:0,height:6,borderRadius:2,
             background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)"}}/>
           <motion.div animate={{left:`${balance*10}%`}} transition={{type:"spring",stiffness:200,damping:20}}
             style={{position:"absolute",top:0,width:34,height:34,marginLeft:-17,borderRadius:"50%",
-              background:over?(balance===10?pal.sage:pal.rust):col,
+              background:over?(balance===10?pal.sageF:pal.rustF):col,
               display:"flex",alignItems:"center",justifyContent:"center",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,color:"#fff",
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,color:"#fff",
               boxShadow:`0 3px 12px ${col}55`}}>
             €{balance}
           </motion.div>
         </div>
         <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",
-          fontSize:"0.92rem",fontWeight:700,color:pal.ink2}}>
+          fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>
           <span>€0 · bust</span><span>€10 · target</span>
         </div>
       </div>
       {over&&<div style={{padding:"0.6rem 1rem",textAlign:"center",
-        background:balance===10?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?`${pal.rust}26`:`${pal.rust}14`),
-        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-        color:balance===10?pal.sageT:pal.rustT}}>
+        background:balance===10?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?`${pal.rust}26`:`${pal.rust}14`),
+        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+        color:TXT(balance===10?pal.sageT:pal.rustT, dark)}}>
         {/* The one sentence that reports the result carries neither an emoji
             nor an exclamation mark. */}
         {balance===10?"Reached the €10 target.":"Busted at €0."}
@@ -5212,21 +6334,21 @@ function GamblersRuinGame({dark,col}){
     <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.6rem",flexWrap:"wrap"}}>
       <motion.button whileHover={!over&&!running?{scale:1.04,y:-1}:{}} whileTap={{scale:0.95}}
         onClick={flip} disabled={over||running}
-        style={{padding:"0.6rem 1rem",borderRadius:10,border:"none",
+        style={{padding:"0.6rem 1rem",borderRadius:12,border:"none",
           background:over||running?`${col}40`:col,color:"#fff",cursor:over||running?"default":"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:700}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>
         flip once
       </motion.button>
       <motion.button whileHover={!over&&!running?{scale:1.04,y:-1}:{}} whileTap={{scale:0.95}}
         onClick={autoPlay} disabled={over||running}
-        style={{padding:"0.6rem 1rem",borderRadius:10,border:`1.5px solid ${col}50`,
-          background:"none",color:col,cursor:over||running?"default":"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:700,opacity:over||running?0.5:1}}>
+        style={{padding:"0.6rem 1rem",borderRadius:12,border:`1.5px solid ${col}50`,
+          background:"none",color:TXT(col, dark),cursor:over||running?"default":"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,opacity:over||running?0.5:1}}>
         {running?"playing…":"auto-play this game"}
       </motion.button>
       <motion.button whileTap={{scale:0.95}} onClick={newGame}
-        style={{padding:"0.6rem 1rem",borderRadius:10,border:`1.5px solid ${pal.bdr}`,
-          background:"none",color:pal.ink2,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.84rem"}}>
+        style={{padding:"0.6rem 1rem",borderRadius:12,border:`1.5px solid ${pal.bdr}`,
+          background:"none",color:pal.ink2,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem"}}>
         ↺ new game
       </motion.button>
     </div>
@@ -5234,27 +6356,27 @@ function GamblersRuinGame({dark,col}){
     <div style={{marginBottom:"0.75rem"}}>
       <motion.button whileHover={{scale:1.02}} whileTap={{scale:0.97}}
         onClick={()=>simMany(500)} disabled={batchRunning}
-        style={{width:"100%",padding:"0.6rem",borderRadius:10,border:"none",
+        style={{width:"100%",padding:"0.6rem",borderRadius:12,border:"none",
           background:batchRunning?`${col}40`:col,color:"#fff",cursor:batchRunning?"default":"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:700}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>
         {batchRunning?"simulating…":"simulate 500 games instantly"}
       </motion.button>
     </div>
 
-    {stats.total>0&&<div style={{padding:"0.7rem 0.9rem",borderRadius:11,
+    {stats.total>0&&<div style={{padding:"0.7rem 0.9rem",borderRadius:12,
       background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
       {/* The observed figure against the theoretical one is the entire point
           of running the playground, and the bar above them carries no numbers
           at all, so neither is printed at fine-print size. */}
       <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",
-        fontSize:"1.15rem",marginBottom:"0.35rem"}}>
-        <span style={{color:col,fontWeight:700}}>observed: {empPct.toFixed(1)}% ({stats.wins}/{stats.total})</span>
+        fontSize:"1.2rem",marginBottom:"0.35rem"}}>
+        <span style={{color:TXT(col, dark),fontWeight:700}}>observed: {empPct.toFixed(1)}% ({stats.wins}/{stats.total})</span>
         <span style={{color:pal.ink2}}>theory: {(theo*100).toFixed(1)}%</span>
       </div>
-      <div style={{height:8,borderRadius:4,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
+      <div style={{height:8,borderRadius:2,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
         overflow:"hidden",position:"relative"}}>
         <motion.div animate={{width:`${empPct??0}%`}} transition={{type:"spring",stiffness:60,damping:16}}
-          style={{height:"100%",background:col,borderRadius:4}}/>
+          style={{height:"100%",background:col,borderRadius:2}}/>
         <div style={{position:"absolute",top:0,bottom:0,left:`${theo*100}%`,width:2,background:pal.ink2}}/>
       </div>
     </div>}
@@ -5262,6 +6384,8 @@ function GamblersRuinGame({dark,col}){
 }
 
 function PROB_S8({next,dark}){
+  // See the note beside this slide’s closing question.
+  const [walked, setWalked] = useState(false)
   const pal=P(dark)
   const[ans,setAns]=useState(null)
   const ok=ans
@@ -5275,33 +6399,59 @@ function PROB_S8({next,dark}){
   const RED=pal.rust
   const REDT=pal.rustT
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
-       text:"Three problems that made fools of people who really should have known better. Including, once, me."},
+      {mood:"thinking",eyebrow:"Coach Pi",
+       text:"I have been caught by one of these, and I knew the right answer at the time. Knowing it is not the same as believing it."},
     ]}/>
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    <Path stack dark={dark} col={pal.warm} beats={[
+      {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:RED,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
-          color:REDT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+          color:TXT(REDT, dark),textTransform:"uppercase",letterSpacing:"0.1em"}}>
           Probability in the Wild
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.75rem"}}>
-        Three problems that humiliated<br/>
-        <span style={{color:REDT}}>Nobel laureates and PhDs.</span>
+        {/* Credentials were doing the work here: "humiliated Nobel laureates
+            and PhDs" asks the reader to be impressed rather than curious, and
+            it is the one headline in the project that leans on who got a
+            thing wrong instead of on the thing. */}
+        Three problems with an obvious answer.<br/>
+        <span style={{color:TXT(REDT, dark)}}>All three of the obvious answers are wrong.</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every tool in this chapter is now yours, and so is the one habit that matters: say out
+        loud <b style={{color:pal.sandT,fontWeight:800}}>which cases were ever on the table</b>. Here are three famous problems where
+        everybody, including people who should have known better, failed to do exactly
+        that.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.7rem"}}>
-        Not one of these needs anything you have not already got. All three have produced
-        confident, loud, published wrong answers from professors and statisticians.
+        Not one of these needs anything you have not already got. All three have produced{" "}
+        <b style={{color:pal.sandT,fontWeight:800}}>confident, loud, published wrong answers from professors and statisticians</b>.
       </div>
       <div style={{textAlign:"center",marginBottom:"1rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-          letterSpacing:"0.08em",textTransform:"uppercase",color:REDT,
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+          letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(REDT, dark),
           background:dark?`${RED}22`:`${RED}12`,border:`1.5px solid ${RED}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
@@ -5314,7 +6464,7 @@ function PROB_S8({next,dark}){
     {/* Monty Hall */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"1rem",border:`2px solid ${pal.warm}45`,
       boxShadow:dark?`0 8px 28px ${pal.warm}20`:`0 5px 18px ${pal.warm}12`}}>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?`${pal.warm}15`:`${pal.warm}09`,
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?`${pal.warm}15`:`${pal.warm}09`,
         borderBottom:`1.5px solid ${pal.warm}25`}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.35rem"}}>
           <span style={{fontSize:"1.4rem"}}>🚪</span>
@@ -5322,46 +6472,53 @@ function PROB_S8({next,dark}){
             The Monty Hall Problem
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
           lineHeight:1.6,fontStyle:"italic"}}>
           1990: Marilyn vos Savant published the correct answer and received 10,000 furious letters,
-          many from PhDs. She was right. They weren't.
+          many from PhDs. She was right. They weren’t.
         </div>
       </div>
-      <div style={{padding:"1rem 1.1rem",background:dark?"#0e0804":"#fdfaf7"}}>
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#0e0804":"#fdfaf7"}}>
         <MontyHallGame dark={dark} col={pal.warm}/>
       </div>
     </div>
 
+      </>},
+      {cue:"The second one: the birthday paradox", node:<>
     {/* Birthday Paradox */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"1rem",border:`2px solid ${pal.sage}45`,
       boxShadow:dark?`0 8px 28px ${pal.sage}20`:`0 5px 18px ${pal.sage}12`}}>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?`${pal.sage}15`:`${pal.sage}09`,
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?`${pal.sage}15`:`${pal.sage}09`,
         borderBottom:`1.5px solid ${pal.sage}25`}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.35rem"}}>
           <span style={{fontSize:"1.4rem"}}>🎂</span>
+          {/* The way on to this beat is already labelled "the second one:
+              the birthday paradox", so the card's own heading was the name
+              a second time. It asks the question instead. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>
-            The Birthday Paradox
+            How many people before two of them share a birthday?
           </div>
         </div>
         {/* The three paradox cards are siblings and are set in one scale.
             The 23-people claim is the surprise the playground exists to
             settle, so it is not fine print. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
           lineHeight:1.6,fontStyle:"italic"}}>
           Just 23 people already tips past 50% odds of a shared birthday. It never feels true until
           you draw the room yourself.
         </div>
       </div>
-      <div style={{padding:"1rem 1.1rem",background:dark?"#060c08":"#f8fdf9"}}>
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#060c08":"#f8fdf9"}}>
         <BirthdayParadoxGame dark={dark} col={pal.sage}/>
       </div>
     </div>
 
+      </>},
+      {cue:"The third: the gambler who cannot lose", node:<>
     {/* Gambler's Ruin */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"1rem",border:`2px solid ${RED}45`,
       boxShadow:dark?`0 8px 28px ${RED}20`:`0 5px 18px ${RED}12`}}>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?`${RED}15`:`${RED}09`,
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?`${RED}15`:`${RED}09`,
         borderBottom:`1.5px solid ${RED}25`}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.35rem"}}>
           <span style={{fontSize:"1.4rem"}}>🎲</span>
@@ -5369,145 +6526,164 @@ function PROB_S8({next,dark}){
               the same standfirst size, so the third card does not read as a
               lesser sibling of the two above it. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>
-            The Gambler's Ruin
+            The Gambler’s Ruin
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
           lineHeight:1.6,fontStyle:"italic"}}>
-          "Stay long enough to get lucky" is how this theorem eats people alive. A tiny sustained
-          edge becomes a near-certainty.
+          “Stay long enough to get lucky” is how this theorem eats people alive. Against deeper
+          pockets than yours a perfectly fair game already ruins you, and the edge only sets the
+          speed.
         </div>
       </div>
-      <div style={{padding:"1rem 1.1rem",background:dark?"#120a04":"#fffaf6"}}>
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#120a04":"#fffaf6"}}>
         <GamblersRuinGame dark={dark} col={RED}/>
       </div>
     </div>
 
+      </>},
+      {cue:"What goes wrong in all three, and it is the same thing", node:<>
     {/* The payoff the intro slide promises. All three games are got wrong in
         the same specific way, and naming that way converts three memorable
         curiosities into one transferable diagnostic. Closing on "probability
         rewards those who count carefully" is a slogan: it tells a reader who
         got it wrong nothing about what went wrong. */}
-    <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"0.9rem",
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"0.9rem",
       border:`2px solid ${RED}`,background:dark?`${RED}14`:`${RED}09`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:REDT,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(REDT, dark),marginBottom:"0.3rem"}}>
         The diagnosis, and it is the same one three times
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
         lineHeight:1.3,marginBottom:"0.55rem"}}>
         Your gut was not bad at arithmetic. It answered a{" "}
-        <span style={{color:REDT}}>different question</span>.
+        <span style={{color:TXT(REDT, dark)}}>different question</span>.
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.9rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.9rem"}}>
         In each game the intuitive answer is the correct answer to some other
         problem. What went missing every time was the same thing: the{" "}
-        <b style={{color:REDT,fontWeight:800}}>Ω the question is actually about</b>.
+        <b style={{color:TXT(REDT, dark),fontWeight:800}}>Ω the question is actually about</b>.
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
         {[
           {g:"Monty Hall",gut:"Two doors are left, so it must be 50-50.",
            real:<>The host is not a coin. He knows where the car is and always opens a loser, so the two remaining doors were never equally likely. Your door is still the 1 in 3 it was when you picked it, and all the rest of the probability has been squeezed onto the other one.</>},
           {g:"The Birthday Paradox",gut:"With 23 people, what are the odds anyone matches me?",
-           real:<>Nobody asked about you. The question is whether <i>any</i> two of them match, and 23 people make <b style={{color:REDT,fontWeight:800}}>253 pairs</b>, not 22 comparisons. That is eleven times as many chances to collide as the ones intuition counted.</>},
-          {g:"The Gambler's Ruin",gut:"Given enough time, my luck has to turn.",
+           real:<>Nobody asked about you. The question is whether <i>any</i> two of them match, and 23 people make <b style={{color:TXT(REDT, dark),fontWeight:800}}>253 pairs</b>, not 22 comparisons. That is eleven and a half times as many chances to collide as the ones intuition counted.</>},
+          {g:"The Gambler’s Ruin",gut:"Given enough time, my luck has to turn.",
            real:<>It does turn, repeatedly, and it is irrelevant. The Ω here is not one session, it is the whole sequence until somebody runs out of money, and against an opponent with unlimited funds you run out first even in a perfectly fair game. A house edge only makes it faster.</>},
         ].map(({g,gut,real},i)=>(
-          <div key={i} style={{borderRadius:13,padding:"0.8rem 0.9rem",background:pal.card,
+          <div key={i} style={{borderRadius:12,padding:"0.8rem 0.9rem",background:pal.card,
             border:`1.5px solid ${RED}55`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:REDT,marginBottom:"0.35rem"}}>{g}</div>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:"0.55rem"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(REDT, dark),marginBottom:"0.35rem"}}>{g}</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",gap:"0.55rem"}}>
               <div style={{borderLeft:`4px solid ${pal.ink2}`,paddingLeft:"0.65rem"}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.06em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.15rem"}}>
                   what the gut answered
                 </div>
                 {/* The gut answer and the real Ω are the two halves of the
                     diagnosis this whole slide lands on, so both sit at the
                     body floor. */}
-                <div style={{fontSize:"1.16rem",color:pal.ink2,lineHeight:1.55,fontStyle:"italic"}}>{gut}</div>
+                <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.55,fontStyle:"italic"}}>{gut}</div>
               </div>
               <div style={{borderLeft:`4px solid ${RED}`,paddingLeft:"0.65rem"}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
-                  letterSpacing:"0.06em",textTransform:"uppercase",color:REDT,marginBottom:"0.15rem"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(REDT, dark),marginBottom:"0.15rem"}}>
                   what Ω actually was
                 </div>
-                <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.55}}>{real}</div>
+                <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55}}>{real}</div>
               </div>
             </div>
           </div>
         ))}
       </div>
       <div style={{marginTop:"0.85rem",paddingTop:"0.8rem",borderTop:`1px solid ${RED}44`,
-        fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-        So the habit is not "be suspicious of your intuition", which is useless
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        So the habit is not “be suspicious of your intuition”, which is useless
         advice. It is one concrete question you can ask on a problem nobody has
-        shown you: <b style={{color:REDT,fontWeight:800}}>what exactly is Ω here, and
+        shown you: <b style={{color:TXT(REDT, dark),fontWeight:800}}>what exactly is Ω here, and
         has anything I already know removed outcomes from it?</b>
       </div>
     </div>
+      </>},
+    ]} onDone={()=>setWalked(true)}/>
+    {/* THE QUESTION WAS OPEN BEFORE ITS RULE WAS ON SCREEN. Written after
+        the route, the union question rendered from the first frame while
+        the reader had only reached beat 0: the four rule cards and
+        P(A∪B) = P(A) + P(B) − P(A∩B) were two beats further on. A
+        question waits for the route it is about. */}
+    {walked && (<>
 
-    {/* The prompt spells out the host's habit, which is the fact the whole
-        question turns on. */}
-    <MCQ dark={dark} topic="A host who is not random" flavour="last"
+    {/* The running record above prints "Stay, theory 33.3%" from the first
+        frame and the diagnosis card says it in words, so asking for the
+        1/3 again would be reading. This changes the one thing the slide
+        has not changed, the host's habit, and the takeaway already on this
+        question is exactly the argument that decides it. */}
+    <MCQ dark={dark} topic="A host who is not told" flavour="last"
       accent={RED}
-      coachTip="Two doors left standing are not automatically two equal doors. One you picked blind; the other survived a choice made by somebody who knew where the car was."
+      coachTip="The number on screen was worked out for a host who could never open the car. This one could have."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
           color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
-          You picked a door. The host opened a <span style={{color:REDT}}>losing</span> one.
+          Same three doors, but this host <span style={{color:TXT(REDT, dark)}}>does not know</span> where the car is.
         </div>
         <div style={{textAlign:"center",marginBottom:"0.5rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-            letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:RED,
-            padding:"0.3rem 0.85rem",borderRadius:999}}>he always can, and always does</span>
+          {/* A 30-character uppercase sentence at a fixed 1rem is wider
+              than a phone, and a pill with a 999px radius wrapped onto two
+              lines is a lozenge with a hole in it. It scales instead. */}
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.8rem, 3.3vw, 1rem)",fontWeight:800,
+            letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:whiteOn(RED),
+            padding:"0.3rem 0.85rem",borderRadius:999,display:"inline-block"}}>he opened one at random, and it showed a goat</span>
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          If you <b style={{color:REDT}}>stay</b> with your original door, what is your
-          chance of winning?
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+          Now what is <b style={{color:TXT(REDT, dark)}}>staying</b> worth?
         </div>
       </>}
       options={[
-        // Option balance. All three options state a reason somebody actually
-        // gives. "as if the car had moved" is the slide telling the reader
-        // that an option is absurd instead of letting it tempt anybody.
-        "1/3, because your initial pick hasn't changed",
-        "1/2, because two doors remain",
-        "2/3, because the host revealed a loser",
+        "1/2, because this time the goat could have been the car",
+        "Still 1/3, since your own door was never touched",
+        "2/3, because a door has been removed either way",
+      ]}
+      wrongNotes={[
+        null,
+        "Your door was not touched, and that is not the same as having learned nothing. A host who could have opened the car and happened not to has told you something, and it lifts your door from 1/3 to 1/2.",
+        "2/3 is the answer when the host KNOWS and always avoids the car. Here the goat turned up by luck, and that luck is itself evidence, which is what makes this version different.",
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={RED} items={[
-          {term:"Stay", does:"Wins 1/3", note:"exactly the chance your first pick had before the host touched anything"},
-          {term:"Switch", does:"Wins 2/3", note:"everything your first pick did not cover"},
+          {term:"The knowing host", read:"was always going to open a goat, whichever door you picked. An observation guaranteed to happen rules nothing out, so your 1/3 stood and the other door carried 2/3."},
+          {term:"The blind host", read:"opens the car a third of the time. Those runs have just been thrown away, and that is what makes this a real observation."},
+          {term:"What is left", read:"is the two runs where a goat turned up: the one where your door has the car and the one where the other remaining door does. Equally likely, so 1/2 each.", color:TXT(REDT, dark)},
         ]}/>
-        <ExNote dark={dark} accent={RED} label="Why his move tells you nothing about YOUR door">
-          He could always have opened a losing door, whatever you had picked. So watching him do it
-          rules nothing out on your side and your original <strong>1/3</strong> stands. He is not
-          giving you information. He is doing his job.
+        <ExNote dark={dark} accent={RED} label="Nothing visible on stage changed">
+          Same three doors, same pick, same opened goat. The only thing that changed is what the
+          host could have done instead, and it moved the answer from 1/3 to 1/2. That is why
+          “what exactly is Ω here” is a better question than “what did I see”.
         </ExNote>
       </>}
-      takeaway={<>Evidence only moves a probability if it was capable of NOT happening. An observation that was guaranteed regardless of the truth carries no information about it.</>}
-      hint="Ask whether the host could have opened a losing door whichever one you picked first. Then the question that settles it: what can something that was going to happen either way possibly rule out?"
-      onAnswer={v=>{if(v){setAns(true)}}}
+      takeaway={<>Evidence only moves a probability if it was capable of NOT happening. An observation that was guaranteed regardless of the truth carries no information about it, and the same observation from someone who might have shown you something else carries a great deal.</>}
+      hint="List the runs that could have led to what you are looking at, and then cross out the ones this host would have ruined by opening the car. Count what survives."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The 1/3 on screen was computed for a host who could never open the car. This one could have, and a third of the time he does. Ask what happened to those runs, and what is left.")}}}
     />
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.4rem"}}>
-          Eight slides, and one question underneath all of them.
+          Nine slides, and one question underneath all of them.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.55rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.55rem"}}>
           What is Ω? Counting needs it. Conditioning shrinks it. Bayes reweights it.
           The bell curve is what it looks like when you add a great many small pieces
-          of it together. And every paradox on this slide was somebody using the
-          wrong one.
+          of it together. And <strong style={{color:pal.warmT}}>every paradox on this slide was somebody using the
+          wrong one</strong>.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           That is why probability is not a collection of formulas to recognise. It is{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>the discipline of naming your
           sample space before you trust an answer</b>, including when the answer feels
@@ -5515,12 +6691,12 @@ function PROB_S8({next,dark}){
         </div>
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="Monty Hall · birthday paradox · gambler's ruin · every paradox is the wrong Ω · name Ω before answering"/>
-      <Next dark={dark} onClick={next} label="Practice →"/>
+      <LevelBadge dark={dark} label="Monty Hall · birthday paradox · gambler’s ruin · every paradox is the wrong Ω · name Ω before answering"/>
+      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
     </motion.div>}
+    </>)}
   </>
 }
-
 
 // ── No module-local practice mode ────────────────────────────────────────────
 // There is no `PracticeMode` here and no `view==="practice"` render branch.
@@ -5536,8 +6712,6 @@ function PROB_S8({next,dark}){
 // questions is work spent on rows no learner can be shown. The only practice
 // in this project is the one that actually runs.
 
-
-
 function buildSlides(){
   return[
     {accent:"#c8602a",content:(dark,next)=><PROB_S0 dark={dark} next={next}/>},
@@ -5547,11 +6721,11 @@ function buildSlides(){
     {accent:"#a8893e",content:(dark,next)=><PROB_S4 dark={dark} next={next}/>},
     {accent:"#2d5a4e",content:(dark,next)=><PROB_S5 dark={dark} next={next}/>},
     {accent:"#6030c0",content:(dark,next)=><PROB_S6 dark={dark} next={next}/>},
+    {accent:"#6030c0",content:(dark,next)=><PROB_S6B dark={dark} next={next}/>},
     {accent:"#c8602a",content:(dark,next)=><PROB_S7 dark={dark} next={next}/>},
     {accent:"#c04000",content:(dark,next)=><PROB_S8 dark={dark} next={next}/>},
   ]
 }
-
 
 export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToPractice,startSlide,onSlideChange}){
   // Re-entering the chapter starts the slide tallies from nothing.
@@ -5564,6 +6738,35 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
   // page offering the same two choices again: being sent somewhere and then
   // asked where to go is not a deep link.
   const[view,setView]=useState(mode==="practice"?"practice":(sent?"learn":"landing"))
+
+  // ── Entering Learn has to put the page back at the top ──────────────────
+  // Swapping the view does not touch the scroll position, and the landing
+  // page is long enough to scroll: the written intro, the two cards and
+  // their descriptions. A reader who had scrolled down to read the Learn
+  // card and then pressed it landed partway into the first slide, with the
+  // start of it above the fold and no sign that anything had been missed.
+  //
+  // Keyed on `view` rather than bolted onto the button, because the three
+  // call sites across the modules are written three different ways and a
+  // fix attached to one shape silently misses the others. The 80ms delay
+  // lets the new view mount and lay out first, so the scroll lands against
+  // the real document height rather than the old one.
+  useEffect(() => {
+    if (view !== "learn") return
+    const t = setTimeout(() => {
+      try { window.scrollTo({ top: 0, behavior: "instant" }) }
+      catch { window.scrollTo(0, 0) }
+      try { document.documentElement.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+      try { document.body.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+    }, 80)
+    return () => clearTimeout(t)
+  }, [view])
+
+  // Any change of view is a new page for the reader, and a new page
+  // starts at the top of itself. Landing to slides, slides to practice
+  // and back again all change the page without changing the slide, so
+  // nothing else in the app was resetting the scroll for them.
+  useEffect(()=>{ scrollPageToTop() },[view])
   const[slide,setSlide]=useState(startSlide||0)
   // `visited` tracks every slide index reached in this Learn session, and the
   // render below keeps each of those mounted forever afterwards, hidden with
@@ -5585,6 +6788,15 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
   // instead of patching each navigation callback.
   useEffect(()=>{ setVisited(v=>v.has(slide)?v:new Set(v).add(slide)) },[slide])
   const slides=buildSlides()
+  // A SAVED RESUME POSITION CAN OUTLIVE THE CHAPTER IT POINTS INTO. The
+  // index and the chapter's length are both written to localStorage when the
+  // reader leaves, and neither is revalidated when they come back; every
+  // slide added or removed since then makes the stored pair a little more
+  // wrong. Left alone, an index past the end matches no slide in the render
+  // below, so the chapter paints as an empty page under a counter reading
+  // "10 / 9", with nothing on it and no way forward.
+  useEffect(()=>{ if(slide > slides.length-1) setSlide(Math.max(0, slides.length-1)) },
+    [slide, slides.length])
 
   useEffect(()=>{ if(view==="landing"||view==="practice")return; onSlideChange?.(slide, slides.length) }, [slide, view])
 
@@ -5596,27 +6808,26 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
   useEffect(()=>{piSilence();stopSpeaking()},[])
 
   function goNext(){
-    if(slide===slides.length-1){onComplete?.();onGoToPractice?.();return}
+    // THE LAST NEXT ENDS THE CHAPTER, IT DOES NOT SKIP PAST IT. This
+    // used to call onGoToPractice as well, which threw the reader into
+    // sixteen questions the instant the last slide was done and walked
+    // straight over the closing screen Module.jsx now shows. Seven of
+    // the twenty-two chapters did that and fifteen did not, so the end
+    // of a chapter depended on which chapter it was. The questions are
+    // one press away on the screen that follows.
+    if(slide===slides.length-1){onComplete?.();return}
     stopSpeaking()
     const next=Math.min(slide+1,slides.length-1)
     setSlide(next)
     setVisited(v=>v.has(next)?v:new Set(v).add(next))
-    setTimeout(()=>{
-      window.scrollTo({top:0,behavior:"smooth"})
-      document.documentElement.scrollTo({top:0,behavior:"smooth"})
-      document.body.scrollTo({top:0,behavior:"smooth"})
-    },80)
+    scrollPageToTop()
   }
 
   function goPrevOrExit(){
     stopSpeaking();piSilence()
     if(slide>0){
       setSlide(s=>Math.max(s-1,0))
-      setTimeout(()=>{
-        window.scrollTo({top:0,behavior:"smooth"})
-        document.documentElement.scrollTo({top:0,behavior:"smooth"})
-        document.body.scrollTo({top:0,behavior:"smooth"})
-      },80)
+      scrollPageToTop()
     }else{
       setView("landing")
     }
@@ -5626,14 +6837,14 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
     <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
       style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}>
 
-      <div style={{display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap",
-        marginBottom:"1.3rem",paddingTop:"0.6rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",fontWeight:500}}>
+      <div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:500}}>
           <span style={{color:pal.warmT}}>P</span><span style={{color:pal.ink}}>(</span>
           <span style={{color:pal.sageT}}>A</span><span style={{color:pal.ink}}>|</span>
           <span style={{color:pal.sandT}}>B</span><span style={{color:pal.ink}}>)</span>
         </div>
-        <svg width="150" height="88" viewBox="0 0 150 88" style={{flexShrink:0,opacity:0.6}}>
+        {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at 0.6 opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every one of the twenty-one chapters has the same one, so none of them is announced. */}
+        <svg aria-hidden="true" focusable="false" width="150" height="88" viewBox="0 0 150 88" style={{flexShrink:0,opacity:0.6}}>
           <motion.path d="M 8 78 Q 45 78 62 20 Q 75 62 90 20 Q 105 78 142 78" fill="none" stroke={pal.warm} strokeWidth={3.5}
             strokeLinecap="round"
             initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}}
@@ -5641,61 +6852,27 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
         </svg>
       </div>
 
-      <h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:400,
-        color:pal.ink,marginBottom:"0.5rem"}}>
-        Everyone thinks this is about luck. It is about counting.
-      </h1>
-      <p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.85,
-        marginBottom:"1.6rem",maxWidth:560}}>
-        Your instinct about uncertainty is wrong, reliably, and in ways that have been named
-        after the people who first noticed. Coin flips, medical tests, casinos, machine learning.
-        Every symbol in here exists because somebody got badly surprised and wanted to know why.
-      </p>
+      {/* The blurb's middle sentence was four nouns in a row: "Coin flips,
+          medical tests, casinos, machine learning." Of the twenty-two chapter
+          blurbs it was the only one that listed instead of saying something,
+          and the list promised nothing a reader could want. The chapter has
+          one thread running through every slide of it, which is that nearly
+          every famous mistake about chance is the same mistake, so that is
+          what the middle sentence names now. */}
+      <ChapterTitle dark={darkMode} pal={pal}
+        title={<>Everyone thinks this is about luck. It is about counting.</>}
+        blurb={<>Your instinct about uncertainty is wrong, reliably, and in ways that have been named
+        after the people who first noticed. Nearly all of those mistakes are one mistake, made again:
+        counting the wrong set of possibilities.{" "}
+        <strong style={{color:pal.warmT}}>Every symbol in here exists because somebody got badly surprised and wanted to know why</strong>.</>}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.6rem",marginBottom:"2rem"}}>
-        {[
-          {icon:"🎰",label:"Casino odds"},
-          {icon:"🌦️",label:"Weather forecasting"},
-          {icon:"🏥",label:"Medical test accuracy"},
-          {icon:"🚗",label:"Insurance risk"},
-        ].map((app,i)=>(
-          <motion.div key={app.label}
-            initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5+i*0.08}}
-            style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderRadius:12,
-              padding:"0.7rem 0.4rem",textAlign:"center"}}>
-            <div style={{fontSize:"1.4rem",marginBottom:"0.25rem"}}>{app.icon}</div>
-            <div style={{fontSize:"0.8rem",color:pal.ink2,lineHeight:1.3}}>{app.label}</div>
-          </motion.div>
-        ))}
-      </div>
 
-      {/* The one strip on this screen that knows who is arriving. */}
-      <ChapterVoice n={12} dark={darkMode} style={{marginBottom:"1.8rem"}}
-        first={<>Probability is not a feeling about the future. It is <b style={{color:pal.ink}}>one unit of certainty, split between the ways things can turn out</b>. Every paradox at the end of this chapter is somebody splitting it over the wrong cases.</>}/>
+<ChapterDoors n={12} dark={darkMode} pal={pal}
+        learnDesc={"Why naming the possibilities is the whole job, and then the tools for it: unions, conditionals, Bayes, expected value, the binomial, the normal curve, and three paradoxes that have ended friendships."}
+        practiceDesc={"No clock, and no going back once an answer is in."}
+        onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"1rem"}}>
-        {[
-          {key:"learn",icon:"🎲",label:"Learn",accent:pal.warm,
-           desc:"Large numbers, unions, conditionals, Bayes, expected value, binomial, the normal curve, and three paradoxes that have ended friendships."},
-          {key:"practice",icon:"⚙️",label:"Practice",accent:pal.sage,
-           // The practice runner has neither a timer nor a streak.
-           desc:"Sixteen questions, three lives, two hints. No clock, and no going back once an answer is in."},
-        ].map(({key,icon,label,desc,accent})=>(
-          <motion.button key={key}
-            whileHover={{y:-3,boxShadow:`0 12px 32px ${accent}33`}}
-            whileTap={{scale:0.97}}
-            onClick={()=>key==="learn"?setView("learn"):onGoToPractice?.()}
-            style={{background:pal.card,border:`2px solid ${pal.bdr}`,
-              borderTop:`4px solid ${accent}`,borderRadius:16,
-              padding:"1.5rem 1.2rem",cursor:"pointer",textAlign:"left"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",
-              color:accent,marginBottom:"0.5rem"}}>{icon}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-              color:pal.ink,marginBottom:"0.4rem"}}>{label}</div>
-            <div style={{fontSize:"0.98rem",color:pal.ink2,lineHeight:1.6}}>{desc}</div>
-          </motion.button>
-        ))}
-      </div>
+      
     </motion.div>
   )
 
@@ -5707,17 +6884,28 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
         maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}>
         <motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}}
           onClick={goPrevOrExit}
-          style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:10,
-            padding:"0.5rem 1rem",color:pal.warmT,fontSize:"0.88rem",fontWeight:600,
+          style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,
+            padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,
             fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",
             textTransform:"uppercase",cursor:"pointer",minHeight:40,
             display:"flex",alignItems:"center",gap:"0.4rem",
             boxShadow:`0 2px 8px ${pal.warm}14`}}>
           <span aria-hidden="true">←</span> Previous
         </motion.button>
-        <div style={{flex:1}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
-          letterSpacing:"0.08em",color:pal.ink2}}>{slide+1} / {slides.length}</div>
+        {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+            before that a hairline doing nothing. Simone: "non mi piace
+            proprio la linea colorata che hai messo a sinistra di 4 / 10 per
+            far vedere a che punto siamo, non ha senso, lo si sa gia' con
+            solo il numero, levala". The counter says it, so the bar was the
+            same fact drawn twice. What is left is the space that pushes the
+            counter to the right-hand end of the row. */}
+        <div style={{flex:1,minWidth:0}}/>
+      <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,
+        fontFamily:"'DM Mono',monospace"}}>
+        <span style={{fontSize:"1.2rem",fontWeight:800,color:pal.warmT,
+          letterSpacing:"-0.01em"}}>{slide+1}</span>
+        <span style={{fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>/ {slides.length}</span>
+      </div>
       </div>
       {/* Every slide the reader has ever reached stays mounted here
           permanently (display:none when it is not the current one) instead of
@@ -5739,6 +6927,7 @@ export default function ProbabilityModule({sent,mode,darkMode,onComplete,onGoToP
                 initial={{opacity:0,x:24}} animate={{opacity:1,x:0}}
                 transition={{duration:0.3}}>
                 <SlideScope id={"m12s"+i}>{s.content(darkMode,goNext)}</SlideScope>
+                <SlideAside n={12} i={i} dark={darkMode} />
               </motion.div>
             </div>
           )

@@ -1,8 +1,44 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap');
+/* ── THE FONTS ARE FETCHED FROM index.html, NOT FROM HERE ───────────────
+   This file used to open with an @import of the Google Fonts stylesheet,
+   which is the slowest place to ask for a font. An @import cannot be seen
+   until the browser has downloaded and parsed THIS file, so the chain was
+   index.html, then this stylesheet, then the Google stylesheet, then the
+   font files: four hops before a word of Fraunces could be painted. A
+   <link> in the head is found while the HTML is still being parsed, one
+   whole hop earlier, and the two preconnects beside it open the sockets to
+   both Google hosts while the HTML is still arriving. Same fonts, same
+   weights, same display=swap; the request simply starts earlier.
+   The list of weights belongs with the link, in index.html. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-body { font-family: 'Inter', sans-serif; }
+/* THE WHOLE APP READ THIN. The stylesheet loaded Fraunces and Inter at
+   300/400/500 only, while the components declare fontWeight 600, 700 and 800
+   in roughly five thousand places: every one of those was the browser
+   smearing a 500 face into a fake bold, and every unweighted paragraph was a
+   400 Inter on cream, which is the lightest thing on the page. Every weight
+   the components actually use is requested now, so a declared 800 arrives as
+   a real 800 instead of a synthesised one, and the body default is lifted off
+   400 so ordinary prose has some substance before anything is emphasised. */
+body { font-family: 'Inter', sans-serif; font-weight: 500; }
+
+/* SCROLL ANCHORING IS BACK ON, AND TURNING IT OFF WAS COSTING MORE THAN IT
+   SAVED. Chrome keeps what you are looking at still when content above it
+   changes size, by moving the scroll position to compensate. This file used
+   to switch that off everywhere, to stop a settling slide nudging itself
+   away from the top after a scroll-to-top had already run.
+
+   What it also switched off is the thing that keeps a reader's place when a
+   slide reveals an explanation above the button they just pressed, which is
+   what half the teaching in this app does. Simone, reading combinatorics:
+   "ci sono scroll random quando si clicca". Measured on that chapter: taps
+   that moved the thing tapped by up to 338 pixels.
+
+   The case this was protecting is already protected properly, by
+   scrollPageToTop in pageTop.js: it re-pins the page to the top every frame
+   until the height has been stable for several frames, and gives up the
+   moment the reader touches anything. An active hold beats a global switch,
+   and it does not cost the reader their place for the rest of the slide. */
 
 :root {
   --warm: #c8602a;
@@ -30,6 +66,83 @@ input:focus {
   box-shadow: 0 0 0 2px rgba(200,96,42,0.15) !important;
 }
 
+/* ── Where the keyboard is ───────────────────────────────────────────────────
+   Every control in this app is reachable with Tab, and until now none of them
+   said so: the browser's own ring is drawn on an element with a 2px coloured
+   border of its own and disappears into it, and the custom controls are divs,
+   which get no ring at all. :focus-visible fires for a keyboard and not for a
+   mouse press, so a pointer user never sees any of this.
+
+   The ring is drawn OUTSIDE the element with an offset, so it never covers the
+   control's own border or its text, and it is the warm accent at full strength
+   rather than a tint: this has to be findable at a glance on a cream page and
+   on a dark one. The 4px halo under it keeps the ring visible where the
+   control itself is warm-coloured. */
+:focus-visible {
+  /* !important because twenty of the controls set `outline:"none"` inline,
+     and an inline style beats a stylesheet rule. The halo is left ordinary:
+     a control with its own inline shadow keeps it, and the ring above is
+     what has to be seen. */
+  outline: 3px solid var(--warm) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(200, 96, 42, 0.22);
+}
+.dark :focus-visible {
+  box-shadow: 0 0 0 5px rgba(212, 112, 58, 0.3);
+}
+
+/* ── when the operating system takes the colours away ────────────────────────
+   Windows High Contrast, which is forced-colors in CSS, throws out every
+   colour a page chose and substitutes its own. Checked: nothing here
+   disappears, every control keeps a border or an outline, and the prose is
+   black on white. One thing was lost, and it is the one place in the app
+   where colour alone carries a state: the LEARN / PRACTICE control says
+   which half you are in by filling it, and a fill is exactly what the
+   system discards, so both halves looked the same.
+
+   aria-pressed already told a screen reader which one was on. This tells
+   the eye, in the one mode where the fill cannot. It is written against
+   aria-pressed rather than against that control, so every two-state button
+   in the app is covered by it, and it applies nowhere else. */
+@media (forced-colors: active) {
+  /* A BORDER, NOT AN OUTLINE OR A SHADOW. An inset box-shadow is one of the
+     things forced colours throws away, and an outline on these buttons did
+     not paint at all; a border does, in the system's own text colour, which
+     is the whole point of using a system keyword here. It costs two pixels
+     of box inside a track that has three to give, and only in this mode. */
+  [aria-pressed="true"] {
+    border: 2px solid CanvasText !important;
+  }
+}
+
+/* ── and NOT where the app put the keyboard itself ───────────────────────────
+   Some things here are given the focus by the app rather than reached by a
+   reader pressing Tab: the heading of a screen that has just replaced
+   another one, the card holding the question that has just arrived, the
+   sheet a door opens into. They all carry tabindex="-1", which is exactly
+   the mark of that: out of the tab order, focusable only from code. The
+   point of focusing them is that a screen reader starts reading at the top
+   of what arrived instead of falling silent on the body.
+
+   The ring above was landing on them too, so a chapter opened with a three
+   pixel orange box drawn around its title, every time, for a press nobody
+   made. An element nobody can Tab to can never need a ring to say where Tab
+   got to, so it gets none. Everything a reader can actually reach keeps it.
+   !important for the same reason the rule above needs it. */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* A text input already carried a focus style, and it kept the two states the
+   same: a mouse click lit it too. The soft version stays for the pointer, and
+   the keyboard gets the ring above, so the two are told apart. */
+input:focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 1px;
+}
+
 /* Emphasis inside an explanation step.
    A <strong> in a serif paragraph set in plain bold reads as shouting; the
    same word in the step's own accent points instead. The accent arrives as
@@ -41,24 +154,246 @@ input:focus {
 }
 
 /* ── Pi on a narrow screen ──────────────────────────────────────────────────
-   Pi stands beside what he says, and the pair needs about 420px of card to
-   breathe. On a phone the card itself is around 256px wide, so side by side
-   leaves the words in a column eighteen characters across. Pi moves above
-   his card and the card takes the full width, which is the only arrangement
-   that keeps the measure readable at this size. This is the whole app's Pi,
-   so the reaction after an answer follows the same rule as the read before
-   it. */
+   Pi stands beside what he says. This rule used to put him ABOVE it on
+   anything under 620px, which is every phone, and the reason given was the
+   measure: side by side in a 256px card leaves the words eighteen characters
+   across. That was written when the figure was still full size. It is forced
+   to 30px here, so beside-him costs the text thirty-eight pixels, not a
+   third of the card, and the stack was costing sixty-six pixels of screen
+   and making the character look like he was standing next to a poster rather
+   than saying the thing.
+   A wrap instead of a column, so the decision is made by the width that is
+   actually there: the bubble asks for 210px and sits beside him whenever the
+   card can spare it, and drops under him in a card too narrow to read a line
+   in. Nothing has to guess which card it is in.
+   The number is measured, not chosen: the end-of-session bubble on a 360px
+   phone has 258px of row, so beside him leaves 220 for the bubble and 186
+   for the words after its own padding, which is twenty-one characters of the
+   serif it is set in. At 230 that bubble wrapped under him for the sake of
+   ten pixels; at 210 it sits where it belongs and anything genuinely
+   narrower still drops.
+   The selectors name the figure and the bubble rather than counting
+   children, for the reason written beside the component's own copy of this
+   block: a Pi with no bubble made :last-child land on the drawing. */
 @media (max-width: 620px) {
-  .pi-row { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
-  .pi-row > :first-child { width: 30px !important; height: 66px !important;
-                           margin-left: 0.3rem; }
-  .pi-row > :first-child svg { width: 30px !important; height: 66px !important; }
-  .pi-row > :last-child { min-width: 0 !important; width: 100% !important;
-                          max-width: 100% !important; padding: 0.8rem 0.95rem !important; }
+  .pi-row { flex-wrap: wrap; align-items: flex-start !important; gap: 0.5rem !important; }
+  .pi-row > .pi-figure { width: 30px !important; height: 66px !important;
+                         margin-left: 0.3rem; }
+  .pi-row > .pi-figure > svg { width: 30px !important; height: 66px !important;
+                               max-width: none !important; }
+  .pi-row > .pi-said { min-width: 0 !important; flex: 1 1 210px !important;
+                       max-width: 100% !important; }
+  .pi-row > .pi-said > * { max-width: 100% !important; box-sizing: border-box; }
   /* The mark sits in a column beside the words on a wide card. At this width
      that column costs the text a third of its measure, so the mark goes
      above the first line instead. */
   .pi-markrow { display: block !important; }
   .pi-markrow > span:first-child { display: inline-block; margin-bottom: 0.45rem; }
 
+}
+
+/* ── THE CHAPTER MASTHEAD ────────────────────────────────────────────────
+   The row at the top of every chapter's opening page: the chapter written
+   as a symbol, and the one line of art that illustrates it. Two rules,
+   both about the space between them.
+
+   The art goes to the far edge. Written as a plain gap, it sat immediately
+   after the formula with the rest of the row empty behind it, which reads
+   as a mark somebody left there rather than as the other half of a
+   masthead. An auto margin does it on one line and keeps doing it on a
+   wrapped one, where justify-content would hand a lone item back to the
+   left.
+
+   And it never costs the row its line. Measured at 390 on Quadratic
+   Equations: a 2.6rem formula is about 200px and the drawing is 150, which
+   is 366 in a row that has 358, so the art dropped underneath on exactly
+   the chapters whose formula is longest. max-width only ever shrinks, so
+   on a wide screen the drawing is untouched and on a phone it gives up the
+   dozen pixels that keep the pair on one line. */
+.kaus-mast > :last-child { margin-left: auto; }
+.kaus-mast > svg { max-width: 36%; height: auto; }
+
+/* ── A CONTROL INSIDE A CHAPTER IS AT LEAST A THUMB TALL ────────────────
+   Twenty-eight slides out of 177 carried a button under forty pixels high,
+   each one written inline in its own chapter file with its own padding, so
+   there was nowhere to fix them all and nothing to stop the next one being
+   written the same way. This is the floor. It is a minimum and not a size:
+   a control that is already bigger is untouched, and an inline min-height
+   still wins, so a chapter that genuinely needs a smaller target can still
+   ask for one on purpose rather than by accident.
+   The width is not touched. Several of these are deliberately narrow (a
+   digit, an arrow) and forcing them wide would turn a row of chips into a
+   row of slabs; height is the axis a thumb actually misses on. */
+.kaus-slide button { min-height: 44px; }
+
+/* ── ONE SETTING, HONOURED EVERYWHERE ──────────────────────────────────
+   Eight places in this app checked prefers-reduced-motion and did the
+   right thing: both loaders, the coach's poses, the home page's hurdle
+   rule and its two visual games, the way out, the repair screen. The
+   other 283 transitions, written inline on the element that uses them
+   across twenty-two chapters, checked nothing, so a reader who has asked
+   their operating system for less motion was told no by almost every
+   control on the site.
+   A transition that is cut to nothing still arrives at exactly the same
+   state, so nothing here can break a lesson: a slider jumps instead of
+   gliding, a card appears instead of fading in. The animations are
+   covered for the same reason, and the handful that already have their
+   own rule under this media query are more specific than the * below and
+   keep winning. CSS smooth scrolling goes too, and the eight scrolls
+   that are driven from JavaScript ask pageTop's glide() instead. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A DIVIDER BETWEEN TWO THINGS HAS NOTHING TO DIVIDE ONCE THEY STACK.
+   The pair of functions on the composition slide sits on one line with a
+   bar between them, and at the narrowest phone the line has to wrap. The
+   bar then dangles at the end of the first line, pointing at nothing. It
+   is decoration, so below the width where the pair still fits it goes. */
+@media (max-width: 380px) {
+  .kaus-pairbar { display: none; }
+}
+
+/* AN EQUATION HOLDS ONE LINE UNTIL THERE IS NO LINE LEFT TO HOLD.
+   A few expressions are tuned to sit unbroken at phone width and still do
+   not fit the narrowest phone in use, where the only ways to keep them on
+   one line are to draw them under the project's type floor or to clip them.
+   A wrapped equation is worse than an unwrapped one and better than either
+   of those, so below 360px these are allowed to wrap. */
+.kaus-nowrap-wide { white-space: nowrap; }
+@media (max-width: 359px) {
+  .kaus-nowrap-wide { white-space: normal; }
+}
+
+/* AND THE ONES THAT DO FIT KEEP THEIR LINE AT EVERY WIDTH.
+   The rule above is an escape hatch for a handful of long equations, and it
+   was being used for every expression in the app, 181 of them. Measured at
+   320px, nineteen of those were breaking in the middle of themselves with
+   room to spare on the line: "0! = 1" wants 52px and had 223, "f(2) = 4"
+   wants 116 and had 221, and both came out as "0!" and "= 1" on two lines
+   inside a running sentence. An expression that fits has nothing to gain
+   from being allowed to wrap, so it uses this one instead and the escape
+   hatch goes back to being for the ones that need it.
+   BEFORE MOVING AN EXPRESSION HERE, MEASURE IT: ux/fitcheck.mjs sets nowrap
+   on it in the live page at 320 and prints the width it wants against the
+   width of the line it has. */
+.kaus-nowrap { white-space: nowrap; }
+
+/* A LEVER WITH NO TRACK IS NOT A LEVER.
+   The three parameter rows on the vertex-form slide put the letter, the
+   slider, the live value and a status pill on one line, and the pill holds
+   its width whatever happens. Measured at 320px the slider was left EIGHT
+   pixels: the knob was drawn with no track under it at all, and the slide
+   that says "drag a lever" had nothing to drag. At 390 the same slider is
+   78px, which is already tight. Below 380 the pill takes a line of its own
+   and the slider gets the rest of the first one; at 390 and wider nothing
+   moves, because the rule does not apply there. */
+@media (max-width: 379px) {
+  .kaus-lever-note { flex-basis: 100%; order: 2; text-align: center; }
+  .kaus-lever-track { min-width: 96px; }
+}
+
+/* A strip of fixed-width cells that must keep every label whole. Below the
+   width where the cells all fit, the strip scrolls sideways rather than
+   breaking a word across two lines or drawing it under the type floor. The
+   scrollbar itself is hidden: the strip is a caption, not a control, and a
+   bar under it would read as one. */
+/* THE STREAK BADGE WAS PUSHING THE SCOREBOARD OFF A SMALL PHONE.
+   The practice scoreboard holds the three lives, the streak badge and the
+   question counter in one unbreakable row. With the longest badge in it,
+   "Unstoppable \u00b7 12\u00d7", that row needs 310px; it has 248 at 320px, 288 at
+   360 and 303 at 375, so the counter was pushed out of the card and the
+   whole practice screen scrolled sideways on the narrowest phones. The
+   words are the flavour and the multiplier is the information, so below
+   420px the badge keeps its icon and its number and drops the two words. */
+/* THE SUMMARY SCOREBOARD'S THREE WORDS DO NOT FIT ACROSS A SMALL PHONE.
+   Score, Accuracy and Rating sit in three equal tiles inside one rounded
+   strip with overflow:hidden. At 320px the strip has 216px, so a tile has
+   72, and ACCURACY set at the label size needs 79 before any padding: the
+   word was quietly cut off at the right edge of the strip. Shrinking the
+   label is not available, it is already at the floor this project set for
+   a word under a number, so below 400px the tiles stack and each takes the
+   strip's full width. The divider moves with them, from a right border to
+   a bottom one, which is why it is written here in the theme variable
+   rather than inline beside the others. */
+.kaus-scoretiles { }
+@media (max-width: 400px) {
+  .kaus-scoretiles { flex-direction: column; }
+  .kaus-scoretiles > * { border-right: none !important; border-bottom: 1px solid var(--bdr); }
+  .kaus-scoretiles > *:last-child { border-bottom: none; }
+}
+
+.kaus-combo-word { }
+@media (max-width: 419px) {
+  .kaus-combo-word { display: none; }
+}
+
+.kaus-strip { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.kaus-strip::-webkit-scrollbar { display: none; }
+
+/* ON A PHONE THE CARDS WERE EATING THE WORDS.
+   An explanation under a question sits four cards deep: the slide card holds
+   the answer panel, the answer panel holds the note, the note holds the
+   prose. Measured at 390px, those three paddings and their borders took 151px
+   of the 352px the slide card had, and the sentences came out at EIGHTEEN
+   characters a line. Eighteen characters is a column, not a paragraph: the
+   eye turns more often than it reads, and a six-line thought prints as
+   twelve.
+
+   Under 480px each of the three gives up most of its side padding. Nothing
+   that tells the reader what a block is for is lost, because all of that is
+   drawn in colour: the rail down the edge, the wash behind it, the border,
+   the label in mono above the first line. Only the empty inches go. The note
+   body also steps down one notch of type, which is what an aside should have
+   been doing on a phone anyway, and together they take the same sentence from
+   eighteen characters a line to about twenty-six.
+
+   Deliberately !important: these paddings are inline styles written beside
+   the colours they belong with, and a media query cannot reach an inline
+   style any other way. The declarations are few, they all live here, and
+   each one only ever narrows a padding. */
+@media (max-width: 480px) {
+  .kaus-slidepad { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+  .kaus-ansx { padding-left: 0.65rem !important; padding-right: 0.65rem !important; }
+  .kaus-notex { padding-left: 0.72rem !important; padding-right: 0.6rem !important; }
+  .kaus-prose { font-size: 1.18rem !important; line-height: 1.58 !important; }
+}
+
+/* A LABEL COLUMN BESIDE A PARAGRAPH IS A DESKTOP SHAPE.
+   Several blocks in the chapters set a step's name in a fixed column and the
+   reasoning beside it, which reads well with room to spare and collapses on a
+   phone: a 112px name against a 251px row leaves the argument 125px, which is
+   thirteen characters a line. Under 480px the pair stacks, the name goes on
+   its own row with its phase beside it, and the reasoning takes the whole
+   width. The reading order is the same either way, so nothing has to move in
+   the markup. */
+@media (max-width: 480px) {
+  .kaus-sidelabel { flex-direction: column !important; gap: 0.32rem !important; }
+  .kaus-sidelabel > :first-child {
+    width: auto !important; min-width: 0 !important;
+    flex-direction: row !important; align-items: baseline !important;
+    gap: 0.5rem !important; flex-wrap: wrap;
+  }
+}
+
+/* THE REST OF THE CHAIN, SAME ARGUMENT AS ABOVE.
+   A question's "The point" card sits five cards deep: slide, challenge,
+   answer panel, the card itself, the line. Measured at 390px the five
+   together took 158px of 352 and the point came out at seventeen characters
+   a line, ten lines tall, for a sentence meant to be read in one look. The
+   two remaining paddings narrow, and the point's own type drops its floor:
+   it is set at hero size because a hero line is short, and on a phone this
+   one is not short enough to wear it. */
+@media (max-width: 480px) {
+  .kaus-challenge { padding-left: 0.55rem !important; padding-right: 0.55rem !important; }
+  .kaus-cardx { padding-left: 0.7rem !important; padding-right: 0.7rem !important; }
+  .kaus-point { font-size: clamp(1.14rem, 4.2vw, 1.46rem) !important; line-height: 1.45 !important; }
 }

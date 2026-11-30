@@ -25,27 +25,47 @@ import { useSounds } from "./useSounds"
 // No phase ever asks a question with a typed or chosen numeric answer.
 // The number is always named AFTER the gesture confirms it, never before.
 
-// ── PuzzlePhase: a Cuisenaire-rods-style fitting puzzle ─────────────
-// A tray of labeled pieces, each one stamped with its real dimensions
-// (x·x, b/2·x, x·b/2, and the missing piece b/2·b/2), plus one
-// deliberately wrong piece whose label matches no empty slot. The student
-// drags pieces freely from the tray into the empty outline of the completed
-// square. A correct piece snaps into place and grows to fill its slot; a
-// wrong piece fits nowhere and springs back to the tray. The discovery
-// (there is a hole) and its measurement (the hole is exactly (b/2)²) happen
-// in the same physical act of finding and placing the last piece, so
-// neither of them has to be told.
-function PuzzlePhase({ dark, b, onDone }) {
-  const TRAY_START = { square:{x:230,y:6}, vstrip:{x:300,y:6}, hstrip:{x:230,y:78}, gap:{x:300,y:78}, wrong:{x:230,y:148} }
+// ── PuzzlePhase: an area model you assemble with your hands ─────────
+// x² + bx, drawn as the area it is: one x-by-x square and two strips of
+// x by b/2. Laid out that way the four pieces do not make a rectangle,
+// they make a square with one corner missing, and the missing corner is
+// (b/2)². The discovery and its measurement happen in the same act of
+// finding where the last piece goes, so neither has to be told.
+//
+// EVERY PIECE IS DRAWN AT ITS TRUE SIZE. The tray used to hold shrunken
+// copies at 38% while the instruction said to match each piece "to the
+// slot with the same shape and size", which was not true of anything on
+// screen: the x² piece was a third of its slot and the (b/2)² piece was a
+// fourteen-pixel dot with a three-pixel label inside it. Pieces and slots
+// are now the same size, so the match is something the eye can make, the
+// labels are legible, and the one piece that fits nowhere is x by b, the
+// whole of b rather than half of it, drawn visibly too fat for the slot.
+// That is the actual mistake it stands for.
+function PuzzlePhase({ dark, b, onDone, onProgress }) {
   const sounds = useSounds()
   const pal = dark
-    ? { ink:"#e8e0d4", ink2:"#9e9080" }
-    : { ink:"#1a1814", ink2:"#4a4540" }
+    ? { ink:"#e8e0d4", ink2:"#9e9080", bdr:"#2a2620", board:"#15120e", tray:"#131110" }
+    : { ink:"#1a1814", ink2:"#4a4540", bdr:"#ddd5c8", board:"#f4efe6", tray:"#f7f3ec" }
+  // The chapter's own palette. These were a purple, a mint, an amber and a
+  // salmon that belong to no other screen in the app.
+  const C = dark ? {
+    sq:  { fill:"#1e3c34", stroke:"#4a8070", ink:"#cfe0d9" },
+    st:  { fill:"#3a3017", stroke:"#b89848", ink:"#f0e3c4" },
+    gp:  { fill:"#45220f", stroke:"#d4703a", ink:"#f6d9c6" },
+    bad: { fill:"#262320", stroke:"#6b6258", ink:"#b8ada0" },
+  } : {
+    sq:  { fill:"#cfe0d9", stroke:"#2d5a4e", ink:"#1d3e35" },
+    st:  { fill:"#f0e3c4", stroke:"#a8893e", ink:"#55441a" },
+    gp:  { fill:"#f6d9c6", stroke:"#c8602a", ink:"#7a3a15" },
+    bad: { fill:"#e9e3d8", stroke:"#8d8478", ink:"#43403a" },
+  }
   const svgRef = useRef(null)
   const halfB = b / 2
+  const SIDE = 130                 // x, in user units
+  const STRIP = 32                 // b/2, in user units
+  const U = STRIP / halfB          // one unit of b
   const [placed, setPlaced] = useState({}) // { pieceId: true }
   const [dragId, setDragId] = useState(null)
-  const [positions, setPositions] = useState(TRAY_START)
   const dragOffset = useRef({ x: 0, y: 0 })
   const spokeWrongOnce = useRef(false)
   // A mirror of `placed` that is safe to read from the pointerup handler.
@@ -54,25 +74,41 @@ function PuzzlePhase({ dark, b, onDone }) {
   // update another component.
   const placedRef = useRef({})
 
-  useEffect(() => { placedRef.current = placed }, [placed])
-
-  // Outline geometry (the empty square, x by x, plus the two strips).
-  // Generous acceptance zones, well beyond the visible outline, so a
-  // slightly imprecise drop still reads as a correct intent.
+  // Outline geometry (the empty square, x by x, plus the two strips), and
+  // the tray beside it, where every piece starts at the size of the slot it
+  // belongs to. The one that belongs nowhere is x by b: the same length as a
+  // strip and twice its width, so it can be seen not to fit.
   const real = {
-    square: { x: 25, y: 12, w: 130, h: 130 },
-    vstrip: { x: 159, y: 12, w: 32, h: 130 },
-    hstrip: { x: 25, y: 146, w: 130, h: 32 },
-    gap:    { x: 159, y: 146, w: 32, h: 32 },
+    square: { x: 25,  y: 12,  w: SIDE,  h: SIDE  },
+    vstrip: { x: 159, y: 12,  w: STRIP, h: SIDE  },
+    hstrip: { x: 25,  y: 146, w: SIDE,  h: STRIP },
+    gap:    { x: 159, y: 146, w: STRIP, h: STRIP },
   }
+  const pieceSize = {
+    square: { w: SIDE,  h: SIDE  },
+    vstrip: { w: STRIP, h: SIDE  },
+    hstrip: { w: SIDE,  h: STRIP },
+    gap:    { w: STRIP, h: STRIP },
+    wrong:  { w: SIDE,  h: Math.round(b * U) },
+  }
+  const TRAY_START = {
+    square: { x: 232, y: 10  }, vstrip: { x: 372, y: 10  },
+    hstrip: { x: 232, y: 152 }, gap:    { x: 372, y: 152 },
+    wrong:  { x: 232, y: 196 },
+  }
+  const [positions, setPositions] = useState(TRAY_START)
+  // Generous acceptance zones, well beyond the visible outline, so a
+  // slightly imprecise drop still reads as a correct intent. Every zone
+  // ends before x = 240, and the tray begins at x = 232 with pieces that
+  // run rightward, so nothing starts life already inside its own target.
   const zone = {
-    square: { x: 0,   y: 0,  w: 200, h: 168 },
-    vstrip: { x: 130, y: 0,  w: 110, h: 168 },
+    square: { x: 0,   y: 0,   w: 200, h: 168 },
+    vstrip: { x: 130, y: 0,   w: 110, h: 168 },
     hstrip: { x: 0,   y: 100, w: 200, h: 108 },
     gap:    { x: 130, y: 100, w: 110, h: 108 },
   }
 
-  const pieceSize = { square: 50, vstrip: { w: 13.8, h: 56 }, hstrip: { w: 56, h: 13.8 }, gap: 14, wrong: { w: 56, h: 13.8 } }
+  useEffect(() => { placedRef.current = placed }, [placed])
 
   function overlaps(px, py, pw, ph, zx, zy, zw, zh) {
     return px < zx + zw && px + pw > zx && py < zy + zh && py + ph > zy
@@ -105,8 +141,7 @@ function PuzzlePhase({ dark, b, onDone }) {
       const id = dragId
       setDragId(null)
       const pos = positionsRef.current[id]
-      const size = id === "vstrip" ? pieceSize.vstrip : id === "hstrip" ? pieceSize.hstrip
-                 : id === "wrong" ? pieceSize.wrong : { w: pieceSize[id], h: pieceSize[id] }
+      const size = pieceSize[id]
       const targetZone = id === "wrong" ? null : zone[id]
 
       if (targetZone && overlaps(pos.x, pos.y, size.w, size.h, targetZone.x, targetZone.y, targetZone.w, targetZone.h)) {
@@ -121,6 +156,7 @@ function PuzzlePhase({ dark, b, onDone }) {
         const nextPlaced = { ...placedRef.current, [id]: true }
         placedRef.current = nextPlaced
         setPlaced(nextPlaced)
+        onProgress?.(Object.keys(nextPlaced).length)
         if (Object.keys(nextPlaced).length === 4) {
           coachSay("celebrate", `All four pieces in. The hole you just filled was (${b}/2)² = ${halfB * halfB}. Every time, no exceptions.`)
         }
@@ -128,7 +164,11 @@ function PuzzlePhase({ dark, b, onDone }) {
         // bounce back to tray
         setPositions(prev => ({ ...prev, [id]: TRAY_START[id] }))
         if (id === "wrong" && !spokeWrongOnce.current) {
-          spokeWrongOnce.current = true}
+          spokeWrongOnce.current = true
+          // The decoy is the misconception drawn to scale, so say which one
+          // it is rather than only that it did not fit.
+          coachSay("challenge", `That strip is x by ${b}, the whole of the middle coefficient. The two that fit are x by half of it.`)
+        }
       }
     }
     window.addEventListener("pointermove", onMove)
@@ -139,18 +179,28 @@ function PuzzlePhase({ dark, b, onDone }) {
     }
   }, [dragId])
 
-  const allPlaced = Object.keys(placed).length === 4
+  const nPlaced = Object.keys(placed).length
+  const allPlaced = nPlaced === 4
 
-  function Piece({ id, w, h, fill, stroke, label, labelColor, rotateLabel }) {
+  function Piece({ id, fill, stroke, label, labelColor, fontSize, rotateLabel }) {
     const pos = positions[id]
-    const isPlaced = placed[id]
+    const { w, h } = pieceSize[id]
+    const lifted = dragId === id
     return (
       <g transform={`translate(${pos.x},${pos.y})`}
-        style={{ cursor: isPlaced ? "default" : "grab", touchAction:"none" }}
+        style={{ cursor: lifted ? "grabbing" : "grab", touchAction:"none" }}
         onPointerDown={e => handlePointerDown(id, e)}>
-        <rect width={w} height={h} fill={fill} stroke={stroke} strokeWidth="1.5" rx="2"/>
-        <text x={w/2} y={h/2+4} textAnchor="middle" fontSize={Math.min(11, w/4.2, h/2.2)}
-          fill={labelColor} fontFamily="'DM Mono',monospace"
+        {/* A thumb is wider than the (b/2)² piece. The two narrow pieces get
+            an invisible margin to grab by, sized so it still clears its
+            neighbours in the tray. */}
+        {(w < 40 || h < 40) && (
+          <rect x={-9} y={-9} width={w + 18} height={h + 18} fill="transparent"/>
+        )}
+        <rect width={w} height={h} fill={fill} stroke={stroke} strokeWidth="2" rx="3"
+          style={{ filter: lifted ? "drop-shadow(0 4px 8px rgba(0,0,0,0.35))" : "none" }}/>
+        <text x={w/2} y={h/2 + fontSize*0.36} textAnchor="middle" fontSize={fontSize}
+          fill={labelColor} fontFamily="'DM Mono',monospace" fontWeight="700"
+          style={{ pointerEvents:"none" }}
           transform={rotateLabel ? `rotate(90,${w/2},${h/2})` : undefined}>
           {label}
         </text>
@@ -158,17 +208,54 @@ function PuzzlePhase({ dark, b, onDone }) {
     )
   }
 
+  // A faint ground in the slot's own colour, not an outline alone: four
+  // dashed rectangles sharing their edges read as one grid of lines, and
+  // the reader has to work out where one slot stops and the next starts.
+  function Slot({ id, col, dashed, tint }) {
+    const r = real[id]
+    if (placed[id]) return null
+    return (
+      <g>
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx="3" fill={col} opacity={tint}/>
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} rx="3"
+          fill="none" stroke={col} strokeWidth="1.6" strokeDasharray={dashed} opacity={0.8}/>
+      </g>
+    )
+  }
+
+  function Filled({ id, c, label, fontSize }) {
+    const r = real[id]
+    return (
+      <g transform={`translate(${r.x},${r.y})`}>
+        <rect width={r.w} height={r.h} fill={c.fill} stroke={c.stroke} strokeWidth="2" rx="3"/>
+        <text x={r.w/2} y={r.h/2 + fontSize*0.36} textAnchor="middle" fontSize={fontSize}
+          fill={c.ink} fontFamily="'Fraunces',serif" fontWeight="700">{label}</text>
+      </g>
+    )
+  }
+
   return (
     <div>
-      <div style={{ textAlign:"center", fontSize:"1.02rem", color:pal.ink2, marginBottom:"0.6rem", letterSpacing:"0.01em", lineHeight:1.55 }}>
-        x² + {b}x = (x² area) + (two strips of bx/2). The missing piece below is what "completing the square" adds
+      {/* ONE SENTENCE OF SETUP AND ONE OF INSTRUCTION. There were five lines
+          of stage directions above this picture, counting the two the slide
+          prints over it, and between them they said the same thing three
+          times and one thing that was not true. */}
+      <div style={{ textAlign:"center", fontFamily:"'Fraunces',serif", fontSize:"1.28rem",
+        color:pal.ink, fontWeight:600, lineHeight:1.5, marginBottom:"0.35rem" }}>
+        x² + {b}x drawn as area: one square x by x, and two strips x by {halfB}.
       </div>
-      <div style={{ textAlign:"center", fontSize:"1.15rem", fontWeight:600, color:pal.ink, marginBottom:"1.1rem", minHeight:"1.4em", lineHeight:1.6 }}>
+      <div style={{ textAlign:"center", fontSize:"1.15rem", color:pal.ink2,
+        lineHeight:1.55, marginBottom:"0.9rem" }}>
+        Lay those three down and a corner stays open. Find what closes it. Every piece is drawn
+        at the size of the slot it belongs to, and one piece in the tray belongs nowhere.
+      </div>
+      <div style={{ textAlign:"center", fontSize:"1.15rem", fontWeight:600, color:pal.ink,
+        marginBottom:"0.8rem", minHeight:"1.4em", lineHeight:1.6 }}>
         {allPlaced
-          ? `Every piece found its place. The last one (labeled ${halfB}·${halfB}) was the missing piece all along.`
-          : Object.keys(placed).length === 0
-            ? "Match each labeled piece to the slot with the same shape and size."
-            : `${Object.keys(placed).length} of 4 placed. Keep going.`}
+          ? `That is (x + ${halfB})². Closing the corner took ${halfB} by ${halfB}, which is ${halfB * halfB}.`
+          : nPlaced === 0
+            ? "Drag each piece onto the slot it fits."
+            : `${nPlaced} of 4 placed.`}
       </div>
       {/* The hit-testing math below is all in SVG user-space (pointer
           coords go through getScreenCTM().inverse()), so it is completely
@@ -176,46 +263,38 @@ function PuzzlePhase({ dark, b, onDone }) {
           this maxWidth cap makes every piece, label and gap visibly bigger
           for free, without touching a single coordinate or zone. */}
       <div style={{ display:"flex", justifyContent:"center" }}>
-        <svg ref={svgRef} viewBox="0 0 360 200" width="100%" style={{ maxWidth:540 }}>
-          {/* empty outline of the completed square */}
-          <rect x={real.square.x} y={real.square.y} width={real.square.w} height={real.square.h}
-            fill="none" stroke={pal.ink2} strokeWidth="1.3" strokeDasharray="4,3" opacity={placed.square?0:0.6}/>
-          <rect x={real.vstrip.x} y={real.vstrip.y} width={real.vstrip.w} height={real.vstrip.h}
-            fill="none" stroke={pal.ink2} strokeWidth="1.3" strokeDasharray="4,3" opacity={placed.vstrip?0:0.6}/>
-          <rect x={real.hstrip.x} y={real.hstrip.y} width={real.hstrip.w} height={real.hstrip.h}
-            fill="none" stroke={pal.ink2} strokeWidth="1.3" strokeDasharray="4,3" opacity={placed.hstrip?0:0.6}/>
-          <rect x={real.gap.x} y={real.gap.y} width={real.gap.w} height={real.gap.h}
-            fill="none" stroke="#A32D2D" strokeWidth="1.3" strokeDasharray="3,2" opacity={placed.gap?0:0.8}/>
+        <svg ref={svgRef} viewBox="0 -24 410 300" width="100%" style={{ maxWidth:620 }}
+          role="img"
+          aria-label={`An area model of x squared plus ${b} x. A dashed board on the left holds four slots: a large square x by x, a tall strip ${halfB} by x, a wide strip x by ${halfB}, and a small empty corner ${halfB} by ${halfB}. A tray on the right holds those four pieces at the same sizes, and one extra strip x by ${b} that fits no slot.`}>
+          {/* the board and the tray, so the two halves of the picture read
+              as two different places rather than as pieces scattered about */}
+          <rect x={17} y={4} width={182} height={182} rx={8} fill={pal.board} stroke={pal.bdr} strokeWidth="1"/>
+          <rect x={224} y={2} width={182} height={266} rx={8} fill={pal.tray} stroke={pal.bdr} strokeWidth="1"/>
+          <text x={108} y={-9} textAnchor="middle" fontSize="11.5" letterSpacing="1.4"
+            fontFamily="'DM Mono',monospace" fontWeight="700" fill={pal.ink2}>THE BOARD</text>
+          <text x={315} y={-9} textAnchor="middle" fontSize="11.5" letterSpacing="1.4"
+            fontFamily="'DM Mono',monospace" fontWeight="700" fill={pal.ink2}>THE PIECES</text>
 
-          {!placed.square && <Piece id="square" w={50} h={50} fill={dark?"#3C3489":"#CECBF6"} stroke="#534AB7" label={`x·x`} labelColor={dark?"#EEEDFE":"#3C3489"}/>}
-          {placed.square && (
-            <g transform={`translate(${real.square.x},${real.square.y})`}>
-              <rect width={real.square.w} height={real.square.h} fill={dark?"#3C3489":"#CECBF6"} stroke="#534AB7" strokeWidth="1.5"/>
-              <text x={real.square.w/2} y={real.square.h/2+6} textAnchor="middle" fontSize="18" fill={dark?"#EEEDFE":"#3C3489"} fontFamily="'Fraunces',serif">x²</text>
-            </g>
+          <Slot id="square" col={C.sq.stroke} dashed="5,4" tint={dark?0.1:0.07}/>
+          <Slot id="vstrip" col={C.st.stroke} dashed="5,4" tint={dark?0.12:0.09}/>
+          <Slot id="hstrip" col={C.st.stroke} dashed="5,4" tint={dark?0.12:0.09}/>
+          <Slot id="gap"    col={C.gp.stroke} dashed="3,3" tint={dark?0.16:0.13}/>
+          {!placed.gap && (
+            <text x={real.gap.x + STRIP/2} y={real.gap.y + STRIP/2 + 8} textAnchor="middle"
+              fontSize="22" fontWeight="700" fontFamily="'Fraunces',serif" fill={C.gp.stroke}>?</text>
           )}
-          {!placed.vstrip && <Piece id="vstrip" w={pieceSize.vstrip.w} h={pieceSize.vstrip.h} fill={dark?"#0F6E56":"#9FE1CB"} stroke="#0F6E56" label={`${halfB}·x`} labelColor={dark?"#E1F5EE":"#085041"} rotateLabel/>}
-          {placed.vstrip && (
-            <g transform={`translate(${real.vstrip.x},${real.vstrip.y})`}>
-              <rect width={real.vstrip.w} height={real.vstrip.h} fill={dark?"#0F6E56":"#9FE1CB"} stroke="#0F6E56" strokeWidth="1.5"/>
-              <text x={real.vstrip.w/2} y={real.vstrip.h/2+4} textAnchor="middle" fontSize="11" fill={dark?"#E1F5EE":"#085041"}>{halfB}x</text>
-            </g>
+
+          {placed.square ? <Filled id="square" c={C.sq} label="x²" fontSize={26}/>
+            : <Piece id="square" fill={C.sq.fill} stroke={C.sq.stroke} label="x · x" labelColor={C.sq.ink} fontSize={17}/>}
+          {placed.vstrip ? <Filled id="vstrip" c={C.st} label={`${halfB}x`} fontSize={15}/>
+            : <Piece id="vstrip" fill={C.st.fill} stroke={C.st.stroke} label={`${halfB}·x`} labelColor={C.st.ink} fontSize={13}/>}
+          {placed.hstrip ? <Filled id="hstrip" c={C.st} label={`${halfB}x`} fontSize={15}/>
+            : <Piece id="hstrip" fill={C.st.fill} stroke={C.st.stroke} label={`x · ${halfB}`} labelColor={C.st.ink} fontSize={14}/>}
+          {placed.gap ? <Filled id="gap" c={C.gp} label={`${halfB * halfB}`} fontSize={15}/>
+            : <Piece id="gap" fill={C.gp.fill} stroke={C.gp.stroke} label={`${halfB}·${halfB}`} labelColor={C.gp.ink} fontSize={11}/>}
+          {!placed.wrong && (
+            <Piece id="wrong" fill={C.bad.fill} stroke={C.bad.stroke} label={`x · ${b}`} labelColor={C.bad.ink} fontSize={14}/>
           )}
-          {!placed.hstrip && <Piece id="hstrip" w={pieceSize.hstrip.w} h={pieceSize.hstrip.h} fill={dark?"#0F6E56":"#9FE1CB"} stroke="#0F6E56" label={`x·${halfB}`} labelColor={dark?"#E1F5EE":"#085041"}/>}
-          {placed.hstrip && (
-            <g transform={`translate(${real.hstrip.x},${real.hstrip.y})`}>
-              <rect width={real.hstrip.w} height={real.hstrip.h} fill={dark?"#0F6E56":"#9FE1CB"} stroke="#0F6E56" strokeWidth="1.5"/>
-              <text x={real.hstrip.w/2} y={real.hstrip.h/2+4} textAnchor="middle" fontSize="11" fill={dark?"#E1F5EE":"#085041"}>{halfB}x</text>
-            </g>
-          )}
-          {!placed.gap && <Piece id="gap" w={14} h={14} fill={dark?"#854F0B":"#FAC775"} stroke="#BA7517" label={`${halfB}·${halfB}`} labelColor={dark?"#FAEEDA":"#633806"}/>}
-          {placed.gap && (
-            <g transform={`translate(${real.gap.x},${real.gap.y})`}>
-              <rect width={real.gap.w} height={real.gap.h} fill={dark?"#854F0B":"#FAC775"} stroke="#BA7517" strokeWidth="1.5"/>
-              <text x={real.gap.w/2} y={real.gap.h/2+4} textAnchor="middle" fontSize="10" fill={dark?"#FAEEDA":"#633806"}>{halfB*halfB}</text>
-            </g>
-          )}
-          {!placed.wrong && <Piece id="wrong" w={pieceSize.wrong.w} h={pieceSize.wrong.h} fill={dark?"#712B13":"#F0997B"} stroke="#D85A30" label={`x·${b+1}`} labelColor={dark?"#FAECE7":"#712B13"}/>}
         </svg>
       </div>
       <AnimatePresence>
@@ -305,7 +384,7 @@ function DragGauge({ dark, value, onChange, disabled, min=0, max=60, truth=null,
           <motion.div initial={{ opacity:0, scale:0.7 }} animate={{ opacity:1, scale:1 }}
             transition={{ type:"spring", stiffness:340, damping:18 }}
             style={{ position:"absolute", left:`${tPct}%`, top:0, bottom:0, width:4,
-              transform:"translateX(-50%)", background:truthCol, borderRadius:2 }}/>
+              translate:"-50%", background:truthCol, borderRadius:2 }}/>
         )}
 
         <motion.div animate={{ left:`${pct}%` }} transition={dragging?{duration:0}:{type:"spring",stiffness:420}}
@@ -350,9 +429,9 @@ function PredictPhase({ dark, onDone }) {
 
   useEffect(() => {
     const lines = [
-      `New number, b=${b}. Before you check anything, what's your gut say the hole will be?`,
-      `Round two. Same question, different b. Let's see if that feel from before carries over.`,
-      `Last one. Trust whatever instinct you've built in the last two tries.`,
+      `New number, b=${b}. Before you check anything, what’s your gut say the hole will be?`,
+      `Round two. Same question, different b. Let’s see if that feel from before carries over.`,
+      `Last one. Trust whatever instinct you’ve built in the last two tries.`,
     ]
     coachSay("thinking", lines[round] || lines[0])
   }, [round])
@@ -367,7 +446,7 @@ function PredictPhase({ dark, onDone }) {
       coachSay(close ? "correct" : "wrong",
         close
           ? `Close. Your sense for this is forming.`
-          : `Off by ${Math.abs(guessedArea - actualGap)} this time. That's fine, the gap closes fast with more reps.`)
+          : `Off by ${Math.abs(guessedArea - actualGap)} this time. That’s fine, the gap closes fast with more reps.`)
     }, 500)
   }
 
@@ -473,7 +552,7 @@ function PredictPhase({ dark, onDone }) {
   )
 }
 
-export default function SquarePlayground({ dark, onComplete }) {
+export default function SquarePlayground({ dark, onComplete, onProgress }) {
   const [phase, setPhase] = useState(0) // 0 puzzle, 1 predict, 2 done
   const pal = dark
     ? { ink:"#e8e0d4", ink2:"#9e9080" }
@@ -494,18 +573,11 @@ export default function SquarePlayground({ dark, onComplete }) {
         ))}
       </div>
 
-      {phase === 0 && (
-        <div style={{ textAlign:"center", marginBottom:"0.7rem" }}>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.4rem", color:pal.ink, fontWeight:600 }}>
-            x² + {b1}x
-          </div>
-        </div>
-      )}
-
       <AnimatePresence mode="wait">
         {phase === 0 && (
           <motion.div key="build" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
-            <PuzzlePhase dark={dark} b={b1} onDone={() => setPhase(1)}/>
+            <PuzzlePhase dark={dark} b={b1} onProgress={onProgress}
+              onDone={() => { onProgress?.(4); setPhase(1) }}/>
           </motion.div>
         )}
         {phase === 1 && (
@@ -516,7 +588,7 @@ export default function SquarePlayground({ dark, onComplete }) {
         {phase === 2 && (
           <motion.div key="done" initial={{opacity:0}} animate={{opacity:1}}
             style={{ textAlign:"center", padding:"1rem 0", fontSize:"1.05rem", color:pal.ink2, lineHeight:1.6 }}>
-            You've felt this from two angles now: built it piece by piece, and predicted it.
+            You’ve felt this from two angles now: built it piece by piece, and predicted it.
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,49 +1,297 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react"
+import { useState, useEffect, useRef, useCallback, createContext, useContext } from "react"
+import { scrollPageToTop } from "../pageTop"
+import { Seam, useFigK, figPx } from "../slideKit"
 import { motion, AnimatePresence } from "framer-motion"
-import { coachSay, piPresence, piSilence } from "../CoachOverlay"
-import { stopSpeaking, CoachRead } from "../Coach"
+import { piPresence, piSilence } from "../CoachOverlay"
+import { noteRep } from "../trainingLog"
+import { stopSpeaking, SpeakThis } from "../Coach"
 import Coach from "../Coach"
 import { CoachGuide } from "../CoachCompanion"
-import AskBlock from "../AskBlock"
-import ChapterVoice from "../ChapterVoice"
+import { askText, splitAsk, Given } from "../AskBlock"
+import { litText, quietText, figHalo, whiteOn } from "../textSafe"
+import { sliderKeys, sliderAria, say } from "../sliderA11y"
+import { ChapterTitle, ChapterDoors } from "../ChapterLanding"
+import SlideAside from "../SlideAside"
+import { sharedAudioCtx } from "../audio"
 
 const P = (dark) => ({
   ink:  dark?"#e8e0d4":"#1a1814", ink2:dark?"#9e9080":"#4a4540",
   bg2:  dark?"#181510":"#f2ede4", bdr: dark?"#2a2620":"#ddd5c8",
-  card: dark?"#1a1714":"#ffffff", warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d4703a":"#b3541f",
-  sage: dark?"#4a8070":"#2d5a4e", sageT: dark?"#569182":"#2d5a4e", sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#7f6626",
+  card: dark?"#1a1714":"#ffffff", warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d97f4f":"#a24c1c",
+  sage: dark?"#4a8070":"#2d5a4e", sageT: dark?"#5b9a8a":"#2d5a4e", sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#786024",
+
+  // The hue as a FILLED SURFACE: a third job beside the fill-and-glow hue and
+  // its text-safe partner. A chip or a button that carries white type is a
+  // surface, and the dark theme's hues are lifted precisely so they can be
+  // read AS text against a dark page, which is what makes them too light to
+  // be read ON. One value serves both themes here, because a filled button
+  // is its own surface and has no reason to change with the page behind it.
+  // Each is dark enough to hold white at 90% opacity, the faintest the app
+  // ever sets it, so a dimmed label on a filled header stays readable too.
+  warmF: "#ab5224",
+  sageF: "#2d5a4e",
+  sandF: "#816930",
 })
+
+// An accent handed back as the colour it has to be when used as TEXT. The raw
+// hues are fills, borders and glows; several of them measured under 4.5:1 as
+// type, so every label that takes a slide's accent goes through here. Only
+// type changes; no surface does.
+const _TXT = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["warm", "sage", "sand", "red"]) if (p[k] && p[k + "T"]) m[dk ? "d" : "l"][p[k]] = p[k + "T"] }
+  return m })()
+// An accent handed back as the colour it has to be when used as TEXT, for the
+// surface it is read on. The raw hues are fills, borders and glows; several
+// of them measure under 4.5:1 as type, and which ones depends on the theme:
+// sage reads at 7.25 on the cream page and 2.28 on the dark card. A hue whose
+// literal is written the same in both themes cannot be answered by a map
+// keyed on the hue at all, so those come from the shared table. Leaving
+// `dark` out still answers for the light surface, which is what every call
+// site meant before the dark surface was measured.
+const TXT = (c, dark) => litText(c, dark) || (dark ? _TXT.d : _TXT.l)[c] || _TXT.l[c] || c
 
 // A section heading announces itself before it is read: a short coloured tick
 // precedes the eyebrow, the eyebrow is widely tracked, and the heading sits
 // at 2.1rem with tight letter-spacing so the extra size reads as considered
 // rather than merely bigger.
+// THE HEADLINE IN TWO VOICES.
+// Most of these headlines are two sentences and the second one is the turn.
+// Set in one ink at one weight the pair reads as a label and gets skimmed,
+// which is how a slide loses its opening line. Splitting at the sentence
+// boundary puts the break exactly where the sentence already changes
+// direction, and the colour change is the beat that makes the second half
+// get read. A headline of one sentence, or one built from elements rather
+// than a string, is left alone: there is nothing to split.
+
+// ── THE COUNTDOWN, AS ONE PICTURE ────────────────────────────────────────
+// Three frames side by side: no equations and the whole plane is allowed,
+// one equation and only a line survives, two and a single point does. The
+// reader reads it the way they read a comic strip, which is the right
+// amount of work for the first screen of a chapter, and the question
+// underneath is where they do something with it.
+function SysCountdown({ dark, pal }) {
+  const sx = x => 24 + (x + 1) / 7 * 204
+  const sy = y => 144 - (y + 2) / 10 * 128
+  const FRAMES = [
+    { n: 0, shape: "a whole plane", col: pal.ink2,
+      says: <>Every pair <b style={{color:pal.ink}}>(x, y)</b> is still allowed.</> },
+    { n: 1, shape: "a line", col: pal.warm,
+      says: <>One equation, and most of the grid is gone. Choose x and y is{" "}
+        <b style={{color:TXT(pal.warm, dark)}}>forced</b>.</> },
+    { n: 2, shape: "a point", col: pal.sand,
+      says: <>Nothing left to choose. One pair satisfies both at once.</> },
+  ]
+  return (
+    <div style={{display:"grid",gap:"0.7rem",marginBottom:"0.4rem",
+      gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,100%),1fr))"}}>
+      {FRAMES.map(f => (
+        <div key={f.n} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.75rem 0.8rem",
+          border:`2px solid ${f.col}${f.n === 0 ? "59" : ""}`,
+          background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(f.col, dark),
+            marginBottom:"0.4rem"}}>
+            {f.n} {f.n === 1 ? "equation" : "equations"} · {f.shape}
+          </div>
+          <svg viewBox="0 0 240 160" width="100%" role="img"
+            style={{display:"block"}}
+            aria-label={f.n === 0
+              ? "An empty grid with every square shaded: every pair of numbers is still allowed."
+              : f.n === 1
+                ? "The same grid with one straight line across it: only the pairs on that line are allowed."
+                : "The same grid with two lines crossing at one marked point, the only pair on both."}>
+            {f.n === 0 && (
+              <rect x={24} y={16} width={204} height={128} rx={6}
+                fill={pal.sage} fillOpacity={dark ? 0.2 : 0.13}/>
+            )}
+            {[0,2,4].map(v => (
+              <line key={"vx"+v} x1={sx(v)} y1={16} x2={sx(v)} y2={144}
+                stroke={pal.bdr} strokeWidth={1}/>
+            ))}
+            {[0,2,4,6].map(v => (
+              <line key={"hz"+v} x1={24} y1={sy(v)} x2={228} y2={sy(v)}
+                stroke={pal.bdr} strokeWidth={1}/>
+            ))}
+            <line x1={24} y1={sy(0)} x2={228} y2={sy(0)} stroke={pal.ink2} strokeWidth={1.6}/>
+            <line x1={sx(0)} y1={16} x2={sx(0)} y2={144} stroke={pal.ink2} strokeWidth={1.6}/>
+            {f.n >= 1 && (
+              <line x1={sx(-0.5)} y1={sy(8)} x2={sx(4.5)} y2={sy(-2)}
+                stroke={pal.warm} strokeWidth={3.2} strokeLinecap="round"/>
+            )}
+            {f.n >= 2 && (
+              <line x1={sx(0)} y1={sy(-2)} x2={sx(6)} y2={sy(4)}
+                stroke={pal.sand} strokeWidth={3.2} strokeLinecap="round"/>
+            )}
+            {f.n >= 2 && (
+              <circle cx={sx(3)} cy={sy(1)} r={6.5} fill={TXT(pal.sand, dark)}
+                stroke={dark ? "#0f0e0c" : "#ffffff"} strokeWidth={2.5}/>
+            )}
+          </svg>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+            color:pal.ink2,textAlign:"center",marginTop:"0.35rem",minHeight:"1.4em"}}>
+            {f.n >= 1 ? "2x + y = 7" : "\u00a0"}{f.n >= 2 ? " and x \u2212 y = 2" : ""}
+          </div>
+          <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.5,marginTop:"0.35rem"}}>
+            {f.says}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function twoTone(children, col, dark) {
+  if (typeof children !== "string") return children
+  const m = children.match(/^(.+?[.?!])\s+(.+)$/)
+  if (!m || m[1].length < 8 || m[2].length < 8) return children
+  return <>{m[1]}<br/><span style={{ color: TXT(col, dark) }}>{m[2]}</span></>
+}
 const SectionTitle = ({children,dark,eyebrow,accent}) => {
   const pal = P(dark)
   const col = accent||pal.warm
   return (
     <div style={{marginBottom:"1.2rem"}}>
-      {eyebrow&&<div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.55rem"}}>
+      {eyebrow&&<div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.55rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:col,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:col}}>{eyebrow}</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+          letterSpacing:"0.16em",textTransform:"uppercase",color:TXT(col, dark)}}>{eyebrow}</div>
       </div>}
-      <h2 style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",margin:0}}>{children}</h2>
+      <h2 style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+        color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",margin:0}}>{twoTone(children, col, dark)}</h2>
     </div>
+  )
+}
+
+// A CALL TO ACTION THAT KEEPS CALLING AFTER THE ACTION IS DONE IS NOISE.
+// Six of these pills sat across the chapter with their glyph pulsing on an
+// infinite loop, and none of them stopped: "Drag the pin" still beating
+// under a pin already locked in, "Open a card" still beating under four
+// cards already open. The loop is what makes a pill a prompt, so the loop
+// is what stops. Once `done` is true the glyph freezes into a tick and the
+// label says what happened rather than what to do; everything else about
+// the pill is unchanged, so it stays the same object in the same place
+// instead of being swapped for a different one.
+//
+// `kind` picks the motion that matches the gesture being asked for: a tap
+// or a press beats, a drag slides sideways, a reach upward rises.
+function CuePill({ dark, col, glyph="↔", kind="drag", children, done=false, doneLabel, style }) {
+  const anim = done ? {scale:1,x:0,y:0}
+    : kind==="drag" ? {x:[0,5,0]}
+    : kind==="up"   ? {y:[0,-4,0]}
+    : kind==="down" ? {y:[0,4,0]}
+    : {scale:[1,1.22,1]}
+  return (
+    <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
+      fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+      letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark),
+      background:dark?`${col}22`:`${col}12`,border:`1.5px solid ${col}`,
+      borderRadius:20,padding:"0.42rem 1rem", ...style}}>
+      <motion.span aria-hidden="true" animate={anim}
+        transition={done ? {duration:0} : {duration:1.5,repeat:Infinity,ease:"easeInOut"}}
+        style={{display:"inline-block"}}>{done ? "✓" : glyph}</motion.span>
+      <span>{done && doneLabel ? doneLabel : children}</span>
+    </span>
   )
 }
 
 // The scoped inline-emphasis rule for `.mcq-explain` markup, held as one
 // shared constant so any block that renders the class injects the same rule.
+// A number as the chapter writes it. Every figure and every sentence here
+// prints a true minus sign, so a computed coordinate has to as well, or the
+// same value appears two ways on one screen.
+const num = (v) => String(v).replace("-", "\u2212")
+
 const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`
 
+// The hue as a solid surface for a band that carries white type. The three
+// accents are tuned to be read AS text on the page, which is exactly what
+// makes them too light to be read ON, so a filled band takes the deeper one.
+const _FILL = { "#c8602a":"#ab5224", "#d4703a":"#ab5224",
+                "#2d5a4e":"#2d5a4e", "#4a8070":"#2d5a4e",
+                "#a8893e":"#816930", "#b89848":"#816930" }
+const FILL = (c) => _FILL[c] || c
 
+// WHERE IT WENT. A wrong pick used to be answered with a shrug and the real
+// explanation held back until the reader guessed right, so the one moment
+// they most needed a sentence was the one moment they got none. This is that
+// sentence: it names the specific move that was missed, never the answer.
+function WrongNote({ dark, children, top = false }) {
+  const pal = P(dark)
+  if (!children) return null
+  return (
+    <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+      style={{marginTop: top ? "0.6rem" : 0, marginBottom:"0.2rem", position:"relative",
+        borderRadius:12, overflow:"hidden",
+        background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)",
+        border:"1.5px solid rgba(163,45,45,0.35)",
+        padding:"0.7rem 0.95rem 0.75rem 1.15rem"}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,
+        width:5,background:"#A32D2D"}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
+        overflowWrap:"anywhere"}}>{children}</div>
+    </motion.div>
+  )
+}
 
+// The working. It used to wear a "📐 HOW IT FOLLOWS" header, which is a
+// caption announcing that an explanation is about to happen, directly above
+// the explanation happening.
+function Reasoning({ dark, children }) {
+  const pal = P(dark)
+  return (
+    <div className="mcq-explain" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
+      overflowWrap:"anywhere"}}>
+      <style>{MCQ_EXPLAIN_CSS}</style>
+      {children}
+    </div>
+  )
+}
 
-
-
-
+// THE ONE THING THE READER IS MEANT TO LEAVE WITH, and it is sized like it.
+// Simone, on chapter 1: "rendila piu bella e importante, cosi e brutta e
+// sottovalutata." It used to be a quiet card with a small mono label, which
+// read as a footnote to the slide rather than its conclusion. It is one
+// block in all twenty two chapters now: a filled band with a key, then the
+// sentence at heading size. The band fill is the hue's F-surface, which is
+// the only version of it that can carry white type at 4.5:1; the raw hue was
+// tuned to be read AS text on a light page and measures under 3:1 as a
+// surface.
+function Takeaway({ dark, children, col }) {
+  const pal = P(dark)
+  if (!children) return null
+  const c = col || pal.sand
+  const band = (() => { for (const k of ["warm","sage","sand","blue","viol","teal",
+    "bronze","rose","gold","plum","olive","sky","clay"])
+    if (pal[k] === c && pal[k + "F"]) return pal[k + "F"]
+    return c })()
+  return (
+    <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+      transition={{delay:0.3,duration:0.4,ease:"easeOut"}}
+      style={{borderRadius:16,overflow:"hidden",
+        border:`2px solid ${c}`,
+        background:dark?`${c}1e`:`${c}10`,
+        boxShadow:dark?`0 10px 30px ${c}26`:`0 8px 24px ${c}1f`}}>
+      <div style={{background:band,padding:"0.62rem 1.1rem",
+        display:"flex",alignItems:"center",gap:"0.6rem"}}>
+        <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          the one thing to keep
+        </div>
+      </div>
+      <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
+        <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
+          fontSize:"clamp(1.42rem,5vw,1.68rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.01em",
+          overflowWrap:"anywhere"}}>{children}</div>
+      </div>
+    </motion.div>
+  )
+}
 
 // ── No practice mode in this file ────────────────────────────────────────────
 // `view` is seeded from the `mode` prop, so it can hold "practice", but
@@ -53,22 +301,30 @@ const MCQ_EXPLAIN_CSS = `.mcq-explain strong { font-family:'DM Mono',monospace; 
 // runs is PracticeSession; a second question bank, scoring and set of coach
 // lines here would drift away from it with nobody able to see the drift.
 
-
-
-function Next({ dark, onClick }) {
+// `label` exists for the one or two places where "Continue" is weaker than
+// naming the move, such as the button that turns the two equations into a
+// grid. Those used to be hand-rolled buttons with their own styling, which
+// is how the matrix slide ended up with a 1.03rem ghost button where every
+// other page has this one.
+// ONE PRESS, ONE MEANING. This button used to do two different jobs: open
+// the next stretch of a slide, and leave the slide. The first job no
+// longer exists, because no slide in this chapter is built out of pages
+// that replace each other any more, so the button means exactly what it
+// means in Combinatorics: the slide is finished, here is the next one, and
+// the reader arrives at the top of it with the chapter header in view.
+function Next({ dark, onClick, label }) {
   const pal = P(dark)
   return (
-    <motion.button onClick={onClick}
+    <motion.button data-kaus-next="" data-hold="" onClick={() => { onClick && onClick(); scrollPageToTop() }}
       whileHover={{ y:-2, boxShadow:"0 6px 20px rgba(200,96,42,0.3)" }}
       whileTap={{ scale:0.96 }}
       style={{ display:"block", margin:"0.6rem auto 0", padding:"0.72rem 2.1rem",
-               background:pal.warm, border:"none", borderRadius:10,
-               color:"#fff", fontSize:"1.08rem", fontWeight:700, cursor:"pointer" }}>
-      Continue →
+               background:pal.warmF, border:"none", borderRadius:12,
+               color:"#fff", fontSize:"1.2rem", fontWeight:700, cursor:"pointer" }}>
+      {label || "Continue →"}
     </motion.button>
   )
 }
-
 
 // Four hues that identify the four option slots in a challenge, so A, B, C
 // and D are told apart by colour and not only by a letter. They are
@@ -77,7 +333,20 @@ function Next({ dark, onClick }) {
 // look like it is already giving the answer away before it has been picked.
 const OPT_HUES = (dark) => dark
   ? ["#d4703a", "#5b8fb9", "#b89848", "#8f6bb0"]
+
   : ["#c8602a", "#3f7296", "#a8893e", "#75579b"]
+
+// The same four identities, deepened just enough to be legible AS TEXT on
+// their own 12% tint. Measured across 195 slides: the raw hues give 3.27,
+// 4.11, 2.74 and 4.61 against that tint, so three of the four option letters
+// sat under the bar and the gold one was badly under. Fills, borders and
+// glows keep the raw hues, so no option changes colour; only its letter does.
+// The option letter sits in a chip washed with its own hue at 12%, not on the
+// card, so these are measured against that chip and not against the page.
+// Three of the dark four were a tenth or two short of 4.5 there.
+const OPT_HUES_T = (dark) => dark
+  ? ["#d67744","#6093bc","#b89848","#a27dc4"]
+  : ["#a24e22","#3b6a8c","#7b642d","#75579b"]
 
 // ── EXPLANATION KIT ───────────────────────────────────────────────────
 // One paragraph per explanation gives every explanation in the module the
@@ -89,38 +358,6 @@ const OPT_HUES = (dark) => dark
 //   ExSteps    an argument that has to be walked in order
 //   ExFormula  the one expression the whole thing reduces to
 //   ExNote     the aside, the trap, the "watch out"
-export function ExFacts({ dark, items = [], accent }) {
-  const pal = P(dark)
-  const col = accent || pal.sand
-  return (
-    <div style={{ display:"grid", gap:"0.6rem", marginTop:"0.2rem",
-      gridTemplateColumns:`repeat(auto-fit,minmax(${items.length > 2 ? 150 : 200}px,1fr))` }}>
-      {items.map((it,i)=>{
-        const c = it.color || col
-        return (
-          <motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-            transition={{delay:0.1+i*0.11,type:"spring",stiffness:300,damping:24}}
-            style={{ borderRadius:14, padding:"0.75rem 0.85rem 0.85rem",
-              border:`1.5px solid ${c}4d`, background:dark?`${c}14`:`${c}0d` }}>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.45rem", fontWeight:800,
-              color:c, lineHeight:1.1, marginBottom:"0.3rem" }}>
-              {it.term}
-            </div>
-            <div style={{ fontSize:"1.22rem", color:pal.ink, fontWeight:700, lineHeight:1.35 }}>
-              {it.does}
-            </div>
-            {it.note && (
-              <div style={{ fontSize:"1.1rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.25rem" }}>
-                {it.note}
-              </div>
-            )}
-          </motion.div>
-        )
-      })}
-    </div>
-  )
-}
-
 export function ExSteps({ dark, steps = [], accent }) {
   const pal = P(dark)
   const col = accent || pal.sand
@@ -151,174 +388,189 @@ export function ExSteps({ dark, steps = [], accent }) {
   )
 }
 
-export function ExFormula({ dark, formula, caption, accent }) {
-  const pal = P(dark)
-  const col = accent || pal.sand
-  return (
-    <motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
-      transition={{delay:0.18,type:"spring",stiffness:280,damping:22}}
-      style={{ marginTop:"0.75rem", borderRadius:14, overflow:"hidden",
-        border:`1.5px solid ${col}59` }}>
-      <div style={{ background:dark?`${col}20`:`${col}12`, padding:"0.85rem 1rem",
-        textAlign:"center" }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.8rem", fontWeight:800,
-          color:col, lineHeight:1.2, letterSpacing:"0.01em" }}>
-          {formula}
-        </div>
+// BEATS WITH THEIR OWN NAMES.
+//
+// ExSteps draws a chain where the ORDER is the point. Some notes are not a
+// chain: they are two or three separate things said about one idea, and
+// numbering them implies a sequence that is not there. Those used to be one
+// paragraph with <br/><br/> in it, which is a block pretending to be three,
+// and measured on a phone it printed as thirty-eight lines with no landing
+// place in them.
+//
+// So: each beat carries a short name in mono above it, and a hairline
+// separates it from the next. The names are the argument in four words each.
+// A reader who only reads the names has still read the shape of the note,
+// which is the thing a paragraph can never offer.
+function ExBeats({dark,accent,beats=[]}){
+  const pal=P(dark)
+  const col=accent||pal.sand
+  return <div style={{marginTop:"0.15rem"}}>
+    {beats.filter(b=>b&&b.read).map((b,i)=>(
+      <div key={i} style={{minWidth:0,marginTop:i?"0.62rem":0,paddingTop:i?"0.58rem":0,
+        borderTop:i?`1px solid ${col}2e`:"none"}}>
+        {b.k&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),
+          marginBottom:"0.28rem"}}>{b.k}</div>}
+        <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.62}}>{b.read}</div>
       </div>
-      {caption && (
-        <div style={{ padding:"0.7rem 1rem", fontSize:"1.18rem", color:pal.ink2, lineHeight:1.6,
-          background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.55)" }}>
-          {caption}
-        </div>
-      )}
-    </motion.div>
-  )
+    ))}
+  </div>
 }
 
-export function ExNote({ dark, children, accent, label="Watch out" }) {
+export function ExNote({ dark, children, accent, label="One more thing" }) {
   const pal = P(dark)
   const col = accent || pal.warm
   return (
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
-      style={{marginTop:"0.85rem",display:"flex",gap:"0.7rem",alignItems:"flex-start",
-        borderRadius:12,padding:"0.8rem 1rem",borderLeft:`5px solid ${col}`,
-        background:dark?`${col}16`:`${col}0c`}}>
-      <span style={{ fontSize:"1.2rem", lineHeight:1.4, flexShrink:0 }}>⚠️</span>
-      <div style={{ minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:800,
-          letterSpacing:"0.1em", textTransform:"uppercase", color:col, marginBottom:"0.2rem" }}>
-          {label}
-        </div>
-        <div style={{ fontSize:"1.22rem", color:pal.ink, lineHeight:1.62 }}>{children}</div>
-      </div>
+      className="kaus-notex" style={{marginTop:"0.85rem",position:"relative",overflow:"hidden",
+        borderRadius:12,padding:"0.78rem 1rem 0.88rem 1.15rem",
+        border:`1px solid ${col}33`,
+        background:dark?`${col}16`:`${col}0d`}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,width:5,
+        background:col}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark),
+        marginBottom:"0.3rem"}}>{label}</div>
+      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
     </motion.div>
   )
 }
 
-function HintButton({hint, dark, accent, onOpen}) {
+// THE HINT IS ONE READING WITH AN ORDER, NOT A LADDER OF STEPS.
+//
+// What stood here before: every sentence broken out as its own beat, each
+// with a dot of its own, strung on a vertical rail. Three sentences of
+// reasoning came out looking like three separate instructions to carry
+// out, which is not what a hint is. And when a question also carried a
+// coach tip, the tip and the hint were wrapped together in one JSX
+// fragment, which the splitter could not read at all, so those questions
+// got no order whatsoever: one grey block of four sentences.
+//
+// What stands here now: the way in comes first, set apart and in the
+// accent, and everything that follows from it reads underneath as ordinary
+// prose. The idea, then the mathematics the idea makes available. An order,
+// without the sentences being isolated from each other.
+function HintButton({hint, tip, dark, accent, onOpen}) {
   const pal = P(dark)
   const [shown, setShown] = useState(false)
-  if(!hint) return null
+  if (!hint && !tip) return null
   const col = accent || pal.sand
+  const ink = TXT(col, dark)
+  // A string arrives as its sentences, an array as its entries, and an
+  // entry that is itself a string still splits, so folding a tip in at the
+  // front costs the hint nothing.
+  const beats = h => (
+    h == null || h === false ? []
+    : Array.isArray(h) ? h.flatMap(x => beats(x))
+    : typeof h === "string" ? h.replace(/([.!?])\s+/g,"$1\u0000").split("\u0000").filter(Boolean)
+    : [h])
+  // The tip IS the idea, so the whole of it leads, however many sentences it
+  // runs to. Leading on its first sentence alone left three-word openings
+  // like "Do not solve anything." carrying the accent while the thought they
+  // belong to sat in the body underneath. With no tip the hint supplies its
+  // own opening and the rest follows it.
+  const tipParts = beats(tip)
+  const hintParts = beats(hint)
+  const lead = tipParts.length ? tipParts : hintParts.slice(0, 1)
+  const rest = tipParts.length ? hintParts : hintParts.slice(1)
+  const flow = xs => xs.map((part, i) => <span key={i}>{i ? " " : ""}{part}</span>)
   return (
-    <div style={{marginBottom:"1rem"}}>
-      {/* The closed button does not sit inert until clicked: a slow looping
-          pulse-ring and a periodic bulb wiggle mark it as something to press,
-          and the revealed card gets a gradient header, a spring-in bulb pop
-          and a soft shadow, so asking for help reads as a small reward rather
-          than a plain expand. */}
+    <div style={{marginBottom:"0.9rem"}}>
       {!shown ? (
-        <motion.button whileHover={{scale:1.05,y:-2}} whileTap={{scale:0.96}}
+        // THE SAME SPECIES AS EVERY OTHER CONTROL IN THE APP. Two wrong
+        // answers came before this one: a lowercase monospace tag that read
+        // as marked-up text rather than a button, and then a full-width bar
+        // with a chevron that was neither a button nor a heading and had no
+        // colour of its own. Simone: "non ha un colore che lo faccia
+        // risaltare né lo stile che deve avere perché deve invogliare a
+        // premerlo, come lo hanno invece tasti tipo ← Chapters".
+        //
+        // So: BackPill's shape exactly, which is the app's one pressable
+        // capsule. Tinted fill, hairline border in the same hue, small caps
+        // in mono, a glyph that nudges on a slow loop, a soft shadow in the
+        // accent. Auto width, a notch larger than the back pill, and the
+        // label says what the press gives you rather than describing the
+        // reader's state.
+        <motion.button whileHover={{y:-2,boxShadow:`0 8px 22px ${col}3d`}} whileTap={{scale:0.97}}
+          aria-expanded="false"
           onClick={()=>{setShown(true);playSound("tick");onOpen&&onOpen()}}
-          animate={{boxShadow:[`0 0 0 0 ${col}00`,`0 0 0 7px ${col}22`,`0 0 0 0 ${col}00`]}}
-          transition={{boxShadow:{duration:2.4,repeat:Infinity,ease:"easeInOut"}}}
-          style={{display:"flex",alignItems:"center",gap:"0.55rem",
-            background:dark?`${col}14`:`${col}0a`,cursor:"pointer",
-            border:`1.5px solid ${col}`,borderRadius:12,
-            padding:"0.65rem 1.25rem",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-            color:col,fontWeight:700,letterSpacing:"0.04em"}}>
-          <motion.span animate={{rotate:[0,-14,12,-8,0]}}
-            transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
-            style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-          <span>Need a hint?</span>
+          style={{display:"inline-flex",alignItems:"center",gap:"0.55rem",
+            cursor:"pointer",textAlign:"left",
+            background:dark?`${col}24`:`${col}16`,
+            border:`1.5px solid ${col}99`,borderRadius:999,
+            padding:"0.6rem 1.25rem 0.6rem 1rem",color:ink,
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",
+            boxShadow:`0 3px 12px ${col}26`,transition:"box-shadow 0.2s"}}>
+          <motion.span aria-hidden="true"
+            animate={{rotate:[0,-12,10,-6,0]}}
+            transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
+            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
+          Give me a hint
         </motion.button>
       ) : (
-        <motion.div
-          initial={{opacity:0,y:-8,scale:0.94}}
-          animate={{opacity:1,y:0,scale:1}}
+        <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
           transition={{type:"spring",stiffness:300,damping:20}}>
-          <div style={{borderRadius:14,overflow:"hidden",
+          <div style={{borderRadius:12,overflow:"hidden",
             boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
-            <div style={{background:`linear-gradient(120deg, ${col}, ${col}bb)`,
-              padding:"0.7rem 1.2rem",
-              display:"flex",alignItems:"center",gap:"0.6rem"}}>
+            <div style={{background:dark
+              ? `linear-gradient(120deg, ${col}, ${col}bb)`
+              // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
+              // page is LIGHTER than the accent, so the white "HINT" ran
+              // over a washed-out tail and measured 4.07:1, and 3.33:1 on
+              // the palest accent. Two solid stops, each walked down by
+              // whiteOn until white clears the bar, keep the run and lose
+              // the hole in it.
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,
+              padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
-                style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",
-                color:"#fff",fontWeight:800,textTransform:"uppercase",
-                letterSpacing:"0.11em"}}>Hint</span>
+                style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
             </div>
-            {/* Pi hands the hint over himself, and each sentence becomes
-                its own numbered beat, so a two-sentence hint reads as two
-                visible moves instead of one grey lump. Pi is silent here
-                on purpose: the text beside him IS the delivery, and a
-                second voice reading it over the challenge coach would be
-                two Pis at once. */}
-            <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
-              padding:"1.1rem 1.25rem",
-              border:`1.5px solid ${col}`,borderTop:"none"}}>
+            <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
+              padding:"1.15rem 1.3rem",
+              borderRight:`1.5px solid ${col}`,borderBottom:`1.5px solid ${col}`,
+              borderLeft:`1.5px solid ${col}`,borderTop:"none"}}>
               <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
-              {/* A 0.72rem digit inside a 22px filled disc is too small to
-                  read comfortably and too heavy to ignore, and it carries no
-                  information: sentences read top to bottom already ARE in
-                  order. A hairline rail with a dot on each beat expresses
-                  that same sequence by position instead of by notation, and
-                  the last dot wears a soft ring so the payoff line is marked
-                  as the landing point without a word. Each marker sits in a
-                  cell exactly one line-height tall and centres inside it, so
-                  it lands on the first line at any type size instead of being
-                  nudged there by a hand-tuned margin that drifts whenever the
-                  type changes. */}
-              {(() => {
-                const parts = (typeof hint === "string"
-                  ? hint.split(/(?<=[.!?])\s+/).filter(Boolean)
-                  : [hint])
-                const many = parts.length > 1
-                const LINE = "2.07rem"   // 1.23rem type at 1.68 line-height
-                return (
-                  <div style={{display:"flex",gap:"0.95rem",alignItems:"flex-start"}}>
-                    <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
-                      transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
-                      style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
-                    </motion.div>
-                    <div style={{flex:1,minWidth:0,position:"relative"}}>
-                      {many && (
-                        <motion.span aria-hidden="true"
-                          initial={{scaleY:0}} animate={{scaleY:1}}
-                          transition={{duration:0.5,delay:0.22,ease:"easeOut"}}
-                          style={{position:"absolute",left:5,width:2,borderRadius:2,
-                            top:`calc(${LINE} / 2)`,bottom:`calc(${LINE} / 2)`,
-                            background:col,opacity:0.3,transformOrigin:"top"}}/>
-                      )}
-                      {parts.map((part,i)=>{
-                        const lastOne = i === parts.length - 1
-                        return (
-                          <motion.div key={i}
-                            initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-                            transition={{delay:0.24+i*0.24,type:"spring",stiffness:300,damping:24}}
-                            style={{display:"flex",gap:"0.8rem",alignItems:"flex-start",
-                              marginTop:i?"0.9rem":0}}>
-                            {many && (
-                              <span aria-hidden="true" style={{flexShrink:0,width:12,height:LINE,
-                                display:"flex",alignItems:"center",justifyContent:"center"}}>
-                                <span style={{width:lastOne?11:9,height:lastOne?11:9,borderRadius:"50%",
-                                  background:col,display:"block",
-                                  boxShadow:lastOne?`0 0 0 3.5px ${col}2e`:"none"}}/>
-                              </span>
-                            )}
-                            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.23rem",
-                              color:pal.ink,lineHeight:1.68,display:"block",flex:1,minWidth:0}}>
-                              {part}
-                            </span>
-                          </motion.div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })()}
+              {/* Pi hands the hint over and stays silent: the text beside him
+                  IS the delivery, and a second voice over the question coach
+                  would be two Pis at once. */}
+              {/* Pi stands beside the IDEA and nothing else. He used to own a
+                  column running the whole depth of the hint, which cost the
+                  working about fifty pixels of width at 430 and left him
+                  stranded at the top of six lines he was not next to. The
+                  lead is short, so the column costs it little, and the
+                  working underneath gets the full width of the card. */}
+              <div style={{display:"flex",gap:"0.85rem",alignItems:"flex-start"}}>
+                <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
+                  transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
+                  style={{flexShrink:0,marginTop:"-0.3rem"}}>
+                  <Coach mood="thinking" size={34} showBubble={false} autoSpeak={false} dark={dark}/>
+                </motion.div>
+                <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+                  transition={{delay:0.14,type:"spring",stiffness:300,damping:24}}
+                  style={{flex:1,minWidth:0,fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                    fontWeight:600,color:ink,lineHeight:1.62}}>
+                  {flow(lead)}
+                </motion.div>
+              </div>
+              {rest.length > 0 && (
+                <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+                  transition={{delay:0.3,type:"spring",stiffness:300,damping:24}}
+                  style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                    lineHeight:1.68,marginTop:"0.85rem"}}>
+                  {flow(rest)}
+                </motion.div>
+              )}
             </div>
           </div>
         </motion.div>
       )}
     </div>
   )
-
-
 }
 
 // This badge carries each slide's actual takeaway rather than a caption, so
@@ -326,15 +578,13 @@ function HintButton({hint, dark, accent, onOpen}) {
 function LevelBadge({ dark, label }) {
   const pal = P(dark)
   return (
-    <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.96rem", fontWeight:800,
+    <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.03rem", fontWeight:800,
                   letterSpacing:"0.08em", textTransform:"uppercase", lineHeight:1.5,
                   color:pal.sageT, textAlign:"center", margin:"0.7rem 0 0.35rem" }}>
       ✓ {label}
     </div>
   )
 }
-
-
 
 // ── playSound shim ─────────────────────────────────────────────────────────────
 // Browsers cap live AudioContexts per document, WebKit at four to six, and a
@@ -343,16 +593,9 @@ function LevelBadge({ dark, label }) {
 // sound in the module would go silent for the rest of the session with
 // nothing in the console. One context, created on first use and reused,
 // avoids all of that.
-let _audioCtx = null
-function audioCtx() {
-  if (!_audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext
-    if (!AC) return null
-    _audioCtx = new AC()
-  }
-  if (_audioCtx.state === "suspended") { try { _audioCtx.resume() } catch {} }
-  return _audioCtx
-}
+// The context is shared with every other sound in the app. See audio.js:
+// each file solving the cap on its own is what put the application past it.
+function audioCtx() { return sharedAudioCtx() }
 function playSound(type) {
   try {
     const ctx = audioCtx()
@@ -369,32 +612,13 @@ function playSound(type) {
   } catch(e){}
 }
 
-// ── Deferred UI steps ────────────────────────────────────────────────────────
-// A setTimeout that schedules a setState and keeps no handle goes on firing
-// into a dead tree when its component unmounts inside the delay, holding its
-// whole closure alive for the length of it; the module unmounts on
-// navigation. `later` is the same call with the handle kept and cleared on
-// unmount.
-function useTimers() {
-  const handles = useRef([])
-  useEffect(() => () => { handles.current.forEach(clearTimeout); handles.current = [] }, [])
-  return (fn, ms) => {
-    const h = setTimeout(() => {
-      handles.current = handles.current.filter(x => x !== h)
-      fn()
-    }, ms)
-    handles.current.push(h)
-    return h
-  }
-}
-
 // ── Drag-based gauge: colored fill track + oversized thumb, no native <input> ──
-function DragGauge({ value, min, max, step=1, onChange, color, dark, disabled }) {
+function DragGauge({ value, min, max, step=1, onChange, color, dark, disabled, ariaLabel, valueText }) {
   const trackRef = useRef(null)
   const [dragging, setDragging] = useState(false)
   function valAt(clientX) {
     const rect = trackRef.current.getBoundingClientRect()
-    const t = Math.min(1, Math.max(0, (clientX-rect.left)/rect.width))
+    const t = Math.min(1, Math.max(0, (clientX - rect.left - 14) / Math.max(1, rect.width - 28)))
     const raw = min + t*(max-min)
     return Math.round(raw/step)*step
   }
@@ -404,15 +628,17 @@ function DragGauge({ value, min, max, step=1, onChange, color, dark, disabled })
   const pct = ((value-min)/(max-min))*100
   return (
     <div ref={trackRef}
+      {...sliderKeys({value, min, max, step: step, onChange: onChange, disabled: disabled})}
+      {...sliderAria({value, min, max, label: ariaLabel, valueText, disabled: disabled})}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      style={{position:"relative",flex:1,height:34,display:"flex",alignItems:"center",
+      style={{position:"relative",flex:"1 1 0",minWidth:0,height:34,display:"flex",alignItems:"center",
         touchAction:"none",cursor:disabled?"default":dragging?"grabbing":"grab",opacity:disabled?0.5:1}}>
       <div style={{position:"absolute",left:0,right:0,top:"50%",transform:"translateY(-50%)",
         height:8,borderRadius:999,background:dark?"#2a2620":"#e8e2d6",overflow:"hidden",pointerEvents:"none"}}>
-        <div style={{height:"100%",width:`${pct}%`,background:color,borderRadius:999}}/>
+        <div style={{height:"100%",width:`calc(${pct}% + ${(14 - pct*28/100).toFixed(2)}px)`,background:color,borderRadius:999}}/>
       </div>
-      <motion.div animate={{left:`${pct}%`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420}}
-        style={{position:"absolute",top:"50%",width:28,height:28,borderRadius:"50%",
+      <motion.div animate={{left:`calc(${pct}% + ${(14 - pct*28/100).toFixed(2)}px)`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420}}
+        style={{position:"absolute",top:"50%",width:28,height:28,borderRadius:"50%",boxSizing:"border-box",
           background:color,border:"3px solid #fff",boxShadow:"0 2px 10px rgba(0,0,0,0.38)",
           transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
     </div>
@@ -423,9 +649,26 @@ function DragGauge({ value, min, max, step=1, onChange, color, dark, disabled })
 function NumInputCSS() {
   return (
     <style>{`
-      .sm-numinput{transition:border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;}
-      .sm-numinput:hover{border-color:#c8602a;}
-      .sm-numinput:focus{border-color:#c8602a;box-shadow:0 0 0 4px rgba(200,96,42,0.16);transform:scale(1.04);}
+      .sm-numinput{transition:border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;}
+      /* A mechanical "wrap every colour in TXT()" pass once ran over this
+         template literal. TXT is a JavaScript helper, not a CSS function,
+         and its unclosed paren swallowed the rest of each rule, so both
+         were silently discarded and the only keyboard-driven control in the
+         chapter had no hover and no focus ring. Literal hex, as CSS needs. */
+      /* ONLY THE LIFT BELONGS HERE, and working that out took measuring the
+         rendered styles rather than reading the file. The cell sets its
+         border as an inline style, which beats any class rule, and
+         index.css sets border-color and box-shadow with !important on
+         input:focus for every input in the app, which beats this one. So a
+         border or a
+         shadow written here is a line of CSS that reads as though it does
+         something and does not: the colour ring is already the global
+         rule’s job, and a keyboard focus gets the stronger outline from
+         :focus-visible on top of it. What this class can still add, because
+         nothing else claims it, is the small lift that says the cell is
+         live under your finger. */
+      .sm-numinput:hover{transform:scale(1.02)}
+      .sm-numinput:focus{transform:scale(1.04)}
       /* The determinant playground and the equations-to-matrix pair are both
          multi-column grids. On a 390px phone a fixed determinant grid
          squeezes its dials to about 40px wide, unusable, and spills the value
@@ -438,7 +681,12 @@ function NumInputCSS() {
         .sys-detgrid{grid-template-columns:1fr;}
         .sys-detfig{max-width:210px;margin:0 auto;}
         .sys-mxgrid{grid-template-columns:1fr;}
-        .sys-mxarrow{transform:rotate(90deg);}
+        /* Rotating a full-width block sweeps its own width into height:
+           the arrow’s 348px line became a 348px-tall invisible column lying
+           across the "Strip the variables" button below it, and a tap on the
+           middle of that button hit the arrow instead. Rotating a 2rem box
+           keeps the swept area the size of the glyph. */
+        .sys-mxarrow{width:2rem;margin-left:auto;margin-right:auto;transform:rotate(90deg);}
       }
     `}</style>
   )
@@ -481,260 +729,130 @@ function record(id, meta){
   if (meta && meta.firstTry) t.first += 1
   if (meta && meta.usedHint) t.hints += 1
   t.tries += (meta && meta.tries) || 1
+  // ── AND THE REP LEAVES THE CHAPTER ───────────────────────────────────────
+  // Everything above this line has been running in all twenty-two chapters
+  // for rounds and the number went nowhere: SlideVerdict, the one thing that
+  // ever read SLIDE_TALLY, was neutered to `return null`, so every check a
+  // reader answered inside a slide was counted and thrown away when they left
+  // the chapter. The work was being done and not written down.
+  //
+  // One line, in the one function every check in this chapter already funnels
+  // through, so no question and no slide has to know the diary exists.
+  // trainingLog keeps counts and nothing else: not which question, not which
+  // answer, not which chapter.
+  try { noteRep({ firstTry: !!(meta && meta.firstTry) && !(meta && meta.usedHint) }) } catch {}
   fireTally()
 }
 function SlideScope({ id, children }){
   return <SlideCtx.Provider value={id}>{children}</SlideCtx.Provider>
 }
 
-// Reads its own slide's tally and says one true thing about it. Every branch
-// is a fact about what just happened; none of them is praise for its own
-// sake.
-function SlideVerdict({ dark, accent, id }){
-  const ctx = useContext(SlideCtx)
-  const key = id || ctx
-  const cur = SLIDE_TALLY[key]
-  const n = cur ? cur.n : 0
-  const [, bump] = useState(0)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const f = () => bump(x => x + 1)
-    TALLY_SUBS.add(f)
-    return () => { TALLY_SUBS.delete(f) }
-  }, [])
-  useEffect(() => {
-    if (!n){ setShown(false); return }
-    const r = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(r)
-  }, [n])
-  const pal = P(dark)
-  if (!cur || n === 0) return null
-  const ks = String(key)
-  // A stable pick, not a random one: the same slide always says the same
-  // thing, but two slides in a row never say it the same way.
-  let h = 0
-  for (let i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) % 9973
-  const one = (arr) => arr[h % arr.length]
-  const ring = [pal.warm, pal.sage, pal.sand].filter(Boolean)
-  const col = accent || ring[h % (ring.length || 1)] || pal.ink2
-  const first = cur.first, hints = cur.hints
-  const missed = n - first
-  const s = hints === 1 ? "" : "s"
-  let mood = "idle", line = null
-  if (n === 1 && first && !hints){
-    mood = "correct"
-    line = one([
-      <>First time, no hint. Nothing on this slide was new to you.</>,
-      <>One question, one answer, hint untouched. This slide asked you something you already had.</>,
-      <>Straight through. Worth noticing which slides cost you nothing, because those are the ones
-        you can move faster through next time.</>,
-    ])
-  } else if (n === 1 && first){
-    mood = "correct"
-    line = one([
-      <>Straight through, with the hint open. Asking what a question means is not the same as not
-        knowing the answer.</>,
-      <>Right first time, after reading the hint. The hint told you what was being asked. The
-        answer was still yours.</>,
-    ])
-  } else if (n === 1 && hints){
-    mood = "thinking"
-    line = one([
-      <>Hint open, and it still took {cur.tries === 2 ? "a second go" : cur.tries + " goes"}. That
-        is the most useful shape this can take: the hint was not the missing piece, so now you know
-        which step was.</>,
-      <>You read the hint and were still wrong first time, so the gap was not in the wording. It
-        was in the step underneath it, and you have just found out where.</>,
-    ])
-  } else if (n === 1){
-    mood = "thinking"
-    line = one([
-      <>You came back to it. Coming back is the part that counts: the answer you get after being
-        wrong is the only one you can be sure is yours.</>,
-      <>It took you more than one go, so this is the version of the slide you will still have next
-        week. The ones that go straight through are the ones that fade.</>,
-    ])
-  } else if (missed === 0 && hints === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time and you never opened a hint. This slide had nothing to teach you, which
-        is worth knowing before you spend an afternoon on the next one.</>,
-      <><b style={{ color: col }}>{n}</b> for {n}, no hints. Nothing here was new, so the useful
-        thing you just learned is that you can move quicker through this part than you thought.</>,
-      <>All {n} landed first time with the hints untouched. Take the free pass, and spend what you
-        saved on the slide that fights back.</>,
-    ])
-  } else if (missed === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, with {hints} hint{s} opened. Opening a hint is asking a question, and
-        asking a question is the entire activity here.</>,
-      <>{n} out of {n}, with {hints} hint{s} read along the way, and{" "}
-        {hints === 1 ? "it cost you nothing" : "not one of them cost you an attempt"}. A hint you
-        open before answering is a question you asked, not one you failed.</>,
-    ])
-  } else if (first === 0){
-    mood = "thinking"
-    line = one([
-      <>Not one of those {n} landed first time, and nothing has gone wrong. You have just found out
-        precisely which step you do not have yet, which is more than most people get out of an hour
-        of reading.</>,
-      <>{n} questions, {cur.tries} attempts in all, and not one of them went in first time. That is
-        not a bad slide. That is the slide where the thing you were missing finally showed
-        itself.</>,
-    ])
-  } else {
-    mood = "thinking"
-    line = one([
-      <><b style={{ color: col }}>{first}</b> of {n} first time. {missed === 1
-        ? <>The one you had to come back to is the one that will still be here next week, so it is
-            worth a second look before you move on.</>
-        : <>The {missed} you had to come back to are the ones that will still be here next week, so
-            they are the ones worth a second look before you move on.</>}</>,
-      <><b style={{ color: col }}>{first}</b> landed straight away and {missed} did not. The {missed === 1
-        ? "one that fought back is the only part" : "ones that fought back are the only part"} of
-        this slide worth re-reading.</>,
-    ])
-  }
-  return (
-    <div style={{ display:"flex", alignItems:"flex-start", gap:"0.85rem", flexWrap:"wrap",
-      margin:"1.1rem 0 0.2rem", padding:"0.9rem 1.05rem", borderRadius:15,
-      border:`1.5px solid ${col}55`, background: dark ? `${col}12` : `${col}0a`,
-      opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)",
-      transition:"opacity 0.45s ease, transform 0.45s ease" }}>
-      <div style={{ flexShrink:0, marginTop:"-0.2rem" }}>
-        <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark}/>
-      </div>
-      <div style={{ flex:"1 1 230px", minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", fontWeight:800,
-          letterSpacing:"0.16em", textTransform:"uppercase", color:col, marginBottom:"0.25rem" }}>
-          how that went
-        </div>
-        <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.65 }}>{line}</div>
-      </div>
-    </div>
-  )
-}
 
-
-
-
-
+// A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
+// This used to draw an index at random and refuse only the one immediately
+// before it, remembered in a ref owned by the call site. Most call sites own
+// their own ref and a question is answered once, so the guard almost never
+// had anything to compare against: across a chapter the draws were
+// independent, and with six lines in a pool two questions in a row landing on
+// the same sentence is a one in six event. It happened, and a coach who says
+// the same sentence twice running stops sounding like anybody.
+// Each pool is now dealt from a shuffled bag held for the whole chapter, so
+// every line is used once before any line is used twice, and a fresh bag
+// never opens with the line the last one closed on. The ref is still written
+// for any caller that reads it.
+const _variantBags = new Map()
 function randomVariant(arr, ref) {
   if (!arr || arr.length === 0) return ""
   if (arr.length === 1) return arr[0]
-  let idx = Math.floor(Math.random() * arr.length)
-  if (idx === ref.current) idx = (idx + 1) % arr.length
-  ref.current = idx
-  return arr[idx]
+  let bag = _variantBags.get(arr)
+  if (!bag || bag.left.length === 0) {
+    const left = arr.slice()
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = left[i]; left[i] = left[j]; left[j] = t
+    }
+    const last = bag ? bag.last : null
+    if (left[0] === last && left.length > 1) { const t = left[0]; left[0] = left[1]; left[1] = t }
+    bag = { left, last }
+    _variantBags.set(arr, bag)
+  }
+  const out = bag.left.shift()
+  bag.last = out
+  if (ref) ref.current = arr.indexOf(out)
+  return out
 }
 
-// Shared pool for every correct-answer moment in this module. Each line names
-// something specific to solving systems (elimination, substitution, matrices,
-// determinants) rather than generic praise that would fit any other module
-// unchanged.
-const CORRECT_LINES = [
+// Two pools, because one line cannot cover both kinds of question this module
+// asks. A reader who has just chosen between elimination and substitution, or
+// engineered a multiplier, has made a MOVE. A reader who has just read a
+// determinant off a grid, or said what 0 = 2 means, has moved nothing: telling
+// them they "went for the move that actually cancels something" names a move
+// that never happened.
+//
+// METHOD: for the questions where a move was chosen. Each line names something
+// specific to solving systems rather than generic praise that would fit any
+// other module unchanged.
+const METHOD_CORRECT = [
   "There it is. You went for the move that actually cancels something.",
-  "Yes. You read the system before grabbing a method, and that is the whole skill.",
+  "Yes. You read the system before grabbing a method, and the skill is mostly that.",
   "Exactly. The equations gave that away and you caught it.",
   "That is the shortcut, spotted instead of ground out.",
   "Right. A call like that saves you three lines of algebra.",
-  "Two equations, one clean move. That is the entire trick.",
+  "Two equations, one clean move. That is the trick.",
   "You are reading the coefficients now, not guessing at them.",
+  "Right. The method that keeps the page in whole numbers is almost always the one to take.",
+  "Yes. You picked the move that removes a variable rather than the one you know best.",
+  "Correct, and the system told you which one. It usually does.",
 ]
 
-// Companion pool for wrong picks: encouraging, never a scold.
-const SYSTEMS_WRONG_LINES = [
-  "No. Look again at what those coefficients let you do.",
-  "Not that one. Is anything already alone, or already set up to cancel?",
-  "Fair guess, wrong one. Read the two equations again, line by line.",
-  "Close. One of the other moves fits this pair better.",
-  "Nope, and it costs you nothing. Trace what that choice does to x and y.",
+// Companion pool for wrong picks on a move: encouraging, never a scold.
+// A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
+// every wrong pick in the module, so no line in it can know which question it
+// landed on. Lines that asserted what the reader had just done were therefore
+// bluffing on most of the questions they reached, and a line that asserted how
+// many options the card held was false wherever a question has fewer. A line
+// may ask, or name something worth checking; the sentence that says what
+// actually went wrong is the per-question note, written for its own question,
+// and it is the only thing allowed to diagnose.
+const METHOD_WRONG = [
+  "No. Look again at what those coefficients let you do. They are the whole hint.",
+  "Not that one. Is anything already alone, or already set up to cancel.",
+  "No. Two equations are two constraints, so ask what each one forbids rather than what it says.",
+  "Close. One of the other moves fits this pair better than yours does.",
+  "No. Trace what that choice does to x and to y separately. A move that clears one and wrecks the other is not a move.",
   "Not it. Line the coefficients up again before you pick.",
+  "No. Which variable disappears if you simply add the two equations as they stand.",
+  "Not that. Ask which move needs no division, because that is the one the page thanks you for.",
+  "Close. Say what you would have to multiply by, and then ask whether you want to.",
 ]
 
-// ── The challenge system, ported from QuadraticModule ──────────────────────────
-// An identical banner on every question, followed by a rolled line from a
-// pool of generic teases, is a dead spot: it is not about the question, it is
-// not about the lesson, and by the third one it stops being read.
-//
-// So a challenge declares what KIND of moment it is, a quick check, a trap, a
-// prediction, the last one on this idea, which keeps consecutive questions
-// from looking identical. `bridge` then gives Pi a line written for THAT
-// question, carrying over from the thing the slide has just taught, which is
-// the hand-over a pool can only stand in for. There is no pool: a challenge
-// either has something worth saying or Pi keeps quiet.
-const CHALLENGE_FLAVOURS = {
-  work:    { icon:"🛠",  label:"Put it to work",          rule:"solid"  },
-  quick:   { icon:"⚡",  label:"Quick one",               rule:"dotted" },
-  trap:    { icon:"🪤",  label:"Mind the trap",           rule:"dashed" },
-  predict: { icon:"🔮",  label:"Call it before you look", rule:"solid"  },
-  listen:  { icon:"👂",  label:"Were you listening?",     rule:"dotted" },
-  prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
-  last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
-}
+// READ: for the questions where the answer was already on the page and the
+// job was to see it. Nothing here claims a move was made.
+const READ_CORRECT = [
+  "Read, not guessed. That is the difference.",
+  "Yes. You looked at what was actually in front of you.",
+  "Exactly. It was already on the page, waiting to be noticed.",
+  "Right, and you got there without solving anything.",
+  "That is it, and you took it off the numbers rather than off a rule.",
+  "Correct. The system had already said that, out loud, before any method started.",
+  "Yes. Nothing was computed there, which is the cheapest kind of right answer.",
+  "Right. Two lines on a grid can only meet in so many ways, and you knew which.",
+  "That one. You asked what the equations are, not what to do with them.",
+]
 
-function ChallengeHead({ dark, accent, topic, flavour="work" }) {
-  const pal = P(dark)
-  const col = accent || pal.sand
-  const FLAV = CHALLENGE_FLAVOURS[flavour] || CHALLENGE_FLAVOURS.work
-  return (
-    <>
-      <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
-        flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
-        <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
-            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
-        </div>
-        {topic && (
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
-            background:"transparent",border:`1px solid ${col}55`,
-            padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
-        )}
-      </div>
-      {FLAV.rule === "solid"
-        ? <div style={{position:"relative",height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-            background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
-        : <div style={{position:"relative",height:0,width:"100%",marginBottom:"0.9rem",
-            borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
-    </>
-  )
-}
-
-// Pi hands over from the lesson to the test, ABOVE the question, because it
-// is about what has just been read rather than about a question not yet
-// reached.
-function CoachBridge({ dark, bridge, answered, onDone }) {
-  if (answered || !bridge) return null
-  return (
-    <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
-        onSpeechEnd={onDone} dark={dark}/>
-    </div>
-  )
-}
+const READ_WRONG = [
+  "No. Go back to what is written and read it again before deciding what it means.",
+  "Not that. Something already on the page rules it out.",
+  "No. Say out loud what each number in front of you actually is, then pick again.",
+  "Close, but a line you have already accepted makes that one impossible.",
+  "No. Read the question once more and name exactly what it is asking for.",
+  "Not it. Describe the thing the question is about in your own words, then pick again.",
+  "No. Check what the question is actually asking before you check your arithmetic.",
+  "Close. The setup above the options is doing more work than it looks like.",
+]
 
 
-// Pi's reaction lives directly INSIDE the already-guaranteed-visible feedback
-// box, never depending on the peripheral CoachOverlay avatar. StepReact is
-// the lightweight version, for a checkpoint that takes one answer in place
-// rather than through a full MCQCard: the same idea as MCQCard's feedback
-// panel below, sized for a one-line strip.
-function StepReact({ dark, ok, reaction }) {
-  const pal = P(dark)
-  if (!reaction) return null
-  return (
-    <motion.div initial={{ opacity:0, y:-4 }} animate={{ opacity:1, y:0 }}
-      style={{ marginTop:"0.6rem", padding:"0.6rem 0.85rem", borderRadius:10,
-        background: ok ? (dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)") : (dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
-        border:`1.5px solid ${ok?pal.sage:"#A32D2D"}` }}>
-      <Coach mood={ok?"correct":"wrong"} message={reaction} size={36} showBubble={true} autoSpeak dark={dark}/>
-    </motion.div>
-  )
-}
+
 
 // The canonical local MCQ equivalent for every discrete multiple-choice
 // question in this module's Learn slides: a real "Show hint" button,
@@ -742,7 +860,12 @@ function StepReact({ dark, ok, reaction }) {
 // question, and Pi's reaction embedded directly in the feedback panel via a
 // small live Coach avatar. There is no "Pi's challenge" ceremony: it mounts
 // as plain in-flow content like everything else on the slide.
-function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, options, correct, explanation, takeaway, hint, onAnswer, onDone, accent, coachTip, slide, correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef }) {
+// `wrongNotes` is the optional per-option version of `wrongNote`: an array
+// indexed the same way as `options`, so a question whose wrong answers are
+// wrong for genuinely different reasons can answer the one that was picked
+// instead of saying one thing to everybody. Entries may be left empty, and
+// anything missing falls back to `wrongNote`.
+function MCQCard({given,  dark, topic="Check the idea", flavour, bridge, prompt, options, correct, explanation, takeaway, hint, wrongNote, wrongNotes, onDone, accent, pool="read", coachTip, slide, correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef }) {
   const pal = P(dark)
   const [picked, setPicked] = useState(null)
   // What the slide's verdict is built from. Refs, not state: none of this is
@@ -750,7 +873,17 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
   const ctxSlide = useContext(SlideCtx)
   const triesRef = useRef(0)
   const hintRef = useRef(false)
-  const solved = picked === correct
+  // Seventeen of the twenty modules deal their options in a random order and
+  // map `correct` through it. These two did not, so the option the author
+  // wrote first was the option the reader saw first, and the author writes
+  // the right one first: on every hard-coded question in this module the
+  // answer sat at the top of the list. A reader who notices that scores full
+  // marks without doing any mathematics, which is the one thing a practice
+  // question must not allow. Same deal as everywhere else: shuffle the
+  // indices once per mount, and ask where `correct` landed.
+  const [shuffled] = useState(()=>{const idx=options.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]};return idx})
+  const newCorrect = shuffled.indexOf(correct)
+  const solved = picked === newCorrect
   const col = accent || pal.sand
   const [reaction, setReaction] = useState("")
   // ONE shared anti-repeat ref pair, handed down by a slide that mounts
@@ -764,21 +897,39 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
   const correctMsgRef = sharedCorrectRef || localCorrectRef
   const wrongMsgRef = sharedWrongRef || localWrongRef
   // A call site can hand Pi a real `coachTip`, the rule that applies, the
-  // trap, what to look at first, and it replaces the generic tease entirely.
-  // The pool is the fallback, not the norm.
-  //
-  // The read of the question is text inside the card rather than a second
-  // spoken line held behind a gate: two portraits and a gate on the
-  // question's own framing is the blocking part, so nothing here is withheld.
+  // trap, what to look at first. It rides in with the hint under the
+  // options rather than being a second bubble over the question.
+  const { setup: promptSetup, ask } = splitAsk(prompt, col)
+  // A prompt that is one bare question has no set-up of its own. The
+  // hand-over line written for that question is exactly what Pi should be
+  // saying at that moment, so it becomes the set-up rather than being
+  // rendered as a separate bubble above the card.
+  const setup = promptSetup || (bridge || null)
+  const spoken = [typeof setup === "string" ? setup : "", askText(prompt)]
+    .filter(Boolean).join(" ")
+  const piSprite = (size) => (
+    // THE CARD ALREADY SAYS THIS. `spoken` is the set-up and the question
+    // joined, and both are printed an inch away at reading size, so
+    // speaking them was the voice reading the page aloud more slowly than
+    // the reader does. Same rule as the slide bar: written, not spoken,
+    // with the speaker beside the question for anyone who wants it.
+    <span style={{display:"inline-flex",flexDirection:"column",alignItems:"center",gap:"0.1rem"}}>
+      <Coach mood="challenge" message={spoken} size={size} showBubble={false}
+        autoSpeak speakOnVisible dark={dark}/>
+      <SpeakThis text={spoken} mood="challenge" dark={dark} size={15}/>
+    </span>
+  )
 
   function pick(i) {
     if (solved) return // locked only once correct; wrong picks stay open
     setPicked(i)
-    const right = i === correct
+    // `i` is the position on screen, not the position in the source array
+    const right = i === newCorrect
     triesRef.current += 1
     playSound(right ? "discover" : "wrong")
-    setReaction(right ? randomVariant(CORRECT_LINES, correctMsgRef) : randomVariant(SYSTEMS_WRONG_LINES, wrongMsgRef))
-    onAnswer?.(right)
+    setReaction(right
+      ? randomVariant(pool==="method" ? METHOD_CORRECT : READ_CORRECT, correctMsgRef)
+      : randomVariant(pool==="method" ? METHOD_WRONG   : READ_WRONG,   wrongMsgRef))
     if (right) {
       const meta = { firstTry: triesRef.current === 1, usedHint: hintRef.current,
         tries: triesRef.current }
@@ -800,8 +951,8 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
           glow in the slide's colour, the question in a card of its own at
           1.55rem, and the options in a responsive grid where each letter
           carries its own hue and deals itself in one at a time. */}
-      <div style={{ position:"relative", overflow:"hidden", borderRadius:20,
-        border:`2px solid ${col}4d`, padding:"1.25rem 1.35rem 1.35rem",
+      <div className="kaus-challenge" style={{ position:"relative", overflow:"hidden", borderRadius:20,
+        border:`2px solid ${col}4d`, padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",
         background: dark
           ? `linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
           : `linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
@@ -810,45 +961,72 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
           borderRadius:"50%", background:col, opacity:dark?0.14:0.09, filter:"blur(60px)",
           pointerEvents:"none" }}/>
 
-        <CoachBridge dark={dark} bridge={bridge} answered={picked!==null}/>
-        <ChallengeHead dark={dark} accent={col} topic={topic} flavour={flavour}/>
+        {/* A QUESTION IS A QUESTION AND A SET OF ANSWERS. EVERYTHING ELSE WENT.
+            What used to stand between the figure above and the options: a
+            coach bubble captioned "before you answer", a banner with an icon
+            and a flavour headline, a pill repeating the topic, an eyebrow
+            reading "The question", a SECOND coach read of the prompt, a hint
+            button, and a rule saying "Pick one of 4". Seven pieces of
+            furniture, three hundred pixels, and by the time the reader had
+            scrolled past them the figure the question is ABOUT was off the
+            top of the screen. A question you cannot see the subject of is
+            not a question, it is a memory test.
 
-        {/* The question, in a card of its own, so it is never mistaken for
-            one more paragraph of the lesson. */}
-        <div style={{ position:"relative", borderRadius:15, padding:"0.95rem 1.1rem",
-          border:`1.5px solid ${col}45`, background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
-          marginBottom:"1rem" }}>
-          <AskBlock node={prompt} col={col} dark={dark}/>
-          {/* Pi's read of the question, under the ask. Without this render
-              the `coachTip` destructured above is written and never seen. */}
-          <CoachRead tip={coachTip} answered={picked!==null} dark={dark} col={col} id="sys-mcqcard"/>
-        </div>
+            So the card holds the ask and the answers. Pi is in it, small, to
+            the left, and Pi READS the question, which costs no space at all
+            because the line he says is the line already on the card. The
+            hint moves under the options and `coachTip` rides in with it. */}
+        <div style={{position:"relative",marginBottom:"1rem"}}>
+                  {/* THE SET-UP IS PART OF THE QUESTION NOW, NOT A BUBBLE ABOVE IT.
+            It used to arrive as Pi with an avatar, a speech tail and a
+            "Coach Pi" label, which made one question look like two things
+            and put a hundred and thirty-nine of them across the project.
+            Simone: "vorrei cercare di togliere queste nuvolette dei messaggi
+            del coach prima di una domanda e invece compattarle insieme alla
+            domanda quando sono rilevanti, altrimenti eliminarle proprio."
+            Pi stays beside the ask itself, where he reads it aloud.
 
-        <div style={{ position:"relative" }}>
-          <HintButton dark={dark} hint={hint} accent={col}
-            onOpen={()=>{ hintRef.current = true }}/>
-        </div>
-
-        <div style={{ position:"relative", display:"flex", alignItems:"center", gap:"0.5rem",
-          marginBottom:"0.55rem" }}>
-          <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.74rem", fontWeight:800,
-            letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2 }}>
-            {picked === null ? `Pick one of ${options.length}` : solved ? "Solved" : "Try another"}
-          </span>
-          <span style={{ flex:1, height:1, background:pal.bdr }}/>
+            AND THEN IT WAS STILL A NOTE. The bubble went, but what
+            replaced it was greyed ink behind a coloured rule, which reads
+            as a margin annotation rather than as the opening line of the
+            ask: a small faded message, then the question under it. Simone:
+            "questa brutta composizione con un messaggino piccolo sopra e la
+            domanda appena sotto." It is now set in the same ink at the same
+            size as the question's own set-up, with nothing drawn around it,
+            which is exactly what AskBlock's `lead` does. One block, read
+            top to bottom, with no second voice in it. */}
+        {setup && <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>{setup}</div>}
+          {/* `given` here is an ARRAY of equation lines, not a node, so it
+              goes through AskBlock's own Given renderer: a bordered panel
+              with one line per equation at hero size. Rendered raw it came
+              out as the two equations concatenated into one string. */}
+          {given && <div style={{marginBottom:"0.75rem"}}>
+            <Given given={given} col={col} dark={dark}/>
+          </div>}
+          <div style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
+            <span style={{flexShrink:0,marginTop:"0.1rem"}}>{piSprite(38)}</span>
+            <div style={{flex:1,minWidth:0,fontFamily:"'Fraunces',serif",
+              fontSize:"clamp(1.42rem,3.2vw,1.8rem)",
+              fontWeight:800,color:pal.ink,lineHeight:1.32,letterSpacing:"-0.012em",
+              overflowWrap:"anywhere",
+              paddingLeft:"0.8rem",borderLeft:`4px solid ${col}`}}>{ask}</div>
+          </div>
         </div>
 
         <div style={{ position:"relative", display:"grid", gap:"0.65rem",
-          gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))" }}>
-          {options.map((opt,i)=>{
+          gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))" }}>
+          {shuffled.map((origIdx,i)=>{
+            const opt = options[origIdx]
             const hue = OPT_HUES(dark)[i % 4]
+          const hueT = OPT_HUES_T(dark)[i % 4]
             const isPicked = i===picked
             const isCorrectPick = isPicked && solved
             const isWrongPick = isPicked && picked!==null && !solved
-            const dimmed = picked !== null && !isPicked && !solved
+            const dimmed = solved && !isPicked   // Dim only once the question is solved. Fading the alternatives after a wrong pick makes them look disabled exactly when the reader should be trying another one.
             let bg=dark?"rgba(255,255,255,0.03)":"#fff", brd=`${hue}55`, txt=pal.ink, fw=600, sh="none"
             if (isCorrectPick) { bg = dark?"rgba(45,90,78,0.24)":"rgba(45,90,78,0.1)"; brd=pal.sage; txt=pal.sage; fw=800; sh="0 6px 20px rgba(45,90,78,0.28)" }
-            if (isWrongPick) { bg = dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.08)"; brd="#A32D2D"; txt="#A32D2D"; sh="0 6px 20px rgba(163,45,45,0.22)" }
+            if (isWrongPick) { bg = dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.11)"; brd="#A32D2D"; txt="#A32D2D"; sh="0 6px 20px rgba(163,45,45,0.22)" }
             return (
               <motion.button key={i}
                 initial={{opacity:0,y:14,scale:0.97}}
@@ -861,15 +1039,15 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
                 whileHover={!solved?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
                 whileTap={!solved?{scale:0.975}:{}}
                 onClick={()=>pick(i)}
-                style={{ background:bg, border:`2px solid ${brd}`, borderRadius:15, padding:"0.95rem 1.05rem",
-                  textAlign:"left", color:txt, fontSize:"1.18rem", fontWeight:fw, cursor:solved?"default":"pointer",
+                style={{ background:bg, border:`2px solid ${brd}`, borderRadius:16, padding:"0.95rem 1.05rem",
+                  textAlign:"left", color:TXT(txt, dark), fontSize:"1.3rem", fontWeight:fw, cursor:solved?"default":"pointer",
                   display:"flex", alignItems:"center", gap:"0.8rem", width:"100%", fontFamily:"inherit",
                   lineHeight:1.4, boxShadow:sh }}>
-                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1rem", width:36, height:36, flexShrink:0,
+                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.12rem", width:36, height:36, flexShrink:0,
                   fontWeight:800, display:"flex", alignItems:"center", justifyContent:"center", borderRadius:12,
-                  background: isCorrectPick ? pal.sage : isWrongPick ? "#A32D2D" : `${hue}1f`,
+                  background: isCorrectPick ? pal.sageF : isWrongPick ? "#A32D2D" : `${hue}1f`,
                   border: `1.5px solid ${isCorrectPick ? pal.sage : isWrongPick ? "#A32D2D" : `${hue}80`}`,
-                  color: (isCorrectPick||isWrongPick) ? "#fff" : hue }}>
+                  color: TXT((isCorrectPick||isWrongPick) ? "#fff" : hueT, dark)}}>
                   {isCorrectPick ? "✓" : isWrongPick ? "✗" : String.fromCharCode(65+i)}
                 </span>
                 <span style={{ minWidth:0 }}>{opt}</span>
@@ -877,15 +1055,25 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
             )
           })}
         </div>
+        {/* The hint lives under the options, where a reader who is stuck
+            goes looking for it, instead of above them where it is one more
+            thing to read past. `coachTip` rides in with it: a reader who
+            opens the hint wants everything there is, and one who does not is
+            not interrupted by a second bubble. */}
+        {(hint||coachTip)&&<div style={{position:"relative",marginTop:"0.85rem"}}>
+          <HintButton dark={dark} accent={col}
+            onOpen={()=>{ hintRef.current = true }}
+            hint={hint} tip={coachTip}/>
+        </div>}
         <AnimatePresence>
           {picked !== null && (
             <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} exit={{opacity:0}}
-              style={{ marginTop:"1rem", padding:"1.05rem 1.2rem", borderRadius:14,
-                background: solved ? (dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)") : (dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
+              className="kaus-ansx kaus-cardx" style={{ marginTop:"1rem", padding:"1.05rem 1.2rem", borderRadius:12,
+                background: solved ? (dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)") : (dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
                 border:`2px solid ${solved?pal.sage:"#A32D2D"}`,
                 boxShadow: solved ? "0 6px 22px rgba(45,90,78,0.18)" : "0 6px 22px rgba(163,45,45,0.15)" }}>
               <div style={{ marginBottom:"0.7rem" }}>
-                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct!" : "Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct" : "Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               {/* A labelled reasoning header separates this block from the
                   reaction above it, and the scoped `.mcq-explain` rule gives
@@ -893,39 +1081,31 @@ function MCQCard({ dark, topic="Check the idea", flavour, bridge, prompt, option
                   face and a coloured rule underneath, so the values and the
                   punchline pop out of the prose without being cut out of the
                   sentence around them. */}
+              {/* THE WORKING LEADS AND THE POINT CLOSES. These were the
+                  other way round: the general statement first, then the
+                  numbers that make it true. A reader who has just answered a
+                  question about particular numbers is handed the
+                  generalisation before the reason for it, which is the one
+                  order in which neither lands. And a wrong pick used to get
+                  both panels withheld and a shrug in their place; it gets
+                  the one sentence that says where it went. */}
               {solved ? (
                 <>
-                  {takeaway && (
-                    <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
-                      style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
-                        border:`2px solid ${pal.sand}`,
-                        background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
-                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-                        letterSpacing:"0.13em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
-                        The point
-                      </div>
-                      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
-                        fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-                        {takeaway}
-                      </div>
-                    </motion.div>
-                  )}
-                  <div className="mcq-explain" style={{ marginTop:takeaway?"0.95rem":0 }}>
-                    <style>{MCQ_EXPLAIN_CSS}</style>
-                    <div style={{ display:"flex", alignItems:"center", gap:"0.4rem", marginBottom:"0.55rem" }}>
-                      <span style={{fontSize:"1.05rem"}}>📐</span>
-                      <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
-                        letterSpacing:"0.12em", textTransform:"uppercase", color:pal.sageT }}>How it follows</span>
-                    </div>
-                    <div style={{ fontSize:"1.3rem", color:pal.ink, lineHeight:1.75 }}>
-                      {explanation}
-                    </div>
-                  </div>
+                  <Reasoning dark={dark}>{explanation}</Reasoning>
+                  <Takeaway dark={dark} col={col}>{takeaway}</Takeaway>
                 </>
               ) : (
-                <div style={{ fontSize:"1.1rem", color:pal.ink, lineHeight:1.75 }}>
-                  Still open. Pick again, and the working turns up as soon as it lands.
-                </div>
+                <>
+                  {/* `picked` is the position ON SCREEN after the deal, so
+                      it has to be mapped back through the order before it can
+                      index a source-ordered list. */}
+                  <WrongNote dark={dark}>
+                    {(wrongNotes && picked !== null && wrongNotes[shuffled[picked]]) || wrongNote}
+                  </WrongNote>
+                  <div style={{ fontSize:"1.2rem", color:pal.ink, lineHeight:1.75 }}>
+                    Card is still open. Go again.
+                  </div>
+                </>
               )}
             </motion.div>
           )}
@@ -962,22 +1142,31 @@ function SlideIntro({ dark, beats }) {
     return !!el && el.offsetParent !== null
   }
 
+  // ARRIVING IS THE TRIGGER, NOT TOUCHING.
+  //
+  // This used to arm a listener and wait for the reader's first tap, which
+  // on a slide people read before they touch anything means Pi introducing
+  // the slide when the slide is already behind them. The line belongs at
+  // the top, so it goes out as soon as this slide is the one on screen.
+  //
+  // It still cannot simply fire on mount: every visited slide stays mounted
+  // and hidden, so a slide that mounts behind the current one would speak
+  // from off screen and fight for the voice. The poll below asks the one
+  // question that tells them apart, and keeps asking, so coming back with
+  // Previous also gets its line. The short delay lets the slide's entrance
+  // settle, so the guide does not land on a card still sliding in.
   useEffect(() => {
-    let fired = false
-    function trigger() {
-      // Not this slide: stay armed and let the visible one take it.
-      if (fired || !onScreen()) return
-      fired = true
-      setOpen(true)
-      window.removeEventListener("pointerdown", trigger)
-      window.removeEventListener("scroll", trigger, true)
+    let taken = false
+    let openTimer = null
+    function take() {
+      if (taken || !onScreen()) return
+      taken = true
+      clearInterval(poll)
+      openTimer = setTimeout(() => setOpen(true), 260)
     }
-    window.addEventListener("pointerdown", trigger)
-    window.addEventListener("scroll", trigger, true)
-    return () => {
-      window.removeEventListener("pointerdown", trigger)
-      window.removeEventListener("scroll", trigger, true)
-    }
+    const poll = setInterval(take, 200)
+    take()
+    return () => { clearInterval(poll); if (openTimer) clearTimeout(openTimer) }
   }, [])
 
   // If the reader moves on while this intro is still talking, the slide goes
@@ -998,80 +1187,239 @@ function SlideIntro({ dark, beats }) {
 
 // A module-level concept-hook slide: two independent roads, drawn on a small
 // illustrated map, that travel on their own business and meet at exactly one
-// junction. The real-world examples ride along the roads as waypoint pins
-// instead of a card grid, the core idea is spoken by the junction itself, and
-// "what's ahead" is a roadmap itinerary rather than a third card row. Slide1
+// junction. One real situation is walked through underneath it in plain
+// words, the core idea is spoken by the junction itself, and
+// "what’s ahead" is a roadmap itinerary rather than a third card row. Slide1
 // keeps its own interactive hook; this one purely sets up WHY a system of
 // equations matters before any mechanics.
+// Every interactive element states, in one short line each: what it lets you
+// change, what to watch while you change it, and what it proves. A playground
+// that cannot answer the third one is a toy. Three chips, the third carrying
+// the weight.
+
+// ── The reader opens the next part themselves ────────────────────────────────
+// A question is answered, the explanation lands, and the next stretch of the
+// slide was already there underneath it. Nothing marked where one ended and
+// the other began, so a reader who had just finished reading an answer found
+// themselves inside something else without noticing the join, and sometimes
+// inside a second question. Simone: "non so dove finisce la spiegazione alla
+// mia risposta precedente e dove inizia la spiegazione successiva".
+//
+// This is NOT a Continue. It changes no page and scrolls nothing: it appends
+// the next stretch below itself and gets out of the way. What it buys is the
+// join, said out loud and chosen by the reader rather than arriving on its
+// own. It carries the name of what is coming, so pressing it is a decision
+// and not a shrug.
+// The chapter's seam is the shared Seam now, keeping its own name for the
+// call sites. See the note on Seam in slideKit for why the capsule went.
+function MoreHere({ dark, accent, children, onClick, done, step, of }) {
+  const pal = P(dark)
+  return <Seam dark={dark} accent={accent || pal.warm} done={done}
+    onClick={onClick} step={step} of={of} label={children}/>
+}
+
+// ── A visible seam between the parts of a long slide ─────────────────────────
+// A slide is one page that grows downward, which is right, but a page that
+// grows for eight thousand pixels with no seam in it reads as one undivided
+// scroll: you press, more arrives, you press again, and nothing ever tells
+// you that a part finished and another started. Simone: "non mi piace per
+// niente che sia tutto così continuo ma senza chiarezza, organizzazione,
+// solo una dopo l'altra, clicchi e vai avanti".
+//
+// This is the seam, and it is deliberately not a button. A Continue in the
+// middle of a slide is what the chapter spent a week removing, because every
+// one of them swapped the page out from under the reader. A rule, a number
+// and four words cost nothing, move nothing, and say the one thing that was
+// missing: you have finished a part, here is the next one.
+// NO COUNTER ON THE MARK. Each of these carried a 1/4, 2/4, 3/3 pill, and
+// Simone: "sta cosa 1/4 Find it by eye dell' 1/4 e tutti gli altri, non mi
+// piace per niente, rimuovila." A fraction on a heading is a progress bar
+// nobody asked for, it fights the slide counter the chapter already has at
+// the top of every page, and the denominators were not even consistent
+// between one slide and the next. The mark keeps its job, which is to say
+// a part has finished and name the next one.
+function StageMark({ dark, children, accent }) {
+  const pal = P(dark)
+  const col = accent || pal.warm
+  return (
+    <motion.div initial={{opacity:0}} whileInView={{opacity:1}} viewport={{once:true}}
+      transition={{duration:0.35}}
+      style={{display:"flex",alignItems:"center",gap:"0.6rem",
+        margin:"1.6rem 0 1rem"}}>
+      <span aria-hidden="true" style={{flexShrink:0,width:9,height:9,borderRadius:"50%",
+        background:col}}/>
+      {/* IT USED TO BE CUT OFF WITH AN ELLIPSIS. At 320 "A DISTANCE IS AN
+          EQUATION" needs 269px and had 215, so the reader was shown "A
+          DISTANCE IS AN EQUA…". A heading wraps; the rule beside it is what
+          shrinks. */}
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)}}>{children}</span>
+      <span aria-hidden="true" style={{flex:1,height:2,borderRadius:1,
+        background:dark?`${col}44`:`${col}33`}}/>
+    </motion.div>
+  )
+}
+
+
+// ── The cinema group, walked by hand ─────────────────────────────────────────
+// The three attempts used to be printed as three finished rows. Simone's
+// standing objection to pages of finished text applies to finished tables
+// too: the reader watches somebody else do the only interesting thing on
+// the screen. One button, and they do the search themselves — each press
+// swaps one adult for a kid and prices the group again, which is exactly
+// the move the whole chapter later replaces with algebra.
+function TicketWalk({ dark }) {
+  const pal = P(dark)
+  const [k, setK] = useState(0)             // how many of the seven are kids
+  const cost = 10 * (7 - k) + 6 * k
+  const hit = cost === 62
+  return (
+    <div style={{margin:"0.2rem 0 1rem"}}>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"0.8rem"}}>
+        {Array.from({length:k+1}).map((_, i) => {
+          const c = 10 * (7 - i) + 6 * i
+          const ok = c === 62
+          return (
+            <motion.div key={i} initial={{opacity:0,x:-6}} animate={{opacity:1,x:0}}
+              style={{display:"flex",alignItems:"baseline",gap:"0.5rem",flexWrap:"wrap",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                color:ok?TXT(pal.sand, dark):pal.ink2,fontWeight:ok?800:500}}>
+              <span>{7 - i} adult{7 - i === 1 ? "" : "s"}, {i} kid{i === 1 ? "" : "s"}</span>
+              <span aria-hidden="true">→</span>
+              <span>€{c}</span>
+              <span style={{fontFamily:"'Inter',sans-serif",fontSize:"1.03rem",
+                fontWeight:ok?700:400,color:ok?TXT(pal.sand, dark):pal.ink2}}>
+                {ok ? "✓ that is the one" : c > 62 ? "too much" : "too little"}
+              </span>
+            </motion.div>
+          )
+        })}
+      </div>
+      <motion.button whileTap={{scale:0.97}}
+        onClick={() => setK(v => (hit ? 0 : Math.min(7, v + 1)))}
+        style={{border:`2px solid ${pal.sand}`,borderRadius:12,minHeight:50,
+          padding:"0.7rem 1.2rem",cursor:"pointer",
+          background:hit ? "transparent" : (dark?`${pal.sand}1e`:`${pal.sand}10`),
+          color:TXT(pal.sand, dark),fontFamily:"'DM Mono',monospace",
+          fontSize:"1.12rem",fontWeight:800}}>
+        {k === 0 ? "Price a group of seven →" : hit ? "↺ Start again" : "Swap one adult for a kid →"}
+      </motion.button>
+    </div>
+  )
+}
+
 function Slide0({next, dark}) {
   const pal = P(dark)
-  const BUILD = [
-    { icon:"⚡", text:<>Make a variable <strong style={{color:pal.warmT}}>vanish</strong> on command</> },
-    { icon:"🧭", text:"One answer, none at all, or infinitely many" },
-    { icon:"🔢", text:"Read a system as a matrix" },
-  ]
+  // The slide used to end in a Continue button and nothing else: nine blocks
+  // read, nothing asked, on the slide carrying the countdown every later
+  // slide leans on. The countdown is put in the reader's hands before the
+  // rule underneath it is stated.
+  // `countDone` gated a second question on this slide that is gone.
+  const [freedomDone, setFreedomDone] = useState(false)
+  // THE COUNTDOWN WAS THREE CARDS SITTING STILL. No equations, one
+  // equation, two equations, and under each one a sentence saying what is
+  // left: a whole plane, a line, a point. It is the idea every later slide
+  // in this chapter leans on, and it was handed over finished, sixty words
+  // of it, on a page that asked nothing of the reader for a hundred and
+  // forty one words. The reader adds the equations now, one press at a
+  // time, and watches the thing they are allowed to choose from shrink in
+  // front of them. The sentence that names what happened arrives after it
+  // has happened.
   // Two roads on a tiny map, each its own straight journey, meeting at one
-  // junction point. Waypoint pins sit at fixed points along each road.
-  const roadA = { x1:24, y1:34, x2:296, y2:132 }   // "2x + y = 7"
-  const roadB = { x1:24, y1:196, x2:296, y2:132 }  // "x − y = 2"
-  const along = (r,t) => ({ x:r.x1+t*(r.x2-r.x1), y:r.y1+t*(r.y2-r.y1) })
-  const pinGPS  = along(roadA, 0.38)
-  const pinGame = along(roadA, 0.74)
-  const pinGrid = along(roadB, 0.52)
+  // junction point. These two are the segments that END at the junction,
+  // with the gold dot at their far end. The two short overshoots drawn past
+  // the junction are what make it a crossing rather than a meeting.
+  const roadA = { x1:24, y1:34, x2:200, y2:106 }   // "2x + y = 7"
+  const roadB = { x1:24, y1:196, x2:200, y2:106 }  // "x − y = 2"
+  const overA = { x1:200, y1:106, x2:276, y2:137 }
+  const overB = { x1:200, y1:106, x2:276, y2:67 }
+  const mapRef = useRef(null), mapK = useFigK(mapRef)
+  // SIZED BY MEASUREMENT NOW, NOT BY ASSUMPTION. This said the figure gets
+  // 250px of a 320px screen, a scale of 0.78, so 15.5 units would render at
+  // 12.1px. Measured: the scale is 0.691 and the labels land at 10.7px,
+  // under the 11.5px floor. figPx asks for a size ON SCREEN and works the
+  // viewBox number out from the width the figure actually got, so it cannot
+  // be wrong about the container; at 390 and wider it returns the 15.5 this
+  // was drawn with and nothing moves.
+  const MAPFS = figPx(11.8, mapK, 15.5)
   return <>
     {/* One sentence, no setup, and no promise about what the module is "all
         about". */}
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Two roads, going their own way: watch where they're forced to agree." },
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"Two roads, going their own way: watch where they’re forced to agree." },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} style={{marginBottom:"1rem"}}>
       {/* The eyebrow names the subject, the same way every other eyebrow in
           this file does, rather than saying where the reader is in the
-          module. It is deliberately not Slide 1's "What a system is", which
+          module. It is deliberately not the next slide's own eyebrow, which
           sits one screen away. */}
       <SectionTitle dark={dark} eyebrow="Systems of equations" accent={pal.warm}>
         What even is a system of equations?
       </SectionTitle>
     </motion.div>
 
-    {/* The hero visual: two converging roads with real-world waypoints on
-        them. */}
+    {/* The hero visual: two converging roads and the one place they are
+        forced to agree. */}
     <motion.div initial={{opacity:0,scale:0.97}} animate={{opacity:1,scale:1}} transition={{delay:0.1,duration:0.4}}
-      style={{background:pal.card,border:`1.5px solid ${pal.bdr}`,borderRadius:18,
-        padding:"0.9rem 0.9rem 0.6rem",marginBottom:"1rem",
-        boxShadow:dark?"0 2px 16px rgba(0,0,0,0.3)":"0 2px 16px rgba(0,0,0,0.06)"}}>
-      <svg viewBox="0 0 320 220" style={{width:"100%",height:"auto",display:"block"}}>
+      style={{background:pal.card,border:`2px solid ${pal.sand}55`,borderRadius:16,
+        overflow:"hidden",marginBottom:"1rem",
+        boxShadow:dark?`0 8px 32px ${pal.sand}22`:`0 6px 24px ${pal.sand}14`}}>
+      <div style={{background:`linear-gradient(135deg, ${pal.sandF}, ${pal.sandF}e0)`,
+        padding:"0.6rem 1.1rem",display:"flex",
+        justifyContent:"space-between",alignItems:"center",gap:"0.8rem",flexWrap:"wrap"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+          color:"rgba(255,255,255,0.92)"}}>two roads, one crossing</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+          color:"#fff"}}>both true at once</div>
+      </div>
+      <div style={{padding:"0.9rem 0.9rem 0.6rem"}}>
+      {/* Two roads meeting. What only the map has is the shape of the claim: two separate lines, each going its
+          own way, and exactly one place where a point lies on both at once.
+          That place is the solution, and this is the slide where the word
+          first means something. */}
+      <svg ref={mapRef} role="img" aria-label="A map with two roads running across it, one labelled 2x + y = 7 and the other x minus y = 2, each coming in from a different corner. The two roads meet at one place, marked by a gold dot with a ring pulsing out of it and captioned: both true, right here."
+        viewBox="0 0 320 220" style={{width:"100%",height:"auto",display:"block"}}>
         <motion.path d={`M ${roadA.x1} ${roadA.y1} L ${roadA.x2} ${roadA.y2}`}
           fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
           initial={{pathLength:0}} animate={{pathLength:1}} transition={{delay:0.2,duration:0.75,ease:"easeInOut"}}/>
         <motion.path d={`M ${roadB.x1} ${roadB.y1} L ${roadB.x2} ${roadB.y2}`}
           fill="none" stroke={pal.sage} strokeWidth={4} strokeLinecap="round"
           initial={{pathLength:0}} animate={{pathLength:1}} transition={{delay:0.2,duration:0.75,ease:"easeInOut"}}/>
+        {/* The two roads carry on past each other. Stopped at the junction
+            they read as two paths that end there, which is a meeting and
+            not a crossing. */}
+        <motion.path d={`M ${overA.x1} ${overA.y1} L ${overA.x2} ${overA.y2}`}
+          fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{delay:0.95,duration:0.4,ease:"easeOut"}}/>
+        <motion.path d={`M ${overB.x1} ${overB.y1} L ${overB.x2} ${overB.y2}`}
+          fill="none" stroke={pal.sage} strokeWidth={4} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{delay:0.95,duration:0.4,ease:"easeOut"}}/>
 
+        {/* SVG TEXT IS IN VIEWBOX UNITS, NOT PIXELS. This map is 320 units
+            wide and is drawn at width:100%, so on a 360px screen it renders
+            at 0.78 and the 13-unit road labels came out at 10.2px, the
+            12-unit caption at 9.4px, under this module's 12px floor. The
+            sizes below are chosen from that scale: 15.5 units x 0.78 is
+            12.1px, and on a wider screen they simply grow with everything
+            else in the figure. */}
         {/* road labels, at their starting ends */}
-        <text x={roadA.x1} y={roadA.y1-10} fontFamily="'DM Mono',monospace" fontSize="13" fontWeight="700" fill={pal.warm}>2x + y = 7</text>
-        <text x={roadB.x1} y={roadB.y1+20} fontFamily="'DM Mono',monospace" fontSize="13" fontWeight="700" fill={pal.sage}>x − y = 2</text>
+        <text x={roadA.x1} y={roadA.y1-10} fontFamily="'DM Mono',monospace" fontSize={MAPFS} fontWeight="700" fill={TXT(pal.warm, dark)}>2x + y = 7</text>
+        {/* +17, NOT +22: THE y HUNG OUT OF THE FRAME. At a baseline of 218
+            in a 220-unit box the descender of the y was cut, which on a
+            320px screen is a visible 1.6px off the bottom of the only
+            figure on the chapter's first slide. Measured with ink metrics
+            rather than the font's em box: at this size the descender needs
+            about 4 units, and 213 leaves them. */}
+        <text x={roadB.x1} y={roadB.y1+17} fontFamily="'DM Mono',monospace" fontSize={MAPFS} fontWeight="700" fill={TXT(pal.sage, dark)}>x − y = 2</text>
 
-        {/* These three pins carry no names of their own. The card row below
-            carries the same three names with a line of explanation attached,
-            and one slide saying the same three things twice says one of them
-            uselessly; the cards sit directly under the map so the emoji on
-            the road and the card below it are plainly the same waypoint. */}
-        <motion.g initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.55}}>
-          <circle cx={pinGPS.x} cy={pinGPS.y} r={5} fill={pal.card} stroke={pal.warm} strokeWidth={2.5}/>
-          <text x={pinGPS.x} y={pinGPS.y-11} textAnchor="middle" fontSize="15">📡</text>
-        </motion.g>
-        <motion.g initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.85}}>
-          <circle cx={pinGame.x} cy={pinGame.y} r={5} fill={pal.card} stroke={pal.warm} strokeWidth={2.5}/>
-          <text x={pinGame.x} y={pinGame.y-11} textAnchor="middle" fontSize="15">🎮</text>
-        </motion.g>
-        <motion.g initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.7}}>
-          <circle cx={pinGrid.x} cy={pinGrid.y} r={5} fill={pal.card} stroke={pal.sage} strokeWidth={2.5}/>
-          <text x={pinGrid.x} y={pinGrid.y+23} textAnchor="middle" fontSize="15">⚡</text>
-        </motion.g>
-
+        {/* THE THREE PINS WENT WITH THE THREE CARDS. A 📡, a ⚡ and a 🎮
+            sat along the roads, named only by the card row underneath that
+            has since been replaced by one worked example. An emoji on a
+            road with nothing to say about it is decoration, and on the
+            first figure of the chapter it competes with the only thing in
+            the frame that matters, which is the junction. */}
         {/* the junction, where both roads are forced to agree */}
         <motion.circle cx={roadA.x2} cy={roadA.y2} r={9} fill={pal.sand}
           initial={{scale:0}} animate={{scale:1}} transition={{delay:1.02,type:"spring",stiffness:340,damping:14}}/>
@@ -1083,53 +1431,108 @@ function Slide0({next, dark}) {
             viewBox edge and is clipped. Right-anchored to a safe inset from
             the edge instead, the whole caption always fits, however close the
             junction itself sits to the border. */}
-        {/* 12px is this module's floor for SVG text. x=312 with
-            textAnchor="end" is what keeps the size safe: right-anchored
-            text grows leftward, so a bigger size still cannot clip on the
-            edge. */}
-        <motion.text x={312} y={roadA.y2+28} textAnchor="end" fontFamily="'DM Mono',monospace" fontSize="12"
-          fontWeight="700" fill={pal.sand}
+        {/* The caption used to sit UNDER the junction, and at the size it
+            needs to be readable on a 360px screen it reached back across
+            the green road. Haloing it out of the road only traded one
+            fault for another: a white notch through the road where the
+            words crossed it.
+            The two roads leave a wide empty wedge between them on the way
+            to the junction, and nothing is ever drawn in it. The caption
+            lives there now. The wedge CLOSES at the junction, so the
+            caption stops at x=230 rather than reaching the dot: at x=288
+            the two roads are five units apart and the last word landed on
+            the orange one. At 230 the corridor is 39 units tall, the
+            caption crosses neither road, and the
+            ring pulsing out of the dot carries the eye the rest of the
+            way. The halo stays as insurance only. */}
+        {/* Below and right of the junction, in the one part of the frame
+            no road reaches, with a leader back up to the dot. Anchored
+            beside the dot it ran straight through road A. */}
+        <motion.line x1={236} y1={168} x2={208} y2={116} stroke={pal.sand} strokeWidth={1.6}
+          initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.25}}/>
+        <motion.text {...figHalo(pal.card, 3)}
+          x={314} y={182} textAnchor="end" fontFamily="'DM Mono',monospace" fontSize={MAPFS}
+          fontWeight="700" fill={TXT(pal.sand, dark)}
           initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.2}}>both true, right here</motion.text>
       </svg>
+      </div>
     </motion.div>
 
-    {/* The three waypoints, spelled out. Each card sits under the pin it
-        belongs to and carries its own accent, since three identical cards
-        in a row is the fastest way to make three different ideas look
-        like one. */}
+    {/* ONE EXAMPLE, WALKED ALL THE WAY, INSTEAD OF THREE EMOJI CHIPS.
+        Three cards sat here, 📡 GPS, "four satellite distances, one
+        position"; ⚡ Power grid, "supply kept equal to demand"; 🎮 3D
+        render, "where two surfaces meet", one under each pin on the map.
+        Simone, and this is the defect he says runs through the whole
+        project: three names with six words each is a list of places the
+        idea gets used, not an explanation of the idea, and a reader who did
+        not already know what a system is learns nothing from any of the
+        three. Worse, they look like content, so the slide feels like it has
+        explained something when it has not.
+        One situation the reader has actually stood in, told in plain words
+        and walked all the way to the answer, does the job the three cards
+        only gestured at: each fact on its own leaves the question wide
+        open, and the two facts together close it to exactly one case. The
+        three map pins went with the cards. */}
+    {/* THE SAME SITUATION, AS A RIDDLE RATHER THAN A STORY. Simone: "questa
+        e carina ... ma non raccontarla come una storia, presentala piuttosto
+        come un indovinello, ma soprattutto senza questo blocco di testo
+        gigante ma in modo piu carino." It was four paragraphs at 1.3rem, two
+        of them explaining what the reader was about to do and one of them
+        explaining what they had just done. A riddle states the facts, asks
+        the question and stops. So: the two facts as two chips, the prices as
+        the small print, one line of question, and then the walk. What it was
+        is said in a single line afterwards, once it has been answered. */}
     <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:1.3}}
-      style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"0.55rem",marginBottom:"1.1rem"}}>
-      {[
-        {icon:"📡",col:pal.warm,title:"GPS",body:"four satellite distances, one position"},
-        {icon:"🎮",col:pal.sand,title:"3D render",body:"where two surfaces meet"},
-        {icon:"⚡",col:pal.sage,title:"Power grid",body:"supply kept equal to demand"},
-      ].map(({icon,col,title,body},i)=>(
-        <motion.div key={i} initial={{opacity:0,scale:0.92}} animate={{opacity:1,scale:1}}
-          transition={{delay:1.34+i*0.1,type:"spring",stiffness:300}}
-          style={{borderRadius:12,padding:"0.7rem 0.6rem",textAlign:"center",
-            border:`1.5px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
-          <div style={{fontSize:"1.4rem",lineHeight:1,marginBottom:"0.35rem"}}>{icon}</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-            letterSpacing:"0.05em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{title}</div>
-          <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.45}}>{body}</div>
-        </motion.div>
-      ))}
+      style={{marginBottom:"1.2rem"}}>
+      <div style={{borderRadius:18, overflow:"hidden", marginBottom:"1rem",
+        border:`2.5px solid ${pal.warm}`,
+        background: dark?`${pal.warm}14`:`${pal.warm}09`}}>
+        <div style={{padding:"1.1rem 1.2rem 1.2rem"}}>
+          <div style={{display:"flex",gap:"0.6rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
+            {[["7","tickets"],["€62","on the receipt"]].map(([n,w])=>(
+              <div key={w} style={{flex:"1 1 130px",borderRadius:12,padding:"0.7rem 0.9rem",
+                background: dark?"rgba(0,0,0,0.25)":"#fff",
+                border:`2px solid ${pal.warm}55`, textAlign:"center"}}>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.4rem)",
+                  fontWeight:800,color:TXT(pal.warmT, dark),lineHeight:1}}>{n}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+                  letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,
+                  marginTop:"0.3rem"}}>{w}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,4.8vw,1.7rem)",
+            fontWeight:700,color:pal.ink,lineHeight:1.35,marginBottom:"0.4rem"}}>
+            How many of them were kids?
+          </div>
+          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.6}}>
+            Adults pay €10, kids pay €6. Seven tickets could be any mix and €62 could
+            be any mix, but only one group of seven costs exactly €62. Go and find it.
+          </div>
+        </div>
+      </div>
+      <TicketWalk dark={dark}/>
+      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:"0.9rem 0 0"}}>
+        That was a system of equations, solved without writing a single x: two facts about the
+        same unknown thing, both true at once, and the answer is the one case that survives
+        both. The two roads above are the same picture drawn instead of counted, and they
+        cross where one pair keeps both facts.
+      </p>
     </motion.div>
-
-    {/* Four beats, three worked examples, the abstraction and the definition,
-        do not fit one 1.08rem paragraph. The definition is the thing the
-        slide exists to deliver, so it is the hero line; the three examples
-        get one card each, colour-matched to the pin that already carries them
-        on the map above. */}
+    {/* The definition is the thing the slide exists to deliver, and it
+        arrives AFTER the cinema group, not before it: by the time these six
+        words appear the reader has already done the thing they describe, so
+        they land as a name for something familiar rather than as a rule to
+        take on trust. */}
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.62}}
       style={{textAlign:"center",marginBottom:"1rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.25rem",fontWeight:700,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
         color:pal.ink,lineHeight:1.25,letterSpacing:"-0.02em"}}>
         Several truths,<br/><span style={{color:pal.sandT}}>all at the same time.</span>
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7,marginTop:"0.6rem"}}>
-        Not one condition. Several. All of them, at once.
-      </div>
+      {/* "Several truths, all at the same time" and "not one condition,
+          several, all of them at once" are the same sentence, one under the
+          other, in two different sizes. The hero line keeps it. */}
     </motion.div>
 
     {/* Two roads crossing is not yet the one idea that makes every later
@@ -1140,90 +1543,193 @@ function Slide0({next, dark}) {
         ways a countdown can end. Stated as a three-beat countdown, not a
         paragraph. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:1.72}}
-      style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1.1rem",
+      className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1.1rem",
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:700,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
         color:pal.ink,lineHeight:1.4,marginBottom:"0.9rem"}}>
-        Every equation you add <span style={{color:pal.sageT}}>costs the unknowns one freedom.</span>
+        Every equation you add <span style={{color:pal.sageT}}>costs the unknowns one freedom,</span>{" "}
+        as long as it says something the ones before it did not.
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(168px,1fr))",gap:"0.55rem"}}>
-        {[
-          {n:"0", eq:"no equations", shape:"a whole plane", col:pal.ink2,
-           body:<>Any pair <b style={{color:pal.ink}}>(x, y)</b> you like. Two unknowns, two freedoms.</>},
-          {n:"1", eq:"2x + y = 7", shape:"a line", col:pal.warm,
-           body:<>Choose x freely and y is <b style={{color:pal.warmT}}>forced</b>. One freedom left.</>},
-          {n:"2", eq:"x − y = 2", shape:"a point", col:pal.sand,
-           body:<>Nothing left to choose. That is <b style={{color:pal.sandT}}>the solution</b>.</>},
-        ].map(({n,eq,shape,col,body},i)=>(
-          <motion.div key={i} initial={{opacity:0,scale:0.9}} animate={{opacity:1,scale:1}}
-            transition={{delay:1.82+i*0.12,type:"spring",stiffness:300}}
-            style={{borderRadius:13,padding:"0.8rem 0.9rem",
-              border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:col,marginBottom:"0.3rem"}}>
-              {n} constraints
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,
-              color:col,lineHeight:1.2,marginBottom:"0.15rem"}}>{shape}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2,
-              marginBottom:"0.4rem"}}>{eq}</div>
-            <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
-          </motion.div>
-        ))}
+      {/* THE COUNTDOWN IS SHOWN, NOT CLICKED. There was a button here
+          marked "Add an equation" that cycled the same frame through three
+          states. Simone: "al momento non ha senso far aggiungere le rette
+          all'utente cliccando un tasto, tanto vale fargliele vedere in un
+          grafico, tanto ancora deve capire tutto". He is right about where
+          this sits: it is the first slide of the chapter, nothing has been
+          defined yet, and a press that only advances a counter is not an
+          act of reasoning, it is a page turn wearing a button. The three
+          states are one picture now, read left to right, and the reader's
+          first real act on this slide is the question underneath, which
+          asks them to read it. */}
+      <SysCountdown dark={dark} pal={pal}/>
+      {/* THE QUESTION THAT USED TO SIT HERE asked, in the abstract, how
+          many pairs can satisfy three equations at once. Simone, rightly:
+          it teaches nothing. Three equations have not appeared anywhere in
+          this chapter and will not; the reader had no picture to run the
+          countdown on, and the four options were separated by a word
+          ("independent") that the card above had slipped in without ever
+          being tested.
+
+          That clause is the whole point. "Costs one freedom, AS LONG AS it
+          says something the ones before it did not" is the only part of the
+          countdown a reader can get wrong, and it is the part that decides
+          two of the three outcomes in this chapter. So the question tests
+          exactly that, on a pair of equations printed right above it, where
+          the reader can check the claim in one step: double the first and
+          you have written the second. */}
+      {/* The MCQ reaches the card's own edges instead of sitting inside its
+          1.2rem side padding. Three nested boxes left the four options about
+          250px wide, and every one of them wrapped to three or four lines. */}
+      {/* FIRST THE PICTURE, THEN THE TRAP. The slide used to open on the
+          doubled-equation question, which asks a reader who has met the
+          word "system" ninety seconds ago to notice that 4x + 2y = 14 is
+          2x + y = 7 in disguise and to reason about what that does to the
+          solution set. Simone: "nella prima slide di un modulo non possiamo
+          gia pretendere che un utente sappia risolvere un sistema di
+          equazioni, piuttosto puoi chiedergli qualcosa per iniziare a farlo
+          entrare nel ragionamento dei sistemi, ricorda che il tutto deve
+          essere sempre progressivo".
+          So the first question is the one the three frames above have just
+          answered: with one equation on the table, how much is still free.
+          It needs no solving and no algebra, only reading the middle
+          picture. The doubled-equation question is the second step, and it
+          arrives once the countdown is something the reader has used. */}
+      <div style={{marginTop:"0.95rem",marginLeft:"-1.2rem",marginRight:"-1.2rem"}}>
+        <MCQCard dark={dark} topic="Reading the countdown" flavour="predict" accent={pal.warm}
+          coachTip="Nothing to solve. Put any number you like in for x and ask whether you still get a say in y."
+          prompt={<>The middle frame. One equation, <b>2x + y = 7</b>, and the whole plane has
+            come down to a line.
+            <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
+              How much freedom is left?
+            </span></>}
+          options={[
+            "One: choose x, and y has no say left",
+            "None: x and y are both decided",
+            "Two, the same as before: one equation decides nothing",
+          ]} correct={0}
+          hint="Set x = 1. The equation becomes 2 + y = 7. Is there still a choice to make about y?"
+          wrongNotes={[
+            null,
+            "Try x = 1 and then x = 2. Both work, and they give different y. If two different pairs survive, nothing has been pinned down yet, and a line is exactly a set of pairs rather than one pair.",
+            "Before the equation, every square on the grid was allowed. After it, only the pairs on one line are. That is a long way from deciding nothing, and it is the point of the countdown.",
+          ]}
+          explanation={<>
+            <ExSteps dark={dark} accent={pal.warm} steps={[
+              <>Choose x first. Say x = 1, and the equation turns into 2 + y = 7, so y has to be 5. No say in it.</>,
+              <>Choose x = 2 instead and y has to be 3. Still no say, and a different pair.</>,
+              <>So one of the two choices survives and the other is spent. <strong>Two unknowns, one equation, one freedom left</strong>, which is the line you are looking at.</>,
+            ]}/>
+          </>}
+          takeaway={<>An equation does not decide your unknowns, it decides how many of them you still get to choose.</>}
+          onDone={()=>setFreedomDone(true)}/>
       </div>
-      {/* Each branch names its own failure. With fewer equations than
-          unknowns nothing is extra, so a contradiction in that branch cannot
-          be blamed on "one of the extra equations": the clash, where there is
-          one, is between the equations that were given. */}
-      <div style={{marginTop:"0.9rem",fontSize:"1.18rem",color:pal.ink,lineHeight:1.7}}>
-        So the working rule is short: <b style={{color:pal.sageT}}>n unknowns want n independent
-        equations</b>. Fewer, and a freedom survives the countdown: infinitely many solutions.
-        More, and the newcomers find no freedom left to take, so each one can only repeat what
-        was already said or <b style={{color:pal.warmT}}>contradict</b> it. That second
-        possibility is open at any count at all, and where it happens nothing survives.
+
+      {/* A SECOND QUESTION USED TO FOLLOW THIS ONE IMMEDIATELY: two
+          equations, one of them the other doubled, and how many pairs make
+          both true. Simone: "che e brutto nella slide che appena dopo una
+          domanda ho subito un'altra domanda." It also taught by surprise, on
+          a trick pair, something the paragraph below says in two lines. The
+          question is gone; the idea it was carrying stays, as the
+          consequence of the question the reader HAS just answered. */}
+      {freedomDone&&<>
+      {/* The reader has just seen a second equation cost nothing. That is
+          half of what can happen to a point once it is pinned: a later
+          equation either agrees with it, as this one did, or disagrees with
+          it. Those two halves are the other two outcomes of the chapter, so
+          they are stated here as the consequence of the question rather
+          than as a rule arriving out of nowhere. */}
+      <div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        One equation left one freedom standing, which is the line you just kept. A second one
+        takes that freedom away and pins the pair to a point, but only if it actually rules
+        something out: an equation that is the first one doubled forbids nothing new, and the
+        line survives it. What counts is how many different{" "}
+        <b style={{color:pal.sageT}}>conditions</b> you hold, not how many lines are written.
       </div>
-      <div style={{marginTop:"0.55rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.7}}>
-        Every outcome in this chapter is that same countdown, ending one of three ways.
+      <div style={{marginTop:"0.55rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        And once a point is pinned, anything you add can only do one of two things: agree with
+        it and say nothing new, or <b style={{color:pal.warmT}}>disagree</b> with it and leave
+        nothing standing at all.
       </div>
+      <div style={{marginTop:"0.55rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>
+        Every outcome in this chapter is that same countdown, ending one of those three ways.
+      </div>
+      </>}
     </motion.div>
 
-    {/* What's ahead, as a roadmap itinerary rather than a third row of
-        cards. */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:2.12}}
-      style={{borderTop:`1px solid ${pal.bdr}`,paddingTop:"1.1rem",marginBottom:"0.5rem"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-        color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:"0.9rem",textAlign:"center"}}>
-        Where this goes next
-      </div>
-      <div style={{display:"flex",alignItems:"flex-start",justifyContent:"center",gap:0,flexWrap:"wrap"}}>
-        {BUILD.map((c,i)=>(
-          <div key={i} style={{display:"flex",alignItems:"flex-start"}}>
-            <motion.div initial={{opacity:0,scale:0.7}} animate={{opacity:1,scale:1}}
-              transition={{delay:2.22+i*0.12,type:"spring",stiffness:320}}
-              style={{display:"flex",flexDirection:"column",alignItems:"center",width:126,textAlign:"center"}}>
-              <div style={{width:38,height:38,borderRadius:"50%",background:dark?"#1a1714":"#fff",
-                border:`2px solid ${pal.warm}`,display:"flex",alignItems:"center",justifyContent:"center",
-                fontSize:"1.15rem",marginBottom:"0.5rem"}}>{c.icon}</div>
-              <div style={{fontSize:"1.02rem",color:pal.ink,lineHeight:1.45}}>{c.text}</div>
-            </motion.div>
-            {i<BUILD.length-1&&(
-              <div style={{width:36,height:2,background:pal.bdr,marginTop:17,
-                backgroundImage:`repeating-linear-gradient(to right, ${pal.bdr} 0 4px, transparent 4px 8px)`}}/>
-            )}
+    {/* THE ROADMAP IS GONE, here for the same reason as in Inequalities:
+        a row of cards promising what the next slides will cover is a
+        contents page in the middle of a lesson. The chapter can just get
+        on with it. */}
+    {freedomDone && <>
+      <Next dark={dark} onClick={next} label="Four satellites, one you →"/>
+    </>}
+  </>
+}
+
+// PipeStage, PipeLink and PAR used to live here, built for the three-panel
+// hunt on Slide 1. That hunt is one picture now, so they went with it.
+// `MIN` used to live here, a second copy of `num` under another name, and
+// the file printed its minus signs through whichever of the two the author
+// happened to remember. One of them.
+
+// ── The system, written so it can be read ───────────────────────────────────
+// Simone's note, and he is right: the two equations were set as two lines of
+// text with "(1)" and "(2)" jammed against them in the same colour and the
+// same weight, so the label and the equation ran together and the pair had
+// no air between them. A system is the object this whole chapter is about
+// and it turns up on nearly every slide, so it gets one component: the
+// number in a chip of its own, each equation in its own colour, real space
+// between the two, and the brace that says they hold at once.
+function SystemCard({ dark, eq1, eq2, note }) {
+  const pal = P(dark)
+  const rows = [
+    { n: "1", eq: eq1, col: pal.warm, colT: pal.warmT },
+    { n: "2", eq: eq2, col: pal.sage, colT: pal.sageT },
+  ]
+  return (
+    <div style={{ display:"flex", alignItems:"stretch", gap:"0.75rem",
+      padding:"0.95rem 1.05rem", borderRadius:16, marginBottom:"0.95rem",
+      background: dark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.62)",
+      border:`2px solid ${pal.bdr}` }}>
+      <svg width="20" height="74" viewBox="0 0 22 56" aria-hidden="true" focusable="false"
+        preserveAspectRatio="none" style={{ flexShrink:0 }}>
+        <path d="M18 2 Q6 2 6 14 L6 23 Q6 28 2 28 Q6 28 6 33 L6 42 Q6 54 18 54"
+          fill="none" stroke={pal.ink2} strokeWidth="2.5" strokeLinecap="round"/>
+      </svg>
+      <div style={{ minWidth:0, display:"flex", flexDirection:"column", gap:"0.6rem",
+        justifyContent:"center", flex:1 }}>
+        {rows.map(({ n, eq, col, colT }) => (
+          <div key={n} style={{ display:"flex", alignItems:"center", gap:"0.7rem", minWidth:0 }}>
+            <span style={{ flexShrink:0, width:28, height:28, borderRadius:9,
+              display:"flex", alignItems:"center", justifyContent:"center",
+              fontFamily:"'DM Mono',monospace", fontSize:"1.03rem", fontWeight:800,
+              color:TXT(colT, dark), border:`1.5px solid ${col}`,
+              background: dark ? `${col}1e` : `${col}10` }}>{n}</span>
+            <span style={{ fontFamily:"'Fraunces',serif",
+              fontSize:"clamp(1.42rem,6vw,1.85rem)", fontWeight:700,
+              color:TXT(colT, dark), lineHeight:1.2, letterSpacing:"-0.01em",
+              overflowWrap:"anywhere", minWidth:0 }}>{eq}</span>
           </div>
         ))}
+        {note && (
+          <div style={{ fontSize:"1.2rem", color:pal.ink2, lineHeight:1.5 }}>{note}</div>
+        )}
       </div>
-    </motion.div>
-
-    <Next dark={dark} onClick={next}/>
-  </>
+    </div>
+  )
 }
 
 // ── S1: Hook intro ─────────────────────────────────────────────────────────
 function Slide1({next, dark}) {
   const pal = P(dark)
+  // ONE PAGE THAT GROWS DOWNWARD, as in Combinatorics. `phase` is no longer
+  // a page number, it is how far down this one page the reader has got, and
+  // it moves on its own: pinning the guess opens the algebra, answering the
+  // y-step question opens the hunt, and finding the crossing opens the
+  // reflection. Nothing is swapped out and nothing is reached by a
+  // Continue; the only Continue left on the slide is the one that leaves
+  // it.
   const [phase, setPhase] = useState(0)
-  // 0=cinematic  1=try it  2=found  3=reflect  4=graph
 
   const [howMethod, setHowMethod] = useState(null)
   const [yStepDone, setYStepDone] = useState(false)
@@ -1239,14 +1745,27 @@ function Slide1({next, dark}) {
   const [huntFound, setHuntFound] = useState(false)
   const triedRef = useRef(new Set([0]))
   const huntY = 7 - 2*huntX
-  const huntGap = huntX - huntY        // equation (2)'s left side, wants 2
-  const huntOk = huntGap === 2
+  const huntOk = huntX - huntY === 2
+  // The two machines, read at the same x. (1) rearranges to y = 7 − 2x and
+  // (2) to y = x − 2, so the vertical distance between them is the error the
+  // reader is closing, and it is zero at exactly one place.
+  const hY1 = 7 - 2*huntX
+  const hY2 = huntX - 2
+  // The plot window is chosen so the two lines run corner to corner: over
+  // x from −1 to 6, (1) sweeps y from 9 down to −5, which is the full height
+  // of the box, and (2) stays comfortably inside it.
+  const hx = v => 20 + ((v + 1.5) / 8) * 265
+  const hy = v => 200 - ((v + 5) / 14) * 190
+
+  // Phase 1's machine: the reader's own x, and every pair they have made.
+  const [mX, setMX] = useState(0)
+  const [mTried, setMTried] = useState(() => new Set([0]))
+  const mY = 7 - 2*mX
   useEffect(()=>{
-    if(phase===2 && huntOk && !huntFound){ setHuntFound(true); playSound("discover") }
+    if(phase>=2 && huntOk && !huntFound){ setHuntFound(true); playSound("discover") }
   },[phase, huntOk, huntFound])
   // x − y runs from −10 (x = −1) to 11 (x = 6), monotonically, so the track
   // below is a genuine "warmer / colder" and never doubles back on itself.
-  const trackX = g => 10 + ((g + 10) / 21) * 280
 
   // Phase 0: the reader drags a pin to predict where the two lines cross. The
   // pin IS the position being taught, so dragging it is the right move.
@@ -1262,6 +1781,12 @@ function Slide1({next, dark}) {
   const trueX0 = gx(3), trueY0 = gy(1)          // (3, 1): the actual solution
   const [guess0, setGuess0] = useState({ x:120, y:64 })
   const [guess0Locked, setGuess0Locked] = useState(false)
+  // The page opens itself as the reader works. Locking the pin earns the
+  // algebra, the y-step question earns the hunt, and finding the crossing
+  // earns the reflection.
+  useEffect(()=>{ if(guess0Locked){ setPhase(p=>Math.max(p,1)); piSilence() } },[guess0Locked])
+  useEffect(()=>{ if(yStepDone) setPhase(p=>Math.max(p,2)) },[yStepDone])
+  useEffect(()=>{ if(huntFound) setPhase(p=>Math.max(p,3)) },[huntFound])
   const [dragging0, setDragging0] = useState(false)
   const svg0Ref = useRef(null)
   const dist0 = Math.hypot(guess0.x-trueX0, guess0.y-trueY0)
@@ -1275,19 +1800,33 @@ function Slide1({next, dark}) {
       y: Math.min(152, Math.max(8, (e.clientY-rect.top)*sy)),
     })
   }
+  // The same guess, placed from the keyboard. Dragging the dot is the only
+  // thing this slide asks for, so without this a reader without a pointer
+  // cannot make the guess the rest of the slide is built on. One press moves
+  // it a tenth of a grid square, which is fine enough to land inside the 30
+  // units that count as finding the crossing; shift moves a whole square.
+  function guessKey(e) {
+    if (guess0Locked) return
+    const fine = U0/10, coarse = U0
+    const d = e.shiftKey ? coarse : fine
+    let { x, y } = guess0
+    if (e.key==="ArrowRight") x += d
+    else if (e.key==="ArrowLeft") x -= d
+    else if (e.key==="ArrowUp") y -= d
+    else if (e.key==="ArrowDown") y += d
+    else return
+    e.preventDefault(); e.stopPropagation()
+    setGuess0({ x: Math.min(292, Math.max(8, x)), y: Math.min(152, Math.max(8, y)) })
+  }
 
   // Pi presence during reading/exploring phases
   useEffect(()=>{
-    if(phase===0) return piPresence("reading", 5000)  // time to read the hook
-    if(phase===1) return piPresence("exploring", 8000) // trying values
-    if(phase===2) return piPresence("exploring", 9000) // hunting for the x
+    if(phase<1) return piPresence("reading", 5000)  // time to read the hook
+    if(phase<2) return piPresence("exploring", 8000) // trying values
+    if(phase<3) return piPresence("exploring", 9000) // hunting for the x
     return ()=>piSilence()
   },[phase])
 
-
-  const W=260, H=160, cx=W/2, cy=H/2, sc=20
-  function svgX(v){ return cx+v*sc }
-  function svgY(v){ return cy-v*sc }
 
   // Two options, and neither is wrong, because both are things the hunt above
   // actually allows. What separates them is what they cost, which is the
@@ -1298,16 +1837,16 @@ function Slide1({next, dark}) {
       reveal:"It worked for two reasons, and neither of them is the method: the crossing happened to land on a whole number, and the dial had only eight places to stop. Take either away and the walk has nothing to recommend it." },
     { key:"read", label:"I read the two equations and worked out which x had to be right", icon:"🎯",
       title:"You did algebra and did not call it that",
-      reveal:"Then you did in your head what the next two slides do on paper: you used one equation against the other instead of testing pairs against both. That move does not care whether the answer is a whole number, which is exactly why it is the one worth learning." },
+      reveal:"Then you did in your head what substitution and elimination do on paper: you used one equation against the other instead of testing pairs against both. That move does not care whether the answer is a whole number, which is exactly why it is the one worth learning." },
   ]
 
   return <>
     {/* One sentence, and it points at what to do. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Find where the two lines agree, and you've found your position." },
+        text:"Find where the two lines agree, and you’ve found your position." },
     ]}/>
-    {phase===0&&(
+    {(
       <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{duration:0.4}}>
 
         {/* GPS story: text first, then the graph */}
@@ -1319,29 +1858,69 @@ function Slide1({next, dark}) {
               above it, heading a notch larger and heavier. */}
           <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.55rem"}}>
             <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-              letterSpacing:"0.16em",textTransform:"uppercase",color:pal.warmT}}>What a system is</div>
+            {/* THIS EYEBROW USED TO READ "What a system is", which is the
+                question the slide before it asks in its own hero and then
+                answers in full, down to the freedom each equation costs.
+                A page headed with the name of what the reader was just
+                given reads as a list of topics rather than a step, and this
+                slide's own first line says it is a step ("by the rule you
+                just met"). What it adds is the awkward case: four
+                measurements for three unknowns, held onto here and cashed
+                in on the last slide, where the fourth satellite pays for
+                the cheap clock. */}
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+              letterSpacing:"0.16em",textTransform:"uppercase",color:pal.warmT}}>One equation too many</div>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.22rem",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
             fontWeight:800,color:pal.warmT,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
             Your GPS has no idea<br/>where you are.
           </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
+          {/* THE THREAD LINE IS GONE, and with it the tallest text block in
+              the chapter. Five pieces of prose stood here in a row, with
+              nothing to look at between any of them: a hand-off recalling
+              the last slide, then the satellites, then a pull quote, then a
+              closing comparison. The hand-off said what the paragraph
+              directly under it then said properly, with numbers, so the
+              reader read the same thought twice before reaching anything to
+              do. The hero line opens the slide on its own now. */}
+          {/* FOUR EQUATIONS FOR A POSITION IN SPACE BREAKS THE RULE THE
+              PREVIOUS SLIDE JUST SET. Three numbers locate you, so a reader
+              who has just been told that more independent equations than
+              unknowns is a contradiction waiting to be found counts 4
+              against 3 and has every right to think this example
+              contradicts itself. It does not, and the reason is the real
+              reason GPS needs a fourth satellite: the receiver's clock is
+              not an atomic clock, so the time offset is a fourth unknown
+              and the count comes out even. One clause, and the chapter's
+              own rule survives its first example.
+              The answer is NOT given here, because the last slide of this
+              chapter asks for it as a question. What this does is make the
+              mismatch deliberate instead of accidental: the reader is told
+              the count looks wrong, told it is not a slip, and left with
+              it. */}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
             It knows one thing about you: your <strong>distance from four satellites</strong>.
-            That is four equations, one per satellite.
+            That is four equations, one per satellite, and your position in space is only{" "}
+            <strong style={{color:pal.sageT}}>three numbers</strong>. By the rule you just met,
+            that is one equation too many. That is not a slip. Hold on to it.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             color:pal.sandT,fontWeight:700,lineHeight:1.4,marginBottom:"0.7rem",
             borderLeft:`4px solid ${pal.sand}`,paddingLeft:"0.8rem"}}>
             You are the one point<br/>that keeps all four true at once.
           </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            Two lines crossing on paper. Four spheres intersecting in space.
-            <strong style={{color:pal.sageT}}> Same idea, different scale.</strong>
-            <br/>And your phone bins the answer and solves the whole thing again a second later,
-            for as long as the map is open.
+          {/* "TWO LINES CROSSING ON PAPER. SAME IDEA, DIFFERENT SCALE" came
+              out of here. The two crossing lines are the figure further down
+              this very slide, which the reader has not reached yet, and the
+              pull quote above already says what the comparison was for. What
+              is left is the one detail nobody expects. */}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+            And it throws that answer away and works the whole thing out again a second later,
+            for as long as you leave the map open.
           </div>
         </motion.div>
+
+        <StageMark dark={dark} accent={pal.sand}>Find it by eye</StageMark>
 
         {/* Stage directions are wasted words here. The question the slide
             actually asks is set at size, with a two word pill under it and
@@ -1354,15 +1933,8 @@ function Slide1({next, dark}) {
             color:pal.ink,lineHeight:1.4}}>
             Where do these two cross?
           </div>
-          <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.6rem",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
-            background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
-            borderRadius:20,padding:"0.42rem 1rem"}}>
-            <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>✥</motion.span>
-            Drag the pin
-          </div>
+          <CuePill dark={dark} col={pal.warm} glyph="✥" kind="down" style={{marginTop:"0.6rem"}}
+            done={guess0Locked} doneLabel="Guess locked">Drag the pin</CuePill>
         </motion.div>
 
         {/* Graph: user drags a pin to predict the crossing point */}
@@ -1372,6 +1944,15 @@ function Slide1({next, dark}) {
             overflow:"hidden",marginBottom:"1rem",touchAction:"none",
             boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 24px rgba(0,0,0,0.08)"}}>
           <svg ref={svg0Ref} viewBox="0 0 300 160" width="100%"
+            tabIndex={guess0Locked?-1:0} role="application"
+            // This svg IS the control, so the picture and the control share
+            // one name: role="img" on the same element would hide the thing
+            // the reader is here to move. The label therefore carries both
+            // halves, the figure first and what to do with it second.
+            aria-label={guess0Locked
+              ? `Two lines crossing on a grid, with the crossing you committed to marked at x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}, and the true crossing beside it.`
+              : `Two lines on a grid, crossing at one point, with your marker at x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}. Use the arrow keys to move it, shift for a whole square.`}
+            onKeyDown={guessKey}
             onPointerDown={e=>{ if(guess0Locked) return; e.currentTarget.setPointerCapture(e.pointerId); setDragging0(true); moveGuess0(e) }}
             onPointerMove={e=>{ if(dragging0) moveGuess0(e) }}
             onPointerUp={()=>setDragging0(false)}
@@ -1411,7 +1992,7 @@ function Slide1({next, dark}) {
               <motion.text
                 initial={{opacity:0}} animate={{opacity:1}}
                 x={trueX0} y={trueY0-20} fontSize={13} textAnchor="middle"
-                fontFamily="DM Mono" fill={pal.sand} fontWeight="bold">you are here</motion.text>
+                fontFamily="DM Mono" fill={TXT(pal.sand, dark)} fontWeight="bold">you are here</motion.text>
             </>}
 
             {/* A soft halo breathes under the pin until it is first moved, so
@@ -1434,436 +2015,573 @@ function Slide1({next, dark}) {
         {!guess0Locked ? (
           <motion.button whileTap={{scale:0.97}} whileHover={{y:-2}}
             onClick={()=>{ setGuess0Locked(true); playSound(guess0Good?"discover":"wrong") }}
-            style={{width:"100%",padding:"0.95rem",background:pal.warm,border:"none",
-              borderRadius:14,color:"#fff",fontSize:"1rem",fontWeight:700,
+            style={{width:"100%",padding:"0.95rem",background:pal.warmF,border:"none",
+              borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,
               cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}55`}}>
             Lock in my guess →
           </motion.button>
         ) : (
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
             <div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.9rem",
-              background:guess0Good?(dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)"):(dark?"rgba(163,45,45,0.1)":"rgba(163,45,45,0.06)"),
+              background:guess0Good?(dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.1)":"rgba(163,45,45,0.11)"),
               border:`1.5px solid ${guess0Good?pal.sage:"#A32D2D"}`,
-              fontSize:"1.05rem",color:pal.ink,lineHeight:1.8}}>
+              fontSize:"1.12rem",color:pal.ink,lineHeight:1.8}}>
               <div style={{marginBottom:"0.6rem"}}>
                 <Coach mood={guess0Good?"correct":"wrong"}
                   message={guess0Good?"Right on the crossing.":"Close. The real one is the gold dot."}
                   size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
-              <div style={{fontSize:"1.15rem",lineHeight:1.8}}>
+              <div style={{fontSize:"1.2rem",lineHeight:1.8}}>
                 {guess0Good
                   ? <>That single point is the only spot that satisfies both lines at once.
-                      It's exactly what your GPS is hunting for, just with two more
+                      It’s exactly what your GPS is hunting for, just with two more
                       dimensions and two more satellites.</>
-                  : <>Your GPS can't eyeball it either:{" "}
+                  : <>Your GPS can’t eyeball it either:{" "}
                       <strong>it solves the two equations exactly</strong>,
-                      the same way you're about to.</>}
+                      the same way you’re about to.</>}
               </div>
             </div>
-            <motion.button whileTap={{scale:0.97}} whileHover={{y:-2}}
-              onClick={()=>{ setPhase(1); piSilence() }}
-              style={{width:"100%",padding:"0.95rem",background:pal.warm,border:"none",
-                borderRadius:14,color:"#fff",fontSize:"1rem",fontWeight:700,
-                cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}55`}}>
-              Find it exactly, with algebra →
-            </motion.button>
           </motion.div>
         )}
       </motion.div>
     )}
 
-    {phase===1&&(
+    {phase>=1&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
+        <StageMark dark={dark} accent={pal.warm}>One equation alone</StageMark>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
           fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>
           Why does this system<br/>
           <em style={{color:pal.warmT}}>have exactly one solution?</em>
         </div>
 
-        {/* The two equations are the object this slide is about, so they get
-            hero size instead of sitting at the same weight as the prose
-            around them. */}
-        <div style={{display:"flex",alignItems:"center",gap:"0.8rem",
-          padding:"1rem 1.1rem",borderRadius:14,marginBottom:"0.9rem",
-          background:dark?"rgba(200,96,42,0.07)":"rgba(200,96,42,0.04)",
-          border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-          <svg width="26" height="68" viewBox="0 0 22 56" style={{flexShrink:0}}>
-            <path d="M18 2 Q6 2 6 14 L6 23 Q6 28 2 28 Q6 28 6 33 L6 42 Q6 54 18 54"
-              fill="none" stroke={pal.warm} strokeWidth="2.5" strokeLinecap="round"/>
-          </svg>
-          <div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",
-              color:pal.warmT,fontWeight:700,marginBottom:"0.15rem",letterSpacing:"-0.01em"}}>2x + y = 7</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",
-              color:pal.sageT,fontWeight:700,letterSpacing:"-0.01em"}}>x − y = 2</div>
-          </div>
-        </div>
+        <SystemCard dark={dark} eq1="2x + y = 7" eq2="x − y = 2"/>
 
         {/* Four beats, each line alone is infinite, both together pin one
             point, reason rather than calculate, and here is the substitution
             to try: lead line, two cards, then the concrete setup for the
             question below. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.7rem",textAlign:"center"}}>
-          One line each. One point together.
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.9rem"}}>
-          {[
-            {col:pal.warm,head:"Each alone",val:"∞",sub:"any (x, y) on that line works"},
-            {col:pal.sage,head:"Both at once",val:"1",sub:"the single point they share"},
-          ].map(({col,head,val,sub},i)=>(
-            <div key={i} style={{borderRadius:12,padding:"0.7rem 0.8rem",textAlign:"center",
-              border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:800,
-                letterSpacing:"0.08em",textTransform:"uppercase",color:col}}>{head}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
-                color:col,lineHeight:1.15}}>{val}</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.45}}>{sub}</div>
-            </div>
-          ))}
-        </div>
-        {/* The most load-bearing sentence on this slide is that an equation
-            in two unknowns is a MACHINE that converts one into the other.
-            That one reading is the whole reason substitution exists, it is
-            why a line has one degree of freedom, and it is what the next two
-            slides build on, so it gets hero treatment rather than sitting in
-            a 1.18rem tinted paragraph as an aside, plus the line on when to
-            reach for it. */}
-        <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
-          border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.5rem"}}>
-            {/* The eyebrow names the idea underneath it, which is that one
-                equation is a machine, rather than telling the reader how to
-                think. The instruction is already carried by the card's own
-                hero line and by the run-it question below. */}
-            What one equation really is
+        {/* THE ANSWER WAS PRINTED ABOVE THE QUESTION. Two cards stood here,
+            "each alone, ∞, any (x, y) on that line works" and "both at once,
+            1, the single point they share", under a line reading "one line
+            each, one point together". That is the answer to the heading
+            directly above them, AND the answer to the multiple choice
+            underneath, which asks what 2x + y = 7 settles on its own. A
+            reader who has read the card has nothing left to work out.
+            It was also the third telling: slide 0 builds exactly this, as
+            three frames going from a whole plane to a line to a point.
+            The question is left standing now, and the reader answers it by
+            running the machine below and looking at the pairs that come
+            out. The conclusion lands under the question, where it is
+            earned. */}
+
+        {/* THE MACHINE IS OPERATED, NOT DESCRIBED. This used to be a card
+            that explained the idea and then asked "2(1) + y = 7, what is y?",
+            which is seven minus two with a question mark on it: the reader
+            did no reasoning, because the reasoning had all been done for
+            them in the paragraph above. Now they turn the dial themselves,
+            watch a y come back for every x they try, and the pairs stack up
+            underneath. The question that follows asks what that stack means,
+            which is the thing the slide is actually for. */}
+        <div className="kaus-cardx" style={{borderRadius:16,padding:"1.05rem 1.1rem",marginBottom:"0.9rem",
+          border:`2.5px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sageT, dark),
+            marginBottom:"0.5rem"}}>
+            run equation (1) yourself
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,5.4vw,1.5rem)",
+            fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.85rem"}}>
             One equation is not a fact about two numbers. It is a{" "}
             <span style={{color:pal.sageT}}>machine that turns x into y</span>.
           </div>
-          <div style={{textAlign:"center",padding:"0.5rem 0 0.6rem"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,
-              color:pal.warmT,lineHeight:1.25,letterSpacing:"-0.015em"}}>
-              2x + y = 7 <span style={{color:pal.ink2,fontSize:"1.5rem"}}>becomes</span> y = 7 − 2x
+
+          <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.75rem"}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
+              color:pal.ink,flexShrink:0,letterSpacing:"-0.015em",minWidth:"4rem"}}>
+              x = <span style={{color:pal.warmT}}>{num(mX)}</span>
+            </span>
+            <DragGauge value={mX} min={-1} max={6} step={1} color={pal.warm} dark={dark}
+              ariaLabel="x, the value you are feeding the equation"
+              valueText={`x = ${say(mX,0)}`}
+              onChange={v=>{ setMX(v); setMTried(t=>{ const n=new Set(t); n.add(v); return n }) }}/>
+          </div>
+
+          <div style={{borderRadius:12,padding:"0.8rem 0.9rem",marginBottom:"0.7rem",
+            background:dark?"rgba(0,0,0,0.24)":"rgba(255,255,255,0.7)",
+            border:`1.5px solid ${pal.bdr}`}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem,5.6vw,1.8rem)",
+              fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
+              overflowWrap:"anywhere"}}>
+              y = 7 − 2(<span style={{color:pal.warmT}}>{num(mX)}</span>) ={" "}
+              <motion.span key={`m${mY}`} initial={{scale:1.3,opacity:0.5}} animate={{scale:1,opacity:1}}
+                transition={{type:"spring",stiffness:400,damping:18}}
+                style={{display:"inline-block",color:pal.sageT,fontWeight:900}}>{num(mY)}</motion.span>
+            </div>
+            <div style={{marginTop:"0.3rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.5}}>
+              You picked x. You did not get to pick y.
             </div>
           </div>
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-            Feed it any x and it hands back the only y that keeps equation (1) true. That is
-            exactly what <b style={{color:pal.sageT}}>one degree of freedom</b> looks like from
-            the inside, and it is the entire mechanism behind{" "}
-            <b style={{color:pal.sageT}}>substitution</b>: a machine like this can be poured into
-            the other equation to delete a variable from it.
-          </div>
-          <div style={{marginTop:"0.6rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.75}}>
-            Reach for it the moment one variable is alone, or one step away from alone.
-            Run the machine once, on any x you like, and watch it refuse to let you pick y too.
+
+          {/* The pairs the reader has made, kept. The point of the question
+              below is that this list could go on for ever, and a list you
+              can see getting longer makes that argument on its own. */}
+          <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem",alignItems:"center"}}>
+            {[...mTried].sort((a,b)=>a-b).map(v=>(
+              <span key={v} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                fontWeight:800,borderRadius:999,padding:"0.14rem 0.6rem",
+                color:TXT(pal.sageT, dark),border:`1.5px solid ${pal.sage}77`,
+                background:dark?`${pal.sage}18`:`${pal.sage}0d`}}>
+                ({num(v)}, {num(7-2*v)})
+              </span>
+            ))}
+            {mTried.size < 3 && (
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                color:pal.ink2,fontWeight:700}}>…try a few more</span>
+            )}
           </div>
         </div>
 
-        {/* The arena brings its own frame, so this wrapper is only a spacing
-            stack. */}
-        {/* This card's coachTip frames the question against the machine the
-            reader built two blocks up and says nothing about what the machine
-            returns: performing the arithmetic there would be the hint's job
-            and the explanation's answer, and it would be the same sentence
-            four of this module's tips are built on. */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem",marginBottom:"0.9rem"}}>
-          <MCQCard dark={dark} topic="Forcing y from x" flavour="predict"
-            coachTip="The rearranged line two blocks up is a machine you already built. Nothing new is being asked for here: this is the first x you get to put into it."
-            prompt={<>Run the machine at <strong>x = 1</strong>: equation (1) becomes <strong>2(1) + y = 7</strong>. What y does it hand back?</>}
-            options={["5","9","−5","2"]} correct={0}
-            hint="Only one number in that line is still unknown. Tidy the left side until y is the last thing standing, and read what has to sit opposite it."
+          <MCQCard dark={dark} topic="What one equation settles" flavour="predict"
+            coachTip="Look at the pairs you made, not at the arithmetic that made them. Every one of them keeps equation (1) true."
+            given={<div>
+              {/* THE EQUATION THE QUESTION IS ABOUT. It was printed at the
+                  top of the slide and the question named it as "equation
+                  (1)" several screens below, so answering meant scrolling
+                  back to find out what it was. Simone: "ogni domanda che
+                  fai deve avere tutto ciò che serve per rispondervi a
+                  portata visiva o almeno quasi." */}
+              <div style={{display:"flex",alignItems:"baseline",gap:"0.55rem",
+                marginBottom:"0.5rem",flexWrap:"wrap"}}>
+                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                  fontWeight:800,color:TXT(pal.warmT, dark)}}>(1)</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.8rem)",
+                  fontWeight:800,color:pal.ink,lineHeight:1.2}}>2x + y = 7</span>
+              </div>
+              <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.5,
+                marginBottom:"0.45rem"}}>
+                and the pairs you just made from it:
+              </div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem"}}>
+                {[0,1,2,3].map(v=>(
+                  <span key={v} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                    fontWeight:800,borderRadius:999,padding:"0.16rem 0.65rem",
+                    color:TXT(pal.warmT, dark),border:`1.5px solid ${pal.warm}`,
+                    background:dark?`${pal.warm}1a`:`${pal.warm}0d`}}>
+                    ({num(v)}, {num(7-2*v)})
+                  </span>
+                ))}
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                  color:pal.ink2,fontWeight:800,alignSelf:"center"}}>…</span>
+              </div>
+            </div>}
+            prompt={<>So what does <strong>2x + y = 7</strong>, on its own, actually settle?</>}
+            options={[
+              "Nothing alone, but it ties them: fix either one and the other follows",
+              "It settles x and y both, once the arithmetic is done properly",
+              "It settles neither, and the pairs you made were only approximations",
+              "It settles y, since y is the one the machine hands back",
+            ]}
+            wrongNotes={[
+              null,
+              "Both would mean one pair and only one. You built several pairs that all worked, and that is the test: an equation that settled both would have refused every pair but one.",
+              "They were exact, not approximate. Put any of them back in and the two sides come out equal to the last digit. What the equation does not do is pick which pair.",
+              "The machine hands y back because you handed it an x first. Give it a different x and it hands back a different y, so neither of the two is settled on its own.",
+            ]} correct={0}
+            hint="You chose a different x every time and the machine never once refused. Ask what it DID refuse you."
+            wrongNote="Count what you were free to do. You picked any x you liked and the machine never objected, so x is not settled. But the moment you picked, y was decided for you, so y is not free either. Neither is pinned, and yet they are not independent."
             explanation={<>
-              <ExSteps dark={dark} accent={pal.warm} steps={[
-                <>The x-term is now just a number: 2(1) = <strong>2</strong>, so the equation reads 2 + y = 7.</>,
-                <>Nothing is left to choose. y has to be <strong>5</strong>.</>,
+              <ExSteps dark={dark} accent={pal.sage} steps={[
+                <>Every x you tried was allowed, so the equation does not fix x.</>,
+                <>Every one of them came back with exactly one y, so it does not leave y free either.</>,
+                <>What it fixes is the <strong>relationship</strong>: one freedom spent, one left. That is a line, and every point on it is a solution.</>,
               ]}/>
-              <div style={{marginTop:"0.7rem"}}>You never picked y. The equation picked it for you the instant you fixed x. Which leaves the real question: was x = 1 the right thing to feed it?</div>
+              <ExNote dark={dark} accent={pal.sage} label="Which is why one equation is never enough">
+                A second equation is a second machine with its own opinion about which y goes
+                with which x. The pair they agree on is the only place both are satisfied, and
+                finding it is the whole of this chapter.
+              </ExNote>
             </>}
-            takeaway={<>Fix one unknown and a linear equation forces the other. You only ever get to choose once per line.</>}
+            takeaway={<>One linear equation in two unknowns pins neither of them. It spends one freedom and leaves one, which is exactly what a line is.</>}
             onDone={()=>setYStepDone(true)}/>
-          {yStepDone && <Next dark={dark} onClick={()=>setPhase(2)}/>}
         </div>
       </motion.div>
     )}
 
-    {/* ── Phase 2: the hunt ────────────────────────────────────────────────
-        The machine above is a real machine, so it is wired to a dial: pick an
-        x, (1) hands back the only y it allows, and (2) says whether that pair
-        is the crossing. The reader walks it in, rather than being told "x =
-        3, y = 1" and then asked how it was found. */}
-    {phase===2&&(
+    {/* ── Phase 2: the hunt, in ONE picture ───────────────────────────────
+        The previous version of this was a pipeline: a dial, a panel where
+        (1) handed back a y, a chip carrying the pair, and a third panel
+        where (2) judged it, with a warmer-colder track underneath. Four
+        places to look, and the mathematics was spread across all of them.
+        What the reader is actually doing has one natural picture, and this
+        chapter has already drawn it: two lines, and a point sliding along
+        the first one. The bar between the two lines IS the error, and it
+        closes at exactly one x. */}
+    {phase>=2&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:700,
+        <StageMark dark={dark} accent={pal.sage}>Both at once</StageMark>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.55rem"}}>
           (1) let you choose.<br/>
           <em style={{color:pal.warmT}}>(2) will not.</em>
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          x = 1 forced y = 5. Give that pair to the second equation and it wants{" "}
-          <b style={{color:pal.sageT}}>x − y = 2</b> but gets <b style={{color:"#A32D2D"}}>−4</b>,
-          so (1, 5) sits on the first line and nowhere near the second. Only one x survives both.
-          Go and find it.
+
+        <SystemCard dark={dark} eq1="2x + y = 7" eq2="x − y = 2"/>
+
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+          Both equations are machines, and they disagree. Feed the same x to each and they hand
+          back two different y values. <b style={{color:pal.warmT}}>Close that gap</b> and you
+          have solved the system, because that is the one place both are telling the truth at
+          once.
         </div>
 
-        <div style={{background:pal.bg2,border:`1.5px solid ${pal.bdr}`,borderRadius:16,
-          padding:"1rem 1.1rem",marginBottom:"0.9rem"}}>
-          {/* The two roles, generator and judge, ARE what this playground
-              teaches, so they are set at 1.02rem rather than in a caption
-              slot above 2rem readouts. */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>
-            (1) hands back y
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.8rem"}}>
-            y = 7 − 2(<span style={{color:pal.warmT}}>{huntX}</span>) ={" "}
-            <motion.span key={`hy${huntY}`} initial={{scale:1.25}} animate={{scale:1}}
-              transition={{type:"spring",stiffness:420,damping:17}}
-              style={{display:"inline-block",color:pal.warmT,fontWeight:800}}>{huntY}</motion.span>
-          </div>
+        <div style={{background:dark?"#0e0c08":"#faf7f2",borderRadius:16,
+          border:`2px solid ${huntOk?pal.sage:pal.warm}`,padding:"0.8rem 0.9rem 1rem",
+          marginBottom:"0.9rem",transition:"border-color 0.3s"}}>
+          <svg role="img" viewBox="0 0 300 210"
+            aria-label={`Two lines on a grid. At x equals ${say(huntX,0)}, equation one gives y equals ${say(hY1,0)} and equation two gives y equals ${say(hY2,0)}, ${huntOk?"which are the same, so the two dots have met and the gap is closed":`a gap of ${say(Math.abs(hY1-hY2),0)} between them`}.`}
+            style={{width:"100%",height:"auto",display:"block"}}>
+            {/* grid */}
+            {[-2,-1,1,2,3,4,5,6].map(v=>(
+              <line key={`v${v}`} x1={hx(v)} y1={10} x2={hx(v)} y2={200}
+                stroke={dark?"#2a241d":"#e7e0d4"} strokeWidth={1}/>
+            ))}
+            {[-4,-2,2,4,6,8].map(v=>(
+              <line key={`h${v}`} x1={10} y1={hy(v)} x2={290} y2={hy(v)}
+                stroke={dark?"#2a241d":"#e7e0d4"} strokeWidth={1}/>
+            ))}
+            <line x1={10} y1={hy(0)} x2={290} y2={hy(0)} stroke={pal.ink2} strokeWidth={1.6}/>
+            <line x1={hx(0)} y1={10} x2={hx(0)} y2={200} stroke={pal.ink2} strokeWidth={1.6}/>
+            {[2,4,6].map(v=>(
+              <text key={`xl${v}`} x={hx(v)} y={hy(0)+15} textAnchor="middle" fontFamily="DM Mono"
+                fontSize="12" fill={dark?"#5a5048":"#6f685d"} aria-hidden="true">{v}</text>
+            ))}
+            {[4,8,-4].map(v=>(
+              <text key={`yl${v}`} x={hx(0)-7} y={hy(v)+4} textAnchor="end" fontFamily="DM Mono"
+                fontSize="12" fill={dark?"#5a5048":"#6f685d"} aria-hidden="true">{num(v)}</text>
+            ))}
+            {/* the two lines */}
+            <line x1={hx(-1)} y1={hy(9)} x2={hx(6)} y2={hy(-5)}
+              stroke={pal.warm} strokeWidth={3} strokeLinecap="round"/>
+            <line x1={hx(-1)} y1={hy(-3)} x2={hx(6)} y2={hy(4)}
+              stroke={pal.sage} strokeWidth={3} strokeLinecap="round"/>
+            <text x={hx(-1)+6} y={hy(9)+14} textAnchor="start" fontFamily="DM Mono"
+              fontSize="12.5" fontWeight="800" fill={TXT(pal.warmT, dark)}>(1)</text>
+            <text x={hx(6)-4} y={hy(4)-9} textAnchor="end" fontFamily="DM Mono"
+              fontSize="12.5" fontWeight="800" fill={TXT(pal.sageT, dark)}>(2)</text>
+            {/* THE GAP: the one thing the reader is closing */}
+            <line x1={hx(huntX)} y1={hy(hY1)} x2={hx(huntX)} y2={hy(hY2)}
+              stroke={huntOk?pal.sage:"#A32D2D"} strokeWidth={6} strokeLinecap="round"
+              opacity={huntOk?0:0.75}
+              style={{transition:"x1 0.25s, x2 0.25s, y1 0.25s, y2 0.25s"}}/>
+            <circle cx={hx(huntX)} cy={hy(hY1)} r={8} fill={pal.warm}
+              stroke={dark?"#0e0c08":"#faf7f2"} strokeWidth={2.5}
+              style={{transition:"cx 0.25s, cy 0.25s"}}/>
+            <circle cx={hx(huntX)} cy={hy(hY2)} r={8} fill={pal.sage}
+              stroke={dark?"#0e0c08":"#faf7f2"} strokeWidth={2.5}
+              style={{transition:"cx 0.25s, cy 0.25s"}}/>
+            {huntOk && (
+              <motion.circle cx={hx(3)} cy={hy(1)} r={9} fill="none" stroke={pal.sage}
+                strokeWidth={3} style={{transformBox:"fill-box",transformOrigin:"center"}}
+                initial={{scale:1,opacity:0.9}} animate={{scale:[1,2.6],opacity:[0.9,0]}}
+                transition={{duration:1.6,repeat:Infinity,ease:"easeOut"}}/>
+            )}
+          </svg>
 
-          <div style={{display:"flex",alignItems:"center",gap:"0.75rem",marginBottom:"1.1rem"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-              color:pal.warmT,flexShrink:0,minWidth:"3.4rem"}}>x = {huntX}</span>
+          <div style={{display:"flex",alignItems:"center",gap:"0.8rem",margin:"0.6rem 0 0.7rem"}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
+              color:pal.ink,flexShrink:0,minWidth:"3.6rem",letterSpacing:"-0.015em"}}>
+              x = <span style={{color:pal.warmT}}>{num(huntX)}</span>
+            </span>
             <DragGauge value={huntX} min={-1} max={6} step={1} color={pal.warm} dark={dark}
+              ariaLabel="x, the value being tried" valueText={`x = ${say(huntX,0)}`}
               disabled={huntFound}
               onChange={v=>{ if(huntFound) return; triedRef.current.add(v); setHuntX(v) }}/>
           </div>
 
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",
-            color:huntOk?pal.sageT:pal.ink2,marginBottom:"0.35rem"}}>
-            (2) judges the pair
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em"}}>
-            x − y = {huntX} − {huntY} ={" "}
-            <motion.span key={`hg${huntGap}`} initial={{scale:1.25}} animate={{scale:1}}
-              transition={{type:"spring",stiffness:420,damping:17}}
-              style={{display:"inline-block",fontWeight:800,
-                color:huntOk?pal.sageT:"#A32D2D"}}>{huntGap}</motion.span>
-            <span style={{color:pal.ink2,fontSize:"1.1rem",fontFamily:"'DM Mono',monospace"}}>
-              {" · wanted 2"}
+          {/* ONE LINE OF WORKING, left to right, and it is the same line a
+              person would write by hand. */}
+          <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",
+            fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.02rem,3.9vw,1.2rem)",
+            fontWeight:800,lineHeight:1.6}}>
+            <span style={{color:TXT(pal.warmT, dark)}}>(1) gives y = {num(hY1)}</span>
+            <span style={{color:pal.ink2}}>·</span>
+            <span style={{color:TXT(pal.sageT, dark)}}>(2) wants y = {num(hY2)}</span>
+            <span style={{color:pal.ink2}}>·</span>
+            <span style={{color:TXT(huntOk?pal.sageT:"#A32D2D", dark)}}>
+              {huntOk ? "gap 0, they agree" : `gap ${Math.abs(hY1-hY2)}`}
             </span>
           </div>
-
-          {/* Warmer or colder, on one track. x − y climbs from −10 to 11
-              without ever turning back, so the marker moving towards the
-              green tick is honest feedback rather than decoration. */}
-          <svg viewBox="0 0 300 46" style={{width:"100%",height:"auto",display:"block",marginTop:"0.5rem"}}>
-            <line x1={10} y1={30} x2={290} y2={30} stroke={pal.bdr} strokeWidth={3} strokeLinecap="round"/>
-            <line x1={trackX(2)} y1={18} x2={trackX(2)} y2={42} stroke={pal.sage} strokeWidth={2.5} strokeLinecap="round"/>
-            <text x={trackX(2)} y={13} textAnchor="middle" fontFamily="'DM Mono',monospace"
-              fontSize="12" fontWeight="700" fill={pal.sageT}>2</text>
-            <circle cx={trackX(huntGap)} cy={30} r={8} fill={huntOk?pal.sage:pal.warm}
-              stroke={dark?"#181510":"#f2ede4"} strokeWidth={2.5}
-              style={{transition:"cx 0.28s cubic-bezier(.2,.7,.3,1), fill 0.25s"}}/>
-          </svg>
-
-          <div style={{textAlign:"center",marginTop:"0.4rem"}}>
-            <motion.span key={`hv${huntGap}`} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
-              style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                letterSpacing:"0.08em",textTransform:"uppercase",
-                color:huntOk?pal.sageT:pal.warmT,
-                background:huntOk?(dark?`${pal.sage}22`:`${pal.sage}12`):(dark?`${pal.warm}22`:`${pal.warm}12`),
-                border:`1.5px solid ${huntOk?pal.sage:pal.warm}`,borderRadius:20,
-                padding:"0.4rem 1rem"}}>
-              {huntOk ? "both equations true" : huntGap < 2 ? "under 2 · raise x" : "over 2 · lower x"}
-            </motion.span>
-          </div>
+          {!huntFound && (
+            <div style={{marginTop:"0.45rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
+              {hY1 > hY2
+                ? "The orange dot is above the green one. Move x to the right."
+                : "The orange dot is below the green one. Move x to the left."}
+            </div>
+          )}
         </div>
 
         {huntFound&&(
           <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-            <motion.div initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
-              transition={{type:"spring",stiffness:280}}
-              style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:700,
-                color:pal.sageT,textAlign:"center",marginBottom:"0.5rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.8rem,7.4vw,2.2rem)",
+              fontWeight:800,color:pal.sageT,textAlign:"center",marginBottom:"0.5rem",
+              letterSpacing:"-0.02em"}}>
               x = 3, y = 1 ✓
-            </motion.div>
-            <div style={{padding:"0.8rem 1rem",borderRadius:10,marginBottom:"0.9rem",
-              background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-              border:`1.5px solid ${pal.sage}44`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-              Equation (1) fixed y = 1 the instant you chose x = 3, and equation (2) agreed:
-              3 − 1 = 2.
-              <br/><strong style={{color:pal.sageT}}>Both constraints met, and you are the one who
-              found it.</strong>
             </div>
-            <Next dark={dark} onClick={()=>setPhase(3)}/>
+            <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
+              background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.1)",
+              border:`2px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+              The two dots met, which is the two lines crossing. And it happens{" "}
+              <b style={{color:pal.sageT}}>once</b>: the gap was shrinking steadily the whole way
+              in and it keeps right on going afterwards, so it can only pass through zero at one
+              x. That is why a pair of crossing lines has one solution and not two.
+            </div>
           </motion.div>
         )}
       </motion.div>
     )}
-
-    {/* ── Phase 3: what that search actually cost ──────────────────────────── */}
-    {phase===3&&!howMethod&&(
+    {/* ── Phase 3: what the search cost, and the picture it was all along ──
+        The old slide spent a whole extra screen on the two lines crossing,
+        after the reader had just spent two minutes watching exactly that
+        happen. The claim belongs here, under the count of what the hunt
+        cost, where it is the answer to "so what do I do when walking does
+        not work". */}
+    {/* THE QUESTION STAYS ON THE PAGE. It used to be gated on `!howMethod`,
+        so the two choices and the line that frames them vanished at the
+        instant of the press and the answer appeared where they had been.
+        The reader loses what they were answering exactly when the answer
+        arrives, and the page jumps by the difference in height between the
+        two blocks. Simone: "appena ho risposto mi ha fatto un grande scroll
+        up sopra la slide che non serviva a niente".
+        Neither choice is marked right, because neither is: the picked one
+        is simply the one you picked, and it can be changed. */}
+    {phase>=3&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:700,
+        <StageMark dark={dark} accent={pal.sand}>What that cost</StageMark>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
           color:pal.ink,lineHeight:1.45,textAlign:"center",marginBottom:"0.3rem"}}>
           How did you get there?
         </div>
-        <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,textAlign:"center",
+        <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7,textAlign:"center",
           marginBottom:"0.9rem"}}>
-          Neither answer is the wrong one. They cost different amounts.
+          Both answers are honest. They cost very different amounts.
         </div>
-        {methods.map(({key,label,icon})=>(
+        {methods.map(({key,label,icon})=>{
+          const picked = howMethod===key
+          return (
           <motion.button key={key} whileHover={{scale:1.02,y:-2,borderColor:pal.warm,boxShadow:dark?"0 4px 16px rgba(0,0,0,0.3)":"0 4px 16px rgba(0,0,0,0.08)"}} whileTap={{scale:0.96}}
-            onClick={()=>{setHowMethod(key);playSound("tick"); coachSay("idle", key==="guess"?"It landed because the answer was a whole number. That will not last.":"Then you were already doing the thing the next two slides are about.")}}
-            style={{display:"flex",alignItems:"center",gap:"0.7rem",
+            onClick={()=>{setHowMethod(key);playSound("tick")}}
+            aria-pressed={picked}
+            className="kaus-cardx" style={{display:"flex",alignItems:"center",gap:"0.7rem",
               width:"100%",padding:"0.95rem 1.1rem",marginBottom:"0.5rem",
-              borderRadius:11,border:`1.5px solid ${pal.bdr}`,textAlign:"left",
-              fontSize:"1.12rem",cursor:"pointer",lineHeight:1.5,transition:"border-color 0.2s",
-              background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",color:pal.ink}}>
-            <span style={{fontSize:"1.35rem",flexShrink:0}}>{icon}</span>
-            <span>{label}</span>
+              borderRadius:12,border:`2px solid ${picked?pal.warm:pal.warm+"55"}`,textAlign:"left",
+              fontSize:"1.2rem",cursor:"pointer",lineHeight:1.5,transition:"border-color 0.2s,background 0.2s",
+              boxShadow:picked?`0 0 0 3px ${pal.warm}22`:"none",
+              background:picked?(dark?`${pal.warm}1f`:`${pal.warm}12`):(dark?"rgba(255,255,255,0.04)":"#fff"),
+              color:pal.ink}}>
+            <span style={{fontSize:"1.4rem",flexShrink:0}}>{icon}</span>
+            <span style={{flex:1,minWidth:0}}>{label}</span>
+            {picked && <span aria-hidden="true" style={{flexShrink:0,fontSize:"1.2rem",
+              color:TXT(pal.warm, dark),fontWeight:800}}>✓</span>}
           </motion.button>
-        ))}
+        )})}
       </motion.div>
     )}
 
-    {phase===3&&howMethod&&(
+    {phase>=3&&howMethod&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"1rem 1.1rem",borderRadius:14,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
+        {/* THE BILL, in the reader's own numbers. */}
+        <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:16,marginBottom:"0.9rem",
+          background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.1)",
           border:`2px solid ${pal.sage}`}}>
-          <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.45rem"}}>
-            <span style={{fontSize:"1.6rem",lineHeight:1}}>
+          <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.5rem"}}>
+            <span style={{fontSize:"1.7rem",lineHeight:1}}>
               {methods.find(m=>m.key===howMethod)?.icon}
             </span>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:800,
-              color:pal.sageT,lineHeight:1.3}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+              color:TXT(pal.sageT, dark),lineHeight:1.3}}>
               {methods.find(m=>m.key===howMethod)?.title}
             </span>
           </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
             {methods.find(m=>m.key===howMethod)?.reveal}
           </div>
-          <div style={{marginTop:"0.7rem",fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-            fontWeight:800,letterSpacing:"0.04em",color:pal.ink2}}>
-            x values put through the machine: {triedRef.current.size} of the 8 the dial offered
-          </div>
-        </div>
 
-        {/* The reason, where a table of contents would otherwise sit: a
-            search approaches an answer and an algebraic move produces one,
-            and the gap between those two verbs is the whole rest of the
-            module. */}
-        <div style={{borderRadius:16,padding:"1.05rem 1.15rem",marginBottom:"0.9rem",
-          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-            What searching costs
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
-            A search <span style={{color:pal.sandT}}>approaches</span> the answer. Algebra{" "}
-            <span style={{color:pal.sandT}}>produces</span> it.
-          </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-            Nothing forces a crossing onto a whole number, and the moment it sits at 2.37 a walk
-            along x can get closer forever without arriving. Add a third unknown and you are no
-            longer walking a line, you are hunting through a volume.
-          </div>
-          <div style={{marginTop:"0.6rem",fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-            So the next two slides are moves that hand you the number instead:{" "}
-            <b style={{color:pal.warmT}}>elimination</b> deletes a variable by cancelling it,{" "}
-            <b style={{color:pal.sageT}}>substitution</b> deletes it by replacing it. Neither one
-            ever tries a value.
-          </div>
-        </div>
-
-        <motion.button whileHover={{y:-2,background:dark?`${pal.warm}1a`:`${pal.warm}0d`}} whileTap={{scale:0.97}} onClick={()=>setPhase(4)}
-          style={{width:"100%",padding:"0.75rem",background:"transparent",
-            border:`2px solid ${pal.warm}`,borderRadius:10,color:pal.warmT,
-            fontSize:"0.95rem",fontWeight:700,cursor:"pointer",transition:"background 0.2s"}}>
-          Show me on a graph →
-        </motion.button>
-      </motion.div>
-    )}
-
-    {phase>=4&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{background:dark?"#0e0c08":"#f5f0e8",borderRadius:14,
-          border:`1.5px solid ${pal.bdr}`,padding:"0.5rem 0.8rem",marginBottom:"0.9rem"}}>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%">
-            <line x1={8} y1={cy} x2={W-8} y2={cy}
-              stroke={dark?"#3a3028":"#c8c0b4"} strokeWidth={1.5}/>
-            <line x1={cx} y1={8} x2={cx} y2={H-8}
-              stroke={dark?"#3a3028":"#c8c0b4"} strokeWidth={1.5}/>
-            {/* SVG floors: axis numbers at 12px, the two line labels at 13px,
-                and the solution point's own coordinates at 17px, since that
-                pair is the whole point of the picture. */}
-            {[-4,-3,-2,-1,1,2,3,4].map(v=>(
-              <text key={v} x={svgX(v)} y={cy+15} fontSize={12} textAnchor="middle"
-                fontFamily="DM Mono" fill={dark?"#5a5048":"#888070"}>{v}</text>
+          <div style={{display:"grid",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(140px, 100%), 1fr))",gap:"0.55rem"}}>
+            {[
+              {k:"you", n:String(triedRef.current.size), lab:"x values you tried",
+               col:pal.warm, colT:pal.warmT},
+              {k:"dial", n:"8", lab:"the dial offered", col:pal.sand, colT:pal.sandT},
+              {k:"real", n:"∞", lab:"x could have been", col:pal.ink2, colT:pal.ink2},
+            ].map(({k,n,lab,col,colT})=>(
+              <div key={k} style={{borderRadius:12,padding:"0.6rem 0.5rem",textAlign:"center",
+                minWidth:0,border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+                  color:TXT(colT, dark),lineHeight:1.1}}>{n}</div>
+                <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.45,
+                  overflowWrap:"anywhere"}}>{lab}</div>
+              </div>
             ))}
-            <line x1={svgX(-1)} y1={svgY(9)} x2={svgX(4.5)} y2={svgY(-2)}
-              stroke={pal.warm} strokeWidth={2.5} strokeLinecap="round"/>
-            <text x={W-10} y={svgY(-2)+4} fontSize={13} textAnchor="end"
-              fontFamily="DM Mono" fill={pal.warm} fontWeight="bold">2x+y=7</text>
-            <line x1={svgX(-2)} y1={svgY(-4)} x2={svgX(4.5)} y2={svgY(2.5)}
-              stroke={pal.sage} strokeWidth={2.5} strokeLinecap="round"/>
-            <text x={W-10} y={svgY(2.5)-7} fontSize={13} textAnchor="end"
-              fontFamily="DM Mono" fill={pal.sage} fontWeight="bold">x−y=2</text>
-            <motion.circle r={0} initial={{r:0}} animate={{r:11}}
-              transition={{type:"spring",stiffness:300}}
-              cx={svgX(3)} cy={svgY(1)}
-              fill={pal.sand} stroke={dark?"#0e0c08":"#f5f0e8"} strokeWidth={2.5}
-              style={{filter:`drop-shadow(0 2px 8px ${pal.sand}aa)`}}/>
-            <motion.text initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.4}}
-              x={svgX(3)+15} y={svgY(1)+6} fontSize={17}
-              fontFamily="Fraunces" fill={pal.sand} fontWeight="bold">(3, 1)</motion.text>
-          </svg>
+          </div>
+
+          {/* THE REASON THE CHAPTER CONTINUES. Said with a number the reader
+              can check against their own screen. */}
+          <div style={{marginTop:"0.85rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            The dial only ever offered you eight whole numbers, and the answer happened to be one
+            of them. Change the 7 to an 8 and the crossing moves to{" "}
+            <b style={{color:pal.warmT}}>x = 10/3</b>, which no dial would have handed you.
+            {/* "and then it never works again" is not true, and the same
+                overstatement was in Polynomials. Guessing does not break:
+                a finer dial, or halving the gap, reaches 10/3 eventually.
+                What it stops being is practical, and the reader can tell
+                the difference, so the honest version is the one that
+                sells the method better anyway. Simone, on the version of
+                this in Polynomials: "ponendo così tante regole
+                inutilmente limiti e confondi l'utente." */}
+            Walking works right up until the answer stops being a number you would think to
+            try. Nothing breaks: a finer dial would still get there in the end. It simply
+            stops being a way to <b style={{color:pal.warmT}}>find</b> an answer and becomes a
+            way to check one you already have, which is what the rest of this chapter is for.
+          </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.9rem",textAlign:"center"}}>
-          Every equation is a line.<br/>
-          Every system is one question:<br/>
-          <em style={{color:pal.sandT}}>where do they cross?</em>
+
+        {/* THE PAYOFF, merged in rather than given a screen of its own. The
+            two lines and their crossing have been on this reader's screen
+            for the last two minutes; what they have not been told is that
+            this is the whole subject. */}
+        <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.15rem",marginBottom:"0.9rem",
+          border:`2.5px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.75rem)",
+            fontWeight:800,color:pal.ink,lineHeight:1.4,letterSpacing:"-0.015em"}}>
+            Every equation is a line.<br/>
+            Every system is one question:{" "}
+            <span style={{color:pal.sandT}}>where do they cross?</span>
+          </div>
+          <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            The rest of this chapter is about getting to that crossing{" "}
+            <b style={{color:pal.sandT}}>without walking</b>: two moves that take you straight
+            there, whatever the numbers are, and one more that tells you in advance whether a
+            crossing exists at all.
+          </div>
         </div>
-        <SlideVerdict dark={dark} accent={pal.warm}/>
+
         <LevelBadge dark={dark} label="System = find the crossing point"/>
-        <Next dark={dark} onClick={next}/>
+        <Next dark={dark} onClick={next} label="Make a letter disappear →"/>
       </motion.div>
     )}
+
   </>
 }
 
 // ── Tiny balance-scale widget: a true equation is a scale that stays level ────
-function BalanceScale({ leftVal, rightVal, dark }) {
+// ── The balance scale ────────────────────────────────────────────────────────
+// Simone: "molto carina ma puoi renderla ancora migliore". Three things were
+// wrong with the old drawing, and all three were costing it meaning rather
+// than polish.
+//
+//  · The pans ROTATED WITH THE BEAM. A real pan hangs straight down whatever
+//    the beam does, and a pan tilted at eleven degrees reads as a drawing of
+//    a scale rather than as a scale. The hanging points are now worked out
+//    in trigonometry and the trays are drawn upright at them.
+//  · The weight was a NUMBER PRINTED IN A BOX. The whole experiment is "I
+//    put three more on this side", so the three are now three blocks you can
+//    count, stacked on top of the five that were already there. Different
+//    stack heights are the thing the eye is meant to catch.
+//  · It was 220 by 104, a stamp. It fills the column, with a plinth, a
+//    pivot and a pointer swinging against a fixed notch, so level is
+//    something you can see rather than something the caption claims.
+function BalanceScale({ left, right, dark }) {
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
-  const diff = rightVal - leftVal
-  const angle = Math.max(-11, Math.min(11, diff * 3.5))
+  const lv = left.base + left.add
+  const rv = right.base + right.add
+  const diff = rv - lv
+  const deg = Math.max(-11, Math.min(11, diff * 3.5))
+  const rad = deg * Math.PI / 180
   const balanced = diff === 0
   const col = balanced ? pal.sage : pal.warm
+  const PX = 150, PY = 64, ARM = 106, STR = 54
+  const hangs = [
+    { s:-1, v:lv, pack:left,  tint:pal.warm, tintT:pal.warmT },
+    { s: 1, v:rv, pack:right, tint:pal.sage, tintT:pal.sageT },
+  ].map(h => ({ ...h,
+    hx: PX + h.s*ARM*Math.cos(rad),
+    hy: PY + h.s*ARM*Math.sin(rad) }))
+
   return (
     <div style={{display:"flex",flexDirection:"column",alignItems:"center",padding:"0.3rem 0 0.5rem"}}>
-      <svg width="220" height="104" viewBox="0 0 220 104">
-        <line x1="110" y1="96" x2="110" y2="38" stroke={pal.ink2} strokeWidth="4" strokeLinecap="round"/>
-        <polygon points="99,96 121,96 110,86" fill={pal.ink2}/>
-        <motion.g animate={{ rotate: angle }} transition={{ type:"spring", stiffness:170, damping:14 }}
-          style={{ transformOrigin:"110px 38px" }}>
-          <line x1="30" y1="38" x2="190" y2="38" stroke={pal.ink} strokeWidth="4" strokeLinecap="round"/>
-          <line x1="30" y1="38" x2="30" y2="62" stroke={pal.ink2} strokeWidth="2"/>
-          <line x1="190" y1="38" x2="190" y2="62" stroke={pal.ink2} strokeWidth="2"/>
-          <motion.rect initial={{fill:col}} x="6" y="62" width="48" height="26" rx="8" fill={col}
-            animate={{ fill: col }} transition={{ duration:0.25 }}/>
-          <text x="30" y="80" textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff"
-            fontFamily="'DM Mono',monospace">{leftVal}</text>
-          <motion.rect initial={{fill:col}} x="166" y="62" width="48" height="26" rx="8" fill={col}
-            animate={{ fill: col }} transition={{ duration:0.25 }}/>
-          <text x="190" y="80" textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff"
-            fontFamily="'DM Mono',monospace">{rightVal}</text>
+      {/* The scale is the argument, not an illustration of it: a true
+          equation is a scale that stays level, and the reader is watching
+          whether it tips. */}
+      <svg ref={figRef} role="img" aria-label={`A balance scale. The left pan carries ${lv} and the right pan carries ${rv}, so the beam ${balanced ? "stays level" : rv > lv ? "tips to the right" : "tips to the left"}.`}
+        viewBox="0 0 300 206" style={{width:"100%",maxWidth:340,height:"auto",display:"block"}}>
+        {/* plinth, column, pivot */}
+        <rect x={108} y={188} width={84} height={8} rx={4} fill={pal.ink2} opacity={0.85}/>
+        <polygon points={`128,188 172,188 160,164 140,164`} fill={pal.ink2} opacity={0.6}/>
+        <line x1={PX} y1={166} x2={PX} y2={PY} stroke={pal.ink2} strokeWidth={5} strokeLinecap="round"/>
+        {/* The fixed notch the pointer is read against. It sits clear above
+            the pointer's tip rather than under it, or the two overlap at
+            the one setting where the reader most needs to see them agree. */}
+        <line x1={PX} y1={21} x2={PX} y2={31} stroke={pal.ink2} strokeWidth={2.5}
+          strokeLinecap="round" opacity={0.6}/>
+
+        {/* beam, with the pointer riding on it. Animating x2/y2 on a bare
+            <line> hands SVG an undefined attribute on the first frame and
+            the console fills with "Expected length". The pointer is part of
+            the beam anyway, so it turns with it on the same spring. */}
+        <motion.g animate={{ rotate: deg }} transition={{ type:"spring", stiffness:170, damping:14 }}
+          style={{ transformOrigin:`${PX}px ${PY}px` }}>
+          <line x1={PX-ARM} y1={PY} x2={PX+ARM} y2={PY} stroke={pal.ink} strokeWidth={5} strokeLinecap="round"/>
+          <line x1={PX} y1={PY} x2={PX} y2={PY-26} stroke={col} strokeWidth={3.5} strokeLinecap="round"/>
         </motion.g>
+        <circle cx={PX} cy={PY} r={6} fill={pal.ink}/>
+
+        {/* The pans hang upright at the ends of the beam, wherever those
+            ends have got to. */}
+        {hangs.map(({s,v,pack,tint,tintT,hx,hy})=>(
+          <motion.g key={s} animate={{ x:hx-PX, y:hy-PY }}
+            transition={{ type:"spring", stiffness:170, damping:14 }}>
+            {/* A YOKE, not one cord down the middle. A single string from
+                the beam to the centre of the tray gets drawn straight
+                through the load sitting on it, which is both wrong and
+                unreadable: the "5" came out with a line through the digit.
+                Two cords from a short bail to the two corners of the tray
+                leave the middle clear, which is where everything the reader
+                is meant to count lives. */}
+            <line x1={PX-14} y1={PY} x2={PX+14} y2={PY} stroke={pal.ink2} strokeWidth={2}
+              strokeLinecap="round"/>
+            <line x1={PX-14} y1={PY} x2={PX-34} y2={PY+STR} stroke={pal.ink2} strokeWidth={1.6}/>
+            <line x1={PX+14} y1={PY} x2={PX+34} y2={PY+STR} stroke={pal.ink2} strokeWidth={1.6}/>
+            {/* the tray */}
+            <rect x={PX-38} y={PY+STR} width={76} height={7} rx={3.5} fill={col}/>
+            {/* the base load, five, as one block */}
+            <rect x={PX-23} y={PY+STR-17} width={46} height={17} rx={4}
+              fill={pal.ink2} opacity={0.26} stroke={pal.ink2} strokeWidth={1}/>
+            <text x={PX} y={PY+STR-8} textAnchor="middle" dominantBaseline="middle"
+              fontFamily="'DM Mono',monospace" fontSize={figPx(12.2, figK, 12)} fontWeight="800"
+              fill={dark?"#e8e0d4":"#1a1814"}>{pack.base}</text>
+            {/* and what the reader added, as blocks to count */}
+            {/* Each row is centred on the stack rather than left-aligned,
+                so a row of one does not hang off the side of the row of
+                three underneath it. */}
+            {Array.from({length:Math.min(6,pack.add)}).map((_,i)=>{
+              const r = Math.floor(i/3), c = i%3
+              const n = Math.min(3, Math.min(6,pack.add) - r*3)
+              const x0 = PX - (n*11 - 2)/2
+              return <rect key={i} x={x0+c*11} y={PY+STR-17-11-r*11}
+                width={9} height={9} rx={2} fill={tint}/>
+            })}
+            <text x={PX} y={PY+STR+26} textAnchor="middle"
+              fontFamily="'Fraunces',serif" fontSize={19} fontWeight="800"
+              fill={TXT(tintT, dark)}>{v}</text>
+          </motion.g>
+        ))}
       </svg>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
-        letterSpacing:"0.04em",color:col}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+        letterSpacing:"0.04em",color:TXT(col, dark),marginTop:"0.2rem"}}>
         {balanced ? "⚖️ still level" : "⚠ it tips: not equal any more"}
       </div>
     </div>
@@ -1875,13 +2593,19 @@ function BalanceScale({ leftVal, rightVal, dark }) {
 // arrives as a payoff line only after both outcomes have been felt.
 function BalanceWhy({ dark }) {
   const pal = P(dark)
-  const [mode, setMode] = useState("both") // "both" | "left"
-  const [amt, setAmt] = useState(0)
+  // THE OPENING STATE IS NEITHER OF THE TWO ANSWERS AND NOT AN EMPTY SCALE.
+  // "Add to both sides" with two in each pan opened on the punchline: the
+  // card promises that only one of the two moves keeps the scale level and
+  // then showed that move, done. Backing the weight off to 0 was no better,
+  // because at 0 both moves leave the scale level, so "still level" sat
+  // under a scale that proved nothing and the promise above it could not be
+  // checked at all. It opens on the move that TIPS, left pan only with three
+  // on it: a reader who taps nothing sees one move that fails, and the
+  // legal one is the one they go and find.
+  const [mode, setMode] = useState("left") // "both" | "left"
+  const [amt, setAmt] = useState(3)
   const [triedBoth, setTriedBoth] = useState(false)
   const [triedLeft, setTriedLeft] = useState(false)
-
-  const leftVal = 5 + amt
-  const rightVal = mode === "both" ? 5 + amt : 5
 
   function changeMode(m) {
     setMode(m)
@@ -1895,14 +2619,30 @@ function BalanceWhy({ dark }) {
   const discovered = triedBoth && triedLeft
 
   return (
-    <div style={{background:pal.bg2,border:`1.5px solid ${pal.bdr}`,borderRadius:14,
-      padding:"1rem 1.1rem",marginBottom:"1rem"}}>
-      {/* The scale says by itself that it starts at 5 = 5 and that weight can
+    <div style={{background:pal.bg2,border:`2px solid ${pal.warm}55`,borderRadius:12,
+      overflow:"hidden",marginBottom:"1rem",
+      boxShadow:dark?`0 8px 32px ${pal.warm}22`:`0 6px 24px ${pal.warm}14`}}>
+      <div style={{background:`linear-gradient(135deg, ${pal.warmF}, ${pal.warmF}e0)`,
+        padding:"0.6rem 1.1rem",display:"flex",
+        justifyContent:"space-between",alignItems:"center",gap:"0.8rem",flexWrap:"wrap"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+          color:"rgba(255,255,255,0.92)"}}>
+          {/* The opening pans already carry weight, so the idle prompt asks
+              for the two moves rather than for weight that is on there. */}
+          {triedBoth&&triedLeft ? "both moves tried" : triedBoth||triedLeft ? "now try the other one" : "try both moves"}
+        </div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+          color:"#fff"}}>
+          {triedBoth&&triedLeft ? "✓" : mode==="both" ? "both sides" : "left only"}
+        </div>
+      </div>
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem"}}>
+      {/* The scale says by itself what is in each pan and that weight can
           be added, so the equation gets hero size with the live weight inside
           it, the invitation shrinks to a two word pill, and the gauge handle
           carries the motion cue. */}
       <div style={{textAlign:"center",marginBottom:"0.3rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.25rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
           color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em"}}>
           5 + <motion.span key={`l${amt}`} initial={{scale:1.3}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
@@ -1911,7 +2651,7 @@ function BalanceWhy({ dark }) {
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{display:"inline-block",color:pal.sageT,fontWeight:800}}>{mode==="both"?amt:0}</motion.span>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:600,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,
           color:pal.ink,marginTop:"0.45rem",lineHeight:1.45}}>
           Is adding to an equation even allowed?
         </div>
@@ -1920,49 +2660,43 @@ function BalanceWhy({ dark }) {
             experiment settles, which of the two moves is legal on an
             equation. The payoff itself still arrives live, after both modes
             have been felt. */}
-        <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.7,marginTop:"0.5rem",
-          maxWidth:440,marginLeft:"auto",marginRight:"auto"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginTop:"0.5rem",
+          maxWidth:440,marginLeft:"auto",marginRight:"auto",textAlign:"left"}}>
           Watch the <b style={{color:pal.ink}}>pans</b>, not the numbers. Only one of these two
           moves leaves the scale level, and that one is the only one algebra lets you do.
         </div>
-        <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.55rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,
-          background:dark?`${pal.sage}22`:`${pal.sage}12`,border:`1.5px solid ${pal.sage}`,
-          borderRadius:20,padding:"0.38rem 0.95rem"}}>
-          <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>↔</motion.span>
-          Add weight
-        </div>
+        <CuePill dark={dark} col={pal.sage} style={{marginTop:"0.55rem"}}
+          done={discovered} doneLabel="Both tried">Add weight</CuePill>
       </div>
 
-      <BalanceScale leftVal={leftVal} rightVal={rightVal} dark={dark}/>
+      <BalanceScale left={{base:5, add:amt}} right={{base:5, add:mode==="both"?amt:0}} dark={dark}/>
 
       <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",marginBottom:"0.7rem"}}>
         <motion.button whileHover={{scale:1.04}} whileTap={{scale:0.96}}
           onClick={()=>changeMode("both")}
           style={{padding:"0.5rem 1.05rem",borderRadius:9,cursor:"pointer",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             border:`1.5px solid ${pal.sage}`,
-            background:mode==="both"?pal.sage:"transparent",
-            color:mode==="both"?"#fff":pal.sageT}}>
+            background:mode==="both"?pal.sageF:"transparent",
+            color:TXT(mode==="both"?"#fff":pal.sageT, dark)}}>
           add to both sides
         </motion.button>
         <motion.button whileHover={{scale:1.04}} whileTap={{scale:0.96}}
           onClick={()=>changeMode("left")}
           style={{padding:"0.5rem 1.05rem",borderRadius:9,cursor:"pointer",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             border:`1.5px solid ${pal.warm}`,
-            background:mode==="left"?pal.warm:"transparent",
-            color:mode==="left"?"#fff":pal.warmT}}>
+            background:mode==="left"?pal.warmF:"transparent",
+            color:TXT(mode==="left"?"#fff":pal.warmT, dark)}}>
           add to left only
         </motion.button>
       </div>
 
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:800,
-          color:mode==="both"?pal.sageT:pal.warmT,flexShrink:0,minWidth:"2.4rem"}}>+{amt}</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+          color:TXT(mode==="both"?pal.sageT:pal.warmT, dark),flexShrink:0,minWidth:"2.4rem"}}>+{amt}</span>
         <DragGauge value={amt} min={0} max={6} step={1}
+          ariaLabel="how much is added to the pan" valueText={`plus ${amt}`}
           onChange={v=>changeAmt(v)}
           color={mode==="both"?pal.sage:pal.warm} dark={dark}/>
       </div>
@@ -1970,108 +2704,109 @@ function BalanceWhy({ dark }) {
       <AnimatePresence>
         {discovered && (
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-            style={{marginTop:"0.8rem",padding:"0.85rem 1rem",borderRadius:10,
-              background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
+            style={{marginTop:"0.8rem",padding:"0.85rem 1rem",borderRadius:12,
+              background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)",
               border:`1.5px solid ${pal.sage}`}}>
             {/* Lead line at size, then the argument in one tight sentence,
                 rather than one paragraph holding the rule, the two equations
                 restated and the conclusion. */}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
               color:pal.sageT,lineHeight:1.45,marginBottom:"0.5rem"}}>
               Same amount both sides, still balanced.<br/>Different amounts, it tips.
             </div>
-            <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-              That's the whole license for adding two equations. (1) says <em>2x+y</em> and{" "}
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+              That’s the whole licence for adding two equations. (1) says <em>2x+y</em> and{" "}
               <em>7</em> are equal; (2) says <em>x−y</em> and <em>2</em> are equal. Adding (2)'s
               left side to (1)'s left, and (2)'s right to (1)'s right, puts equal amounts on both
-              pans of a balanced scale. It can't tip.
+              pans of a balanced scale. It can’t tip.
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   )
 }
 
 // ── S2: Elimination, reasoned through step by step ──────────────────────────────
 function Slide2({next, dark}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // the compact x pick clears itself
+  // No slideId here: the slide's one question runs through MCQCard, which
+  // reads the id off SlideCtx itself and records there.
   const pal = P(dark)
-  const [xPick, setXPick] = useState(null)
-  const xTries = useRef(0)    // feeds the slide's verdict
   // ONE anti-repeat ref pair shared by every question on this slide, so two
   // answered back to back can never land on the identical coach reaction
   // line.
-  const correctRef = useRef(-1)
-  const wrongRef = useRef(-1)
+  // ONE PAGE THAT GROWS DOWNWARD, as in Combinatorics. The opening stretch
+  // is always on screen, and everything after it appears once the reader
+  // has called the multiplier, which is the one thing there is to do here.
+  // The two Continue buttons that used to stand between them swapped the
+  // body of the slide for another body under the same heading, which is
+  // the transition this chapter is being rid of.
   const [phase, setPhase] = useState(0)
-  // 0=think  1=confirm mult  2=cancellation  3=solve x  4=solve y  5=done
-  const [xOk, setXOk] = useState(false)
-  const [yOk, setYOk] = useState(false)
-  const [xAnswered, setXAnswered] = useState(false)
-  const [yAnswered, setYAnswered] = useState(false)
+  // The one concrete multiplier, called before the general rule is shown.
+  const [mCalled, setMCalled] = useState(false)
+  // The cancellation used to appear the instant the question was answered,
+  // directly under its own explanation, so the reader could not tell where
+  // the answer stopped and the next teaching started. The reader opens it.
+  const [openCancel, setOpenCancel] = useState(false)
+  useEffect(()=>{ if(openCancel) setPhase(p => Math.max(p, 4)) },[openCancel])
 
   // Eq(1): 2x + y = 7   Eq(2): x − y = 2
   // The y-coefficient is +1 in (1) and −1 in (2), so the multiplier m
   // has to satisfy 1 + m*(−1) = 0, which gives m = 1.
 
   useEffect(()=>{
-    if(phase===0) return piPresence("thinking_aloud", 6000) // the multiplier
-    if(phase===2) return piPresence("reading", 4000) // the cancellation
-    return ()=>piSilence()
+    if(phase<2) return piPresence("thinking_aloud", 6000) // the multiplier
+    return piPresence("reading", 4000) // the cancellation
   },[phase])
 
   return <>
     {/* One sentence, and it names the move. */}
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Pick the right multiplier and one variable simply disappears." },
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"Two moves look identical written down. Only one of them survives the scale below." },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
       <SectionTitle dark={dark} accent={pal.warm} eyebrow="Elimination">Make a variable disappear.</SectionTitle>
     </motion.div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        You found the crossing by dragging a pin until it looked right. That is reading, not
+        solving, and it stops working the moment the answer is not a whole number. Here is the
+        move that never needs the picture.
+      </div>
 
-    {/* Four beats, a callback to the last slide, the stacking metaphor, the
-        mechanism and a "no guessing, no graphing" flourish, do not fit one
-        paragraph: lead line plus three cards, one beat each. */}
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-      color:pal.ink,lineHeight:1.5,marginBottom:"0.75rem"}}>
-      Last slide you walked x along until both equations agreed.<br/>
-      <span style={{color:pal.warmT}}>Here is the move that never walks anywhere.</span>
-    </div>
-    {/* The same three beats said as consequences rather than as steps. A
-        numbered recipe, stack them, multiply, one unknown left, says what to
-        do and leaves no reason it should work, so the reader arrives at the
-        multiplier question with three instructions and no argument. As
-        consequences the three beats are the whole justification for
-        elimination, and they set up the "family of lines" block further down
-        rather than duplicating the wizard below. */}
-    <div style={{marginBottom:"1.1rem"}}>
-      {[
-        {col:pal.warm, t:<>Both equations are <b style={{color:pal.warmT}}>true</b> at the crossing point. That is what being the crossing means.</>},
-        {col:pal.sand, t:<>So anything you build by adding them together is <b style={{color:pal.sandT}}>true there too</b>, whatever multiples you use.</>},
-        {col:pal.sage, t:<>And one of those combinations has <b style={{color:pal.sageT}}>no y left in it</b>, which leaves x with nowhere to hide.</>},
-      ].map(({col,t},i)=>(
-        <div key={i}>
-          {i>0&&(
-            <div style={{display:"flex",alignItems:"center",gap:"0.55rem",padding:"0.28rem 0 0.28rem 1.15rem"}}>
-              <span style={{width:2,height:20,background:pal.bdr,display:"block",borderRadius:1}}/>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-                letterSpacing:"0.16em",textTransform:"uppercase",color:pal.ink2}}>so</span>
-            </div>
-          )}
-          <motion.div initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
-            transition={{delay:0.12+i*0.14}}
-            style={{display:"flex",alignItems:"flex-start",gap:"0.7rem",
-              borderRadius:12,padding:"0.72rem 0.9rem",
-              border:`1.5px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-            <span style={{width:10,height:10,borderRadius:"50%",background:col,flexShrink:0,
-              marginTop:"0.45rem"}}/>
-            <span style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.6}}>{t}</span>
-          </motion.div>
-        </div>
-      ))}
+    {/* THE ARGUMENT WAS THREE CARDS ON A LADDER WITH "SO" PRINTED BETWEEN
+        THEM, under a lead line that said what the panel above it had just
+        said. Simone: "e veramente brutta come la presenti con questa
+        struttura, puo essere tutto piu chiaro e organizzato e presentato
+        meglio." It is three sentences of argument, so it is three sentences:
+        one heading that names what is being justified, and the reasoning
+        underneath in continuous prose with the load-bearing phrases in
+        colour. The ladder, the rungs, the dots and the repeated lead are
+        gone. */}
+    <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"1.1rem",
+      border:`2px solid ${pal.warm}`,
+      background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,4.8vw,1.68rem)",
+        fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
+        marginBottom:"0.6rem"}}>
+        Why you are allowed to do this at all
+      </div>
+      <div style={{fontSize:"1.26rem",color:pal.ink,lineHeight:1.65}}>
+        At the crossing both equations are <b style={{color:pal.warmT}}>true at once</b>, which
+        is what being the crossing means. So anything you build out of the pair, by adding
+        them, subtracting them or scaling one first, is{" "}
+        <b style={{color:pal.sageT}}>true at that same point</b>, because it is made of two
+        statements that are already true there. And of everything you could build out of those
+        two, one is <b style={{color:TXT(pal.sandT, dark)}}>far easier to read</b> than either
+        of the ones you started with.
+      </div>
     </div>
 
     <BalanceWhy dark={dark}/>
@@ -2079,83 +2814,110 @@ function Slide2({next, dark}) {
     {/* System */}
     <div style={{display:"flex",alignItems:"center",gap:"0.7rem",
       padding:"0.8rem 1rem",borderRadius:12,marginBottom:"1rem",
-      background:dark?"rgba(200,96,42,0.06)":"rgba(200,96,42,0.03)",
-      border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-      <svg width="22" height="56" viewBox="0 0 22 56" style={{flexShrink:0}}>
+      background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.03)",
+      border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.11)"}}>
+      <svg width="22" height="56" viewBox="0 0 22 56" aria-hidden="true" focusable="false" style={{flexShrink:0}}>
         <path d="M18 2 Q6 2 6 14 L6 23 Q6 28 2 28 Q6 28 6 33 L6 42 Q6 54 18 54"
           fill="none" stroke={pal.warm} strokeWidth="2.5" strokeLinecap="round"/>
       </svg>
       <div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
           color:pal.warmT,fontWeight:700,marginBottom:"0.15rem",letterSpacing:"-0.01em"}}>(1) 2x + y = 7</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
           color:pal.sageT,fontWeight:700,letterSpacing:"-0.01em"}}>(2) x − y = 2</div>
       </div>
     </div>
 
     {/* Phase 0: reason first */}
-    {phase===0&&(
+    {(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        {/* The two y-terms ARE the thing this step is about, so they are the
-            hero, each in its own equation's colour, and the question under
-            them is one line. */}
-        <div style={{padding:"1rem",borderRadius:12,marginBottom:"0.9rem",textAlign:"center",
-          background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.05)",
-          border:`1px solid ${pal.warm}33`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,
-            lineHeight:1.2,letterSpacing:"-0.02em",color:pal.ink}}>
-            <span style={{color:pal.warmT}}>+y</span>
-            {"  +  "}
-            <span style={{color:pal.ink2}}>m</span>
-            <span style={{color:pal.sageT}}>(−y)</span>
-            {"  =  0"}
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-            color:pal.ink,marginTop:"0.5rem",lineHeight:1.45}}>
-            What multiplier kills the y?
-          </div>
-        </div>
+        {/* The hero line here used to read "+y + m(−y) = 0", the condition
+            the old multiplier question wanted solved. With the question
+            rewritten to ask what adding BUYS you rather than which number
+            to pick, that line was an answer standing above its own question
+            and a letter m the reader had not met. The two y-terms it was
+            pointing at are in the system card directly above, in the same
+            two colours. */}
 
-        {/* The general condition and its solved form are the formula this
-            slide exists to hand over, so they get their own bordered card, at
-            size, with the one line on when to reach for it. Showing the
-            multiplier condition only for THIS pair of equations would leave
-            the technique an example rather than a tool. */}
-        <div style={{borderRadius:14,padding:"0.95rem 1.1rem",marginBottom:"0.9rem",
-          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.45rem"}}>
-            The rule behind the number
-          </div>
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.6rem"}}>
-            Whatever the system, the y-coefficients are some <b style={{color:pal.warmT}}>p</b> and
-            some <b style={{color:pal.sageT}}>q</b>, and you want them gone after adding:
-          </div>
-          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2.1rem",
-            fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",padding:"0.2rem 0 0.4rem"}}>
-            <span style={{color:pal.warmT}}>p</span> + m·<span style={{color:pal.sageT}}>q</span> = 0
-            <span style={{color:pal.ink2,fontSize:"1.35rem"}}>{"   so   "}</span>
-            m = −<span style={{color:pal.warmT}}>p</span>/<span style={{color:pal.sageT}}>q</span>
-          </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.7}}>
-            Reach for it whenever no variable is sitting alone: you never have to guess a
-            multiplier, you divide two coefficients and flip the sign.
-          </div>
-        </div>
+        {/* A QUESTION YOU ANSWER TWO INCHES LOWER IS NOT A QUESTION.
+            "What multiplier kills the y?" was printed under the condition
+            and then answered by the rule card immediately below it, so the
+            reader was invited to think and given no moment in which to. The
+            one concrete case is asked properly, and the rule that
+            generalises it waits until it has been called. */}
+        {/* THE QUESTION IS NOT "WHICH NUMBER". It used to be: solve 1 − m = 0
+            and pick m = 1 off a list. That is arithmetic wearing a question
+            mark, and it tested nothing the reader had just been told. The
+            thing actually worth asking is whether the new equation is
+            allowed to exist at all, which is the one point a reader can get
+            wrong for years without noticing: option B is exactly the doubt,
+            and it is the reason the three beats above exist. */}
+        <MCQCard dark={dark} topic="What adding buys you" flavour="predict" accent={pal.warm}
+          pool="method"
+          given={<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
+            lineHeight:1.45,letterSpacing:"-0.01em"}}>
+            <div style={{color:pal.warmT}}>(1) 2x + y = 7</div>
+            <div style={{color:pal.sageT}}>(2) x − y = 2</div>
+          </div>}
+          coachTip="Nothing needs solving. The whole question is what you are holding after you add, and whether you are allowed to hold it."
+          /* The y-column cue used to ride in on `bridge`, which this call
+             site can never show: a prompt with its own set-up wins, and
+             `setup = promptSetup || bridge` then never reads the bridge. */
+          prompt={<>Look at the y-column before anything else: one equation carries{" "}
+            <strong>+y</strong> and the other carries <strong>−y</strong>. Add the two
+            equations exactly as they stand, left to left and right to right. What have you
+            got?</>}
+          options={[
+            "A new equation with no y in it, and it is still true at the crossing",
+            "A new equation with no y in it, but there is no reason it still passes through the crossing",
+            "An equation with 2y in it, because the minus sign belongs to the 2",
+            "Nothing usable until both equations have been multiplied by something first",
+          ]}
+          wrongNotes={[
+            null,
+            "The crossing is the one point where BOTH equations are already true, so anything you build by adding them is true there too. That is not a hope, it is the reason the method is allowed.",
+            "The minus belongs to the whole term, not to the 2. One row carries +y and the other carries −y, so adding them leaves 0y, which is no y at all.",
+            "Multiplying is for when the two y-coefficients do not already cancel. Here one is +1 and the other is −1, so the work has been done for you.",
+          ]} correct={0}
+          hint="Two things to settle, in this order. First what happens to the y-column. Then whether the crossing point still satisfies the line you have just built, given that it satisfied both of the lines you built it from."
+          wrongNote="The y disappears, that part is easy to see. The part worth holding on to is why the result is still trustworthy: at the crossing, (1) is true and (2) is true, so anything you make by adding them is true there as well. You have not invented a new constraint, you have combined two you already had."
+          explanation={<>
+            <ExSteps dark={dark} accent={pal.warm} steps={[
+              <>+y and −y are already opposites, so the y-column adds to nothing and the new line carries only x: <strong>3x = 9</strong>.</>,
+              <>At the crossing, (1) holds and (2) holds. Add two true statements and what comes out is true, so the crossing satisfies the new line too.</>,
+              <>Which means the new line has <strong>not</strong> thrown the answer away. It passes through exactly the same point, with one unknown fewer to carry.</>,
+            ]}/>
+          </>}
+          takeaway={<>Combining two equations never loses the crossing, because the crossing is the one place where both of them are already true.</>}
+          onDone={()=>setMCalled(true)}/>
 
-        {/* The phase closed on a question asking the reader to run m = −p/q
-            on the two numbers written directly above it. The reading ends
-            when the reading is finished; Practice is where it is tested. */}
-        <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-          <Next dark={dark} onClick={()=>setPhase(2)}/>
-        </div>
+        {mCalled && (<>
+
+        {/* SCALE, MATCH, CANCEL HAS MOVED, and the symbol footnote under it
+            is gone for good. What stood here was the general case, how to
+            handle a pair whose columns do not already cancel, tacked onto
+            the end of a slide about the pair that does. It is one of the
+            most useful things in the chapter and it was being introduced in
+            passing, at the foot of a page, with "written in symbols this is
+            m = −p/q" in small grey type underneath. Five grey lines is not
+            where a reader meets a general method. It belongs in the slide
+            that teaches the method properly, with room and colour of its
+            own. */}
+        </>)}
       </motion.div>
+    )}
+
+    {mCalled && (
+      <MoreHere dark={dark} accent={pal.sage} done={phase>=2}
+        onClick={()=>{setOpenCancel(true);playSound("tick")}}>
+        Show me the cancellation
+      </MoreHere>
     )}
 
     {/* Phase 2: show the cancellation */}
     {phase>=2&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <div style={{background:dark?"#0e0c08":"#faf7f2",borderRadius:14,
+        <div style={{background:dark?"#0e0c08":"#faf7f2",borderRadius:12,
           border:`2px solid ${pal.sage}`,padding:"0.9rem 1rem",marginBottom:"0.9rem"}}>
 
           <div style={{display:"flex",alignItems:"baseline",gap:"0.5rem",
@@ -2163,17 +2925,17 @@ function Slide2({next, dark}) {
             {/* These two tags are the only thing saying which equation is
                 which, on the one block whose answer is literally "(1) + (2)",
                 so they are set at 1.05rem beside the 1.2rem equations. */}
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.warmT,fontWeight:800,minWidth:28}}>(1)</span>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink}}>
               2x + y = 7
             </span>
           </div>
           <div style={{display:"flex",alignItems:"baseline",gap:"0.5rem",
             marginBottom:"0.6rem"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.sageT,fontWeight:800,minWidth:28}}>(2)</span>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink}}>
               x − y = 2
             </span>
           </div>
@@ -2182,190 +2944,116 @@ function Slide2({next, dark}) {
               drawn at hero size rather than at the same weight as the two
               lines feeding into it. */}
           <div style={{borderTop:`1px dashed ${pal.bdr}`,paddingTop:"0.7rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               letterSpacing:"0.06em",color:pal.ink2,marginBottom:"0.4rem"}}>(1) + (2)  =</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:700,
+            {/* THE PAYOFF LINE OF THE SLIDE WAS PRINTING "4(0y = 9".
+                (1) is 2x + y = 7 and (2) is x − y = 2, so adding them gives
+                3x + 0y = 9 and the y struck through is the whole point of
+                the animation. The "3x + " in front of it had been mangled
+                into "4(" at some point, so the one line this slide exists
+                to show read as a typo with a bracket in it. */}
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:700,
               color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>
-              3x +{" "}
+              {"3x + "}
               <motion.span
                 initial={{opacity:1}} animate={{opacity:[1,1,0.34],scale:[1,1.12,1]}}
                 transition={{delay:0.4,duration:0.7}}
-                style={{color:"#A32D2D",fontWeight:800,display:"inline-block",
+                style={{color:TXT("#A32D2D", dark),fontWeight:800,display:"inline-block",
                   textDecoration:"line-through"}}>0y</motion.span>
               {" = 9"}
             </div>
             <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
               transition={{delay:0.9}}
-              style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",
+              style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
                 color:pal.sageT,fontWeight:800,marginTop:"0.35rem",letterSpacing:"-0.015em"}}>
               → 3x = 9
             </motion.div>
           </div>
         </div>
 
-        <div style={{padding:"0.8rem 1rem",borderRadius:10,marginBottom:"0.8rem",
-          background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-          border:`1.5px solid ${pal.sage}44`,fontSize:"1.15rem",
+        <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.8rem",
+          background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+          border:`1.5px solid ${pal.sage}44`,fontSize:"1.2rem",
           color:pal.ink,lineHeight:1.8}}>
           <strong style={{color:pal.sageT}}>y cancelled itself out.</strong>{" "}
           +y and −y came to zero. One equation, one unknown left: go.
         </div>
 
-        {/* School teaches elimination as a procedure: multiply, add, the
-            letter goes away. The reframing that makes it obvious instead of
-            memorised is that (1) + m·(2) is ITSELF a line, and every line in
-            that family passes through the intersection, because at that one
-            point both of the sides being added are zero. So elimination never
-            leaves the picture: it picks the one member of an infinite family
-            that happens to stand straight up. If L1(x,y)=0 and L2(x,y)=0 at
-            the solution, then L1 + m·L2 = 0 there too, for every m. */}
+        {/* FIVE BLOCKS TO SAY ONE THING. This was a heading, two cards and
+            two closing paragraphs, and Simone read the lot of it correctly:
+            "non dice niente altro che hai fatto la cosa giusta e devi
+            cercare sempre di ridurre le due equazioni ad una sola ad
+            un'incognita ... te lo ha cercato di dire con un miliardo di
+            parole inutili che hanno solo reso il concetto più complicato."
+            The idea is one sentence long: adding the two equations gives
+            another line through the same crossing, and you picked the one
+            with no y in it. The undo argument, which took a paragraph of
+            its own, is a clause. */}
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.5}}
-          style={{padding:"1.05rem 1.15rem",borderRadius:14,marginBottom:"0.9rem",
-            border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-            What you actually did
+          className="kaus-cardx" style={{padding:"1rem 1.15rem 1.05rem",borderRadius:12,marginBottom:"0.9rem",
+            borderWidth:"1px 1px 1px 5px",borderStyle:"solid",
+            borderColor:`${pal.sand}55 ${pal.sand}55 ${pal.sand}55 ${pal.sand}`,
+            background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,
+            marginBottom:"0.45rem"}}>
+            what you actually did
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.8rem"}}>
-            <span style={{color:pal.sandT}}>3x = 9 is a line too.</span> The vertical one through
-            the answer.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+            color:pal.ink,lineHeight:1.45}}>
+            Adding the two equations gives a <b style={{color:pal.sandT}}>third line through the
+            same crossing</b>, and you chose the one with no y in it. A line with no y stands
+            straight up, so it says what x is and nothing else.
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
-            <div style={{borderRadius:12,padding:"0.8rem 0.9rem",
-              border:`1.5px solid ${pal.ink2}66`,background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",fontWeight:800,
-                color:pal.ink,marginBottom:"0.3rem"}}>(1) + m·(2)</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                At the crossing both left sides already equal their right sides, so{" "}
-                <b style={{color:pal.sandT}}>every m</b> gives a line through that same point.
-              </div>
-            </div>
-            <div style={{borderRadius:12,padding:"0.8rem 0.9rem",
-              border:`1.5px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",fontWeight:800,
-                color:pal.sageT,marginBottom:"0.3rem"}}>m = 1</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                The one member of that family with <b style={{color:pal.sageT}}>no y in it</b>.
-                A line with no y is vertical, and a vertical line names x outright.
-              </div>
-            </div>
-          </div>
-          <div style={{marginTop:"0.85rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-            That is the honest description of elimination: you are not destroying information,
-            you are <b style={{color:pal.sandT}}>steering through a whole family of lines</b> that
-            all meet at your answer, and stopping at the one that reads the answer off directly.
-          </div>
+          {/* THE THIRD TELLING OF ONE FACT. That combining the two loses
+              nothing is argued once in the explanation above, stated again
+              as the thing to keep, and was said a third time here as the
+              reversibility of the step. A reader who has it does not need
+              it, and a reader who does not will not get it from the third
+              version either. */}
         </motion.div>
       </motion.div>
     )}
 
-    {/* Phase 3: read x off the surviving line, as one compact row. A bridge,
-        a coach tip, a hint, four options, a worked explanation and a takeaway
-        wrapped around "3x = 9, what is x?" would be several times the size of
-        the thought inside it, arriving straight after the two heaviest blocks
-        on the slide. */}
-    {phase>=2&&!xOk&&(
-      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-        style={{borderRadius:14,border:`2px solid ${pal.sage}`,padding:"0.95rem 1.05rem",
-          marginBottom:"0.9rem",background:dark?`${pal.sage}10`:`${pal.sage}07`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.45rem"}}>
-          One division left
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>
-          The family member with no y in it says{" "}
-          <span style={{color:pal.sageT}}>3x = 9</span>. So x is?
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(70px,1fr))",gap:"0.5rem"}}>
-          {["3","6","9","12"].map(v=>{
-            const sel = xPick===v
-            const right = v==="3"
-            return <motion.button key={v} whileHover={xAnswered?{}:{y:-2}} whileTap={{scale:0.95}}
-              onClick={()=>{
-                if(xAnswered) return
-                setXPick(v); playSound(right?"discover":"wrong")
-                xTries.current += 1
-                if(right){ record(slideId, { firstTry: xTries.current === 1, tries: xTries.current })
-                  setXAnswered(true) }
-                else later(()=>setXPick(null), 850)
-              }}
-              style={{padding:"0.7rem 0.4rem",borderRadius:11,cursor:xAnswered?"default":"pointer",
-                border:`2px solid ${sel?(right?pal.sage:"#A32D2D"):pal.bdr}`,
-                background:sel?(right?"rgba(45,90,78,0.16)":"rgba(163,45,45,0.12)"):(dark?"rgba(255,255,255,0.04)":"#fff"),
-                color:sel?(right?pal.sageT:"#A32D2D"):pal.ink,
-                fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,
-                transition:"all 0.18s"}}>{v}</motion.button>
-          })}
-        </div>
-        {xAnswered&&(
-          <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-            <div style={{marginTop:"0.75rem",fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
-              Engineering the cancellation was the whole job. Everything after it is one
-              division.
-            </div>
-            <Next dark={dark} onClick={()=>{ setXOk(true); setPhase(4) }}/>
-          </motion.div>
-        )}
-      </motion.div>
-    )}
-
-    {xOk&&(
-      <motion.div initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
-        transition={{type:"spring",stiffness:260}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
-          color:pal.sageT,fontWeight:800,marginBottom:"0.5rem"}}>
-          x = 3 ✓
-        </div>
-      </motion.div>
-    )}
-
-    {/* Phase 4: solve y */}
-    {/* What makes these four options hard to separate is that they are two
-        magnitudes and their negatives, so the list absorbs any sign slip
-        without flagging it. */}
-    {phase>=4&&!yOk&&(
+    {/* THE "WHICH MIXTURE LIES FLAT" QUESTION IS GONE. It asked the reader
+        to reason about a member of the family that the slide never uses
+        again, directly after the family had already been explained, and the
+        answer changed nothing about how a system gets solved. Simone's
+        reading of it was that it was confusing and in the way, and on a
+        second look there is nothing to argue: it was a flourish, and it was
+        costing the slide its shape. */}
+    {/* Phase 4: the two divisions, walked rather than asked. Both numbers
+        were on screen on the previous slide, and the reader has just been
+        made to engineer the cancellation that produces them. */}
+    {phase>=4&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-          <MCQCard dark={dark} topic="Back-substituting x" flavour="last"
-            correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-            coachTip="Those four options are two magnitudes and their negatives, so whichever way a sign goes astray on the way there, the list has a home waiting for it."
-            prompt={<>You know <strong>x = 3</strong>. Feed it back into (1): <strong>2(3) + y = 7</strong>. What is y?</>}
-            options={["1","−1","6","−6"]} correct={0}
-            hint="Equation (1) has no unknowns left but y. Work out what the x-term is now actually worth, then ask what must sit beside it to reach 7."
-            explanation={<>
-              <ExSteps dark={dark} accent={pal.warm} steps={[
-                <>With x pinned, the x-term is a plain number: 2(3) = <strong>6</strong>.</>,
-                <>So y = 7 − 6 = <strong>1</strong>.</>,
-              ]}/>
-              <ExNote dark={dark} accent={pal.warm} label="The check you get for free">
-                Equation (2) hands back the <strong>same y</strong>. It has to: the solution is the pair that
-                satisfies both lines, so disagreement here would mean an error further back.
-              </ExNote>
-            </>}
-            takeaway={<>Once one unknown is pinned, put it back into either original equation. Agreement between the two is your free check.</>}
-            onDone={()=>setYAnswered(true)}/>
-          {yAnswered && <Next dark={dark} onClick={()=>{ setYOk(true); setPhase(5) }}/>}
+        <div style={{display:"flex",flexDirection:"column",gap:"0.6rem",marginBottom:"0.9rem"}}>
+          {[
+            {col:pal.sage, line:"3x = 9   →   x = 3",
+             why:<>The vertical member has one unknown in it and nothing left to decide. Engineering the cancellation was the whole job; everything after it is one division.</>},
+            {col:pal.warm, line:"2(3) + y = 7   →   y = 1",
+             why:<>Put x back into (1) and y falls out the same way. Put it into (2) instead and you get <b style={{color:pal.sageT}}>3 − y = 2</b>, which says y = 1 as well. The two equations agreeing is the check you get for free, and a disagreement here would mean a slip further back.</>},
+          ].map(({col,line,why},i)=>(
+            <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
+              transition={{delay:0.1+i*0.18}}
+              className="kaus-cardx" style={{borderRadius:12,padding:"0.9rem 1.1rem",
+                border:`1.5px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.3rem,3vw,1.6rem)",
+                fontWeight:800,color:TXT(col, dark),lineHeight:1.4,marginBottom:"0.4rem"}}>{line}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+                lineHeight:1.65}}>{why}</div>
+            </motion.div>
+          ))}
         </div>
-      </motion.div>
-    )}
 
-    {yOk&&(
-      <motion.div initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
-        transition={{type:"spring",stiffness:260}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
-          color:pal.sageT,fontWeight:800,marginBottom:"0.5rem"}}>
-          y = 1 ✓
-        </div>
       </motion.div>
     )}
 
     {/* Phase 5: done */}
-    {phase>=5&&(
+    {phase>=4&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
+          background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)",
           border:`2px solid ${pal.sage}`}}>
           <motion.div initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
             transition={{type:"spring",stiffness:280}}
@@ -2373,1513 +3061,858 @@ function Slide2({next, dark}) {
               color:pal.sageT,fontWeight:700,textAlign:"center",marginBottom:"0.4rem"}}>
             (3, 1) ✓
           </motion.div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.14em",textTransform:"uppercase",
             color:pal.warmT,marginBottom:"0.5rem",textAlign:"center"}}>
             elimination
           </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            You worked out the multiplier, then solved. That is elimination in one line:{" "}
-            <strong>build the cancellation, then read the answer off.</strong>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+            You added the two equations exactly as they stood, and the y went on its own. That
+            is elimination in one line:{" "}
+            <strong>get the two y-terms to cancel, then read the answer off.</strong> Here they
+            already did.
           </div>
         </div>
-        <SlideVerdict dark={dark} accent={pal.sage}/>
-        <LevelBadge dark={dark} label="Elimination: engineer the cancellation · solve"/>
-        <Next dark={dark} onClick={next}/>
+        <LevelBadge dark={dark} label="Elimination: cancel a letter · solve"/>
+        <Next dark={dark} onClick={next} label="What if nothing cancels? →"/>
       </motion.div>
     )}
   </>
 }
 
-
-// One step of the ELIM/SUB step wizard below. Its own local "answered" state
-// lets it show a manual Continue button once solved, instead of a timer that
-// advances the step and wipes the reaction with it. The parent remounts this
-// (via key={`step-${idx}`}) every time the active step changes, which is what
-// resets `answered` back to false per step.
-function StepMCQBlock({ step, dark, col, onAdvance, correctMsgRef, wrongMsgRef, slide }) {
-  const pal = P(dark)
-  const [answered, setAnswered] = useState(false)
-  // No frame of its own: MCQCard brings its own bordered arena panel, and two
-  // nested frames read as a box inside a box. The wiring is untouched by
-  // that, so the parent still remounts this per step via key, and the shared
-  // correct/wrong ref pair still travels straight through to MCQCard so two
-  // consecutive steps never land on the same coach line.
-  //
-  // A `recognise` step is one the other column has already asked, with the
-  // same four options and the same explanation. It still COUNTS as a step,
-  // because 4 against 3 is the verdict the whole slide turns on, but it is
-  // recognised in one tap instead of re-answered, which would teach nothing
-  // and cost a seventh full question on a slide that already has ten.
-  if (step.recognise) {
-    return (
-      <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-        {!answered ? (
-          <motion.button whileHover={{y:-2}} whileTap={{scale:0.97}}
-            onClick={()=>{ setAnswered(true); playSound("discover") }}
-            style={{width:"100%",padding:"0.9rem",borderRadius:12,border:`2px solid ${col}`,
-              background:"transparent",color:col,fontFamily:"'DM Mono',monospace",
-              fontSize:"1.02rem",fontWeight:800,letterSpacing:"0.04em",cursor:"pointer",
-              transition:"background 0.2s"}}>
-            {step.recogniseLabel}
-          </motion.button>
-        ) : (
-          <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
-            style={{borderRadius:12,padding:"0.85rem 1rem",
-              border:`1.5px solid ${pal.sage}`,
-              background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)"}}>
-            <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>{step.recogniseNote}</div>
-          </motion.div>
-        )}
-        {answered && <Next dark={dark} onClick={onAdvance}/>}
-      </div>
-    )
-  }
-
+// A plain integer dial for Slide 3's two multipliers. Two buttons and a
+// number: a slider would invite dragging past the match without noticing it,
+// and the whole point of that playground is the moment a column lines up.
+// Defined at module level rather than inside the slide, because a component
+// declared in a render body is a NEW component type on every render, which
+// unmounts and remounts the buttons each time a dial moves.
+function Bump({ label, value, set, col, colT, dark, min = 1, max = 6 }) {
   return (
-    <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-      {/* A wizard that runs the same card four times in a row is the worst
-          offender for questions that all look alike, so each step declares
-          its own kind of moment and carries its own hand-over line. */}
-      <MCQCard dark={dark} topic={step.step} accent={col} slide={slide}
-        flavour={step.flavour} bridge={step.bridge}
-        correctMsgRef={correctMsgRef} wrongMsgRef={wrongMsgRef}
-        prompt={step.prompt} options={step.options} correct={step.correctIdx}
-        hint={step.hint} explanation={step.explain}
-        coachTip={step.tip} takeaway={step.keep}
-        onDone={()=>setAnswered(true)}/>
-      {answered && <Next dark={dark} onClick={onAdvance}/>}
+    <div style={{display:"flex",alignItems:"center",gap:"0.55rem",minWidth:0,
+      padding:"0.5rem 0.6rem",borderRadius:12,
+      border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
+      {/* NO text-transform here. The labels on the special-cases panel are
+          a₂, b₂ and c₂, and uppercasing them prints A₂, B₂, C₂, which in a
+          chapter that also writes A for the matrix is a different object. */}
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+        letterSpacing:"0.06em",color:TXT(colT, dark),
+        whiteSpace:"nowrap"}}>{label}</span>
+      <div style={{display:"flex",alignItems:"center",gap:"0.3rem",marginLeft:"auto"}}>
+        {/* AT THE END OF ITS RANGE A STEPPER BUTTON IS STILL A BUTTON. Both
+            arrows were always live, so at value 1 the minus looked exactly
+            as pressable as the plus and did nothing at all. The guidelines
+            exempt a disabled control from the contrast floor for precisely
+            this: it is allowed to look switched off, and it has to. */}
+        {[["\u2212",-1],["+",1]].map(([sym,d])=>{
+          const spent = d < 0 ? value <= min : value >= max
+          return (
+          <motion.button key={sym} whileTap={spent?{}:{scale:0.9}}
+            onClick={()=>set(v=>Math.min(max,Math.max(min,v+d)))}
+            disabled={spent}
+            aria-label={`${d>0?"increase":"decrease"} ${label}`}
+            style={{width:38,height:38,borderRadius:12,
+              cursor:spent?"default":"pointer",
+              border:`2px solid ${spent?P(dark).bdr:col}`,
+              background:dark?"rgba(255,255,255,0.05)":"#fff",
+              color:spent?quietText(dark):TXT(colT, dark),
+              fontSize:"1.3rem",fontWeight:800,lineHeight:1,
+              fontFamily:"'DM Mono',monospace",order:d<0?0:2}}>{sym}</motion.button>
+        )})}
+        <span style={{order:1,minWidth:38,textAlign:"center",
+          fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
+          color:TXT(colT, dark),lineHeight:1}}>{num(value)}</span>
+      </div>
     </div>
   )
 }
 
-// ── S3: Comparing the two methods, one column at a time ───────────────────────
+// ── S3: Two ways to lose a letter ────────────────────────────────────────────
+// WHAT WAS HERE AND WHY IT WENT. The slide ran two "routes" behind two
+// buttons: press one, watch three lines of worked algebra appear, press the
+// other, watch three more. Then three systems where the reader was asked
+// which method they would reach for, before anything on the page had given
+// them a basis for reaching for either. Simone, exactly right on both: "gli
+// fai solo cliccare una cosa a caso e poi gli mostri tutti i passaggi fatti
+// da te", and "è come se gli stessi chiedendo di andare a caso".
+//
+// A press that only uncovers my working is not the reader doing anything.
+// So on this slide the reader's input DECIDES THE MATHEMATICS, twice: they
+// choose the two multipliers that make a column cancel, and they choose what
+// gets poured into the empty slot. Different choices produce different, real
+// consequences on screen, including two that teach more than the right one
+// does.
+//
+// It also finishes elimination. Slide 2 taught the move on a pair whose
+// y-column already cancelled, which is a gift and not the general case.
+// Scale-match-cancel used to be five grey lines at the foot of that slide,
+// which is where Simone found it: "è un concetto davvero importantissimo e
+// interessantissimo, ma non credo affatto questo sia il posto adatto". It
+// opens this slide instead, with a playground of its own.
+//
+// The slide used to be four pages that replaced each other, each reached by
+// a Continue. That was an answer to a real complaint, "penso di essere in
+// una nuova pagina, invece sono solo sotto la pagina precedente", but the
+// cure was worse: a button that looks like it turns the page and instead
+// rebuilds the one you are on. Combinatorics never does this, and Simone
+// asked for Combinatorics. The slide is one page now, and what opens the
+// next stretch is finishing the step above it.
 function Slide3({next, dark}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // deferred UI steps, cleared on unmount
   const pal = P(dark)
-  const [phase, setPhase] = useState(0) // 0=elim  1=sub  2=verdict  3=mcq
+  // ONE PAGE THAT GROWS DOWNWARD, as in Combinatorics. Every step of this
+  // slide already ends in something the reader does: matching a column,
+  // choosing what to drop into the hole, answering why both routes meet.
+  // Each of those now opens the next stretch by itself, so the three
+  // Continue buttons that used to swap one body of the slide for another
+  // are gone.
+  const [phase, setPhase] = useState(0)
 
-  // Every step carries the tip that matters at that exact step, and, where
-  // the step generalises past this system, the one line worth keeping,
-  // instead of opening on a pooled tease and closing on a bare computation.
-  const ELIM = [
-    // The banner above lists y = 2x − 1 first and the substitution column
-    // calls it (1), so this column numbers them the same way: on a slide
-    // whose whole point is comparing the two side by side, "(1)" must not
-    // mean opposite equations on the left and on the right.
-    { step:"Rearrange (1)", flavour:"work",
-      // The bridge frames this one step and no more. Promising the cost
-      // comparison here would pre-announce the verdict the two step-count
-      // cards deliver.
-      show:"(1) y = 2x − 1\nMove 2x to the left → ___x + y = −1",
-      prompt:<>Moving <strong>2x</strong> across the equals sign: what coefficient does x end up with?</>,
-      options:["−2","2","−1","1"], correctIdx:0,
-      tip:"Subtracting 2x from both sides is the actual move; crossing the equals sign is shorthand for it. The coefficient is whatever 2x becomes under that subtraction.",
-      hint:"A term does not survive a trip across the equals sign unchanged. Ask what happens to its sign, then write the left side out in ax + by order.",
-      explain:<>Moving 2x to the left flips its sign: y − 2x = −1, so <strong>−2x + y = −1</strong>.</>,
-      keep:<>Elimination wants both equations in ax + by = c form. Getting them there is a real cost, and it is the cost you compare against.</>,
-      done:"−2x + y = −1 ✓" },
-    { step:"Subtract (2) − (1)", flavour:"trap",
-      show:"(2) 3x + y = 14\n(1) −2x + y = −1\ny cancels → (3−(−2))x = 14−(−1)",
-      prompt:<>Both y-coefficients are <strong>+1</strong>, so subtracting kills y. That leaves ___x = 15. What is the coefficient?</>,
-      options:["5","1","−5","15"], correctIdx:0,
-      tip:"Equal coefficients are the one case where you never need the multiplier rule at all. Subtracting is already what m = −1 means.",
-      hint:"Both x-coefficients carry a sign of their own, and subtracting a negative one is where this step is usually lost. Write the subtraction out before you evaluate it.",
-      explain:<>
-        <ExFacts dark={dark} accent={pal.warm} items={[
-          { term:"Left", does:"3 − (−2) = 5", note:"subtracting a negative adds" },
-          { term:"Right", does:"14 − (−1) = 15", note:"the same subtraction, same trap" },
-        ]}/>
-        <div style={{marginTop:"0.7rem"}}>So the surviving equation is <strong>5x = 15</strong>.</div>
-      </>,
-      keep:<>When the two coefficients are already equal, subtract. Whatever you do to the left sides you do to the right, or the balance tips.</>,
-      done:"5x = 15 ✓" },
-    { step:"Solve x", flavour:"quick",
-      show:"5x = 15", prompt:"x =",
-      options:["3","5","15","75"], correctIdx:0,
-      tip:"Five lots of x come to fifteen, so x is the size of one lot. Division is what recovers it, and multiplying the two numbers together is the usual slip.",
-      hint:"Whatever is stuck to x has to be undone. There is only one operation that does it.",
-      explain:<>5x = 15, so x = <strong>3</strong>. Two steps ago this was two equations in two unknowns, and now it is a division.</>,
-      done:"x = 3 ✓" },
-    { step:"Solve y", flavour:"last",
-      // The bridge names this step only. A second sentence pointing at the
-      // next column would be a table of contents the slide reaches on its
-      // own.
-      show:"x = 3 → plug into (2): 3(3) + y = 14", prompt:"y =",
-      options:["5","9","14","23"], correctIdx:0,
-      // Every earlier step of this column ends by combining the two numbers
-      // in front of the reader, and this one does not, which is exactly the
-      // habit the distractors are built to catch. The tip names that trap
-      // instead of doing the subtraction out loud.
-      tip:"Every earlier step in this column ended in a cancellation or a division. This one starts with x already known, so there is nothing left to eliminate.",
-      // The hint points at equation (2), which is what the step above it and
-      // its own "reach 14" are about. On a slide whose whole subject is
-      // telling the two apart, sending the reader to (1) is the one
-      // number-free mistake a learner cannot recover from.
-      hint:"With x known, equation (2) has one unknown left in it. Work out what its x-term is now worth, then ask what must join it to reach 14.",
-      explain:<>
-        <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>3(3) = <strong>9</strong>, so (2) reads 9 + y = 14 and y = <strong>5</strong>.</>,
-          <>Test the pair on the OTHER equation: 5 = 2(3) − 1 ✓. Both lines agree, so (3, 5) is the crossing.</>,
-        ]}/>
-      </>,
-      done:"y = 5 ✓" },
-  ]
-  const SUB = [
-    { step:"Substitute", flavour:"predict",
-      show:"y = 2x−1 already isolated\nPlug into (2): 3x + (2x−1) = 14\ncombine: 5x − 1 = 14",
-      prompt:<>Pouring <strong>2x − 1</strong> in for y gave <strong>5x − 1 = 14</strong>. So 5x = ?</>,
-      options:["15","13","14","9"], correctIdx:0,
-      tip:"The brackets are already merged: 3x and 2x are the same kind of term. What is left is a lone constant sitting on the wrong side.",
-      hint:"Only the −1 stands between you and a bare 5x. Ask what it becomes once it moves across.",
-      explain:<>
-        5x − 1 = 14, so 5x = 14 + 1 = <strong>15</strong>.
-        <ExNote dark={dark} accent={pal.sage} label="Look where you have arrived">
-          This is the <strong>same 5x = 15</strong> elimination reached, except elimination needed two
-          steps to get here and substitution needed <strong>one</strong>. Equation (1) arrived already
-          solved for y, so the rearrangement was skipped rather than done quickly.
-        </ExNote>
-      </>,
-      keep:<>Substitution deletes a variable by replacing it, elimination by cancelling it. Both land on one equation in one unknown.</>,
-      done:"5x = 15 ✓" },
-    { step:"Solve x", flavour:"listen", recognise:true,
-      bridge:"The same line elimination produced, reached from the other direction. Two routes meet at an identical equation because both were deleting the same variable.",
-      show:"5x = 15", prompt:"x =",
-      recogniseLabel:"Same line as before · x = 3 →",
-      recogniseNote:<>It still counts as a step, and that is the point. Both columns have to solve
-        this line; only one of them had to spend a rearrangement and a subtraction getting to it.
-        The difference between the two routes was decided <strong>before</strong> this step, not
-        in it.</>,
-      done:"x = 3 ✓" },
-    { step:"Solve y", flavour:"last",
-      show:"x = 3 → use (1): y = 2(3) − 1", prompt:"y =",
-      options:["5","6","4","7"], correctIdx:0,
-      // What is really being tested here is not evaluation but the difference
-      // in KIND between the two columns' last steps, which is the thing the
-      // whole comparison exists to expose and which the step counts never
-      // say. Walking the arithmetic in order would be the calculation itself.
-      tip:"Elimination finished by solving an equation; substitution is about to finish without one. That difference in kind is what the two columns have been measuring.",
-      hint:"Equation (1) is already a machine: it takes an x and hands back a y. Feed it the x you just found and read the output.",
-      explain:<>
-        2(3) = 6, then 6 − 1 = <strong>5</strong>.
-        <ExFacts dark={dark} accent={pal.sage} items={[
-          { term:"Elimination", does:"landed on (3, 5)", note:"four steps, one rearrangement" },
-          { term:"Substitution", does:"landed on (3, 5)", note:"three steps, no rearrangement" },
-        ]}/>
-      </>,
-      done:"y = 5 ✓" },
-  ]
-
-  const [eIdx, setEIdx] = useState(0)
-  const [sIdx, setSIdx] = useState(0)
-  const [eDone, setEDone] = useState(false)
-  const [sDone, setSDone] = useState(false)
-  const correctRef = useRef(-1)
-  const wrongRef = useRef(-1)
-
+  // ── Phase 0 state: the two multipliers ──
+  // (1) 2x + 3y = 12   (2) 5x + 2y = 19,  crossing at (3, 2).
+  // Chosen so that BOTH columns can be matched inside a 1..6 dial, by
+  // different pairs: x matches at (5, 2), y at (2, 3) and again at (4, 6).
+  // Two routes to the same answer, and a second y-match that lands on the
+  // same statement written twice as large, which is the whole argument for
+  // reaching for the smallest match rather than a rule about it.
+  const [a, setA] = useState(1)
+  const [b, setB] = useState(1)
+  const [matched, setMatched] = useState(() => new Set())
+  const xMatch = 2*a === 5*b
+  const yMatch = 3*a === 2*b
+  const hit = xMatch ? "x" : yMatch ? "y" : null
   useEffect(()=>{
-    if(phase===0 && !eDone) return piPresence("exploring", 12000)
-    if(phase===1 && !sDone) return piPresence("exploring", 12000)
-    if(phase===2) return piPresence("reading", 5000)
-    return ()=>piSilence()
-  },[phase, eDone, sDone])
-
-  // Pi says the thing that decides THIS pair, which coefficient to look at
-  // and where the fractions would come from, rather than a generic tease.
-  const mcqSystems = [
-    {eq1:"y = 3x + 2", eq2:"5x + y = 22", correct:"sub",
-     tip:"Whether a variable already stands alone on one side is visible without writing anything down, and it settles what the first line of working would be.",
-     why:<>y is already isolated, so pour <b>3x + 2</b> straight into (2). Zero rearranging, zero fractions.</>},
-    // A coefficient of 1 anywhere is precisely the signal the takeaway
-    // further down this slide tells the reader to substitute on, so this pair
-    // carries none: 3, 2, 5 and −2 offer substitution nothing free, while the
-    // +2 and −2 pair still makes elimination a single addition.
-    {eq1:"3x + 2y = 12", eq2:"5x − 2y = 4", correct:"elim",
-     tip:"No coefficient here is ±1, so isolating a variable drags a fraction through every line after. Weigh that against what the y-column is offering.",
-     why:<>Nothing here is ±1, so substitution would start with a fraction. The y-coefficients are
-       <b>+2</b> and <b>−2</b> though, so m = −p/q = 1: add the equations as they stand and y is gone,
-       leaving <b>8x = 16</b>.</>},
-    {eq1:"2x + 5y = 9", eq2:"4x + 3y = 11", correct:"elim",
-     tip:"Nothing stands alone here and nothing is ±1, so no route is free. Look instead at whether one x-coefficient is a whole multiple of the other.",
-     why:<>Nothing is isolated and no coefficient is ±1, so substituting would force <b>x = (9 − 5y)/2</b> and drag a fraction through every later line. Multiplying (1) by 2 makes the x-terms <b>4x</b> and <b>4x</b>, which subtract away in whole numbers.</>},
-  ]
-  // Every question's pick, reaction and "why this works" box are keyed by
-  // their OWN index and never cleared once correct, so all three stack up and
-  // stay visible; only the NEXT question's card is newly appended below. One
-  // shared {mcqIdx, mcqAns} pair would swap a correctly answered question out
-  // of the same DOM slot the instant it was solved, which is replacing
-  // instead of appending.
-  const mcqTries = useRef({})// per question
-  const [mcqPicks, setMcqPicks] = useState({})       // qIdx -> locked answer
-  const [mcqWrongPick, setMcqWrongPick] = useState({}) // qIdx -> wrong pick
-  const [mcqReacts, setMcqReacts] = useState({})     // qIdx -> {ok, msg}
-  const [mcqDone, setMcqDone] = useState(false)
-
-  function pickMcq(qIdx, ans) {
-    if(mcqPicks[qIdx] !== undefined) return // locked only once correct
-    const right = ans === mcqSystems[qIdx].correct
-    playSound(right?"discover":"wrong")
-    mcqTries.current[qIdx] = (mcqTries.current[qIdx] || 0) + 1
-    if(right) {
-      record(slideId, { firstTry: mcqTries.current[qIdx] === 1, tries: mcqTries.current[qIdx] })
-      const msg = randomVariant(CORRECT_LINES, correctRef)
-      setMcqPicks(p=>({...p,[qIdx]:ans}))
-      setMcqReacts(p=>({...p,[qIdx]:{ok:true,msg}}))
-      if(qIdx === mcqSystems.length-1) {
-        later(()=>{ setMcqDone(true); coachSay("correct","That's the whole skill: read the system first, then pick your tool.") }, 900)
-      }
-    } else {
-      const msg = randomVariant(SYSTEMS_WRONG_LINES, wrongRef)
-      setMcqWrongPick(p=>({...p,[qIdx]:ans}))
-      setMcqReacts(p=>({...p,[qIdx]:{ok:false,msg}}))
-      later(()=>{
-        setMcqWrongPick(p=>({...p,[qIdx]:null}))
-        setMcqReacts(p=>({...p,[qIdx]:{ok:null,msg:""}}))
-      }, 900)
-    }
+    if(!hit) return
+    setMatched(s => s.has(hit) ? s : new Set([...s, hit]))
+    playSound("discover")
+  },[hit])
+  const s1 = { x:2*a, y:3*a, r:12*a }
+  const s2 = { x:5*b, y:2*b, r:19*b }
+  let out = null
+  if (hit) {
+    const keep = hit === "x" ? "y" : "x"
+    let k = s1[keep] - s2[keep], r = s1.r - s2.r
+    let order = `(1)×${a} − (2)×${b}`
+    if (k < 0) { k = -k; r = -r; order = `(2)×${b} − (1)×${a}` }
+    const val = r / k
+    out = { keep, k, r, order, val,
+      back: keep === "y"
+        ? { line:`2x + 3(${val}) = 12`, res:`x = ${(12 - 3*val)/2}` }
+        : { line:`2(${val}) + 3y = 12`, res:`y = ${(12 - 2*val)/3}` } }
   }
 
-  // Active method display
-  const isElim = phase === 0
-  const STEPS  = isElim ? ELIM : SUB
-  const idx    = isElim ? eIdx : sIdx
-  const done   = isElim ? eDone : sDone
-  const col    = isElim ? pal.warm : pal.sage
-  const label  = isElim ? "⚡ Elimination" : "🎯 Substitution"
-  const steps  = isElim ? ELIM.length : SUB.length
-  // Each column stops on its own tally and the learner moves on from there.
-  // Calling setEDone and setPhase(1) together would leave `done`, which reads
-  // eDone only while isElim, false again on the very next render, so the "4
-  // steps" card below would be unreachable, and on a slide whose verdict
-  // turns on 4 against 3 that count is the beat that earns the verdict.
-  function advanceStep() {
-    if(isElim) {
-      if(idx === ELIM.length-1) setEDone(true)
-      else setEIdx(i=>i+1)
-    } else {
-      if(idx === SUB.length-1) { piSilence(); setSDone(true) }
-      else setSIdx(i=>i+1)
-    }
+  // ── Phase 1 state: what goes in the slot ──
+  // (1) x + 3y = 10   (2) 4x − y = 1,  crossing at (1, 3).
+  //
+  // THE PAIR CHANGED. Substitution used to be taught on 2x − y = 1 and
+  // 3x + y = 14, where the y-column is a −1 and a +1 and elimination kills
+  // it for free. Simone: "non mostrarlo in un sistema in cui poteva essere
+  // usato anche eliminazione, altrimenti e stupido." He is right: a method
+  // introduced as the answer to a problem that is not there teaches nothing.
+  // On this pair nothing cancels as the rows stand, so elimination has to
+  // scale a row first, while x in (1) is sitting behind a plain 1 and comes
+  // out with nothing divided. The slide now has a reason to exist.
+  const [pour, setPour] = useState(null)
+  const [poured, setPoured] = useState(() => new Set())
+  const POURS = {
+    slip: { chip:"10 + 3y", col:pal.warm, colT:pal.warmT,
+      line:"4(10 + 3y) − y = 1", then:"40 + 11y = 1, so y = −39/11",
+      verdict:"legal arithmetic, wrong thing poured",
+      why:<>Nothing went wrong with the algebra. The trouble is upstream: (1) says x is 10{" "}
+        <b style={{color:pal.warmT}}>minus</b> 3y, so 10 + 3y is not a thing x equals, and an
+        equal has to be equal for the swap to be allowed. Everything after it is a careful
+        answer to a question nobody asked.</> },
+    right:{ chip:"10 − 3y", col:pal.sage, colT:pal.sageT,
+      line:"4(10 − 3y) − y = 1", then:"40 − 13y = 1, so 13y = 39",
+      verdict:"one letter left",
+      why:<>(1) says x and 10 − 3y are <b style={{color:pal.sageT}}>the same number</b>, so
+        putting one where the other stood changes nothing about which pairs are allowed. What
+        it does change is the count: (2) had two letters in it and now has one.</> },
+    self: { chip:"(1 + y)/4", col:pal.sand, colT:pal.sandT,
+      line:"4((1 + y)/4) − y = 1", then:"1 = 1",
+      verdict:"true, and it tells you nothing",
+      why:<>This one is worth the detour. (1 + y)/4 really is what x equals, but you read that
+        off <b>(2)</b>, and then you poured it back into (2). An equation cannot tell you
+        anything you did not already give it, so it answers with{" "}
+        <b style={{color:pal.sandT}}>1 = 1</b> and no y at all. The new information has to come
+        from the <i>other</i> equation, which is why substitution always goes across.</> },
   }
-  const completedSteps = done ? steps : idx
 
-  return <>
-    {/* One sentence, and it sets the thing to watch. */}
-    <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Same system, two methods: count the steps each one costs." },
-    ]}/>
-    <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Elimination vs. substitution">Same system. Two methods. You do both.</SectionTitle>
-    </motion.div>
-
-    {/* System reminder */}
-    <div style={{display:"flex",alignItems:"center",gap:"0.6rem",
-      padding:"0.7rem 0.9rem",borderRadius:12,marginBottom:"1rem",
-      background:dark?"rgba(200,96,42,0.06)":"rgba(200,96,42,0.03)",
-      border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-      <svg width="18" height="46" viewBox="0 0 18 46" style={{flexShrink:0}}>
-        <path d="M15 2 Q5 2 5 11 L5 19 Q5 23 2 23 Q5 23 5 27 L5 35 Q5 44 15 44"
-          fill="none" stroke={pal.warm} strokeWidth="2" strokeLinecap="round"/>
-      </svg>
-      <div>
-        {/* This is the system both methods chew on for the whole slide, so it
-            reads at hero size. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
-          color:pal.warmT,fontWeight:700,marginBottom:"0.12rem",letterSpacing:"-0.01em"}}>y = 2x − 1</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
-          color:pal.warmT,fontWeight:700,letterSpacing:"-0.01em"}}>3x + y = 14</div>
-      </div>
-    </div>
-
-    {/* ── Active solving: one method at a time, vertical, big ── */}
-    {phase<=1&&(
-      <motion.div key={phase} initial={{opacity:0,x:phase===0?0:30}} animate={{opacity:1,x:0}}>
-        {/* Method header */}
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-          marginBottom:"0.8rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
-            color:col,fontWeight:700}}>{label}</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
-            color:col,opacity:0.7}}>{steps} steps total</div>
-        </div>
-
-        {/* Progress bar */}
-        <div style={{height:5,borderRadius:3,
-          background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
-          marginBottom:"1rem",overflow:"hidden"}}>
-          <motion.div
-            initial={{width:0}}
-            animate={{width:`${(completedSteps/steps)*100}%`}}
-            transition={{type:"spring",stiffness:200}}
-            style={{height:"100%",borderRadius:3,background:col}}/>
-        </div>
-
-        {/* Completed steps, shown stacked. `completedSteps`, not `idx`, so
-            the final step also gets its chip once the column is done and the
-            bar actually reaches the end. */}
-        {STEPS.slice(0,completedSteps).map((step,i)=>(
-          <motion.div key={i}
-            initial={{opacity:0,y:-8,scale:0.97}} animate={{opacity:1,y:0,scale:1}}
-            transition={{type:"spring",stiffness:260}}
-            style={{display:"flex",alignItems:"center",gap:"0.7rem",
-              padding:"0.7rem 0.9rem",borderRadius:10,marginBottom:"0.5rem",
-              background:dark?`${col}18`:`${col}0d`,
-              border:`1.5px solid ${col}44`}}>
-            <div style={{width:28,height:28,borderRadius:"50%",
-              background:col,display:"flex",alignItems:"center",
-              justifyContent:"center",flexShrink:0}}>
-              <span style={{color:"#fff",fontWeight:700,fontSize:"0.85rem"}}>✓</span>
-            </div>
-            <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",
-                color:col,fontWeight:700,textTransform:"uppercase",
-                letterSpacing:"0.08em",marginBottom:"0.1rem"}}>{step.step}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-                color:pal.ink,fontWeight:700}}>{step.done}</div>
-            </div>
-          </motion.div>
-        ))}
-
-        {/* Current step, full size, prominent */}
-        {!done&&(
-          <motion.div
-            key={`step-${idx}`}
-            initial={{opacity:0,y:12,scale:0.96}} animate={{opacity:1,y:0,scale:1}}
-            transition={{type:"spring",stiffness:280,delay:0.1}}
-            style={{borderRadius:14,border:`2.5px solid ${col}`,
-              background:dark?"#0e0c08":"#faf7f2",
-              padding:"1.1rem 1.2rem",marginBottom:"0.8rem",
-              boxShadow:dark?`0 6px 32px ${col}22`:`0 4px 20px ${col}18`}}>
-
-            {/* Step label */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
-              color:col,fontWeight:700,textTransform:"uppercase",
-              letterSpacing:"0.1em",marginBottom:"0.7rem"}}>
-              Step {idx+1} of {steps} · {STEPS[idx].step}
-            </div>
-
-            {/* Context. The working lines ARE the maths of this step, so the
-                lead line is hero-scale and the continuation lines clear the
-                1.15rem body floor. */}
-            <div style={{marginBottom:"0.9rem"}}>
-              {STEPS[idx].show.split('\n').map((line,j)=>(
-                <div key={j} style={{fontFamily:"'Fraunces',serif",
-                  fontSize: j===0?"1.6rem":"1.18rem",
-                  color: j===0?pal.ink:pal.ink2,
-                  fontWeight: j===0?700:500,
-                  lineHeight:1.5,
-                  letterSpacing: j===0?"-0.01em":undefined,
-                  marginBottom: j===0?"0.3rem":"0"}}>
-                  {line}
-                </div>
-              ))}
-            </div>
-
-            {/* Input */}
-            <StepMCQBlock key={`step-${idx}`} step={STEPS[idx]} dark={dark} col={col} correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-              onAdvance={advanceStep}/>
-          </motion.div>
-        )}
-
-        {done&&(
-          <motion.div initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
-            transition={{type:"spring",stiffness:260}}
-            style={{textAlign:"center",padding:"1rem",borderRadius:12,
-              background:dark?`${col}15`:`${col}0a`,
-              border:`2px solid ${col}`,marginBottom:"0.8rem"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",
-              color:col,fontWeight:800}}>{steps} steps</div>
-            <div style={{fontSize:"1.18rem",color:pal.ink,marginTop:"0.3rem",lineHeight:1.6}}>
-              {isElim
-                ? <>That is elimination's bill for this system. Hold on to the number: the same
-                    system, solved the other way, is about to quote you its own.</>
-                : <>Substitution's bill, same system. Now put the two numbers side by side.</>}
-            </div>
-            <Next dark={dark} onClick={()=>setPhase(isElim?1:2)}/>
-          </motion.div>
-        )}
-      </motion.div>
-    )}
-
-    {/* ── Verdict ── */}
-    {phase===2&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"1rem 1.1rem",borderRadius:14,marginBottom:"1rem",
-          background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
-          border:`2px solid ${pal.sage}`}}>
-          <motion.div initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
-            transition={{type:"spring",stiffness:260}}
-            style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
-              color:pal.sageT,fontWeight:700,textAlign:"center",marginBottom:"0.6rem"}}>
-            x = 3, y = 5 ✓
-          </motion.div>
-          {/* The extra step is drawn, not asserted. Two step-count cards
-              showing only 4 and 3 mark nothing as the wasted step, so the
-              elimination card carries its own cost chip naming the
-              rearrangement and the claim below has something on screen to
-              point at. */}
-          <div style={{display:"flex",gap:"0.6rem",justifyContent:"center",marginBottom:"0.9rem",flexWrap:"wrap"}}>
-            {[
-              {label:"Elimination",steps:ELIM.length,col:pal.warm,cost:"+1 step just to rearrange"},
-              {label:"Substitution",steps:SUB.length,col:pal.sage,cost:"y was already isolated"},
-            ].map(({label,steps,col,cost})=>(
-              <div key={label} style={{textAlign:"center",padding:"0.7rem 1.1rem",
-                borderRadius:10,background:dark?`${col}18`:`${col}0c`,
-                border:`1.5px solid ${col}`,maxWidth:200}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
-                  color:col,fontWeight:800,lineHeight:1.1}}>{steps}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                  color:col,textTransform:"uppercase",letterSpacing:"0.08em"}}>
-                  {label}
-                </div>
-                {/* This chip is the visible referent for "elimination
-                    wasted a step rearranging", so it is set at 1.15rem
-                    rather than under the body floor and smaller than the
-                    label above it. */}
-                <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.45,marginTop:"0.35rem"}}>{cost}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            Substitution won by exactly one step, and that step was elimination tidying up
-            what substitution could already use.{" "}
-            <strong style={{color:pal.sageT}}>The system told you which method to pick.</strong>
-          </div>
-        </div>
-
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",color:pal.ink,
-          fontWeight:700,marginBottom:"0.7rem",lineHeight:1.45}}>
-          Which method would you pick?
-        </div>
-
-        {/* Every question APPENDS below the last, and none of them ever
-            unmount or get swapped out once solved: the next question appears
-            only after the previous one is answered correctly, and stays fully
-            visible after that. */}
-        {mcqSystems.map((sys,qIdx)=>{
-          if(qIdx>0 && mcqPicks[qIdx-1]===undefined) return null
-          const picked = mcqPicks[qIdx]
-          const wrongPick = mcqWrongPick[qIdx]
-          const solved = picked !== undefined
-          const reaction = mcqReacts[qIdx] || { ok:null, msg:"" }
-          return (
-            <motion.div key={qIdx} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-              style={{marginBottom:"1.1rem"}}>
-              <div style={{display:"flex",alignItems:"center",gap:"0.6rem",
-                padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.6rem",
-                background:dark?"rgba(200,96,42,0.07)":"rgba(200,96,42,0.04)",
-                border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-                <svg width="18" height="46" viewBox="0 0 18 46" style={{flexShrink:0}}>
-                  <path d="M15 2 Q5 2 5 11 L5 19 Q5 23 2 23 Q5 23 5 27 L5 35 Q5 44 15 44"
-                    fill="none" stroke={pal.warm} strokeWidth="2" strokeLinecap="round"/>
-                </svg>
-                <div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",
-                    color:pal.warmT,fontWeight:700,marginBottom:"0.12rem",letterSpacing:"-0.01em"}}>
-                    {sys.eq1}
-                  </div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",
-                    color:pal.warmT,fontWeight:700,letterSpacing:"-0.01em"}}>
-                    {sys.eq2}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{display:"flex",gap:"0.6rem",marginBottom:"0.5rem",flexWrap:"wrap"}}>
-                {["elim","sub"].map(m=>{
-                  const right = m===sys.correct
-                  const sel   = solved ? picked===m : wrongPick===m
-                  return <motion.button key={m} whileHover={!solved?{scale:1.03,y:-2}:{}} whileTap={{scale:0.96}} onClick={()=>pickMcq(qIdx,m)}
-                    style={{flex:"1 1 140px",minWidth:0,padding:"0.9rem",borderRadius:11,
-                      cursor:solved?"default":"pointer",
-                      border:`2px solid ${sel?(right?pal.sage:"#A32D2D"):pal.bdr}`,
-                      background:sel?(right?"rgba(45,90,78,0.15)":"rgba(163,45,45,0.12)"):dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-                      fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:800,
-                      color:sel?(right?pal.sageT:"#A32D2D"):pal.ink2,transition:"all 0.2s",
-                      textTransform:"uppercase",letterSpacing:"0.06em"}}>
-                    {m==="elim"?"⚡ Elimination":"🎯 Substitution"}
-                  </motion.button>
-                })}
-              </div>
-
-              <StepReact dark={dark} ok={reaction.ok} reaction={reaction.msg}/>
-
-              {solved&&(
-                <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
-                  style={{borderRadius:10,marginTop:"0.5rem",overflow:"hidden"}}>
-                  <div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.09)",
-                    padding:"0.6rem 0.9rem",borderLeft:`4px solid ${pal.sage}`}}>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                      color:pal.sageT,fontWeight:800,letterSpacing:"0.1em",
-                      textTransform:"uppercase",marginBottom:"0.25rem"}}>why this works</div>
-                    <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.7,fontWeight:500}}>
-                      {sys.why}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </motion.div>
-          )
-        })}
-
-        {mcqDone&&(
-          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-            {/* No two-card recap here. "Variable isolated, so substitute;
-                coefficients cancel, so eliminate" would sit immediately above
-                the block that states the real test more precisely and then
-                contradicts the second half of it: what decides the choice is
-                whether any coefficient is ±1, not whether some pair happens
-                to cancel. */}
-            {/* A step COUNT on one example is evidence, not a criterion. The
-                real test is one line and it is in no school summary:
-                isolating is free only when some coefficient is ±1, and
-                otherwise substitution pays for itself in fractions that ride
-                through every subsequent line. The third system above shows
-                it, since 2x + 5y = 9 isolates to x = (9 − 5y)/2. The scaling
-                note is the honest reason elimination is the one that became
-                an algorithm. */}
-            <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
-              border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-                The test that actually decides it
-              </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",fontWeight:800,
-                color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.8rem"}}>
-                Scan the four coefficients for a{" "}
-                <span style={{color:pal.sandT}}>1 or a −1</span>.
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(225px,1fr))",gap:"0.6rem"}}>
-                <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
-                  border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                    letterSpacing:"0.07em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
-                    Found one
-                  </div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-                    color:pal.sageT,lineHeight:1.25,marginBottom:"0.3rem"}}>Substitute</div>
-                  <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                    That variable isolates with <b style={{color:pal.sageT}}>no division at all</b>,
-                    so the expression you carry stays clean.
-                  </div>
-                </div>
-                <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
-                  border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                    letterSpacing:"0.07em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.3rem"}}>
-                    Found none
-                  </div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-                    color:pal.warmT,lineHeight:1.25,marginBottom:"0.3rem"}}>Eliminate</div>
-                  <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                    Isolating would hand you a <b style={{color:pal.warmT}}>fraction</b> to drag
-                    through every line after. Multiplying keeps whole numbers.
-                  </div>
-                </div>
-              </div>
-              <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-                Step counts are downstream of that one scan. Substitution won here only because
-                (1) handed y over for free, and the third system above punished it for exactly
-                the opposite reason: <b style={{color:pal.warmT}}>x = (9 − 5y)/2</b>.
-              </div>
-              <div style={{marginTop:"0.6rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.75}}>
-                One more thing, and it is why elimination is the one that became an algorithm:
-                substitution branches, since you must choose what to isolate and where to put it.
-                Elimination does the same mechanical move on every row, which is why it survives
-                three unknowns, ten, or a thousand, under the name Gaussian elimination.
-              </div>
-            </div>
-
-            <SlideVerdict dark={dark} accent={pal.sand}/>
-            <LevelBadge dark={dark} label="Read the structure first, then pick the method"/>
-            <Next dark={dark} onClick={next}/>
-          </motion.div>
-        )}
-      </motion.div>
-    )}
-  </>
-}
-
-
-function Slide4({next, dark}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // deferred UI steps, cleared on unmount
-  const pal = P(dark)
-  const [a, setA] = useState(2), [b, setB] = useState(3), [c, setC] = useState(7)
-  const [d, setD] = useState(1), [e, setE] = useState(-1), [f, setF] = useState(2)
-  const [phase, setPhase] = useState(0)  // 0=equations 1=matrix 2=live 3=done
-  const [mcqAns, setMcqAns] = useState(null)
-  const [reaction, setReaction] = useState({ ok:null, msg:"" })
+  // ── Phase 2 ──
+  const [metDone, setMetDone] = useState(false)
+  // The page opens itself as the reader works: a matched column earns the
+  // second route, a correct pour earns the comparison, and the question
+  // about why both arrive earns the closing glance.
+  const matchedAny = matched.size > 0
+  const pouredRight = poured.has("right")
+  useEffect(()=>{ if(matchedAny) setPhase(p=>Math.max(p,1)) },[matchedAny])
+  useEffect(()=>{ if(pouredRight) setPhase(p=>Math.max(p,2)) },[pouredRight])
+  // `metDone` no longer opens phase 3 by itself. Answering a question used
+  // to drop a SECOND question onto the page underneath the first one's
+  // explanation, with nothing between them.
+  const [openEffort, setOpenEffort] = useState(false)
+  useEffect(()=>{ if(openEffort) setPhase(p=>Math.max(p,3)) },[openEffort])
   const correctRef = useRef(-1)
   const wrongRef = useRef(-1)
-
-  function strip() { playSound("discover")
-    coachSay("correct","Gone, and nothing was lost: the numbers were carrying it all."); later(()=>setPhase(1),1100) }
+  // ── Phase 3 ──
+  const [glanceDone, setGlanceDone] = useState(false)
+  const [openGlance, setOpenGlance] = useState(false)
+  const gCorrectRef = useRef(-1)
+  const gWrongRef = useRef(-1)
 
   useEffect(()=>{
-    if(phase===0) return piPresence("reading", 4000)
-    if(phase===1) return piPresence("exploring", 6000)
-    if(phase===2) return piPresence("thinking_aloud", 4000)
+    if(phase<1) return piPresence("exploring", 9000)
+    if(phase<2) return piPresence("exploring", 8000)
+    if(phase>=3) return piPresence("reading", 5000)
     return ()=>piSilence()
   },[phase])
 
-  const s4Tries = useRef(0)
-  function pickMcq(i) {
-    if(mcqAns!==null) return
-    setMcqAns(i); playSound(i===1?"discover":"wrong")
-    s4Tries.current += 1
-    if(i===1) {
-      record(slideId, { firstTry: s4Tries.current === 1, tries: s4Tries.current })
-      const msg = randomVariant(CORRECT_LINES, correctRef)
-      setReaction({ ok:true, msg })
-      setPhase(3)
-    } else {
-      const msg = randomVariant(SYSTEMS_WRONG_LINES, wrongRef)
-      setReaction({ ok:false, msg })
-      later(()=>{ setMcqAns(null); setReaction({ok:null,msg:""}) },900)
-    }
-  }
-
   return <>
-    {/* One sentence, and it does not restate the title. */}
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Strip the labels off and see what's actually carrying the information." },
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"A letter can leave the page in exactly two ways. You have seen one of them work when it was handed to you. Here is what to do when it is not." },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Matrix form">x and y were always just noise.</SectionTitle>
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Two moves, both yours">
+        Two ways to<br/><span style={{color:pal.sageT}}>lose a letter.</span>
+      </SectionTitle>
     </motion.div>
-
-    {/* The claim is the hero line, with the two labels greyed out exactly the
-        way the slide is about to delete them, and the remaining beats become
-        two short lines rather than one paragraph with a tease on the end. */}
-    <div style={{textAlign:"center",marginBottom:"1rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.35rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em"}}>
-        2<span style={{color:pal.ink2,opacity:0.4}}>x</span> + 3<span style={{color:pal.ink2,opacity:0.4}}>y</span> = 7
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        The last pair was a gift: one line carried +y and the other carried −y, so adding them
+        killed the y without you doing anything. Here is a pair that gives you nothing. The
+        coefficients are not fixed, though. They are yours.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-        color:pal.ink,marginTop:"0.5rem",lineHeight:1.5}}>
-        The letters carry nothing. The numbers carry everything.
-      </div>
-      <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,marginTop:"0.35rem"}}>
-        So drop the letters. Keep the numbers.
-      </div>
-    </div>
 
-    {/* Side-by-side: equations → matrix */}
-    <div className="sys-mxgrid" style={{display:"grid",
-      gap:"0.5rem",alignItems:"center",marginBottom:"1rem"}}>
+    {/* ───────────────────────── PHASE 0: scale to match ───────────────────── */}
+    {(
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        {/* THE OPENING USED TO BEGIN "when you added the two equations",
+            which is an addition the reader is told about and never shown:
+            the pair that cancels is left on an unanswered question, and the
+            sum itself is never printed. Stated as a property of that kind of
+            pair, the sentence is true however little has been tapped, and
+            the gift it is contrasting with still lands. */}
+        {/* THE SAME SENTENCE, TWICE, FOUR LINES APART. The slide's own
+            opening already says the last pair was a gift because one line
+            carried +y and the other −y, and that here is a pair that gives
+            you nothing. This said it again in almost the same words. */}
 
-      {/* Equations */}
-      <div style={{borderRadius:12,border:`1.5px solid ${pal.warm}44`,
-        background:dark?"rgba(200,96,42,0.06)":"rgba(200,96,42,0.03)",
-        padding:"0.8rem",minHeight:90}}>
-        {/* The editor is live from phase 1. The copy that says "Change any
-            number and watch exactly one cell move with it", together with the
-            bouncing ↑ "Edit a coefficient" cue, lives in the phase-1 block
-            below, so gating the inputs on phase 2 would tell the reader to
-            edit static text and then unmount the instruction before the
-            fields existed. */}
-        {phase<1?<>
-          <motion.div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,
-            color:pal.warmT,marginBottom:"0.4rem"}}>
-            {a}x + {b}y = {c}
-          </motion.div>
-          <motion.div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,color:pal.warmT}}>
-            {d}x {(e===""||String(e).startsWith("−")||String(e).startsWith("-"))?"":"+"}{e}y = {f}
-          </motion.div>
-        </>:
-          <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-            {[[a,b,c],[d,e,f]].map((row,ri)=>(
-              <div key={ri} style={{display:"flex",gap:"0.4rem",alignItems:"center"}}>
-                {[{v:row[0],label:"x"},{v:row[1],label:"y"},{v:row[2],label:"="}].map(({v,label},ci)=>(
-                  <div key={ci} style={{display:"flex",alignItems:"center",gap:"0.2rem"}}>
-                    {/* A negative coefficient cannot be typed into an <input
-                        type="number">: the intermediate "-" is not a valid
-                        number, so e.target.value comes back as "", Number("")
-                        is 0, and the controlled re-render wipes the minus
-                        sign the instant it is typed. The slide ships with e =
-                        −1, so negatives are plainly part of the model. A lone
-                        "-", and an empty field, is kept as-is and only
-                        coerced once it parses; `ev` instead of `e` because
-                        `e` is also this component's own state variable. */}
-                    <input type="text" inputMode="numeric" value={v} className="sm-numinput"
-                      onChange={ev=>{
-                        const raw = ev.target.value
-                        const set = ri===0
-                          ? (ci===0?setA:ci===1?setB:setC)
-                          : (ci===0?setD:ci===1?setE:setF)
-                        if(raw===""||raw==="-"){ set(raw); return }
-                        const n = Number(raw)
-                        if(!Number.isNaN(n)) set(n)
-                      }}
+        <SystemCard dark={dark} eq1="2x + 3y = 12" eq2="5x + 2y = 19"/>
 
-                      style={{width:"2.7rem",height:"2.7rem",textAlign:"center",
-                        borderRadius:8,border:`1.5px solid ${pal.bdr}`,
-                        background:dark?"rgba(200,96,42,0.06)":"rgba(200,96,42,0.04)",color:pal.warmT,
-                        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,outline:"none"}}/>
-                    {/* This slide's whole claim is that the x and y say which
-                        column a number belongs to, so they are set at 1.15rem
-                        beside the 1.15rem inputs. */}
-                    {ci<2&&<span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                      fontWeight:600,color:pal.ink2}}>{label}</span>}
-                  </div>
-                ))}
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+          3 and 2 do not cancel. 2 and 5 do not cancel. But you are allowed to multiply a whole
+          equation by any number you like and it still says the same thing, because scaling both
+          sides of a true statement keeps it true and <b style={{color:pal.sageT}}>every pair that
+          satisfied it still does</b>. So the coefficients are not fixed. They are yours to set.
+        </div>
+
+        {/* THE PLAYGROUND. No target, no score, no "get the y to cancel in
+            three moves". Two dials, and what they do to the page. There are
+            two different columns the reader can close and three different
+            ways to close them, and all of them are right. */}
+        <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"0.9rem",
+          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}10`:`${pal.sand}07`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>
+            Your dials
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
+            Scale the two equations until one column holds the{" "}
+            <span style={{color:pal.sandT}}>same number twice.</span>
+          </div>
+
+          <div style={{display:"grid",gap:"0.55rem",marginBottom:"0.85rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))"}}>
+            <Bump dark={dark} label="(1) ×" value={a} set={setA} col={pal.warm} colT={pal.warmT}/>
+            <Bump dark={dark} label="(2) ×" value={b} set={setB} col={pal.sage} colT={pal.sageT}/>
+          </div>
+
+          {/* The two scaled equations, with each column's pair of numbers
+              carrying its own tint so a match is something you SEE before
+              you are told about it. */}
+          {[{eq:s1,col:pal.warm,colT:pal.warmT,n:"1",m:a},
+            {eq:s2,col:pal.sage,colT:pal.sageT,n:"2",m:b}].map(({eq,col,colT,n,m})=>(
+            <div key={n} style={{display:"flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap",
+              padding:"0.6rem 0.75rem",borderRadius:12,marginBottom:"0.45rem",minWidth:0,
+              border:`1.5px solid ${col}66`,
+              background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.68)"}}>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                color:TXT(colT, dark),whiteSpace:"nowrap"}}>({n})×{m}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.6vw,1.65rem)",
+                fontWeight:800,color:pal.ink,lineHeight:1.3,overflowWrap:"anywhere",minWidth:0}}>
+                <span style={{color:xMatch?TXT(pal.sandT,dark):pal.ink,
+                  background:xMatch?(dark?`${pal.sand}2a`:`${pal.sand}22`):"transparent",
+                  borderRadius:6,padding:xMatch?"0 0.2rem":0}}>{eq.x}x</span>
+                {" + "}
+                <span style={{color:yMatch?TXT(pal.sandT,dark):pal.ink,
+                  background:yMatch?(dark?`${pal.sand}2a`:`${pal.sand}22`):"transparent",
+                  borderRadius:6,padding:yMatch?"0 0.2rem":0}}>{eq.y}y</span>
+                {" = "}{eq.r}
+              </span>
+            </div>
+          ))}
+
+          {/* Two live verdicts, one per column, so a reader who is one bump
+              away can see which way to go. */}
+          <div style={{display:"grid",gap:"0.5rem",marginTop:"0.6rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(165px, 100%), 1fr))"}}>
+            {[{k:"x",on:xMatch,one:s1.x,two:s2.x},{k:"y",on:yMatch,one:s1.y,two:s2.y}].map(({k,on,one,two})=>(
+              <div key={k} style={{minWidth:0,borderRadius:12,padding:"0.6rem 0.7rem",
+                border:`2px solid ${on?pal.sand:pal.bdr}`,
+                background:on?(dark?`${pal.sand}1e`:`${pal.sand}14`):"transparent"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.08em",textTransform:"uppercase",
+                  color:on?TXT(pal.sandT,dark):pal.ink2,marginBottom:"0.15rem"}}>
+                  {k}-column
+                </div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
+                  color:on?TXT(pal.sandT,dark):pal.ink,lineHeight:1.3}}>
+                  {one} and {two} {on ? "· matched" : ""}
+                </div>
               </div>
             ))}
           </div>
-        }
-      </div>
 
-      {/* Arrow */}
-      <div className="sys-mxarrow" style={{textAlign:"center"}}>
-        {phase===0
-          ? <motion.div animate={{x:[0,5,0]}} transition={{repeat:Infinity,duration:1.5}}
-              style={{fontSize:"1.3rem",color:pal.ink2}}>→</motion.div>
-          : <motion.div initial={{scale:0}} animate={{scale:1}}
-              transition={{type:"spring",stiffness:300}}
-              style={{fontSize:"1.3rem",color:pal.sageT}}>→</motion.div>
-        }
-      </div>
+          <AnimatePresence mode="wait">
+            {out && (
+              <motion.div key={`${a}-${b}`} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+                exit={{opacity:0}}
+                style={{marginTop:"0.75rem",borderRadius:12,padding:"0.85rem 0.95rem",
+                  border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  letterSpacing:"0.07em",color:TXT(pal.sageT, dark),marginBottom:"0.3rem"}}>
+                  {out.order}
+                </div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7vw,2.2rem)",
+                  fontWeight:800,color:TXT(pal.sageT, dark),lineHeight:1.2,
+                  letterSpacing:"-0.015em"}}>
+                  {out.k}{out.keep} = {num(out.r)}
+                  <span style={{color:pal.ink}}>{"  →  "}{out.keep} = {num(out.val)}</span>
+                </div>
+                <div style={{marginTop:"0.45rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+                  The {hit}-column came to nothing, and what is left has one letter in it. Put it
+                  back into (1): <b style={{color:pal.sageT}}>{out.back.line}</b>, so{" "}
+                  <b style={{color:pal.sageT}}>{out.back.res}</b>.
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
-      {/* Matrix */}
-      <div style={{borderRadius:12,border:`1.5px solid ${pal.sage}44`,
-        background:dark?"rgba(45,90,78,0.06)":"rgba(45,90,78,0.03)",
-        padding:"0.8rem",minHeight:90,display:"flex",
-        flexDirection:"column",justifyContent:"center"}}>
-        {phase===0
-          ? <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-              fontSize:"0.95rem",color:pal.ink2,fontStyle:"italic",lineHeight:1.5}}>
-              the grid lands here
+        {matched.size>0 && (
+          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+            <div className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",marginBottom:"0.9rem",
+              border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
+                color:pal.ink,lineHeight:1.4,marginBottom:"0.55rem"}}>
+                Nothing about that pair was special. <span style={{color:pal.sageT}}>Any</span>{" "}
+                pair of equations can be made to cancel.
+              </div>
+              {/* ONE SENTENCE, NOT A PARAGRAPH. The rule is "swap the two
+                  numbers in a column and use each as the other's
+                  multiplier"; it had five lines of prose arriving at that,
+                  and a sixth explaining that bigger multipliers are not
+                  wrong. Simone: "stai sprecando tantissime parole per dire
+                  un concetto breve e semplice." */}
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+                Pick a column and <b style={{color:pal.sageT}}>swap its two numbers</b>: multiply
+                each equation by the other one’s. Both entries become the same product, so
+                subtracting kills the column. There are no multipliers to find, they are already
+                on the page.
+              </div>
+              {/* The line for the un-closed case, "the other column lands on
+                  the same crossing, bigger multipliers are not wrong, only
+                  more to write", is gone: Simone had it removed. It answered
+                  a question nobody had asked yet. */}
+              {matched.size>1 && (
+                <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+                  Both columns closed, and both gave the same crossing. That is a free check.
+                </div>
+              )}
             </div>
-          : <motion.div initial={{opacity:0,x:10}} animate={{opacity:1,x:0}}>
-              {[[a,b,c],[d,e,f]].map((row,ri)=>(
-                <div key={ri} style={{display:"flex",gap:"0.5rem",justifyContent:"center",
-                  marginBottom:ri===0?"0.4rem":"0"}}>
-                  {row.map((v,ci)=>(
-                    <motion.span key={`${ri}-${ci}-${v}`}
-                      initial={{opacity:0,y:-6,scale:1.3}} animate={{opacity:1,y:0,scale:1}}
-                      transition={{delay:phase===1?ri*0.1+ci*0.07:0,type:"spring",stiffness:400,damping:18}}
-                      style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",
-                        fontWeight:800,minWidth:"1.9rem",textAlign:"center",
-                        color:ci===2?pal.sandT:pal.sageT,
-                        borderRight:ci===1?`1px solid ${pal.bdr}`:undefined,
-                        paddingRight:ci===1?"0.4rem":0}}>
-                      {v}
-                    </motion.span>
+          </motion.div>
+        )}
+      </motion.div>
+    )}
+
+    {/* ───────────────────── PHASE 1: the other way out ────────────────────── */}
+    {phase>=1&&(
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        {/* WHY THE SECOND METHOD EXISTS, SAID BEFORE IT IS SHOWN. This used
+            to introduce substitution as "the other way a letter can leave
+            the page", which is a fact about naming rather than a reason to
+            learn it, and then demonstrated it on a pair elimination handles
+            for free. Simone: "devi dire che pero non sempre si puo usare
+            eliminazione, e allora entra in gioco sostituzione, il metodo
+            sicuro che non ti tradira mai, ma che a volte ti potrebbe costare
+            qualche passaggio in piu." */}
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+          Cancelling a letter against itself is called <b style={{color:pal.warmT}}>elimination</b>,
+          and it only works when the two numbers in a column cooperate. Look at the pair below:
+          the x column is a 1 and a 4, the y column is a 3 and a −1, and adding or subtracting
+          the rows as they stand cancels nothing. You can force it, by scaling a row first, and
+          that is lines you have to write and signs you can drop.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.5rem"}}>
+          <b style={{color:pal.sageT}}>Substitution</b> asks the coefficients for nothing. Take
+          one letter, write down what it equals, and put that into the other equation. It works
+          on every system there is, every time, and the only price is that it sometimes costs a
+          step or two more. It is the move that never lets you down.
+        </div>
+
+        {/* THE SYSTEM IN COLUMNS FIRST. It used to be printed with (1) as
+            "y = 2x − 1" and (2) as "3x + y = 14", two equations written in
+            two different shapes, so the x's did not sit above the x's and
+            there was nothing to see. Simone: "devi scrivere la 1 come
+            2x − y = 1, così che all'utente sia più facile vedere come
+            usare l'eliminazione". Written in columns the elimination route
+            is visible at a glance, and the rearrangement underneath is
+            what makes the substitution route visible at a glance. The
+            slide compares the two, so it has to show both. */}
+        <SystemCard dark={dark} eq1="x + 3y = 10" eq2="4x − y = 1"
+          note={<>Nothing cancels here. To eliminate y you would have to multiply (2) by{" "}
+            <b style={{color:pal.warmT}}>3</b> first; to eliminate x, multiply (1) by{" "}
+            <b style={{color:pal.warmT}}>4</b>. Either way the work starts before the method
+            does.</>}/>
+
+        {/* And the same equation (1), with y moved across. */}
+        <div style={{borderRadius:12,padding:"0.85rem 1rem",marginBottom:"0.95rem",
+          borderLeft:`5px solid ${pal.sage}`,
+          background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,
+            marginBottom:"0.4rem"}}>but look at (1) again</div>
+          <div style={{display:"flex",alignItems:"center",gap:"0.7rem",flexWrap:"wrap",
+            marginBottom:"0.45rem"}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+              color:pal.ink2}}>x + 3y = 10</span>
+            <span aria-hidden="true" style={{fontFamily:"'DM Mono',monospace",
+              fontSize:"1.03rem",color:pal.ink2}}>→</span>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
+              color:TXT(pal.sageT, dark)}}>x = 10 − 3y</span>
+          </div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            One move across and (1) stops being a condition to satisfy. It is already an answer:
+            whatever y turns out to be, <b style={{color:pal.sageT}}>that is what x is</b>. And
+            nothing had to be divided to get there, because the x was sitting behind a plain 1.
+          </div>
+        </div>
+
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.34rem,4.6vw,1.5rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.42,marginBottom:"0.75rem"}}>
+          So take the x out of (2) and put something in the hole. Only one of the three leaves
+          you better off than you started.
+        </div>
+
+        {/* THE SLOT. The reader's tap is the mathematics: each of the three
+            produces a genuinely different line, and the two "wrong" ones are
+            the two real misconceptions about substitution, met head on
+            rather than warned about. */}
+        <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"0.9rem",
+          border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}10`:`${pal.warm}07`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,6vw,2rem)",
+            fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.8rem",
+            overflowWrap:"anywhere"}}>
+            3x +{" "}
+            <span style={{display:"inline-block",minWidth:"5.2rem",textAlign:"center",
+              borderRadius:12,padding:"0 0.45rem",
+              border:`2.5px dashed ${pour?POURS[pour].col:pal.warm}`,
+              color:pour?TXT(POURS[pour].colT, dark):pal.ink2,
+              background:pour?(dark?`${POURS[pour].col}1e`:`${POURS[pour].col}14`):"transparent"}}>
+              {pour ? POURS[pour].chip : "?"}
+            </span>
+            {") − y = 1"}
+          </div>
+
+          <div style={{display:"grid",gap:"0.55rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(140px, 100%), 1fr))"}}>
+            {/* THE WORKING MOVE FIRST. These were ordered slip, right,
+                self, so a reader tapping along the row met a sign error
+                before they had once seen the method do its job, and read
+                two paragraphs about what goes wrong before anything had
+                gone right. Simone: "presenta la prima con un ordine più
+                lineare, senno rischi di confondere l'utente". Left to
+                right is now: it works, and here are the two ways it is
+                usually got wrong. Nothing is labelled, so the choice is
+                still a real one. */}
+            {["right","slip","self"].map(k=>{
+              const o = POURS[k]
+              const on = pour===k
+              return (
+                <motion.button key={k} whileHover={{y:-2}} whileTap={{scale:0.96}}
+                  onClick={()=>{ setPour(k); setPoured(s=>new Set([...s,k]))
+                    playSound(k==="right"?"discover":"tick") }}
+                  aria-pressed={on}
+                  style={{minWidth:0,padding:"0.8rem 0.6rem",borderRadius:12,cursor:"pointer",
+                    fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+                    border:`${on?2.5:2}px solid ${o.col}`,color:TXT(o.colT, dark),
+                    background:on?(dark?`${o.col}22`:`${o.col}12`)
+                               :(dark?"rgba(255,255,255,0.04)":"#fff"),
+                    overflowWrap:"anywhere"}}>
+                  {o.chip}
+                </motion.button>
+              )
+            })}
+          </div>
+
+          {/* All three verdicts ACCUMULATE. This was an AnimatePresence
+              keyed on the live choice, so trying the second substitution
+              deleted the first one's argument, and the line below ("The
+              other two are still there") then read as an invitation to go
+              back and lose this one instead. */}
+          {["right","slip","self"].filter(k=>poured.has(k)&&POURS[k]).map(k=>(
+              <motion.div key={k} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+                style={{marginTop:"0.8rem",borderRadius:12,padding:"0.85rem 0.95rem",
+                  border:`2px solid ${POURS[k].col}`,
+                  opacity:pour===k?1:0.92,
+                  background:dark?`${POURS[k].col}14`:`${POURS[k].col}0a`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",
+                  color:TXT(POURS[k].colT, dark),marginBottom:"0.35rem"}}>
+                  {POURS[k].verdict}
+                </div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5vw,1.7rem)",
+                  fontWeight:800,color:pal.ink,lineHeight:1.35,overflowWrap:"anywhere"}}>
+                  {POURS[k].line}
+                </div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.4vw,1.55rem)",
+                  fontWeight:800,color:TXT(POURS[k].colT, dark),lineHeight:1.35,
+                  marginTop:"0.2rem",overflowWrap:"anywhere"}}>
+                  → {POURS[k].then}
+                </div>
+                <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+                  {POURS[k].why}
+                </div>
+              </motion.div>
+          ))}
+        </div>
+
+        {poured.has("right") && (
+          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+            {poured.size<3 && (
+              <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7,marginBottom:"0.7rem"}}>
+                The other two are still there if you want to see what they do.
+              </div>
+            )}
+          </motion.div>
+        )}
+      </motion.div>
+    )}
+
+    {/* ───────────────────── PHASE 2: the same finish line ─────────────────── */}
+    {phase>=2&&(
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.75rem"}}>
+          You have now done both of the two things anyone ever does to a system, and they have
+          names. Here they are, side by side, on the same pair of equations.
+        </div>
+
+        {/* THE TWO METHODS, NAMED. They were compared for a page and a half
+            under the nicknames this chapter gave them, pouring and mixing,
+            and the words every other book and every exam paper uses turned
+            up once, in passing, near the end. Simone: "i due modi sono
+            eliminazione e sostituzione e non sono stati insegnati né
+            presentati bene". So the real names lead, each with the one
+            sentence that says what the move IS, before anything is
+            compared. The nicknames stay as a handle, in small type, because
+            they are what the slides above called them. */}
+        <div style={{display:"grid",gap:"0.6rem",marginBottom:"0.9rem",
+          gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))"}}>
+          {[
+            { name:"Substitution", nick:"pouring", icon:"🎯", col:pal.sage, colT:pal.sageT,
+              what:<>Get one letter alone in one equation, then <b style={{color:pal.sageT}}>put
+                what it equals into the other</b>. The second equation loses that letter because
+                there is nothing of it left to lose.</> },
+            { name:"Elimination", nick:"mixing", icon:"⚡", col:pal.warm, colT:pal.warmT,
+              what:<>Scale one or both equations until a column matches, then{" "}
+                <b style={{color:pal.warmT}}>add or subtract the two rows</b>. That letter
+                cancels against itself and never has to be isolated at all.</> },
+          ].map(({name,nick,icon,col,colT,what})=>(
+            <div key={name} style={{minWidth:0,borderRadius:16,padding:"0.9rem 0.95rem",
+              border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
+              <div style={{display:"flex",alignItems:"baseline",gap:"0.45rem",flexWrap:"wrap",
+                marginBottom:"0.4rem"}}>
+                <span aria-hidden="true" style={{fontSize:"1.3rem",lineHeight:1}}>{icon}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
+                  color:TXT(colT, dark),lineHeight:1.2}}>{name}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                  color:pal.ink2}}>also called {nick}</span>
+              </div>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{what}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.75rem"}}>
+          You ran substitution a moment ago and landed on{" "}
+          <b style={{color:pal.sageT}}>13y = 39</b>. Here is elimination on the very same pair,
+          which has to do one thing first.
+        </div>
+
+        <div style={{display:"grid",gap:"0.6rem",marginBottom:"0.9rem",
+          gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))"}}>
+          {[
+            { tag:"substitution", col:pal.sage, colT:pal.sageT, icon:"🎯", yours:true,
+              lines:["4(10 − 3y) − y = 1","40 − 13y = 1","13y = 39"],
+              foot:"Three lines, and nothing had to be rewritten first: x in (1) was already a step away from standing alone." },
+            { tag:"elimination", col:pal.warm, colT:pal.warmT, icon:"⚡", yours:false,
+              lines:["(2) × 3: 12x − 3y = 3","(1) + that: 13x = 13","x = 1"],
+              foot:"Four lines, because nothing cancelled on its own. The scaling in the first line is the price of making a column cooperate, and it is where a dropped sign usually happens." },
+          ].map(({tag,col,colT,icon,yours,lines,foot})=>(
+            <div key={tag} style={{minWidth:0,borderRadius:16,padding:"0.9rem 0.95rem",
+              border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
+              <div style={{display:"flex",alignItems:"center",gap:"0.45rem",flexWrap:"wrap",
+                marginBottom:"0.55rem"}}>
+                <span style={{fontSize:"1.3rem",lineHeight:1}}>{icon}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(colT, dark)}}>{tag}</span>
+                {yours && <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                  fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",
+                  color:TXT(colT, dark),border:`1.5px solid ${col}`,borderRadius:999,
+                  padding:"0.05rem 0.5rem"}}>what you did</span>}
+              </div>
+              {lines.map((l,i)=>(
+                <div key={i} style={{fontFamily:"'Fraunces',serif",
+                  fontSize:i===lines.length-1?"1.6rem":"1.3rem",
+                  fontWeight:i===lines.length-1?800:700,
+                  color:i===lines.length-1?TXT(colT, dark):pal.ink,
+                  lineHeight:1.4,overflowWrap:"anywhere"}}>{l}</div>
+              ))}
+              <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
+                {foot}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <motion.div initial={{scale:0.9,opacity:0}} animate={{scale:1,opacity:1}}
+          transition={{type:"spring",stiffness:260}}
+          className="kaus-cardx" style={{borderRadius:16,padding:"1.05rem 1.15rem",marginBottom:"0.9rem",
+            border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.5rem)",
+            fontWeight:800,color:pal.sandT,textAlign:"center",lineHeight:1.2,
+            letterSpacing:"-0.02em"}}>
+            The same crossing, both times
+          </div>
+          <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            Substitution gave y = 3 and elimination gave x = 1, which is the same point
+            (1, 3) read from two ends. One replaced a letter by something it already equalled,
+            the other mixed two equations that were both already true, and{" "}
+            <b style={{color:pal.sandT}}>neither of those can move the crossing</b>. What
+            differed was the price.
+          </div>
+        </motion.div>
+
+          {/* THE QUESTION HERE USED TO BE "WHAT MAKES THAT UNAVOIDABLE
+              RATHER THAN LUCKY?" Simone: "non solo non e chiara ma non e
+              manco istruttiva o interessante, e solo buttata li a caso,
+              piuttosto chiedi qualcosa sui metodi, se utilizzeresti uno
+              piuttosto che l'altro." He is right: the card directly above
+              had just said neither move can shift the crossing, so the
+              question asked the reader to repeat a sentence they had read
+              four lines earlier.
+              The thing worth asking at this exact moment is the thing the
+              reader is about to need, which is how to CHOOSE. Both routes
+              are safe, so the choice is about cost, and the cost depends on
+              the pair in front of you. This pair is the cheap case for both
+              moves, and noticing why is what makes the next pair, where one
+              of them stops being cheap, mean anything. */}
+          <MCQCard dark={dark} topic="Choosing a method" flavour="predict" accent={pal.sand}
+            pool="method" correctMsgRef={correctRef} wrongMsgRef={wrongRef}
+            prompt={<>Look back at what each one made you write on <i>this</i> pair.
+              Which would you reach for again here?</>}
+            options={[
+              "Substitution, because x sat behind a plain 1, while elimination had to scale a row before anything cancelled",
+              "Elimination, because lining the two rows up and cancelling a column is always the shorter route",
+              "Either one, because both end on the same crossing and so both cost you the same amount of writing",
+              "Whichever you learned first, because the choice is a habit and never changes how much there is to write",
+            ]} correct={0}
+            hint="Count the lines each route actually took here, and ask what made each of them cheap. Then ask whether those two things would still be true if the numbers in front of the letters were different."
+            wrongNotes={[
+              null,
+              "Not here. Elimination is short when a column cancels for free, and on this pair nothing does, so it had to scale a row first. Change the numbers and it is elimination that comes out shorter.",
+              "They did not. Substitution cost three lines and elimination cost four, and the gap comes entirely from the numbers sitting in front of the letters.",
+              "It makes no difference to whether you are right. It makes a large difference to how much you write, and on some pairs one of the two routes is far cheaper than the other.",
+            ]}
+            explanation={<>
+              <ExSteps dark={dark} accent={pal.sand} steps={[
+                <>This pair hands substitution a free gift: x in (1) is behind a <strong>plain 1</strong>, so x = 10 − 3y costs one move and no division.</>,
+                <>It hands elimination nothing: no column cancels, so a row has to be scaled before the method can start. Reverse those two facts and the better choice reverses with them.</>,
+              ]}/>
+            </>}
+            takeaway={<>Both methods are always allowed, so the choice is never about correctness. It is about which one the numbers in front of the letters make cheap, and substitution is the one that never needs them to cooperate.</>}
+            onDone={()=>setMetDone(true)}/>
+      </motion.div>
+    )}
+
+    {/* ───────────────────── PHASE 3: the one glance ───────────────────────── */}
+    {metDone && (
+      <MoreHere dark={dark} accent={pal.sage} done={phase>=3}
+        onClick={()=>{setOpenEffort(true);playSound("tick")}}>
+        So which one do I use?
+      </MoreHere>
+    )}
+
+    {phase>=3&&(
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        <StageMark dark={dark} accent={pal.sage}>Which one to use</StageMark>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+          What is left is a question about effort, and it is decided by one thing you can see
+          without writing anything down.
+        </div>
+
+          {/* TWO SYSTEMS, NOT FOUR, AND A QUESTION YOU CAN ANSWER BY
+              LOOKING. Eight equations in a four-up grid, with an ask that
+              ran to two clauses, is a reading comprehension test wearing a
+              maths question's clothes. One comparison, written large, and
+              the thing being compared is the only thing that decides it:
+              the number in front of a letter. */}
+          <MCQCard dark={dark} topic="Read before you write" flavour="predict" accent={pal.sage}
+            pool="method" correctMsgRef={gCorrectRef} wrongMsgRef={gWrongRef}
+            bridge={<>Substitution starts by getting one letter on its own. That means taking the
+              other terms across and then <b>dividing the whole equation by the number in front of
+              that letter</b>, which is the only division in sight: nothing is ever divided by the
+              other equation.</>}
+            coachTip="Nothing here needs solving. Look only at the number sitting in front of each letter, and ask what dividing the line by that number would do to the rest of it."
+            given={<div style={{display:"grid",gap:"0.6rem",width:"100%",
+              gridTemplateColumns:"repeat(auto-fit,minmax(min(185px, 100%), 1fr))"}}>
+              {[["Ⓐ", ["x + 3y = 10","4x − y = 1"], pal.warm, pal.warmT],
+                ["Ⓑ", ["3x + 5y = 11","2x + 7y = 9"], pal.sage, pal.sageT]].map(([n,eqs,c,ct])=>(
+                <div key={n} style={{minWidth:0,textAlign:"left",borderRadius:12,
+                  padding:"0.75rem 0.85rem",border:`2px solid ${c}`,
+                  background:dark?`${c}14`:`${c}09`}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+                    color:TXT(ct, dark),marginBottom:"0.3rem"}}>{n}</div>
+                  {eqs.map(e=>(
+                    <div key={e} style={{fontFamily:"'Fraunces',serif",
+                      fontSize:"clamp(1.3rem,5vw,1.55rem)",fontWeight:800,color:pal.ink,
+                      lineHeight:1.4,overflowWrap:"anywhere"}}>{e}</div>
                   ))}
                 </div>
               ))}
-              <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",
-                fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-                color:pal.ink2,marginTop:"0.25rem"}}>
-                <span style={{minWidth:"1.9rem",textAlign:"center"}}>x</span>
-                <span style={{minWidth:"1.9rem",textAlign:"center",paddingRight:"0.4rem"}}>y</span>
-                <span style={{minWidth:"1.9rem",textAlign:"center"}}>b</span>
+            </div>}
+            prompt={<>Get x on its own in the first line of each. In which one can you do it{" "}
+              <b style={{color:pal.sageT}}>without dividing</b>?</>}
+            options={[
+              "Ⓐ, because x sits behind a plain 1: take 3y across and x = 10 − 3y, with nothing divided",
+              "Ⓑ, because 3x = 11 − 5y divides down to whole numbers too",
+              "Both, since a fraction is just as easy to substitute as a whole number",
+              "Neither, because getting a letter on its own always costs a division",
+            ]} correct={0}
+            hint="Take the other terms across first, in both. Then look at what is still sitting in front of the x, and ask what dividing the whole line by that number does to the two terms on the other side."
+            wrongNotes={[
+              null,
+              "Take 5y across and Ⓑ gives 3x = 11 − 5y. Now divide by 3: x = (11 − 5y)/3, and 3 goes into neither 11 nor 5. The fraction is real, and it goes into the second equation with you.",
+              "They are not equally easy. Substituting (11 − 5y)/3 means every line afterwards carries a denominator, and every slip in it is a slip you cannot see. 10 − 3y carries nothing.",
+              "Not when the number in front is 1. Ⓐ gives x = 10 − 3y with no division at all, which is why substitution is free there.",
+            ]}
+            explanation={<>
+              {/* THE TWO ISOLATIONS, WORKED. The old explanation asserted
+                  that Ⓑ "starts with a fraction". A reader who had not seen
+                  the line had to take that on trust, and a reader unsure
+                  what "dividing" referred to had no way to find out. */}
+              <div style={{display:"grid",gap:"0.55rem",marginBottom:"0.8rem",
+                gridTemplateColumns:"repeat(auto-fit,minmax(min(195px, 100%), 1fr))"}}>
+                {[[pal.sage, pal.sageT, "Ⓐ", "x + 3y = 10", "x = 10 − 3y", "nothing divided"],
+                  ["#A32D2D", "#A32D2D", "Ⓑ", "3x + 5y = 11", "x = (11 − 5y)/3", "a denominator, for good"]
+                ].map(([c,ct,tag,from,to,note])=>(
+                  <div key={tag} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.8rem",
+                    border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                      color:TXT(ct, dark)}}>{tag}</div>
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                      color:pal.ink2,lineHeight:1.35,overflowWrap:"anywhere"}}>{from}</div>
+                    <div aria-hidden="true" style={{fontFamily:"'DM Mono',monospace",
+                      fontSize:"1.03rem",color:pal.ink2}}>↓</div>
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem,5.2vw,1.6rem)",
+                      fontWeight:800,color:TXT(ct, dark),lineHeight:1.3,
+                      overflowWrap:"anywhere"}}>{to}</div>
+                    <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,
+                      marginTop:"0.25rem"}}>{note}</div>
+                  </div>
+                ))}
               </div>
-            </motion.div>
-        }
-      </div>
-    </div>
+              <ExSteps dark={dark} accent={pal.sage} steps={[
+                <>Both start the same way: take the other term across. Ⓐ gives <strong>x = 10 − 3y</strong> and Ⓑ gives <strong>3x = 11 − 5y</strong>.</>,
+                <>Ⓐ is finished, because the number in front of x was 1 and dividing by 1 changes nothing.</>,
+                <>Ⓑ still has a 3 to get rid of, and 3 goes into neither 11 nor 5. From here every line you write carries that denominator. <strong>Elimination never divides at all</strong>, which is why it is the one to reach for on a system like Ⓑ.</>,
+              ]}/>
+            </>}
+            takeaway={<>A letter sitting behind a 1 comes out free. Behind anything else it costs a division, and unless that number goes evenly into the rest of the line you carry a denominator to the end.</>}
+            onDone={()=>setGlanceDone(true)}/>
 
-    {phase===0&&(
-      <motion.button whileHover={{y:-2,boxShadow:`0 6px 22px ${pal.warm}66`}} whileTap={{scale:0.97}} onClick={strip}
-        style={{width:"100%",padding:"0.85rem",background:pal.warm,border:"none",
-          borderRadius:12,color:"#fff",fontSize:"1rem",fontWeight:700,
-          cursor:"pointer",boxShadow:`0 4px 16px ${pal.warm}44`}}>
-        Strip the variables →
-      </motion.button>
-    )}
+        {glanceDone && (
+          <MoreHere dark={dark} accent={pal.sand} done={openGlance}
+            onClick={()=>{setOpenGlance(true);playSound("tick")}}>
+            Put it in one line
+          </MoreHere>
+        )}
 
-    {phase===1&&(
-      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        {/* Lead line, then a card per part: the name, the row meaning, the
-            column meaning, the constants column and the "no wasted space"
-            line do not fit one paragraph. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",
-          color:pal.sageT,fontWeight:700,marginBottom:"0.6rem",lineHeight:1.4}}>
-          That is a matrix. A grid of numbers, nothing more.
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.5rem",marginBottom:"0.8rem"}}>
-          {[
-            {k:"Each row",v:"one equation",col:pal.sage},
-            {k:"Each column",v:"one variable (x, then y)",col:pal.sage},
-            {k:"After the divider",v:"the right-hand side",col:pal.sand},
-          ].map(({k,v,col},i)=>(
-            <div key={i} style={{borderRadius:11,padding:"0.65rem 0.7rem",textAlign:"center",
-              border:`1.5px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-                letterSpacing:"0.05em",textTransform:"uppercase",color:col,marginBottom:"0.2rem"}}>{k}</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.45}}>{v}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          Everything both equations said, with no wasted space and no repeated letters. The
-          letters were never worthless, mind: their job was to say{" "}
-          <b style={{color:pal.sageT}}>which column</b> each number belonged to, and position
-          now does that job instead. Which is why 3y + 2x = 7 has to be put back in order before
-          it can become a row.
-        </div>
-
-        {/* Ax = b is the object this slide delivers, so it is at hero
-            size. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.5rem",
-          color:pal.warmT,textAlign:"center",fontWeight:800,marginBottom:"0.5rem",
-          letterSpacing:"-0.02em",lineHeight:1.2}}>
-          Ax = b
-        </div>
-        <div style={{fontSize:"1.15rem",color:pal.ink2,textAlign:"center",
-          marginBottom:"0.9rem",lineHeight:1.7}}>
-          A is the matrix of coefficients · x is what you're solving for · b is the right side
-        </div>
-
-        {/* A label-by-label gloss on Ax = b says nothing about what the
-            notation BUYS, so it reads as tidier bookkeeping. The reframing
-            that makes every later slide inevitable is that A is not a grid,
-            it is a machine that eats a point and returns a point, and the
-            system asks the machine to run backwards. That is why the
-            determinant slide can ask whether A is reversible at all, and why
-            one A serves many b. */}
-        <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
-          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-            Why anyone bothers writing it this way
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.85rem"}}>
-            A is not a grid of numbers. It is a{" "}
-            <span style={{color:pal.sandT}}>machine that moves points.</span>
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
-            <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
-              border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                color:pal.sageT,marginBottom:"0.3rem"}}>forwards</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                Hand A a point <b style={{color:pal.sageT}}>(x, y)</b> and it hands back a point.
-                That direction is easy: it is just arithmetic.
-              </div>
-            </div>
-            <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
-              border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                color:pal.warmT,marginBottom:"0.3rem"}}>backwards</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                Solving asks the hard direction: <b style={{color:pal.warmT}}>which input landed
-                on b?</b> That is the whole job, restated in three symbols.
-              </div>
-            </div>
-          </div>
-          <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-            Reach for this form the moment you have more than one right-hand side. The two
-            equations are welded to their 7 and their 2; <b style={{color:pal.sandT}}>A is not</b>.
-            Study the machine once and every b after that is cheap, which is exactly how a
-            renderer solves the same geometry for a new frame sixty times a second.
-          </div>
-          <div style={{marginTop:"0.6rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.75}}>
-            {/* The question survives, the itinerary does not: naming the
-                slide that answers it would be a table of contents standing
-                where the hook belongs. */}
-            It also raises a question the equations could never phrase: is this machine
-            reversible at all? One number settles it, and it is built from these same four
-            entries.
-          </div>
-        </div>
-
-        {/* Two lines of stage directions become a two word pill, plus the one
-            line saying what the edit proves. */}
-        <div style={{textAlign:"center",marginBottom:"0.9rem"}}>
-          <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.7,marginBottom:"0.55rem",
-            maxWidth:470,marginLeft:"auto",marginRight:"auto"}}>
-            Change any number and watch <b style={{color:pal.ink}}>exactly one cell</b> move with
-            it. The translation loses nothing, which is what lets you work on the grid instead of
-            the equations from here on.
-          </div>
-          <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,
-            background:dark?`${pal.sage}22`:`${pal.sage}12`,border:`1.5px solid ${pal.sage}`,
-            borderRadius:20,padding:"0.42rem 1rem"}}>
-            <motion.span animate={{y:[0,-4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>↑</motion.span>
-            Edit a coefficient
-          </div>
-        </div>
-        <motion.button whileHover={{y:-2,background:dark?`${pal.sage}1a`:`${pal.sage}0d`}} whileTap={{scale:0.97}} onClick={()=>setPhase(2)}
-          style={{width:"100%",padding:"0.7rem",background:"transparent",
-            border:`2px solid ${pal.sage}`,borderRadius:10,color:pal.sageT,
-            fontSize:"0.95rem",fontWeight:700,cursor:"pointer",transition:"background 0.2s"}}>
-          {/* A button label says what pressing it does, and this one opens
-              the row-operation step. */}
-          Try a row operation →
-        </motion.button>
-      </motion.div>
-    )}
-
-    {phase>=2&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",color:pal.ink,
-          fontWeight:700,marginBottom:"0.7rem",lineHeight:1.45}}>
-          Multiply an equation by 3.<br/>What happens to its row?
-        </div>
-
-        {/* Visual example: equation → row */}
-        <div style={{display:"flex",alignItems:"center",gap:"0.8rem",flexWrap:"wrap",
-          padding:"0.75rem 1rem",borderRadius:10,marginBottom:"0.8rem",
-          background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.05)",
-          border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.warmT}}>
-            (1): <strong>2</strong>x + <strong>3</strong>y = <strong>7</strong>
-          </div>
-          <div style={{color:pal.ink2,fontSize:"1.05rem"}}>→ row:</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sandT,
-            padding:"0.25rem 0.6rem",borderRadius:6,
-            background:dark?"rgba(168,137,62,0.15)":"rgba(168,137,62,0.08)"}}>
-            2 &nbsp; 3 &nbsp;|&nbsp; 7
-          </div>
-        </div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,fontWeight:600,marginBottom:"0.6rem",lineHeight:1.6}}>
-          Multiply equation (1) by <b style={{color:pal.warmT}}>3</b>. What does its{" "}
-          <b style={{color:pal.sandT}}>row</b> become?
-        </div>
-
-        {/* The trap on this question is forgetting that the right-hand side
-            is part of the row, so both distractors are the two real slips,
-            each written out as the row it would produce. Picking is then
-            reading three rows and deciding which is right, rather than
-            eliminating nonsense: "the row disappears" is an option nobody
-            believes, and a question whose only plausible option is the
-            correct one tests nothing. */}
-        {[
-          {label:"6  9  |  7 · the coefficients triple, the right-hand side does not", detail:""},
-          {label:"6  9  |  21 · every number in the row triples", detail:"→  3(2x + 3y) = 3(7): both sides at once, or it is not the same equation", right:true},
-          {label:"6  3  |  7 · only the x-coefficient triples", detail:""},
-        ].map(({label,detail,right},i)=>{
-          const sel = mcqAns===i
-          return <motion.button key={i} whileHover={mcqAns===null?{scale:1.015,y:-1,boxShadow:dark?"0 4px 14px rgba(0,0,0,0.3)":"0 4px 14px rgba(0,0,0,0.08)"}:{}} whileTap={{scale:0.97}} onClick={()=>pickMcq(i)}
-            style={{display:"block",width:"100%",padding:"0.9rem 1.1rem",marginBottom:"0.45rem",
-              borderRadius:11,border:`1.5px solid ${sel?(right?pal.sage:"#A32D2D"):pal.bdr}`,
-              textAlign:"left",fontSize:"1.12rem",cursor:"pointer",fontWeight:sel?700:500,
-              background:sel?(right?"rgba(45,90,78,0.15)":"rgba(163,45,45,0.12)"):dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-              color:sel?(right?pal.sageT:"#A32D2D"):pal.ink,transition:"all 0.2s"}}>
-            <div>{label}</div>
-            {detail&&sel&&right&&<div style={{fontFamily:"'DM Mono',monospace",
-              fontSize:"1.15rem",color:pal.sageT,marginTop:"0.35rem",fontWeight:800}}>{detail}</div>}
-          </motion.button>
-        })}
-        <StepReact dark={dark} ok={reaction.ok} reaction={reaction.msg}/>
-      </motion.div>
-    )}
-
-    {phase>=3&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        {/* Lead line, then the two row operations as their own cards, since
-            those two moves are the entire operating manual for everything
-            that follows. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:700,
-          color:pal.sageT,lineHeight:1.45,marginBottom:"0.6rem"}}>
-          A row is the equation without its labels.
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.9rem"}}>
-          {[
-            {op:"Multiply the equation",res:"multiply every number in the row"},
-            {op:"Add two equations",res:"add their rows"},
-          ].map(({op,res},i)=>(
-            <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",
-              border:`1.5px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-                letterSpacing:"0.05em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.25rem"}}>{op}</div>
-              <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.55}}>{res}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{padding:"0.8rem 1rem",borderRadius:10,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-          border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-          The same moves you already make on equations, with the clutter gone.
-        </div>
-        <SlideVerdict dark={dark} accent={pal.sage}/>
-        <LevelBadge dark={dark} label="Matrix = equations without the x and y"/>
-        <Next dark={dark} onClick={next}/>
-      </motion.div>
-    )}
-  </>
-}
-
-// ── S5: Special cases, discovered one scenario at a time ──────────────────────
-function Slide5({next, dark}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // deferred UI steps, cleared on unmount
-  const pal = P(dark)
-  const [scenario, setScenario] = useState(0)
-  const [phase, setPhase] = useState(0)
-  // 0=setup  1=user works step 1  2=user works step 2  3=reveal  4=mcq
-  const [lhsAnswered, setLhsAnswered] = useState(false)
-  const [rhsAnswered, setRhsAnswered] = useState(false)
-  const [mcqAns, setMcqAns] = useState(null)
-  const [mcqReact, setMcqReact] = useState({ ok:null, msg:"" })
-  // ONE anti-repeat ref pair shared by every question on this slide, so two
-  // answered back to back can never land on the identical coach reaction
-  // line.
-  const correctRef = useRef(-1)
-  const wrongRef = useRef(-1)
-
-  const scenarios = [
-    {
-      eq1:"x + y = 3", eq2:"x + y = 5",
-      // Subtract (2) − (1):
-      //   left:  (x+y) − (x+y) = 0
-      //   right: 5 − 3 = 2
-      lhsPrompt:"Left side: (x+y) − (x+y) =",
-      rhsPrompt:"Right side: 5 − 3 =",
-      lhsFlavour:"predict",
-      rhsFlavour:"trap",
-      lhsAnswer:0,
-      rhsAnswer:2,
-      lhsOptions:["0","2","−2","1"], lhsCorrectIdx:0,
-      rhsOptions:["2","8","−2","15"], rhsCorrectIdx:0,
-      lhsHint:"The left sides are identical, so what's their difference?",
-      rhsHint:"The left side is already gone, so whatever survives on the right is the system's whole verdict. Subtract the two constants in the same order you subtracted the equations.",
-      lhsTip:"The two left sides are the same expression with the same coefficients, so nothing about x or y has to be settled before the subtraction.",
-      rhsTip:"The right side is now a statement about numbers alone, with no unknown left to adjust. It is simply true or false, and the system inherits that verdict.",
-      lhsExplain:<>
-        <ExFormula dark={dark} accent={pal.sand} formula="(x+y) − (x+y) = 0"
-          caption={<>Both variables left <strong>together</strong>, which is not what a healthy elimination looks like.</>}/>
-      </>,
-      lhsKeep:<>Losing one variable is elimination working. Losing both means the second equation was not independent of the first.</>,
-      rhsExplain:<>5 − 3 = <strong>2</strong>, and this is the number that decides everything, because the left side is already gone.</>,
-      bigResult:"0 = 2",
-      bigColor:"#A32D2D",
-      result:"impossible",
-      // The punchline is split out of the paragraph so it can be rendered at
-      // heading size above the reasoning that backs it.
-      lead:"0 = 2 is a contradiction.",
-      msg:"No pair (x, y) can make both equations true at the same time, and you proved it before drawing a single line.",
-      geom:"Both equations describe lines with slope −1, so they are parallel. They never cross.",
-      geomColor:"#A32D2D",
-      mcqRight:0,
-      mcqOpts:["No solution: parallel lines, no crossing","One solution","Infinitely many solutions"],
-      geomReveal:"0 = k (k≠0) → parallel lines → no solution",
-    },
-    {
-      eq1:"2x + y = 4", eq2:"4x + 2y = 8",
-      // Subtract (2) − 2·(1):
-      //   left:  (4x+2y) − 2(2x+y) = 0
-      //   right: 8 − 2·4 = 0
-      lhsPrompt:"Left side: (4x+2y) − 2(2x+y) =",
-      rhsPrompt:"Right side: 8 − 2×4 =",
-      lhsFlavour:"work",
-      rhsFlavour:"predict",
-      lhsAnswer:0,
-      rhsAnswer:0,
-      lhsOptions:["0","4x","2","−2"], lhsCorrectIdx:0,
-      rhsOptions:["0","4","16","−8"], rhsCorrectIdx:0,
-      lhsHint:"Multiply (1) out by 2 before you subtract anything, and set the two left sides side by side. Then ask how many terms are actually left standing.",
-      rhsHint:"The right sides get exactly the scaling and the subtraction the left sides got. Last scenario something survived here: watch whether anything does this time.",
-      lhsTip:"The 2 multiplies every term inside the bracket, the y-term included. Distributing it before subtracting is where the two left sides either match or fail to.",
-      rhsTip:"The right side takes exactly the scaling the left side took, factor of 2 included, and applied only to the constant that came from equation (1).",
-      lhsExplain:<>
-        <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Scale (1) first: 2(2x+y) is <strong>4x + 2y</strong>, term for term what (2) already had.</>,
-          <>Subtracting identical left sides leaves <strong>0</strong>. Both variables gone, exactly as in the last scenario.</>,
-        ]}/>
-      </>,
-      lhsKeep:<>Proportional left sides always wipe out together. The left side can never tell these two cases apart.</>,
-      rhsExplain:<>
-        8 − 2×4 = <strong>0</strong>.
-        <ExFacts dark={dark} accent={pal.sand} items={[
-          { term:"Last time", does:"Right side survived", note:"0 = 2, a statement that is simply false" },
-          { term:"This time", does:"Right side vanished", note:"0 = 0, a statement that is always true" },
-        ]}/>
-      </>,
-      bigResult:"0 = 0",
-      bigColor:pal.sage,
-      result:"infinite",
-      lead:"0 = 0 is always true, and useless.",
-      msg:"Equation (2) carries no new information: it is equation (1) multiplied by 2. Same line, written differently.",
-      geom:"Equation (2) is equation (1) doubled. One line, infinitely many points on it.",
-      geomColor:pal.sage,
-      mcqRight:2,
-      mcqOpts:["No solution","One solution","Infinitely many solutions: same line"],
-      geomReveal:"0 = 0 → same line → ∞ solutions",
-    },
-  ]
-
-  const cur = scenarios[scenario]
-
-  function reset(idx) {
-    setScenario(idx)
-    setPhase(0)
-    setLhsAnswered(false); setRhsAnswered(false); setMcqAns(null)
-    setMcqReact({ok:null,msg:""})
-  }
-
-  // Presence: Pi is there while user calculates
-  useEffect(()=>{
-    if(phase===0) return piPresence("reading", 4000)
-    if(phase===1) return piPresence("thinking_aloud", 7000)
-    if(phase>=3) return piPresence("reading", 5000)
-    return ()=>piSilence()
-  },[phase, scenario])
-
-  const s5Tries = useRef(0)
-  function pickMcq(i) {
-    if(mcqAns!==null) return
-    setMcqAns(i)
-    const right = i===cur.mcqRight
-    playSound(right?"discover":"wrong")
-    s5Tries.current += 1
-    if(right) {
-      record(slideId, { firstTry: s5Tries.current === 1, tries: s5Tries.current })
-      // Inside `if(right)`, so the message turns on which scenario is loaded;
-      // testing `right` again here would leave an else branch that can never
-      // run.
-      const msg = cur.result==="impossible"
-        ? "Parallel lines never cross, and the algebra knew it first."
-        : "Same line, so every point on it is a solution."
-      setMcqReact({ ok:true, msg })
-    }
-    else {
-      const msg = randomVariant(SYSTEMS_WRONG_LINES, wrongRef)
-      setMcqReact({ ok:false, msg })
-      later(()=>{ setMcqAns(null); setMcqReact({ok:null,msg:""}) }, 900)
-    }
-  }
-
-  // The band this picture needs is y between −2 and 5, so the frame is taller
-  // than the others and the vertical origin is dropped to put that band
-  // inside it. With H=100, cy=50 and sc=18, svgY(5) is −40 and svgY(7) is
-  // −76: the two parallel lines are drawn largely above the top edge and
-  // survive as a long segment and a short stub of visibly different lengths,
-  // with the caption sitting on the stub.
-  const W=260, H=140, cx=W/2, cyPix=104, sc=17
-  const cy=cyPix
-  function svgX(v){ return cx+v*sc }
-  function svgY(v){ return cyPix-v*sc }
-
-  return <>
-    {/* One sentence, with no three-beat build-up. */}
-    <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Same subtraction as always. When it goes strange, that's the answer." },
-    ]}/>
-    <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="Special cases">You followed the rules. Something broke.</SectionTitle>
-    </motion.div>
-
-    {/* Scenario selector */}
-    {/* Each button is both the selector and the indicator of the scenario in
-        view, so only a real change resets anything: tapping the highlighted
-        one, the natural "yes, this one" gesture, would otherwise run reset()
-        and throw away every answer, the verdict and the graph. */}
-    <div style={{display:"flex",gap:"0.5rem",marginBottom:"1rem"}}>
-      {scenarios.map(({eq1,eq2},i)=>(
-        <motion.button key={i} whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-          onClick={()=>{ if(i!==scenario) reset(i) }}
-          style={{flex:1,padding:"0.55rem 0.7rem",borderRadius:10,cursor:"pointer",transition:"border-color 0.2s, background 0.2s",
-            border:`2px solid ${scenario===i?pal.warm:pal.bdr}`,
-            background:scenario===i?dark?"rgba(200,96,42,0.15)":"rgba(200,96,42,0.08)":dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
-            color:scenario===i?pal.warmT:pal.ink2,
-            display:"flex",alignItems:"center",gap:"0.4rem",justifyContent:"center"}}>
-          <svg width="12" height="36" viewBox="0 0 12 36" style={{flexShrink:0}}>
-            <path d="M10 1 Q3 1 3 8 L3 14 Q3 18 1 18 Q3 18 3 22 L3 28 Q3 35 10 35"
-              fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-          </svg>
-          <div style={{textAlign:"left"}}>
-            <div style={{fontSize:"1.02rem",fontFamily:"'Fraunces',serif",fontWeight:700}}>{eq1}</div>
-            <div style={{fontSize:"1.02rem",fontFamily:"'Fraunces',serif",fontWeight:700}}>{eq2}</div>
-          </div>
-        </motion.button>
-      ))}
-    </div>
-
-    {/* System display */}
-    <div style={{display:"flex",alignItems:"center",gap:"0.7rem",
-      padding:"0.8rem 1rem",borderRadius:12,marginBottom:"1rem",
-      background:dark?"rgba(200,96,42,0.06)":"rgba(200,96,42,0.03)",
-      border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-      <svg width="22" height="56" viewBox="0 0 22 56" style={{flexShrink:0}}>
-        <path d="M18 2 Q6 2 6 14 L6 23 Q6 28 2 28 Q6 28 6 33 L6 42 Q6 54 18 54"
-          fill="none" stroke={pal.warm} strokeWidth="2.5" strokeLinecap="round"/>
-      </svg>
-      <div>
-        {/* The system under examination, at hero size. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",
-          color:pal.warmT,fontWeight:700,marginBottom:"0.12rem",letterSpacing:"-0.01em"}}>{cur.eq1}</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",
-          color:pal.warmT,fontWeight:700,letterSpacing:"-0.01em"}}>{cur.eq2}</div>
-      </div>
-    </div>
-
-    {/* Phase 0: instruction */}
-    {phase===0&&(
-      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"0.95rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-          textAlign:"center",
-          background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.05)",
-          border:`1px solid ${pal.warm}33`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:800,
-            color:pal.warmT,lineHeight:1.2,letterSpacing:"-0.02em"}}>
-            {scenario===0 ? "(2) − (1)" : "(2) − 2·(1)"}
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:600,
-            color:pal.ink,marginTop:"0.4rem",lineHeight:1.45}}>
-            Subtract on both sides. What comes out?
-          </div>
-        </div>
-        <motion.button whileHover={{y:-2,boxShadow:`0 6px 22px ${pal.warm}66`}} whileTap={{scale:0.97}}
-          onClick={()=>{ setPhase(1); coachSay("idle","Start with the left side: what happens to the variables?") }}
-          style={{width:"100%",padding:"0.8rem",background:pal.warm,border:"none",
-            borderRadius:12,color:"#fff",fontSize:"1rem",fontWeight:700,cursor:"pointer",
-            boxShadow:`0 4px 16px ${pal.warm}44`}}>
-          {/* A button label names the action rather than the reader's mood,
-              and this one starts the subtraction the card above asks for. */}
-          Do the subtraction →
-        </motion.button>
-      </motion.div>
-    )}
-
-    {/* Phase 1+: working through it */}
-    {phase>=1&&(
-      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <div style={{background:dark?"#0e0c08":"#faf7f2",borderRadius:12,
-          border:`1.5px solid ${pal.bdr}`,padding:"0.9rem 1rem",marginBottom:"0.8rem"}}>
-
-          {/* Operation header */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,
-            color:pal.ink2,marginBottom:"0.7rem",letterSpacing:"0.05em"}}>
-            {scenario===0?"Compute (2) − (1):":"Compute (2) − 2·(1):"}
-          </div>
-
-          {/* LHS */}
-          <div style={{marginBottom:"0.6rem"}}>
-            {phase===1 ? (
-              <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-                <MCQCard dark={dark} topic="What the variables do" prompt={cur.lhsPrompt}
-                  flavour={cur.lhsFlavour} bridge={cur.lhsBridge}
-                  correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-                  coachTip={cur.lhsTip} takeaway={cur.lhsKeep}
-                  options={cur.lhsOptions} correct={cur.lhsCorrectIdx}
-                  hint={cur.lhsHint} explanation={cur.lhsExplain}
-                  onDone={()=>setLhsAnswered(true)}/>
-                {lhsAnswered && <Next dark={dark} onClick={()=>setPhase(2)}/>}
-              </div>
-            ) : (
-              <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"}}>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                  color:pal.ink,lineHeight:1.5,flex:1}}>
-                  {cur.lhsPrompt}
-                </span>
-                <motion.span initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
-                  transition={{type:"spring",stiffness:260}}
-                  style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",
-                    color:pal.sageT,fontWeight:800}}>{cur.lhsAnswer}</motion.span>
-              </div>
-            )}
-          </div>
-
-          {/* RHS */}
-          {phase>=2&&(
-            <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-              {phase===2 ? (
-                <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-                  <MCQCard dark={dark} topic="What the constants do" prompt={cur.rhsPrompt}
-                    flavour={cur.rhsFlavour} bridge={cur.rhsBridge}
-                    correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-                    coachTip={cur.rhsTip}
-                    options={cur.rhsOptions} correct={cur.rhsCorrectIdx}
-                    hint={cur.rhsHint} explanation={cur.rhsExplain}
-                    onDone={()=>setRhsAnswered(true)}/>
-                  {rhsAnswered && <Next dark={dark} onClick={()=>setPhase(3)}/>}
-                </div>
-              ) : (
-                <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"}}>
-                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                    color:pal.ink,lineHeight:1.5,flex:1}}>
-                    {cur.rhsPrompt}
-                  </span>
-                  <motion.span initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
-                    transition={{type:"spring",stiffness:260}}
-                    style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",
-                      color:pal.sageT,fontWeight:800}}>{cur.rhsAnswer}</motion.span>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {/* Big result */}
-          {phase>=3&&(
-            <motion.div initial={{scale:0.5,opacity:0}} animate={{scale:1,opacity:1}}
-              transition={{type:"spring",stiffness:200,delay:0.3}}
-              style={{textAlign:"center",marginTop:"0.7rem",paddingTop:"0.7rem",
-                borderTop:`1px dashed ${pal.bdr}`}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",
-                fontWeight:700,color:cur.bigColor,lineHeight:1}}>
-                {cur.bigResult}
-              </div>
-              <div style={{fontSize:"1.15rem",color:pal.ink2,marginTop:"0.35rem",fontStyle:"italic",lineHeight:1.5}}>
-                no x, no y, nothing left to tune: whatever this line says, it says about the
-                whole system
-              </div>
-            </motion.div>
-          )}
-        </div>
-      </motion.div>
-    )}
-
-    {/* Phase 3 onwards: read the verdict, then the card and the graph that
-        back it */}
-    {phase>=3&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",color:pal.ink,
-          fontWeight:700,marginBottom:"0.6rem",lineHeight:1.45}}>
-          So what does <span style={{color:cur.bigColor}}>{cur.bigResult}</span> mean for the
-          system?
-        </div>
-        {/* The reading is asked before it is handed over: these three options
-            are the slide's own question about the result above. */}
-        {cur.mcqOpts.map((opt,i)=>{
-          const sel=mcqAns===i, right=i===cur.mcqRight
-          return <motion.button key={i} whileHover={mcqAns===null?{scale:1.015,y:-1,boxShadow:dark?"0 4px 14px rgba(0,0,0,0.3)":"0 4px 14px rgba(0,0,0,0.08)"}:{}} whileTap={{scale:0.97}} onClick={()=>pickMcq(i)}
-            style={{display:"block",width:"100%",padding:"0.9rem 1.1rem",marginBottom:"0.45rem",
-              borderRadius:11,border:`1.5px solid ${sel?(right?pal.sage:"#A32D2D"):pal.bdr}`,
-              textAlign:"left",fontSize:"1.12rem",cursor:"pointer",fontWeight:sel?700:500,
-              background:sel?(right?"rgba(45,90,78,0.15)":"rgba(163,45,45,0.12)"):dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-              color:sel?(right?pal.sageT:"#A32D2D"):pal.ink,transition:"all 0.2s"}}>
-            {opt}
-          </motion.button>
-        })}
-        <StepReact dark={dark} ok={mcqReact.ok} reaction={mcqReact.msg}/>
-        {mcqAns===cur.mcqRight&&(
+        {glanceDone && openGlance && (
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-            {/* The reading is asked first, and the same card and the same
-                picture arrive as its payoff. Rendering the verdict card, "0 =
-                2 is a contradiction", and the graph captioned "parallel:
-                never cross" above the multiple choice would have the slide
-                answering its own question, since the correct option reads "No
-                solution: parallel lines, no crossing". Nothing is cut; they
-                confirm a commitment instead of pre-empting one. */}
-            <div style={{padding:"1rem",borderRadius:12,marginBottom:"0.9rem",
-              background:dark?`${cur.bigColor}18`:`${cur.bigColor}0c`,
-              border:`2px solid ${cur.bigColor}`}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,
-                color:cur.bigColor,lineHeight:1.35,marginBottom:"0.45rem",letterSpacing:"-0.01em"}}>
-                {cur.lead}
-              </div>
-              <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-                {cur.msg}
-              </div>
-            </div>
-
-            <svg viewBox={`0 0 ${W} ${H}`} width="100%"
-              style={{borderRadius:10,background:dark?"#0e0c08":"#f5f0e8",
-                marginBottom:"0.9rem",display:"block"}}>
-              {/* cx and cyPix are already svgX(0) and svgY(0), so the second
-                  line completes a real pair of axes through the origin and
-                  the same-slope claim becomes something checkable by eye. A
-                  single unlabelled horizontal rule reads as a stray line
-                  rather than as an axis, and leaves the two drawn lines
-                  floating with nothing to sit against. */}
-              <line x1={8} y1={cy} x2={W-8} y2={cy}
-                stroke={dark?"#3a3028":"#c8c0b4"} strokeWidth={1}/>
-              <line x1={cx} y1={22} x2={cx} y2={H-6}
-                stroke={dark?"#3a3028":"#c8c0b4"} strokeWidth={1}/>
-              {scenario===0&&<>
-                {/* x + y = 3 */}
-                <line x1={svgX(-1.6)} y1={svgY(4.6)} x2={svgX(4.6)} y2={svgY(-1.6)}
-                  stroke={pal.warm} strokeWidth={2.5} strokeLinecap="round"/>
-                {/* x + y = 5, the same slope two units higher */}
-                <line x1={svgX(0.4)} y1={svgY(4.6)} x2={svgX(6.6)} y2={svgY(-1.6)}
-                  stroke="#A32D2D" strokeWidth={2.5} strokeLinecap="round"/>
-                <text x={W/2} y={16} fontSize={13} textAnchor="middle"
-                  fontFamily="DM Mono" fill="#A32D2D" fontWeight="bold">parallel: never cross</text>
-              </>}
-              {scenario===1&&<>
-                {/* 2x + y = 4 and 4x + 2y = 8 are one line, drawn twice */}
-                <line x1={svgX(-0.3)} y1={svgY(4.6)} x2={svgX(2.8)} y2={svgY(-1.6)}
-                  stroke={pal.sage} strokeWidth={6} strokeLinecap="round" opacity={0.35}/>
-                <line x1={svgX(-0.3)} y1={svgY(4.6)} x2={svgX(2.8)} y2={svgY(-1.6)}
-                  stroke={pal.warm} strokeWidth={2} strokeLinecap="round" strokeDasharray="5,4"/>
-                <text x={W/2} y={16} fontSize={13} textAnchor="middle"
-                  fontFamily="DM Mono" fill={pal.sage} fontWeight="bold">same line: ∞ solutions</text>
-              </>}
-            </svg>
-
-            <div style={{borderRadius:10,marginBottom:"0.9rem",marginTop:"0.3rem",overflow:"hidden"}}>
-              <div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.09)",
-                padding:"0.6rem 0.9rem",borderLeft:`4px solid ${pal.sage}`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-                  color:pal.sageT,fontWeight:800,letterSpacing:"0.1em",
-                  textTransform:"uppercase",marginBottom:"0.25rem"}}>the pattern</div>
-                <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.7,fontWeight:500}}>
-                  {cur.geom}
-                </div>
-              </div>
-            </div>
-
-            {/* 0 = 2 and 0 = 0 are one rule with one branch, and saying so is
-                what makes the practice questions on parallel against
-                identical answerable without redoing the algebra; two
-                scenarios walked separately leave the reader holding two
-                unconnected facts. It also names the shared precondition,
-                proportional left sides, which is exactly the quantity the
-                determinant measures on the next slide. */}
-            <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
+            <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",margin:"0.9rem 0 1rem",
               border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-                Both breakdowns, one rule
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,
+                marginBottom:"0.5rem"}}>
+                One look, before you write anything
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,
-                color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
-                When the variables all vanish, read what is left of the{" "}
-                <span style={{color:pal.sandT}}>right side.</span>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.8rem)",
+                fontWeight:800,color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",
+                marginBottom:"0.7rem"}}>
+                Is a letter already <span style={{color:pal.sandT}}>standing alone</span>, or one
+                easy step from it?
               </div>
-              <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.7,marginBottom:"0.8rem"}}>
-                They vanish together only when one left side is a multiple of the other, so by
-                then the lines already have the same slope. The only open question is whether they
-                sit on top of each other or beside each other, and the constants answer it.
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
-                <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
-                  border:"2px solid #A32D2D",background:dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.07)"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-                    color:"#A32D2D",marginBottom:"0.25rem"}}>0 = k, k ≠ 0</div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-                    color:"#A32D2D",lineHeight:1.25,marginBottom:"0.3rem"}}>No solution</div>
-                  <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                    A <b style={{color:"#A32D2D"}}>false</b> statement you derived from the
-                    system, so the system itself is impossible. Parallel, distinct.
+              {/* THE ANSWER, AS TWO CARDS AND SIX WORDS EACH. It used to be
+                  three paragraphs saying the same thing at length: a reader
+                  looking for "so which one do I use" had to mine it out.
+                  Simone: "non puoi darli in un paragrafo enorme di sole
+                  lettere, sii più schietto, chiaro, semplice da
+                  comprendere". */}
+              <div style={{display:"grid",gap:"0.55rem",marginTop:"0.2rem",
+                gridTemplateColumns:"repeat(auto-fit,minmax(min(190px, 100%), 1fr))"}}>
+                {[[pal.sage, pal.sageT, "A 1 in front of a letter", "Substitute.", "Isolating it costs nothing."],
+                  ["#A32D2D", "#A32D2D", "No 1 anywhere", "Eliminate.", "Isolating means dividing, and the fraction rides every line after it."]
+                ].map(([c,ct,when,verb,why])=>(
+                  <div key={when} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.9rem",
+                    border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(ct, dark),
+                      marginBottom:"0.3rem"}}>{when}</div>
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,6vw,2rem)",
+                      fontWeight:800,color:pal.ink,lineHeight:1.15,
+                      marginBottom:"0.25rem"}}>{verb}</div>
+                    <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{why}</div>
                   </div>
-                </div>
-                <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
-                  border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}08`}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-                    color:pal.sageT,marginBottom:"0.25rem"}}>0 = 0</div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-                    color:pal.sageT,lineHeight:1.25,marginBottom:"0.3rem"}}>Infinitely many</div>
-                  <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                    A statement that is <b style={{color:pal.sageT}}>true for everything</b>, so it
-                    rules nothing out. One line, written twice.
-                  </div>
-                </div>
+                ))}
               </div>
-              <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-                Back to the countdown from the very first slide: in both cases the second equation
-                cost the unknowns <b style={{color:pal.sandT}}>no freedom at all</b>. It either
-                repeated what the first already said, or flatly contradicted it. That is the whole
-                of "special cases".
+              <div style={{marginTop:"0.75rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+                Pick wrong and nothing breaks. You write a few more lines and land in the same
+                place.
               </div>
+              {/* "Elimination is also the same move on every row, which is why
+                  it survives ten unknowns or a thousand. It has a name there:
+                  Gaussian elimination." Removed on Simone's instruction: a
+                  name for a thing the reader will not meet in this chapter,
+                  on a slide that is about choosing between two methods. */}
             </div>
 
-            <SlideVerdict dark={dark} accent={pal.warm}/>
-            <LevelBadge dark={dark} label={cur.geomReveal}/>
-            <Next dark={dark} onClick={next}/>
+            {/* A WHOLE CARD ON SUBSTITUTION INTO A CURVE STOOD HERE: y = x²
+                against y = x + 2, the quadratic it lands on, the two
+                crossings, a drawing of them, and a closing line about
+                elimination not coming along for the ride. Simone: "la
+                toglierei tutta perche inutile." He is right for this slide:
+                it is a second lesson bolted to the end of a first one, on a
+                slide whose job is to get the reader to choose between two
+                moves on a pair of straight lines. */}
+
+            <LevelBadge dark={dark} label="Two moves, one licence, your call"/>
+            <Next dark={dark} onClick={next} label="Strip the letters out →"/>
           </motion.div>
         )}
       </motion.div>
@@ -3887,239 +3920,1602 @@ function Slide5({next, dark}) {
   </>
 }
 
-
-// ── S6: The determinant, built by hand before it is named ─────────────────────
-function Slide6({next, dark}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // deferred UI steps, cleared on unmount
+// ── The grid, drawn once ─────────────────────────────────────────────────────
+// Three stretches of Slide 4 show the same matrix, and a figure that is
+// rebuilt by hand in three places is a figure that will be three different
+// figures by the end of the week. Real brackets, the bar before the constants
+// column, and the column captions, in one component with one size dial.
+function MatrixGrid({ dark, rows, scale = 1, animate = false }) {
   const pal = P(dark)
+  const h = 76 * scale
+  return (
+    <div>
+      <div style={{display:"flex",alignItems:"stretch",justifyContent:"center",gap:"0.35rem"}}>
+        <svg width={11*scale} height={h} viewBox="0 0 11 76" aria-hidden="true"
+          style={{flexShrink:0,alignSelf:"stretch",height:"auto"}} preserveAspectRatio="none">
+          <path d="M9 2 L3 2 L3 74 L9 74" fill="none" stroke={pal.sage}
+            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <div>
+          {rows.map((row,ri)=>(
+            <div key={ri} style={{display:"flex",gap:`${0.5*scale}rem`,justifyContent:"center",
+              marginBottom:ri===0?`${0.4*scale}rem`:0}}>
+              {row.map((v,ci)=>(
+                <motion.span key={`${ri}-${ci}-${v}`}
+                  initial={animate?{opacity:0,y:-8,scale:1.35}:false}
+                  animate={{opacity:1,y:0,scale:1}}
+                  transition={{delay:animate?ri*0.1+ci*0.07:0,type:"spring",stiffness:400,damping:18}}
+                  style={{fontFamily:"'Fraunces',serif",fontSize:`${1.55*scale}rem`,
+                    fontWeight:800,minWidth:`${1.9*scale}rem`,textAlign:"center",
+                    color:TXT(ci===2?pal.sandT:pal.sageT, dark),
+                    borderRight:ci===1?`1.5px solid ${pal.sand}`:undefined,
+                    paddingRight:ci===1?`${0.4*scale}rem`:0}}>
+                  {num(v)}
+                </motion.span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <svg width={11*scale} height={h} viewBox="0 0 11 76" aria-hidden="true"
+          style={{flexShrink:0,alignSelf:"stretch",height:"auto"}} preserveAspectRatio="none">
+          <path d="M2 2 L8 2 L8 74 L2 74" fill="none" stroke={pal.sage}
+            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </div>
+      <div style={{display:"flex",gap:`${0.5*scale}rem`,justifyContent:"center",
+        fontFamily:"'DM Mono',monospace",fontSize:`${1.05*scale}rem`,fontWeight:800,
+        color:pal.ink2,marginTop:"0.3rem"}}>
+        <span style={{minWidth:`${1.9*scale}rem`,textAlign:"center",color:TXT(pal.sageT,dark)}}>x</span>
+        <span style={{minWidth:`${1.9*scale}rem`,textAlign:"center",
+          paddingRight:`${0.4*scale}rem`,color:TXT(pal.sageT,dark)}}>y</span>
+        <span style={{minWidth:`${1.9*scale}rem`,textAlign:"center",color:TXT(pal.sandT,dark)}}>=</span>
+      </div>
+    </div>
+  )
+}
+
+// ── Slide 4's two little pieces, at module level ─────────────────────────────
+// Both of these used to be declared inside Slide4's render body. A component
+// declared in a render is a NEW COMPONENT TYPE on every render, so React
+// throws the old tree away and mounts a fresh one: the <input> lost its
+// caret after a single character and a two-digit coefficient could not be
+// typed at all. Bump was hoisted for exactly this reason; these two were
+// missed.
+function MxCell({ ri, ci, v, dark, setters, onTouch }) {
+  const pal = P(dark)
+  return (
+    <input type="text" inputMode="numeric" className="sm-numinput"
+      aria-label={`row ${ri+1} ${ci===0?"x":ci===1?"y":"constant"}`}
+      value={String(v).replace(/-/g, "\u2212")}
+      onChange={ev=>{
+        // A negative coefficient cannot be typed into an <input
+        // type="number">: the intermediate "-" is not a valid number, so the
+        // value comes back empty, Number("") is 0, and the controlled
+        // re-render wipes the minus sign the instant it is typed. The slide
+        // ships with e = \u22121, so negatives are plainly part of the model.
+        // The box SHOWS a real minus sign and ACCEPTS either one.
+        const raw = ev.target.value.replace(/\u2212/g, "-")
+        onTouch()
+        const set = setters[ri][ci]
+        if(raw===""||raw==="-"){ set(raw); return }
+        const n = Number(raw)
+        if(!Number.isNaN(n)) set(n)
+      }}
+      style={{width:"3rem",height:"3rem",textAlign:"center",borderRadius:12,
+        border:`2px solid ${pal.warm}`,
+        background:dark?"rgba(200,96,42,0.16)":"rgba(200,96,42,0.07)",
+        color:TXT(pal.warmT, dark),fontFamily:"'Fraunces',serif",
+        fontSize:"1.4rem",fontWeight:800,outline:"none"}}/>
+  )
+}
+
+// One printed equation, in its row's colour, the way every system in this
+// chapter is now set.
+function MxEqRow({ row, colT, n, dark }) {
+  const neg = String(row[1]).trim().startsWith("-") || String(row[1]).trim().startsWith("\u2212")
+  return (
+    <div style={{display:"flex",alignItems:"baseline",gap:"0.5rem",minWidth:0}}>
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+        color:TXT(colT, dark),flexShrink:0}}>({n})</span>
+      <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.4vw,1.75rem)",
+        fontWeight:800,color:TXT(colT, dark),lineHeight:1.25,overflowWrap:"anywhere"}}>
+        {num(row[0])}x {neg ? <>{num(row[1])}y</> : <>+ {num(row[1])}y</>} = {num(row[2])}
+      </span>
+    </div>
+  )
+}
+
+// ── S4: Matrix form ──────────────────────────────────────────────────────────
+// Simone's reading of what was here: "non è chiarissimo cosa stai cercando di
+// spiegare, nè l'animazione, poi i colori spenti, le scritte piccole,
+// completamente diverse da quelle di combinatorics che erano piene e
+// imponenti". Four separate faults, fixed in four separate places.
+//
+//  · The editable cells and the pill telling the reader to edit one were a
+//    thousand pixels apart, so "Edit a coefficient ↑" pointed off the top of
+//    the screen at nothing: "edit a coefficient con niente attorno, è
+//    confusionario e inutile". The editor is now a card of its own, with its
+//    title, its instruction and both halves of the translation inside the
+//    same border.
+//  · "Try a row operation →" was a thin ghost button in 1.03rem type at the
+//    foot of a very long page. It is a Next like every other Next.
+//  · The row-operation question was hand-rolled: three bare buttons, no
+//    banner, no Pi, no explanation panel, nothing the rest of the chapter
+//    does. "È orrenda, priva di colori, della struttura classica della
+//    domanda". It is an MCQCard.
+//  · The page ran to four screens before the reader was asked anything. It
+//    is still one page, read top to bottom, but the grid is redrawn small
+//    further down so nothing is ever discussed off-screen.
+function Slide4({next, dark}) {
+  const pal = P(dark)
+  const [a, setA] = useState(2), [b, setB] = useState(3), [c, setC] = useState(7)
+  const [d, setD] = useState(1), [e, setE] = useState(-1), [f, setF] = useState(2)
+  const [coefTouched, setCoefTouched] = useState(false)
+  // NO PHASES ON THIS SLIDE. The four stretches below used to be four
+  // pages, each reached by a Continue that swapped the body of the slide
+  // for a different one under the same heading. Simone: "fai cliccare dei
+  // tasti come continue per poi far ricomparire una nuova cosa sulla
+  // stessa slide con sopra delle scritte, non è bello né ordinato ...
+  // guarda come funzionano le transizioni in combinatorics". Combinatorics
+  // has no phases at all: a slide is one page that grows downward, and the
+  // only Continue is the one that leaves the slide. Nothing here is gated
+  // on the reader doing anything, so nothing here needs a gate.
+  const [rowDone, setRowDone] = useState(false)
+  const correctRef = useRef(-1)
+  const wrongRef = useRef(-1)
+  const rows = [[a,b,c],[d,e,f]]
+
+  useEffect(()=>piPresence("reading", 4000), [])
+
+  // A negative coefficient cannot be typed into an <input type="number">:
+  // the intermediate "-" is not a valid number, so the value comes back
+  // empty, Number("") is 0, and the controlled re-render wipes the minus
+  // sign the instant it is typed. The slide ships with e = −1, so negatives
+  // are plainly part of the model. The box SHOWS a real minus sign and
+  // ACCEPTS either one, since everything else in the figure writes −.
+  const setters = [[setA,setB,setC],[setD,setE,setF]]
+  // A cell may be mid-typing, holding "" or a lone "-", so nothing further
+  // down the slide may do arithmetic on the raw state. `3*a` on "" is 0 and
+  // on "-" is NaN, and the row-operation question two phases later read
+  // "Triple equation (1) and it reads NaNx + 0y = 21".
+  const nz = v => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
+  const touch = useCallback(()=>setCoefTouched(true), [])
+
+  return <>
+    <SlideIntro dark={dark} beats={[
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"Strip the labels off and see what is actually carrying the information." },
+    ]}/>
+    <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Matrix form">
+        {/* "x and y were always just noise" is contradicted two lines
+            later by the slide itself: "the letters have exactly one job:
+            saying which number multiplies which unknown". They are not
+            noise, they are labels, and the point the slide is making is
+            that your hands were never on them. That is what the heading
+            says now, in the words the paragraph under it already uses. */}
+        Your hands were never<br/><span style={{color:pal.sageT}}>on the letters.</span>
+      </SectionTitle>
+    </motion.div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Twice now you have scaled two equations and added them. Look at what your hands were
+        actually on while you did it: never the letters, only the numbers in front of them.
+      </div>
+
+    {/* ───────────────────────── PHASE 0: the claim ────────────────────────── */}
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        <div style={{textAlign:"center",marginBottom:"1rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2.2rem,10vw,3rem)",
+            fontWeight:800,color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em"}}>
+            2<span style={{color:quietText(dark)}}>x</span> + 3<span style={{color:quietText(dark)}}>y</span> = 7
+          </div>
+          {/* "THE LETTERS CARRY NOTHING" IS NOT TRUE AS WRITTEN, and a reader
+              who objects is right: x and y are the only thing telling you
+              which number multiplies which unknown. Asserting it anyway is
+              the textbook move. The letters are redundant for a reason, and
+              the reason is the whole idea of a matrix. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+            color:pal.ink,marginTop:"0.7rem",lineHeight:1.5}}>
+            The letters have exactly one job: saying which number multiplies which unknown.
+          </div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.45rem",textAlign:"left"}}>
+            A <b style={{color:pal.sageT}}>column</b> can do that job, and a column costs nothing
+            to write. Line the equations up so the x-terms sit above each other, and the letters
+            have nothing left to say.
+          </div>
+        </div>
+
+        <div className="sys-mxgrid" style={{display:"grid",gap:"0.6rem",alignItems:"center",
+          marginBottom:"1rem"}}>
+          <div style={{borderRadius:16,border:`2px solid ${pal.warm}`,minWidth:0,
+            background:dark?`${pal.warm}14`:`${pal.warm}09`,padding:"0.95rem 1rem"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
+              marginBottom:"0.5rem"}}>two equations</div>
+            <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
+              <MxEqRow dark={dark} row={rows[0]} colT={pal.warmT} n="1"/>
+              <MxEqRow dark={dark} row={rows[1]} colT={pal.warmT} n="2"/>
+            </div>
+          </div>
+
+          <div className="sys-mxarrow" aria-hidden="true" style={{textAlign:"center",pointerEvents:"none"}}>
+            <motion.div animate={{x:[0,6,0]}} transition={{repeat:Infinity,duration:1.5}}
+              style={{fontSize:"1.7rem",color:pal.ink2}}>→</motion.div>
+          </div>
+
+          <div style={{borderRadius:16,border:`2px dashed ${pal.sage}88`,minWidth:0,
+            background:dark?`${pal.sage}0c`:`${pal.sage}06`,padding:"0.95rem 1rem",
+            minHeight:112,display:"flex",alignItems:"center",justifyContent:"center"}}>
+            {/* AN EMPTY BOX LABELLED "the grid lands here" IS A STAGE
+                DIRECTION, NOT A TEACHING. The reader was told where
+                something would appear and not what it was. It now says what
+                is about to be taken away, which is the point of the next
+                line. */}
+            <div style={{textAlign:"center",lineHeight:1.5}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                color:pal.ink,lineHeight:1.4}}>
+                the same numbers,<br/>without the letters
+              </div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                color:pal.ink2,marginTop:"0.3rem"}}>x, y and the + signs go</div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+    {/* ─────────────────── PHASE 1: what the grid is, live ─────────────────── */}
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        {/* One matrix on this slide, the editable one further down. This
+            copy printed the same live `rows` three legend rows above it, so
+            the reader met the identical object twice. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",color:pal.sageT,
+          fontWeight:800,marginBottom:"0.7rem",lineHeight:1.35,textAlign:"center"}}>
+          Strip the letters out and what is left is a matrix: a grid of numbers, to start with.
+        </div>
+
+        <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.85rem"}}>
+          {[
+            {k:"Each row", v:"one whole equation", col:pal.warm, colT:pal.warmT,
+             fig:<svg viewBox="0 0 54 30" width="54" height="30" aria-hidden="true">
+               <rect x="2" y="4" width="50" height="10" rx="3" fill={pal.warm}/>
+               <rect x="2" y="17" width="50" height="10" rx="3" fill={pal.warm} opacity="0.26"/>
+             </svg>},
+            {k:"Each column", v:"one unknown, x then y", col:pal.sage, colT:pal.sageT,
+             fig:<svg viewBox="0 0 54 30" width="54" height="30" aria-hidden="true">
+               <rect x="4" y="3" width="13" height="24" rx="3" fill={pal.sage}/>
+               <rect x="21" y="3" width="13" height="24" rx="3" fill={pal.sage} opacity="0.26"/>
+               <rect x="38" y="3" width="13" height="24" rx="3" fill={pal.sage} opacity="0.26"/>
+             </svg>},
+            {k:"After the bar", v:"what each one equals", col:pal.sand, colT:pal.sandT,
+             fig:<svg viewBox="0 0 54 30" width="54" height="30" aria-hidden="true">
+               <rect x="2" y="3" width="28" height="24" rx="3" fill={pal.sand} opacity="0.26"/>
+               <line x1="34" y1="2" x2="34" y2="28" stroke={pal.sand} strokeWidth="2.5" strokeLinecap="round"/>
+               <rect x="39" y="3" width="13" height="24" rx="3" fill={pal.sand}/>
+             </svg>},
+          ].map(({k,v,col,colT,fig},i)=>(
+            <div key={i} style={{borderRadius:12,padding:"0.7rem 0.85rem",minWidth:0,
+              display:"flex",alignItems:"center",gap:"0.8rem",
+              border:`2px solid ${col}`,background:dark?`${col}16`:`${col}0b`}}>
+              <div style={{flexShrink:0,display:"flex",alignItems:"center"}}>{fig}</div>
+              <div style={{minWidth:0}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(colT, dark)}}>{k}</div>
+                <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.45,
+                  overflowWrap:"anywhere"}}>{v}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.95rem"}}>
+          {/* THE LETTERS' JOB WAS NAMED THREE TIMES ON THIS SCREEN: "the
+              letters have exactly one job: saying which number multiplies
+              which unknown", then "line the equations up and the letters
+              have nothing left to say", then this. What is only here is the
+              consequence, so the consequence leads. */}
+          Which is why <b style={{fontFamily:"'DM Mono',monospace"}}>3y + 2x = 7</b> has to be
+          put back in order before it can become a row: <b style={{color:pal.sageT}}>position</b>{" "}
+          is doing the letters’ job now.
+        </div>
+
+        {/* THE EDITOR, with its instruction inside its own border rather than
+            a floating pill pointing at a figure a screen and a half above
+            it. Both halves of the translation are in the same card, so the
+            cell that moves is next to the number that moved it. */}
+        <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1rem",
+          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}10`:`${pal.sand}07`}}>
+          <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",
+            marginBottom:"0.3rem"}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT}}>
+              Yours to change
+            </span>
+            {coefTouched && (
+              <motion.span initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
+                style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(pal.sageT, dark),
+                  border:`1.5px solid ${pal.sage}`,borderRadius:999,padding:"0.05rem 0.5rem"}}>
+                ✓ the cell followed
+              </motion.span>
+            )}
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
+            Type over any number on the left and watch{" "}
+            <span style={{color:pal.sandT}}>exactly one cell</span> move with it.
+          </div>
+
+          <div className="sys-mxgrid" style={{display:"grid",gap:"0.6rem",alignItems:"center"}}>
+            <div style={{minWidth:0,display:"flex",flexDirection:"column",gap:"0.5rem"}}>
+              {rows.map((row,ri)=>(
+                <div key={ri} style={{display:"flex",gap:"0.35rem",alignItems:"center",
+                  flexWrap:"wrap",minWidth:0}}>
+                  <MxCell dark={dark} setters={setters} onTouch={touch} ri={ri} ci={0} v={row[0]}/>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                    color:pal.ink2}}>x</span>
+                  <MxCell dark={dark} setters={setters} onTouch={touch} ri={ri} ci={1} v={row[1]}/>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                    color:pal.ink2}}>y</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                    color:pal.ink2}}>=</span>
+                  <MxCell dark={dark} setters={setters} onTouch={touch} ri={ri} ci={2} v={row[2]}/>
+                </div>
+              ))}
+            </div>
+            <div className="sys-mxarrow" aria-hidden="true" style={{textAlign:"center"}}>
+              <span style={{fontSize:"1.5rem",color:pal.sandT}}>→</span>
+            </div>
+            <div style={{minWidth:0,display:"flex",justifyContent:"center"}}>
+              <MatrixGrid dark={dark} rows={rows}/>
+            </div>
+          </div>
+
+          <div style={{marginTop:"0.75rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            Nothing is lost in the translation, which is what lets you work on the grid instead of
+            the equations from here on.
+          </div>
+        </div>
+      </motion.div>
+
+
+    {/* ───────────────────── PHASE 3: what a row allows ────────────────────── */}
+    {(() => {
+      // Read the three numbers of row (1) ONCE, coerced. A cell the reader
+      // has cleared, or left holding a lone minus sign, is a string: `3*""`
+      // is 0 and `3*"-"` is NaN, so this question used to be able to read
+      // "Triple equation (1) and it reads NaNx + 0y = 21".
+      const A = nz(a), B = nz(b), C = nz(c)
+      return (
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:pal.ink,
+          fontWeight:800,marginBottom:"0.75rem",lineHeight:1.4}}>
+          One thing left to settle before the grid is safe to work on:{" "}
+          <span style={{color:pal.warmT}}>where does the bar stand?</span>
+        </div>
+
+        <div style={{display:"flex",alignItems:"center",gap:"0.75rem",flexWrap:"wrap",
+          padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.85rem",
+          border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
+            color:TXT(pal.warmT, dark),overflowWrap:"anywhere",minWidth:0}}>
+            (1) {num(A)}x + {num(B)}y = {num(C)}
+          </div>
+          <div style={{color:pal.ink2,fontSize:"1.2rem"}}>becomes the row</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+            color:TXT(pal.sandT, dark),padding:"0.25rem 0.7rem",borderRadius:9,
+            border:`1.5px solid ${pal.sand}`,
+            background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
+            {num(A)} &nbsp; {num(B)} &nbsp;|&nbsp; {num(C)}
+          </div>
+        </div>
+
+        {/* THE GIVEN THE QUESTION NEEDS, DRAWN RATHER THAN SAID IN SMALL TYPE.
+            It used to be a set-up line printed over the ask: "Triple equation
+            (1) and it reads 6x + 9y = 21, so the row ends up as 6 9 | 21."
+            The question below is about what happened to that last number, so
+            what happened to it has to be visible. Same card, same two
+            columns, one row lower, with the tripled equation beside its
+            tripled row. */}
+        <div style={{display:"flex",alignItems:"center",gap:"0.7rem",flexWrap:"wrap",
+          padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.85rem",
+          border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sage, dark),
+            width:"100%"}}>
+            now triple the whole equation
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
+            color:TXT(pal.sageT, dark),overflowWrap:"anywhere",minWidth:0}}>
+            {num(3*A)}x + {num(3*B)}y = {num(3*C)}
+          </div>
+          <div style={{color:pal.ink2,fontSize:"1.2rem"}}>becomes the row</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+            color:TXT(pal.sandT, dark),padding:"0.25rem 0.7rem",borderRadius:9,
+            border:`1.5px solid ${pal.sand}`,
+            background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
+            {num(3*A)} &nbsp; {num(3*B)} &nbsp;|&nbsp; {num(3*C)}
+          </div>
+        </div>
+
+          <MCQCard dark={dark} topic="Where the bar stands" flavour="predict" accent={pal.warm}
+            pool="read" correctMsgRef={correctRef} wrongMsgRef={wrongRef}
+            coachTip="Ask what the bar actually is. Is it a wall between two kinds of number, or just somewhere to put the equals sign?"
+            prompt={<>Why did the number past the bar <strong>have</strong> to move with the
+              others?</>}
+            options={[
+              "Because the bar is only a mark on the page, and what is past it is half of an equation saying two things are equal",
+              "Because a row in this system is always written with three numbers, so the third one has to change along with them",
+              "Because the convention for scaling a row is that its last number gets tripled along with the others",
+              "Because the bar separates the knowns from the unknowns, and only the unknown side is allowed to change",
+            ]} correct={0}
+            hint={`Put the bar back and read the row as an equation again. ${num(A)}x + ${num(B)}y and ${num(C)} are the same number. What happens to that if you triple one of them and not the other?`}
+            wrongNotes={[
+              null,
+              "The shape of the row is not what forces it. Write the system with four unknowns and the row has five numbers; the last one still moves. What forces it is that the row is an equation, and both sides of an equation feel everything you do.",
+              "Nothing here is convention. Convention could have put the constants first, or left the bar out. What it could never do is let one side of an equality be tripled while the other is not, because then it stops being an equality.",
+              `Both sides are known here: ${num(A)}x + ${num(B)}y is a number too, as soon as x and y are. The bar marks where the equals sign used to be, and an equals sign does not protect anything from what you do to the other side.`,
+            ]}
+            explanation={<>
+              <ExSteps dark={dark} accent={pal.warm} steps={[
+                <>A row is an equation with the labels deleted, so <strong>{num(A)}x + {num(B)}y</strong> and <strong>{num(C)}</strong> are two names for one number.</>,
+                <>Triple one name for a number and not the other and they stop naming the same thing. The row would be making a claim the equation never made.</>,
+                <>So the bar is a place to write, not a wall. Everything you do to a row, you do to <strong>all</strong> of it.</>,
+              ]}/>
+            </>}
+            takeaway={<>The bar marks where the equals sign was. It protects nothing on either side of it.</>}
+            onDone={()=>setRowDone(true)}/>
+
+        {rowDone && (
+          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
+              color:pal.sageT,lineHeight:1.4,margin:"0.9rem 0 0.65rem"}}>
+              So the two moves you already own carry straight across.
+            </div>
+            <div style={{display:"grid",
+              gridTemplateColumns:"repeat(auto-fit,minmax(min(185px, 100%), 1fr))",
+              gap:"0.6rem",marginBottom:"0.9rem"}}>
+              {[
+                {op:"Multiply the equation", res:"multiply every number in the row", col:pal.warm, colT:pal.warmT},
+                {op:"Add two equations", res:"add their rows, number by number", col:pal.sage, colT:pal.sageT},
+              ].map(({op,res,col,colT},i)=>(
+                <div key={i} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.9rem",
+                  border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                    letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(colT, dark),
+                    marginBottom:"0.3rem"}}>{op}</div>
+                  <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55}}>{res}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
+              border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`,
+              fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+              Scaling and cancelling, the whole of the last two slides, with the clutter gone. From
+              here on you can run them on the grid and never write an x again.
+            </div>
+            <LevelBadge dark={dark} label="Matrix = equations without the x and y"/>
+            <Next dark={dark} onClick={next} label="The name the grid has →"/>
+          </motion.div>
+        )}
+      </motion.div>
+    )})()}
+  </>
+}
+
+function Slide4B({next, dark}) {
+  const pal = P(dark)
+  // THE SAME TWO NUMBERS THE SLIDE BEFORE PUT IN THE GRID. The row-times-
+  // column figure reads them, and this slide has no cells of its own, so it
+  // opens on the pair the chapter has used throughout.
+  const [a, b] = [2, 3]
+  const nz = v => { const n = Number(v); return Number.isFinite(n) ? n : 0 }
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"exploring",eyebrow:"Coach Pi",
+       text:"Somebody threw away every letter in the system, kept the numbers, and the grid left behind turned out to do all the work."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>
+      What the grid is called
+    </div>
+    {/* ────────────────────── PHASE 2: Ax = b, and why ─────────────────────── */}
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        <div style={{borderRadius:16,padding:"1.1rem 1rem 1rem",marginBottom:"1rem",
+          border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2.3rem,11vw,3.1rem)",
+            textAlign:"center",fontWeight:800,letterSpacing:"-0.02em",lineHeight:1.1,
+            marginBottom:"0.8rem"}}>
+            <span style={{color:TXT(pal.sageT, dark)}}>A</span>
+            <span style={{color:TXT(pal.warmT, dark)}}>x</span>
+            <span style={{color:pal.ink2}}>{" = "}</span>
+            <span style={{color:TXT(pal.sandT, dark)}}>b</span>
+          </div>
+          {/* STACKED, not a three-track grid. Two columns at 430px left
+              each gloss four words wide, so "the grid, and the only part
+              that does not change when the question does" came out as nine
+              ragged lines. One row each, symbol left, sentence filling the
+              width. */}
+          <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
+            {[
+              {sym:"A", col:pal.sage, colT:pal.sageT, line:"the grid, and the only part that does not change when the question does"},
+              {sym:"x", col:pal.warm, colT:pal.warmT, line:"the pair you are after, written as a column"},
+              {sym:"b", col:pal.sand, colT:pal.sandT, line:"the two numbers the equations have to come out to"},
+            ].map(({sym,col,colT,line})=>(
+              <div key={sym} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.85rem",
+                display:"flex",alignItems:"center",gap:"0.75rem",
+                border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+                  color:TXT(colT, dark),lineHeight:1,flexShrink:0,width:"1.5rem",
+                  textAlign:"center"}}>{sym}</span>
+                <span style={{minWidth:0,fontSize:"1.2rem",color:pal.ink,lineHeight:1.5,
+                  overflowWrap:"anywhere"}}>{line}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* THE PRODUCT NOBODY DEFINED. The three glosses say what A, x and
+              b are and leave the reader staring at a grid written directly
+              against a column, which is a multiplication they have never
+              been shown. Unanswered, Ax = b becomes a piece of decoration to
+              be taken on trust on a slide whose whole argument is that
+              nothing is lost in the translation. The answer is one paragraph,
+              needs no linear algebra, and is better than the rule: the rule
+              was built backwards to make this line say what the equations
+              already said. _TEACHING_STANDARD rule 13. */}
+          <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",
+            borderTop:`1.5px dashed ${pal.warm}66`,
+            fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+            Written out like that, <b style={{fontFamily:"'DM Mono',monospace"}}>Ax</b> looks
+            like a grid multiplied by a column, and nobody has shown you how to do that.{" "}
+            <b style={{color:TXT(pal.warmT, dark)}}>Here it is, complete: take one row of A,
+            lay it against the column, multiply the numbers that line up and add what you
+            get.</b>
+          </div>
+          {/* The cells above are the reader's to retype, and PHASE 3 already
+              reads them live for the same reason: a hard-coded 2 and 3 in the
+              figure would go stale the moment anybody touched a box. */}
+          <div style={{marginTop:"0.7rem",borderRadius:12,padding:"0.6rem 0.5rem",
+            border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}12`:`${pal.sand}09`}}>
+            <RowTimesColumn dark={dark} a={nz(a)} b={nz(b)}/>
+          </div>
+          <div style={{marginTop:"0.7rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+            That is the left-hand side of equation (1), exactly as it read before the letters
+            came out. Do the same with the second row and equation (2) is back.
+          </div>
+          <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+            Nobody invented that rule and then went looking for a use for it:{" "}
+            <b style={{color:TXT(pal.warmT, dark)}}>it was built backwards</b>, out of the
+            demand that <b style={{fontFamily:"'DM Mono',monospace"}}>Ax = b</b> say exactly
+            what the equations already said.
+          </div>
+        </div>
+
+        {/* A label-by-label gloss on Ax = b says nothing about what the
+            notation BUYS, so it reads as tidier bookkeeping. A is not a grid,
+            it is a machine that eats a point and returns a point, and the
+            system asks the machine to run backwards. That is why the next
+            slides can ask whether A is reversible at all. Three paragraphs
+            of this were two too many: "rendi questo più conciso". */}
+        <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
+          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          {/* A IS A MACHINE THAT MOVES POINTS, AND TWO SLIDES EARLY.
+              The headline and the forwards/backwards pair that stood here
+              taught linear transformations to a reader who had just been
+              told, one card above, that the letters were noise. Nothing on
+              this slide uses it. The determinant slide does, it introduces
+              the machine itself in one line where the question it answers
+              is live, and it carries the whole idea on its own. What stays
+              here is the only part this slide's own question needs: what
+              writing A buys over writing the equations. */}
+          <div style={{marginTop:"0.85rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            An equation carries its <b style={{color:pal.sandT}}>constant term</b> with it, so it
+            can only ever be about one answer. A holds the coefficients alone, so the same machine
+            serves every constant term you care to feed it. And it lets you ask something the
+            equations cannot: <b style={{color:pal.sandT}}>can this system be solved at all,
+            whatever two numbers turn up on the right?</b>
+          </div>
+        </div>
+      </motion.div>
+    <Next dark={dark} onClick={next} label="When there is no crossing →"/>
+  </>
+}
+
+// ── S5: Special cases, in general ────────────────────────────────────────────
+// WHAT WAS HERE. Two hard-coded systems behind a selector, each walked to
+// 0 = 2 or 0 = 0, and a closing card. Simone: "non devi presentarlo così
+// stupidamente con un esempio specifico, piuttosto spiegagli in generale
+// anche la forma generale delle equazioni in sistemi lineari e diglielo che
+// il sistema non ha soluzione quando... invece il sistema ha infinite
+// soluzioni quando...". He is right, and the fix is not an extra paragraph
+// of symbols at the end: two worked examples teach two facts, and a reader
+// who meets a third system has nothing to run.
+//
+// So the slide is general first and concrete second. The reader is handed
+// (1) fixed and ALL THREE numbers of (2) on dials, with both lines drawn
+// live. Every outcome in the chapter is reachable from that one panel, and
+// the number that decides which one you get, a₁b₂ − a₂b₁, is built in front
+// of the reader out of the need for it rather than announced. It is left
+// unnamed here on purpose: naming it is the next slide's job, and arriving
+// there with the quantity already understood is the whole point.
+//
+// The old second question was also hand-rolled, three bare buttons and a
+// reaction line, with none of the chapter's question furniture: "privo di
+// colori, di struttura, totalmente diverso dalla grafica che volevamo
+// portare da combinatorics". It is an MCQCard.
+// `gcdI` and `fracText` lived here. They existed to print the crossing point
+// of a line the reader had just moved with two steppers, in lowest terms,
+// whatever fraction it happened to land on. The steppers are gone and the
+// three cases are written down, so every number on this slide is one an
+// author chose.
+
+// ── Name the case ────────────────────────────────────────────────────────────
+// Three cases read is three cases read. This is the same three, dealt back in
+// a different order with different numbers, and the reader says which. No
+// score and no timer: three rounds, and Pi says what gave each one away.
+//
+// IT IS NOT OPTIONAL. It used to sit in the page with everything after it
+// already open, so a reader could scroll straight past the one place the
+// slide asks them to do the thing it just taught. Simone: "è sbagliatissimo
+// che senza che l'utente risponda ad essa tu faccia vedere tutto ciò che è
+// successivo ... devi costringere l'utente a rispondere, è parte della
+// slide." It reports upward when all three are named, and the rest of the
+// slide waits for that.
+const NAME_ROUNDS = [
+  { eqs:["3x + y = 5", "6x + 2y = 10"], k:"many",
+    tell:"Every number doubled: 3 to 6, 1 to 2, 5 to 10. Divide the second by two and the first comes back. One line, written twice.",
+    // What each wrong case would have REQUIRED, checked against these three
+    // numbers. "It is infinitely many" plus the tell says what the answer is;
+    // this says what the reading that was chosen would have needed.
+    miss:{
+      one:"One crossing needs the two slopes to differ. Compare the columns: 3 to 6 and 1 to 2 are the same multiple, so the slopes are identical and these two can never close on each other.",
+      none:"No solution needs the same slope AND a different height. The slope matches here, but the constant doubled as well, 5 to 10, so the second line lies on the first instead of beside it.",
+    }, },
+  { eqs:["x + 2y = 6", "2x + 4y = 7"], k:"none",
+    tell:"The left side doubled and the constant term did not. 6 doubled would be 12, and it says 7. Same slope, different height.",
+    miss:{
+      one:"Crossing needs different slopes. 1 to 2 and 2 to 4 are the same multiple, so these two run parallel and never close the gap between them.",
+      many:"Infinitely many needs the WHOLE equation doubled, constant included. The left side doubled and 6 did not become 12, so these are two parallel lines at different heights.",
+    }, },
+  { eqs:["2x + 5y = 9", "4x + 3y = 1"], k:"one",
+    tell:"2 to 4 doubles the x, but 5 to 3 does not double the y. The slopes differ, so the lines close on each other and cross.",
+    miss:{
+      none:"No solution needs the same slope, which means both columns carrying the same multiple. 2 to 4 doubles and 5 to 3 does not, so the slopes differ, and two lines with different slopes always meet somewhere.",
+      many:"Infinitely many needs the second equation to be the first one multiplied through. 2 to 4 asks for the multiplier 2, and then 5 would have to arrive as 10 rather than as 3.",
+    }, },
+]
+const NAME_KEYS = [
+  { k:"one",  label:"One crossing" },
+  { k:"none", label:"No solution" },
+  { k:"many", label:"Infinitely many" },
+]
+function NameTheCase({ dark, onDone }) {
+  const pal = P(dark)
+  const TONE = { one:pal.sage, none:"#A32D2D", many:pal.sand }
+  const TONET = { one:pal.sageT, none:"#A32D2D", many:pal.sandT }
+  const [i, setI] = useState(0)
+  const [pick, setPick] = useState(null)
+  const [done, setDone] = useState(false)
+  // The rounds used to swap, which deleted the tell the reader had just
+  // earned. Each settled pair leaves its one line behind, so the three
+  // cases end up on the page together, which is the whole point of the
+  // exercise.
+  const [settled, setSettled] = useState([])
+  const r = NAME_ROUNDS[i]
+  const right = pick === r.k
+  const last = i === NAME_ROUNDS.length - 1
+  return (
+    <div style={{borderRadius:16,padding:"1.05rem 1.05rem 1.1rem",marginBottom:"0.9rem",
+      border:`2.5px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
+      <div style={{display:"flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap",
+        marginBottom:"0.7rem"}}>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",
+          color:TXT(pal.warmT, dark)}}>name the case</span>
+        <span aria-hidden="true" style={{display:"flex",gap:"0.3rem",marginLeft:"auto"}}>
+          {NAME_ROUNDS.map((_,k)=>(
+            <span key={k} style={{width:k===i?22:9,height:9,borderRadius:999,
+              background:k<i||done?pal.warm:k===i?pal.warm:pal.bdr,
+              opacity:k<=i||done?1:0.5,transition:"width 0.25s"}}/>
+          ))}
+        </span>
+      </div>
+
+      {/* Every pair already named, with the tell that named it. These used
+          to be deleted by the next round, so the three cases the slide
+          teaches were never on the page together. */}
+      {settled.map(k=>{
+        const sr = NAME_ROUNDS[k]
+        return <div key={`s${k}`} style={{borderRadius:12,padding:"0.6rem 0.8rem",marginBottom:"0.55rem",
+          borderLeft:`4px solid ${TONE[sr.k]}`,
+          background:dark?`${TONE[sr.k]}12`:`${TONE[sr.k]}09`}}>
+          <div style={{display:"flex",flexWrap:"wrap",alignItems:"baseline",gap:"0.2rem 0.7rem",
+            marginBottom:"0.25rem"}}>
+            {sr.eqs.map(e=>(
+              <span key={e} style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,
+                color:pal.ink,whiteSpace:"nowrap"}}>{e}</span>
+            ))}
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              color:TXT(TONET[sr.k], dark),whiteSpace:"nowrap"}}>
+              ✓ {NAME_KEYS.find(x=>x.k===sr.k).label}
+            </span>
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.6}}>{sr.tell}</div>
+        </div>
+      })}
+
+      {/* The pair, large, because it is the whole question. */}
+      <div style={{borderRadius:12,padding:"0.9rem 0.95rem",marginBottom:"0.8rem",
+        background:dark?"rgba(0,0,0,0.26)":"rgba(255,255,255,0.82)",
+        border:`1.5px solid ${pal.bdr}`}}>
+        {r.eqs.map((e,k)=>(
+          <div key={e} style={{display:"flex",alignItems:"baseline",gap:"0.6rem"}}>
+            <span style={{flexShrink:0,fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              fontWeight:800,color:pal.ink2}}>({k+1})</span>
+            <span style={{fontFamily:"'Fraunces',serif",
+              fontSize:"clamp(1.55rem,6.2vw,2rem)",fontWeight:800,
+              color:k ? TXT(pal.sageT, dark) : TXT(pal.warmT, dark),
+              lineHeight:1.45,overflowWrap:"anywhere"}}>{e}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* THE ASK WAS A COACH BUBBLE, AND IT GAVE THE ROUND AWAY.
+          Each round carried its own whispered line, "the left sides match up
+          perfectly, now look at what is on the right", which names the column
+          the answer turns on before the reader has looked at any of them: the
+          three rounds were decided for you, one at a time, by a small floating
+          message with no question in it. The pill says NAME THE CASE and the
+          three buttons carry the three names, so what was missing was the ask
+          itself. It is written here, once, in the reader's own words, and the
+          only method it carries is the one the slide just taught: all three
+          numbers, not two. Nothing in it changes between rounds, so nothing in
+          it can leak which round this is. */}
+      {!pick && (
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.6vw,1.5rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.75rem"}}>
+          One crossing, no solution, or infinitely many? Compare all three numbers
+          across, not just the two on the left.
+        </div>
+      )}
+
+      <div style={{display:"grid",gap:"0.5rem",
+        gridTemplateColumns:"repeat(auto-fit,minmax(min(155px, 100%), 1fr))"}}>
+        {NAME_KEYS.map(({k,label})=>{
+          const chosen = pick===k
+          const isAnswer = pick && k===r.k
+          const c = TONE[k], ct = TONET[k]
+          return (
+            <motion.button key={k} whileHover={pick?{}:{y:-3,scale:1.02}}
+              whileTap={pick?{}:{scale:0.97}}
+              animate={chosen && !right ? {x:[0,-7,7,-5,5,0]} : {x:0}}
+              transition={chosen && !right ? {x:{duration:0.42}} : {}}
+              onClick={()=>{ if(!pick){ setPick(k); playSound(k===r.k?"correct":"wrong") } }}
+              disabled={!!pick}
+              style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.8rem",textAlign:"left",
+                cursor:pick?"default":"pointer",
+                display:"flex",alignItems:"center",gap:"0.6rem",
+                border:`2px solid ${isAnswer?c:chosen?"#A32D2D":(pick?pal.bdr:`${c}88`)}`,
+                background:isAnswer?(dark?`${c}26`:`${c}16`)
+                  :chosen?(dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.11)")
+                  :(dark?"rgba(255,255,255,0.04)":"#fff"),
+                opacity:pick&&!chosen&&!isAnswer?0.45:1,
+                boxShadow:isAnswer?`0 6px 20px ${c}3a`:"none",
+                fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:isAnswer?800:700,
+                color:TXT(isAnswer?ct:chosen?"#A32D2D":pal.ink, dark),lineHeight:1.3}}>
+              <span aria-hidden="true" style={{flexShrink:0,width:26,height:26,borderRadius:9,
+                display:"flex",alignItems:"center",justifyContent:"center",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                background:isAnswer?c:chosen?"#A32D2D":`${c}1f`,
+                border:`1.5px solid ${isAnswer?c:chosen?"#A32D2D":`${c}80`}`,
+                color:TXT((isAnswer||chosen)?"#fff":ct, dark)}}>
+                {isAnswer?"✓":chosen?"✗":""}
+              </span>
+              <span style={{minWidth:0}}>{label}</span>
+            </motion.button>
+          )
+        })}
+      </div>
+
+      {pick && (
+        <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+          style={{marginTop:"0.85rem",borderRadius:12,padding:"0.9rem 0.95rem",
+            border:`2px solid ${right?TONE[r.k]:"#A32D2D"}`,
+            background:right?(dark?`${TONE[r.k]}18`:`${TONE[r.k]}0d`)
+                            :(dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.09)")}}>
+          <Coach mood={right?"correct":"wrong"} size={34} showBubble autoSpeak dark={dark}
+            key={`r${i}${pick}`}
+            message={right
+              ? "Yes. You read it off the numbers and never drew a line."
+              : `Not that one. It is ${NAME_KEYS.find(x=>x.k===r.k).label.toLowerCase()}, and here is what gave it away.`}/>
+          {/* The reading that was chosen, answered on its own terms, before
+              the tell says what the right one was. */}
+          {!right && r.miss && r.miss[pick] && (
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.6rem",
+              paddingLeft:"0.8rem",borderLeft:"4px solid #A32D2D"}}>
+              {r.miss[pick]}
+            </div>
+          )}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+            color:pal.ink,lineHeight:1.65,marginTop:"0.6rem"}}>
+            {r.tell}
+          </div>
+          <div style={{display:"flex",justifyContent:"center",marginTop:"0.85rem"}}>
+            {!last ? (
+              <motion.button data-hold="" whileHover={{y:-2,boxShadow:`0 8px 22px ${pal.warm}44`}}
+                whileTap={{scale:0.97}}
+                onClick={()=>{ setSettled(s=>[...s,i]); setI(i+1); setPick(null); playSound("tick") }}
+                style={{padding:"0.72rem 1.8rem",borderRadius:12,border:"none",cursor:"pointer",
+                  background:pal.warmF,color:"#fff",boxShadow:"0 4px 16px rgba(200,96,42,0.28)",
+                  fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800}}>
+                Next pair →
+              </motion.button>
+            ) : !done ? (
+              <motion.button data-hold="" whileHover={{y:-2,boxShadow:`0 8px 22px ${pal.sage}44`}}
+                whileTap={{scale:0.97}}
+                onClick={()=>{ setDone(true); onDone?.(); playSound("discover") }}
+                style={{padding:"0.72rem 1.8rem",borderRadius:12,border:"none",cursor:"pointer",
+                  background:pal.sageF,color:"#fff",boxShadow:`0 4px 16px ${pal.sage}47`,
+                  fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800}}>
+                All three named →
+              </motion.button>
+            ) : (
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
+                color:TXT(pal.sageT, dark),lineHeight:1.4,textAlign:"center"}}>
+                Three pairs, three different answers, and not one line drawn.
+              </div>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </div>
+  )
+}
+
+// ── One case of a system, written down and drawn ─────────────────────────────
+// Three outcomes, three cards, each one a real pair of equations rather than a
+// pair of dials. The rearranged form sits under the original with its m and q
+// called out in the same two colours they were named in above, and the picture
+// is the same two equations plotted. A reader can point at the number that
+// decides the case, which is the thing a slider never lets them do.
+const CASE_W = 280, CASE_H = 190, CASE_PAD = 14
+const CASE_XA = -3, CASE_XB = 5, CASE_YA = -3, CASE_YB = 6
+const caseSx = x => CASE_PAD + (x - CASE_XA) / (CASE_XB - CASE_XA) * (CASE_W - 2*CASE_PAD)
+const caseSy = y => (CASE_H - CASE_PAD) - (y - CASE_YA) / (CASE_YB - CASE_YA) * (CASE_H - 2*CASE_PAD)
+// ax + by = c across the whole frame; b = 0 is a vertical line.
+function caseLine(a, b, c) {
+  if (b !== 0) return { x1:caseSx(CASE_XA), y1:caseSy((c - a*CASE_XA)/b),
+                        x2:caseSx(CASE_XB), y2:caseSy((c - a*CASE_XB)/b) }
+  if (a !== 0) { const xv = c/a
+    return { x1:caseSx(xv), y1:caseSy(CASE_YA), x2:caseSx(xv), y2:caseSy(CASE_YB) } }
+  return null
+}
+
+function CaseCard({ dark, tone, n, eqs, lines, cross, verdict, lead, why, scale, coach }) {
+  const pal = P(dark)
+  const TONE = { one:pal.sage, none:"#A32D2D", many:pal.sand }
+  const TONET = { one:pal.sageT, none:"#A32D2D", many:pal.sandT }
+  const col = TONE[tone], colT = TONET[tone]
+  return (
+    <motion.div initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.2}}
+      transition={{type:"spring",stiffness:260,damping:26}}
+      style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"0.9rem",
+        border:`2.5px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
+
+      <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.7rem"}}>
+        <span aria-hidden="true" style={{flexShrink:0,width:30,height:30,borderRadius:"50%",
+          display:"flex",alignItems:"center",justifyContent:"center",
+          background:col,color:"#fff",fontFamily:"'DM Mono',monospace",
+          fontSize:"1.03rem",fontWeight:800}}>{n}</span>
+        <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.55rem,5.6vw,2rem)",
+          fontWeight:800,color:TXT(colT, dark),lineHeight:1.15}}>{verdict}</span>
+      </div>
+
+      {eqs.map(([from,to,mm,qq,c,ct],i)=>(
+        <div key={i} style={{borderRadius:12,padding:"0.6rem 0.75rem",marginBottom:"0.45rem",
+          border:`2px solid ${c}`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.78)"}}>
+          <div style={{display:"flex",alignItems:"baseline",gap:"0.55rem",flexWrap:"wrap"}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,5vw,1.6rem)",
+              fontWeight:800,color:pal.ink,lineHeight:1.2,overflowWrap:"anywhere"}}>{from}</span>
+            <span aria-hidden="true" style={{fontFamily:"'DM Mono',monospace",
+              fontSize:"1.03rem",color:pal.ink2}}>→</span>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,5vw,1.6rem)",
+              fontWeight:800,color:TXT(ct, dark),lineHeight:1.2,overflowWrap:"anywhere"}}>{to}</span>
+          </div>
+          <div style={{display:"flex",gap:"0.4rem",marginTop:"0.4rem",flexWrap:"wrap"}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              padding:"0.18rem 0.5rem",borderRadius:6,color:TXT(pal.warmT, dark),
+              border:`1.5px solid ${pal.warm}`,background:dark?`${pal.warm}1a`:`${pal.warm}0d`}}>
+              m = {mm}</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              padding:"0.18rem 0.5rem",borderRadius:6,color:TXT(pal.sageT, dark),
+              border:`1.5px solid ${pal.sage}`,background:dark?`${pal.sage}1a`:`${pal.sage}0d`}}>
+              q = {qq}</span>
+          </div>
+        </div>
+      ))}
+
+      {scale && (
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+          color:TXT(colT, dark),margin:"0.1rem 0 0.55rem",lineHeight:1.5,
+          overflowWrap:"anywhere"}}>× {scale}</div>
+      )}
+
+      <svg role="img" viewBox={`0 0 ${CASE_W} ${CASE_H}`} width="100%"
+        aria-label={tone==="one"
+          ? "Two lines of different slope, crossing at one marked point."
+          : tone==="none"
+          ? "Two lines of the same slope running alongside each other and never touching."
+          : "Two lines lying exactly on top of each other, so only one is visible."}
+        style={{display:"block",borderRadius:12,margin:"0.2rem 0 0.7rem",
+          background:dark?"#0e0c08":"#f5f0e8"}}>
+        {[-2,-1,1,2,3,4].map(v=>(
+          <line key={`v${v}`} x1={caseSx(v)} y1={CASE_PAD} x2={caseSx(v)} y2={CASE_H-CASE_PAD}
+            stroke={dark?"#2a241c":"#e6ded0"} strokeWidth={1}/>
+        ))}
+        {[-2,-1,1,2,3,4,5].map(v=>(
+          <line key={`h${v}`} x1={CASE_PAD} y1={caseSy(v)} x2={CASE_W-CASE_PAD} y2={caseSy(v)}
+            stroke={dark?"#2a241c":"#e6ded0"} strokeWidth={1}/>
+        ))}
+        <line x1={CASE_PAD} y1={caseSy(0)} x2={CASE_W-CASE_PAD} y2={caseSy(0)}
+          stroke={dark?"#4a4036":"#c9bfae"} strokeWidth={1.6}/>
+        <line x1={caseSx(0)} y1={CASE_PAD} x2={caseSx(0)} y2={CASE_H-CASE_PAD}
+          stroke={dark?"#4a4036":"#c9bfae"} strokeWidth={1.6}/>
+        {lines.map(([a,b,c,lc],i)=>{
+          const L = caseLine(a,b,c)
+          if(!L) return null
+          // The second line of case 3 lies exactly on the first, so it is
+          // drawn dashed and wider: one solid line under one dashed line
+          // reads as two equations on one line, which is the whole case.
+          const overlay = i && tone==="many"
+          return <line key={i} x1={L.x1} y1={L.y1} x2={L.x2} y2={L.y2}
+            stroke={lc} strokeWidth={overlay?3:3.6} strokeLinecap="butt"
+            strokeDasharray={overlay ? "10 12" : undefined}/>
+        })}
+        {cross && (
+          <>
+            <circle cx={caseSx(cross.x)} cy={caseSy(cross.y)} r={8}
+              fill={dark?"#0e0c08":"#f5f0e8"} stroke={col} strokeWidth={3}/>
+            <circle cx={caseSx(cross.x)} cy={caseSy(cross.y)} r={3.4} fill={col}/>
+          </>
+        )}
+      </svg>
+
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.8vw,1.6rem)",
+        fontWeight:700,color:TXT(colT, dark),lineHeight:1.4,marginBottom:"0.3rem"}}>{lead}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{why}</div>
+      {coach && (
+        <div style={{marginTop:"0.7rem"}}>
+          {/* A coach with a bubble and no voice is a caption wearing a face.
+              Simone: "si leggono ma non si sente il coach pronunciarli, è
+              inutile presentarli se il coach non li pronuncia." It speaks
+              when its own card scrolls into view, so the three cards talk in
+              the order they are read rather than all at once on mount. */}
+          <Coach mood={tone==="none" ? "thinking" : "idle"} message={coach} size={34}
+            showBubble={true} autoSpeak speakOnVisible dark={dark}/>
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
+function Slide5({next, dark}) {
+  const pal = P(dark)
+  // ONE PAGE THAT GROWS DOWNWARD, as in Combinatorics. The panel and the
+  // derivation that reads it off the coefficients are one continuous
+  // stretch: there is nothing to finish between them, so there was nothing
+  // for a Continue to be the reward for. What follows the question appears
+  // when the question is answered.
+  // The three rounds of Name the case gate the rest of the slide. Nothing
+  // after them is reachable by scrolling past them.
+  const [named, setNamed] = useState(false)
+
+  // THE DIALS AND EVERYTHING THAT SERVED THEM LIVED HERE: a second line the
+  // reader moved with two steppers, a running verdict, a set of outcomes
+  // already seen, and a plotting frame shared with it. Moving a line until
+  // it lands on another teaches the hand, not the eye: the reader never
+  // reads a case, they hunt for one. Three written cases took its place, and
+  // each one draws itself, so none of this is needed any more.
+
+  return <>
+    <SlideIntro dark={dark} beats={[
+      { mood:"thinking", eyebrow:"Coach Pi",
+        /* PI WAS SAYING THE SLIDE'S OWN LINE. "Two lines, four numbers,
+           and only three things that can happen" is printed under the m and
+           q cards, word for word. He says the thing the slide never states
+           outright instead: a false line is a result, not a breakdown. */
+        text:"When there is nothing to find, the algebra does not fail. It hands you something plainly false, and that is the answer." },
+    ]}/>
+    <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
+      <SectionTitle dark={dark} accent={pal.warm} eyebrow="Special cases">
+        When the crossing<br/><span style={{color:pal.warmT}}>does not exist.</span>
+      </SectionTitle>
+    </motion.div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every system so far has crossed somewhere, and the method always landed on it. So here
+        is the awkward question: what does elimination hand you when there is nothing to find?
+      </div>
+
+    {/* ──────────── PHASE 0: what a line is, then the three cases ──────────── */}
+    {(
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        {/* A LINE IS A LEAN AND A HEIGHT, AND BOTH ARE IN ax + by = c ALREADY.
+            What stood here instead: two dials on the second line and an
+            invitation to go and find all three outcomes. A reader moving m₂
+            and q₂ until two lines overlap learns to make two lines overlap.
+            They do not learn what m and q are, and they never see a case
+            written down to look at. Simone: "più che comprendere veramente m
+            e q, l'utente sta solo cercando di far combaciare due rette".
+            So: the two numbers are named off a, b and c first, and then the
+            three cases arrive as three concrete pairs of equations, each one
+            large, coloured, and drawn. */}
+        <div style={{borderRadius:16,padding:"1.1rem 1.05rem",marginBottom:"1rem",
+          border:`2px solid ${pal.bdr}`,
+          background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.62)"}}>
+          {/* "AN UNSLANTED LINE" NAMED THE WRONG EXCEPTION. An unslanted line
+              is horizontal, y = q, and it goes into y = mx + q perfectly well
+              with m = 0. The lines this form cannot hold are the vertical
+              ones, where b = 0 and both m = −a / b and q = c / b fall over. */}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+            marginBottom:"0.7rem"}}>a line that is not vertical has exactly two numbers</div>
+
+          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
+            fontSize:"clamp(1.9rem,7.4vw,2.5rem)",fontWeight:800,lineHeight:1.2,
+            color:pal.ink,marginBottom:"0.5rem"}}>
+            <span style={{color:TXT(pal.warmT, dark)}}>a</span>x +{" "}
+            <span style={{color:TXT(pal.sageT, dark)}}>b</span>y ={" "}
+            <span style={{color:TXT(pal.sandT, dark)}}>c</span>
+          </div>
+          <div aria-hidden="true" style={{textAlign:"center",fontSize:"1.5rem",
+            color:pal.ink2,lineHeight:1}}>↓</div>
+          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
+            fontSize:"clamp(1.9rem,7.4vw,2.5rem)",fontWeight:800,lineHeight:1.2,
+            color:pal.ink,marginTop:"0.3rem",marginBottom:"0.8rem"}}>
+            y = <span style={{color:TXT(pal.warmT, dark)}}>m</span>x +{" "}
+            <span style={{color:TXT(pal.sageT, dark)}}>q</span>
+          </div>
+
+          <div style={{display:"grid",gap:"0.55rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))"}}>
+            {/* "BIGGER M, STEEPER LINE" IS FALSE THE MOMENT M IS NEGATIVE,
+                and the pair of cases under this card pits m = −2 against
+                m = 1, where the steeper line is the one with the smaller m.
+                What makes a line steep is its distance from zero, so that is
+                what the card says. */}
+            {[[pal.warm, pal.warmT, "m", "= −a / b", "the slope",
+               "How steeply it climbs or falls. The further m sits from zero, the steeper the line."],
+              [pal.sage, pal.sageT, "q", "= c / b", "the height",
+               "Where it cuts the y-axis, and nothing else. The lines chapter writes this number b; here b is already standing in front of the y, so it goes by q on this page."]
+            ].map(([c,ct,sym,formula,name,body])=>(
+              <div key={sym} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.9rem",
+                border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
+                <div style={{display:"flex",alignItems:"baseline",gap:"0.5rem",flexWrap:"wrap"}}>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+                    color:TXT(ct, dark),lineHeight:1}}>{sym}</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
+                    color:pal.ink,lineHeight:1.1}}>{formula}</span>
+                </div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(ct, dark),
+                  margin:"0.35rem 0 0.15rem"}}>{name}</div>
+                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{marginTop:"0.85rem",fontFamily:"'Fraunces',serif",
+            fontSize:"clamp(1.3rem,4.6vw,1.55rem)",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+            Two lines, four numbers. Everything that can happen to a system is
+            decided by <span style={{color:TXT(pal.warmT, dark)}}>m</span> and{" "}
+            <span style={{color:TXT(pal.sageT, dark)}}>q</span>, and there are
+            only three ways it can go.
+          </div>
+        </div>
+
+        {/* THE THREE WORKED CASES USED TO STAND HERE, BEFORE THE
+            EXERCISE THAT ASKS THE READER TO TELL THE THREE CASES APART.
+            Four hundred and fifty words of reading, and the last of them
+            hands over the answer to the thing you are about to be asked.
+            They are below the exercise now: name the case from the two
+            equations first, and the worked version of all three waits
+            underneath as the thing to check yourself against. The order is
+            the one the home page promises, the problem before the method,
+            and nothing is lost: the three cards are the same three cards. */}
+        <NameTheCase dark={dark} onDone={()=>setNamed(true)}/>
+
+
+      </motion.div>
+    )}
+
+    {/* ──────────── PHASE 1: the test, done on numbers you can see ──────────
+        WHAT WAS HERE AND IS GONE. Two blocks of subscript algebra: a chain
+        rewriting −a₁/b₁ = −a₂/b₂ four ways down to a₁b₂ − a₂b₁ = 0, and a
+        six-numbers table stating all three outcomes in those letters twice
+        over, once as products and once as ratios. Simone: "tutte queste
+        spiegazioni in cui utilizzi a1, b2, c3 ... devi riscriverle
+        completamente senza nessun riferimento, piuttosto se vuoi parlare di
+        qualcosa mostra l'esempio e riferisciti a quello."
+        He is right that nobody carries a₁ and b₂ in their head while
+        reading. The test is a cross-multiplication on four numbers you are
+        looking at, so it is shown on four numbers you are looking at. */}
+    {named && (
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+        <StageMark dark={dark} accent={pal.warm}>Do it in your head</StageMark>
+
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.85rem)",
+          fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
+          marginBottom:"0.6rem"}}>
+          You just did it by spotting a multiple. Here is the same check as
+          <span style={{color:TXT(pal.warmT, dark)}}> one subtraction.</span>
+        </div>
+        {/* WHY BOTHER, FIRST. The block opened on how to cross-multiply
+            and never said what it buys, so Simone read the whole thing as
+            ceremony: "la reputo parecchio inutile". Comparing two slopes
+            means comparing two fractions, which is two divisions and a
+            common denominator. Crossing the columns is the same comparison
+            with the division already done, and the number it produces is
+            the one the next slide gives a name to. */}
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"1rem"}}>
+          Comparing two slopes means comparing two fractions, and fractions are where mistakes
+          live. Cross the columns instead and the same comparison is{" "}
+          <b style={{color:TXT(pal.warmT, dark)}}>one subtraction</b>, with no division anywhere
+          in it.
+        </div>
+
+        {/* THE CROSS, DRAWN, ON ONE CONCRETE PAIR. */}
+        <div style={{borderRadius:16,padding:"1.05rem 1.05rem",marginBottom:"1rem",
+          border:`2.5px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
+            marginBottom:"0.6rem"}}>cross the x column with the y column</div>
+
+          {[["(1)", "2x", "+ 3y", "= 7", pal.warm, pal.warmT],
+            ["(2)", "4x", "+ 5y", "= 9", pal.sage, pal.sageT]].map(([tag,xs,ys,rhs,c,ct])=>(
+            <div key={tag} style={{display:"flex",alignItems:"baseline",gap:"0.45rem",
+              flexWrap:"wrap",marginBottom:"0.3rem"}}>
+              <span style={{flexShrink:0,fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                fontWeight:800,color:pal.ink2}}>{tag}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.9rem)",
+                fontWeight:800,color:TXT(pal.warmT, dark),lineHeight:1.4}}>{xs}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.9rem)",
+                fontWeight:800,color:TXT(pal.sageT, dark),lineHeight:1.4}}>{ys}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.9rem)",
+                fontWeight:800,color:pal.ink2,lineHeight:1.4}}>{rhs}</span>
+            </div>
+          ))}
+
+          <div style={{textAlign:"center",margin:"0.8rem 0 0.5rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,6.4vw,2.1rem)",
+              fontWeight:800,color:pal.ink,lineHeight:1.35,overflowWrap:"anywhere"}}>
+              <span style={{color:TXT(pal.warmT, dark)}}>2</span>·
+              <span style={{color:TXT(pal.sageT, dark)}}>5</span> −{" "}
+              <span style={{color:TXT(pal.sageT, dark)}}>4</span>·
+              <span style={{color:TXT(pal.warmT, dark)}}>3</span> ={" "}
+              <span style={{color:TXT(pal.sandT, dark)}}>10 − 12</span> ={" "}
+              <b style={{color:TXT(pal.sandT, dark)}}>−2</b>
+            </div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,
+              letterSpacing:"0.06em",marginTop:"0.2rem"}}>
+              first x times second y, minus second x times first y
+            </div>
+          </div>
+
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+            <b style={{color:TXT(pal.sandT, dark)}}>Not zero</b>, so the slopes differ and the
+            lines cross. Zero would mean the slopes match, and then only the constant term
+            decides between the other two cases.
+          </div>
+        </div>
+
+        {/* THE THREE OUTCOMES, AS THE TWO QUESTIONS THAT PRODUCE THEM. */}
+        <div style={{borderRadius:16,padding:"1.05rem 1.05rem",marginBottom:"1rem",
+          border:`2px solid ${pal.bdr}`,
+          background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.66)"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+            marginBottom:"0.7rem"}}>two questions, in this order</div>
+          {[["1", pal.warm, pal.warmT, "Does the cross come out zero?",
+             "No, and you are done: the lines cross exactly once. Yes, and you are in one of the other two."],
+            ["2", pal.sand, pal.sandT, "Does the constant term carry the same multiple?",
+             "Yes, and the second equation is the first one rewritten: infinitely many. No, and the lines run alongside for ever: none."]
+          ].map(([n,c,ct,q,a])=>(
+            <div key={n} style={{display:"flex",gap:"0.75rem",alignItems:"flex-start",
+              padding:"0.6rem 0",borderBottom:n==="1"?`1px dashed ${pal.bdr}`:"none"}}>
+              <span aria-hidden="true" style={{flexShrink:0,width:28,height:28,borderRadius:"50%",
+                display:"flex",alignItems:"center",justifyContent:"center",background:c,
+                color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                fontWeight:800}}>{n}</span>
+              <span style={{minWidth:0}}>
+                <span style={{display:"block",fontFamily:"'Fraunces',serif",
+                  fontSize:"clamp(1.3rem,5vw,1.55rem)",fontWeight:800,color:TXT(ct, dark),
+                  lineHeight:1.3}}>{q}</span>
+                <span style={{display:"block",fontSize:"1.2rem",color:pal.ink,
+                  lineHeight:1.65,marginTop:"0.2rem"}}>{a}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <LevelBadge dark={dark} label="Cross the columns. Zero means the slopes match."/>
+        <Next dark={dark} onClick={next} label="The three cases, worked →"/>
+      </motion.div>
+    )}
+  </>
+}
+
+// The second diagonal's hue. Deliberately NOT one of the three chapter
+// accents: on this one figure warm and sage already mean "equation (1)" and
+// "equation (2)", and a band that reused either of them would make the same
+// colour say two things at once on the only figure whose job is to say
+// which letter is which.
+const DIAG2 = "#7b5ea7"
+
+// ── S6: The determinant ──────────────────────────────────────────────────────
+// WHAT CHANGED AND WHY.
+//
+//  · The slide used to open by asking the reader to notice that 6x + 2y = 7
+//    is almost twice 3x + y = 5, then derive ad − bc from equal slopes. The
+//    previous slide now builds a₁b₂ − a₂b₁ in front of the reader, from the
+//    need for it, with both lines on screen. Doing it twice is worse than
+//    doing it once: this slide starts from the number already in hand.
+//
+//  · "a,b are the coefficients of (1) · c,d are the coefficients of (2)" was
+//    a 1.12rem grey monospace caption under a 2.55rem formula. Simone: "la
+//    parte più importante che sarebbe quali sono a, b, c e d è spiegato in
+//    questa minuscola scritta in grigio, invece devi presentarlo benissimo".
+//    It is now the opening: the matrix drawn with its brackets, the two
+//    diagonals struck through it in the two colours the formula uses, and
+//    each letter named at full size.
+//
+//  · The parallelogram playground arrived with no statement of what it was
+//    for: "devi rendere molto più chiara tutta questa spiegazione a
+//    cominciare da cosa si sta facendo esattamente tramite il playground da
+//    un punto di vista matematico". The claim is now made BEFORE the dials,
+//    so moving them is checking something rather than wiggling something.
+//
+//  · And the wall at the end: "non devi fare sperimentare all'utente cose a
+//    caso che non capisce e alla fine dargli una pagina piena di
+//    spiegazioni, queste spiegazioni le devi migliorare e presentare nei
+//    momenti opportuni". Four separate lessons were stacked on one screen
+//    after the playground. Each now sits where it is earned: why flattening
+//    always lands on exactly zero, immediately after the reader flattens it;
+//    why ad − bc and no other combination measures that patch, on the page
+//    with the dissection; and what a flat determinant costs, as the question
+//    that closes the slide.
+//
+// DetPair, the two drawn systems that used to sit here, went with the slope
+// derivation. The live panel on the previous slide draws the same two cases
+// and lets the reader move between them.
+function Slide5B({next, dark}) {
+  const pal = P(dark)
+  // ONE CASE PER PRESS. The naming exercise is on the slide before and
+  // these three are the worked version to check yourself against, which is
+  // not a reason to lay all three of them down at once: three pictures,
+  // three verdicts and three explanations arriving together is the shape
+  // Simone keeps naming, "non che deve cliccare un tasto per vedere una
+  // cosa ma sotto al tasto gia compaiono un mucchio di altre cose, no. devi
+  // dare tempo all'utente di vedere ogni cosa nel modo migliore". Each case
+  // changes exactly one thing about the one before it, so each one waits
+  // until the reader has had the one before. The closing rule is the fourth
+  // stage, because a rule for calling three cases is worth nothing until
+  // all three have been seen.
+  const [seen, setSeen] = useState(1)
+  const named = seen >= 4
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"thinking",eyebrow:"Coach Pi",
+       text:"Two lines have only three ways to behave, and the slopes tell you which one before you solve a thing."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sand, dark),marginBottom:"0.3rem"}}>
+      The three cases, worked
+    </div>
+        {/* AND HERE THEY ARE, after the naming. Same three cards: a case
+            you can read is a case you can recall, and now it is a case you
+            have already had to call. */}
+        <CaseCard dark={dark} tone="one" n="1"
+          eqs={[["2x + y = 4","y = −2x + 4","−2","4",pal.warm,pal.warmT],
+                ["x − y = 2","y = x − 2","1","−2",pal.sage,pal.sageT]]}
+          lines={[[2,1,4,pal.warm],[1,-1,2,pal.sage]]}
+          cross={{x:2,y:0}}
+          verdict="One crossing"
+          lead={<>The slopes are <b>different</b>.</>}
+          why={<>One climbs, the other falls. Two lines of different slope are closing on
+            each other, and nothing can stop them meeting. They meet once, at{" "}
+            <b>(2, 0)</b>, and never again.</>}
+          coach="Put x = 2 and y = 0 into both equations. Both come out true, and no other pair does."/>
+
+        <MoreHere dark={dark} accent={pal.warm} done={seen>=2} step={1} of={4}
+          onClick={()=>setSeen(s=>Math.max(s,2))}>The second case, where the two never meet</MoreHere>
+        {seen>=2 && <>
+        <CaseCard dark={dark} tone="none" n="2"
+          eqs={[["2x + y = 4","y = −2x + 4","−2","4",pal.warm,pal.warmT],
+                ["4x + 2y = 12","y = −2x + 6","−2","6","#A32D2D","#A32D2D"]]}
+          lines={[[2,1,4,pal.warm],[4,2,12,"#A32D2D"]]}
+          cross={null}
+          verdict="No solution"
+          lead={<>Same slope, <b>different height</b>.</>}
+          why={<>Both fall at exactly the same rate, so the gap between them never closes: it is
+            the same gap at x = 0 and at x = a million. Railway tracks. There is no pair (x, y)
+            that sits on both.</>}
+          coach="Try to force it: double the first equation and you get 4x + 2y = 8, against 4x + 2y = 12. The same thing cannot be 8 and 12."/>
+
+        <MoreHere dark={dark} accent={pal.sand} done={seen>=3} step={2} of={4}
+          onClick={()=>setSeen(s=>Math.max(s,3))}>The third case, where there is only one line</MoreHere>
+        {seen>=3 && <>
+        <CaseCard dark={dark} tone="many" n="3"
+          eqs={[["2x + y = 4","y = −2x + 4","−2","4",pal.warm,pal.warmT],
+                ["4x + 2y = 8","y = −2x + 4","−2","4",pal.sand,pal.sandT]]}
+          lines={[[2,1,4,pal.warm],[4,2,8,pal.sand]]}
+          cross={null}
+          scale="every number of (2) is (1) doubled: 2→4, 1→2, 4→8"
+          verdict="Infinitely many"
+          lead={<>Same slope, <b>same height</b>.</>}
+          why={<>Divide the second equation through by 2 and the first one comes back. It was
+            never a second line. One line, written out twice, and every point on it solves both
+            equations at once.</>}
+          coach="Pick any x you like, work out y from the first equation, then check it in the second. It will hold. Every single time."/>
+
+        <MoreHere dark={dark} accent={pal.sage} done={seen>=4} step={3} of={4}
+          onClick={()=>setSeen(s=>Math.max(s,4))}>Name the case from the numbers alone</MoreHere>
+        {/* This card tells the reader exactly how to call the three cases,
+            and it used to sit open directly beneath the quiz that asks them
+            to call three cases. It waits for the quiz, which is where a
+            closing rule belongs. */}
+        {named&&<div className="kaus-cardx" style={{borderRadius:16,padding:"0.95rem 1.1rem",marginBottom:"0.9rem",
+          borderLeft:`5px solid ${pal.sand}`,
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sandT, dark),
+            marginBottom:"0.45rem"}}>read it without rearranging</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            Case 3 gave it away. Compare the two equations number by number: if{" "}
+            <b style={{color:TXT(pal.sandT, dark)}}>all three</b> carry the same multiple it is
+            one line, and if the x and y numbers carry it but the{" "}
+            <b style={{color:"#A32D2D"}}>constant term does not</b>, they are parallel.
+          </div>
+        </div>}
+        </>}
+        </>}
+    <Next dark={dark} onClick={next} label="One subtraction decides it →"/>
+  </>
+}
+
+function Slide6({next, dark}) {
+  const pal = P(dark)
+  // ONE PAGE THAT GROWS DOWNWARD, as in Combinatorics. The name, the
+  // letters and the playground are one continuous stretch with nothing to
+  // finish between them. Flattening the plane is the thing the reader
+  // does, and it opens everything after it.
   const [phase, setPhase] = useState(0)
-  // 0=intro quiz 1=formula and det 2=build proportional 3=reveal 4=done
 
-  // Phase 0
-  const [q0, setQ0] = useState(null)
-  const q6Tries = useRef(0)   // feeds the slide's verdict
-
-  // Phase 1: compute det
-  const [detAnswered, setDetAnswered] = useState(false)
-
-  // Phase 2. Both coefficients of (2) are the reader's to move, across a
-  // range where exactly two settings make the two rows proportional: (2, 3)
-  // and (4, 6). det is live, and so is the parallelogram the two rows span,
-  // so "det = 0" is watched happening rather than computed and then
-  // explained.
+  // Phase 1. Both coefficients of row (2) are the reader's, over a range
+  // where exactly two settings make the rows proportional: (2, 3) and
+  // (4, 6). det is live, and so is the parallelogram the rows span.
   const C_MIN=1, C_MAX=4, D_MIN=1, D_MAX=6
+  // c=1, d=1 gave det = -1: the smallest non-zero area there is, wearing a
+  // minus sign, in a sliver the eye cannot measure, on the slide whose whole
+  // claim is that this number is an area. (1, 5) opens on det = 7 and a
+  // patch big enough to count, and the flat case is still two drags away.
   const [cVal, setCVal] = useState(1)
-  const [dVal, setDVal] = useState(1)
+  const [dVal, setDVal] = useState(5)
   const [flat, setFlat] = useState(false)
-  // The pair that first flattened it, frozen. Phase 3 argues about a specific
-  // system, and the dials stay live after the reveal, so it must not read the
-  // dials' current position.
+  // Flattening the plane is what earns the rest of the page. Phases 2 and
+  // 3 are one continuous stretch of reading, so they arrive together.
+  useEffect(()=>{ if(flat) setPhase(p=>Math.max(p,3)) },[flat])
+  // The pair that first flattened it, frozen: the dials stay live after the
+  // reveal, so the argument below must not read their current position.
   const [flatPair, setFlatPair] = useState(null)
-
-  // A reaction slot per checkpoint in this slide.
-  const [q0React, setQ0React] = useState({ ok:null, msg:"" })
+  const [singDone, setSingDone] = useState(false)
   const correctRef = useRef(-1)
   const wrongRef = useRef(-1)
 
-  const a=2, b=3                        // (1) is 2x + 3y = 5
+  const a=2, b=3                        // row (1) of A is 2  3
   const det_live = a*dVal - b*cVal
   const det_color = det_live===0 ? "#A32D2D" : pal.sage
-  // What the reader ended up building, and the factor it came out at.
   const fc = flatPair ? flatPair.c : 4
   const fd = flatPair ? flatPair.d : 6
   const fk = fc/a
-  const fRhs = 5*fk
 
+  // piPresence RETURNS ITS OWN TEARDOWN, which is why both branches return
+  // it directly. A third `return ()=>piSilence()` sat under them and was
+  // unreachable: dead since the two branches were written, and misleading,
+  // because it reads as though the cleanup lived there rather than inside
+  // the value the branch above already returned. See CoachOverlay.jsx.
   useEffect(()=>{
-    if(phase===0) return piPresence("reading", 4000)
-    if(phase===1) return piPresence("thinking_aloud", 5000)
-    if(phase===2) return piPresence("exploring", 9000)
-    return ()=>piSilence()
+    if(phase<2) return piPresence("exploring", 9000)
+    return piPresence("thinking_aloud", 5000)
   },[phase])
 
   useEffect(()=>{
-    if(phase===2 && det_live===0 && !flat){
+    if(det_live===0 && !flat){
       setFlat(true); setFlatPair({c:cVal,d:dVal}); playSound("discover")
     }
   },[phase, det_live, flat, cVal, dVal])
 
   return <>
-    {/* One sentence. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"One number tells you if a system has a unique answer, before you solve it." },
+        /* The coach cannot credit the reader with having built the number
+           either, so it points at where the number is already sitting. */
+        text:"This number is already hiding inside the slope test. Now it gets its name, and a meaning you can see." },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="The determinant">One number tells you everything about a system.</SectionTitle>
+      {/* "THE NUMBER YOU ALREADY INVENTED" HAD NOTHING LEFT HOLDING IT UP.
+          The opener under it now says only that the slope test is one
+          subtraction on four numbers and that the subtraction has a name,
+          and it says nothing the reader built, which it cannot: a reader who
+          has tapped nothing invented nothing. The heading is the thing the
+          opener does claim. */}
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow="The determinant">
+        Four numbers,<br/><span style={{color:pal.sageT}}>one subtraction.</span>
+      </SectionTitle>
     </motion.div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        {/* The two sentences after this hand-off say the rest of it twice
+            over: "the slopes are settled by the four numbers already
+            sitting in front of x and y", then "the answer tells you which
+            of the three cases you are in before you have solved anything".
+            The hand-off keeps the charge against the old method and hands
+            over. */}
+        You can now tell the three cases apart by solving and watching it go wrong. That is a
+        slow way to find out.
+      </div>
 
-    {/* Phase 0: notice the proportionality */}
-    {phase===0&&(
+    {/* ──────────────────── PHASE 0: the name and the letters ─────────────── */}
+    {(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.9rem"}}>
-          What if the lines <em style={{color:pal.warmT}}>can't</em> cross?
+        {/* THE OPENING NAMED THE QUANTITY IN SUBSCRIPTS before saying
+            anything, which asks the reader to recall four symbols from the
+            slide before. Simone: "non me la puoi iniziare così, ti ho detto
+            che a1,2 e b1,2 non li voglio vedere più." It opens on what the
+            cross actually was instead, and the name arrives after. */}
+        {/* "ONE SUBTRACTION DECIDED WHETHER TWO LINES COULD CROSS" credited
+            the reader with a subtraction. What the slope test puts on screen
+            first is a pair of m values, and the cross-multiplication arrives
+            later, so the line is stated as the standing fact it is rather
+            than as something that already happened. */}
+        {/* THREE PARAGRAPHS IN A ROW SAID THE SAME SENTENCE. The lead above
+            said the case is already decided by four numbers before any
+            solving; this one said one subtraction on four numbers settles
+            it; and the one under it said strip the letters, cross, subtract
+            and you know before solving. A reader meets the claim three
+            times and the definition once. Now it is said once, with the
+            slope link and the name both inside it. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.4vw,1.75rem)",
+          fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.6rem"}}>
+          Whether two lines can cross is settled by their slopes, and the slopes are settled by
+          the four numbers already sitting in front of x and y.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+          Cross those four, subtract, and the answer tells you which of the three cases you are
+          in before you have solved anything. That subtraction is called the{" "}
+          <b style={{color:TXT(pal.sageT, dark)}}>determinant</b>, and people who have never
+          seen a system of equations use it every day.
         </div>
 
-        <div style={{display:"flex",alignItems:"center",gap:"0.7rem",
-          padding:"0.9rem 1rem",borderRadius:14,marginBottom:"0.9rem",
-          background:dark?"rgba(200,96,42,0.06)":"rgba(200,96,42,0.03)",
-          border:`1.5px solid ${pal.warm}33`,boxShadow:dark?"0 2px 12px rgba(0,0,0,0.22)":"0 2px 10px rgba(200,96,42,0.06)"}}>
-          <svg width="22" height="56" viewBox="0 0 22 56" style={{flexShrink:0}}>
-            <path d="M18 2 Q6 2 6 14 L6 23 Q6 28 2 28 Q6 28 6 33 L6 42 Q6 54 18 54"
-              fill="none" stroke={pal.warm} strokeWidth="2.5" strokeLinecap="round"/>
+        {/* THE FIGURE THAT USED TO BE A GREY CAPTION. Which letter is which
+            is the one thing a reader must not have to guess at, so it is
+            drawn: the matrix with its brackets, and the two diagonals
+            struck through it in the colours the formula below uses. */}
+        <div style={{borderRadius:16,padding:"1.1rem 1rem 1rem",marginBottom:"0.9rem",
+          border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
+          <svg role="img" aria-label="A two by two matrix in square brackets. The top row is a and b, the bottom row is c and d. A stroke runs through a and d from top left to bottom right, and another runs through b and c from top right to bottom left."
+            viewBox="0 0 190 132" style={{width:"100%",maxWidth:260,height:"auto",
+            display:"block",margin:"0 auto 0.7rem"}}>
+            <line x1={44} y1={34} x2={148} y2={110} stroke={pal.sand} strokeWidth={14}
+              strokeLinecap="round" opacity={dark?0.52:0.44}/>
+            <line x1={148} y1={34} x2={44} y2={110} stroke={DIAG2} strokeWidth={14}
+              strokeLinecap="round" opacity={dark?0.46:0.34}/>
+            <path d="M34 10 L20 10 L20 122 L34 122" fill="none" stroke={pal.ink2}
+              strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M158 10 L172 10 L172 122 L158 122" fill="none" stroke={pal.ink2}
+              strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+            {[["a",60,44,pal.warmT],["b",132,44,pal.warmT],
+              ["c",60,100,pal.sageT],["d",132,100,pal.sageT]].map(([t,x,y,hue])=>(
+              <text key={t} x={x} y={y} textAnchor="middle" dominantBaseline="middle"
+                fontFamily="Fraunces, serif" fontSize="38" fontWeight="800"
+                fill={TXT(hue, dark)}>{t}</text>
+            ))}
           </svg>
-          <div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",
-              color:pal.warmT,fontWeight:700,marginBottom:"0.12rem",letterSpacing:"-0.01em"}}>(1) 3x + y = 5</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",
-              color:pal.warmT,fontWeight:700,letterSpacing:"-0.01em"}}>(2) 6x + 2y = 7</div>
+
+          {/* The two struck-through diagonals, named, so the colours in the
+              formula under them are not a thing to work out. */}
+          <div style={{display:"flex",justifyContent:"center",gap:"0.5rem",flexWrap:"wrap",
+            marginBottom:"0.7rem"}}>
+            {[{g:"↘", t:"a then d", col:pal.sand, colT:pal.sandT},
+              {g:"↙", t:"b then c", col:DIAG2, colT:DIAG2}].map(({g,t,col,colT})=>(
+              <span key={t} style={{display:"inline-flex",alignItems:"center",gap:"0.35rem",
+                borderRadius:999,padding:"0.25rem 0.75rem",
+                border:`2px solid ${col}`,background:dark?`${col}22`:`${col}14`,
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                color:TXT(colT, dark)}}>
+                <span aria-hidden="true" style={{fontSize:"1.12rem"}}>{g}</span>{t}
+              </span>
+            ))}
+          </div>
+          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
+            fontSize:"clamp(2rem,9vw,2.7rem)",fontWeight:800,letterSpacing:"-0.02em",
+            lineHeight:1.2,color:pal.ink,marginBottom:"0.2rem"}}>
+            det = <span style={{color:TXT(pal.sandT, dark)}}>ad</span>
+            {" "}−{" "}
+            <span style={{color:TXT(DIAG2, dark)}}>bc</span>
+          </div>
+          <div style={{textAlign:"left",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,
+            marginBottom:"0.85rem"}}>
+            One diagonal multiplied, minus the other. The letters keep their equation’s colour,
+            the two bands carry the two products.
+          </div>
+
+          {/* THE CALLBACK POINTED AT A POSITION, "the same thing you found
+              last slide", which tells a reader who arrived here by any other
+              route nothing at all. It names the idea instead, and the idea
+              is the only thing the callback was ever carrying. */}
+          <div style={{marginTop:"0.8rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            No right-hand side appears anywhere in it, which is the same thing the slope test
+            says: this number sees the slopes and never the constants.
           </div>
         </div>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
-          fontWeight:700,marginBottom:"0.7rem",lineHeight:1.45}}>
-          Look hard at equation (2). What is going on?
-        </div>
-        {/* Option (a) is the mistake the whole slide turns on, written out:
-            the left sides ARE doubled and the right sides are not, and
-            missing that difference is exactly how a reader concludes (2) is
-            just (1) again. Distractors nobody with eyes would pick leave the
-            question answered by elimination of nonsense rather than by
-            looking at the numbers. */}
-        {[
-          {k:"a", label:"(2) is exactly 2 × (1), start to finish"},
-          {k:"b", label:"The left side of (2) is 2 × the left side of (1), but the right side is not"},
-          {k:"c", label:"Nothing in (2) lines up with (1)"},
-        ].map(({k,label})=>(
-          <motion.button key={k} whileHover={q0===null?{scale:1.015,y:-1,borderColor:pal.warm}:{}} whileTap={{scale:0.96}}
-            onClick={()=>{
-              if(k==="b"){
-                q6Tries.current += 1
-                record(slideId, { firstTry: q6Tries.current === 1, tries: q6Tries.current })
-                playSound("discover"); setQ0("b")
-                const msg = "Proportional left sides, but the constants do not follow the same factor. That is a contradiction."
-                setQ0React({ ok:true, msg })
-                later(()=>setPhase(1),1100)
-              } else {
-                q6Tries.current += 1
-                playSound("wrong"); setQ0(k)
-                const msg = randomVariant(SYSTEMS_WRONG_LINES, wrongRef)
-                setQ0React({ ok:false, msg })
-                later(()=>{ setQ0(null); setQ0React({ok:null,msg:""}) }, 900)
-              }
-            }}
-            style={{display:"block",width:"100%",padding:"0.95rem 1.1rem",
-              marginBottom:"0.45rem",borderRadius:11,textAlign:"left",
-              fontSize:"1.12rem",cursor:"pointer",transition:"all 0.2s",
-              border:`1.5px solid ${q0===k?(k==="b"?pal.sage:"#A32D2D"):pal.bdr}`,
-              fontWeight:q0===k?700:500,
-              background:q0===k?(k==="b"?"rgba(45,90,78,0.15)":"rgba(163,45,45,0.12)"):dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-              color:q0===k?(k==="b"?pal.sageT:"#A32D2D"):pal.ink}}>
-            {label}
-          </motion.button>
-        ))}
-        <StepReact dark={dark} ok={q0React.ok} reaction={q0React.msg}/>
       </motion.div>
     )}
 
-    {/* Phase 1: formula + compute det */}
-    {phase===1&&(
+    {/* ─────────────── PHASE 1: the claim, then the playground ─────────────── */}
+    {(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-          border:`1.5px solid ${pal.sage}`}}>
-          {/* The finding first, at size, then why it means parallel, then the
-              reason a detector is worth having. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-            color:pal.sageT,lineHeight:1.4,marginBottom:"0.45rem"}}>
-            {/* The comparison happens AFTER the scaling. 3x + y and 6x + 2y
-                are not the same left side, and 5 ≠ 7 is not by itself a
-                contradiction, or every system with different constants would
-                be one. */}
-            Double the first one and they disagree.
+        {/* THE CLAIM BEFORE THE DIALS. A playground with no statement
+            attached to it is a reader moving sliders to see what happens,
+            which teaches nothing in particular. With the claim stated, every
+            move is a test of it. */}
+        <div className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",marginBottom:"0.9rem",
+          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,
+            marginBottom:"0.45rem"}}>the claim you are about to test</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.85rem)",
+            fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
+            marginBottom:"0.7rem"}}>
+            ad − bc is an <span style={{color:pal.sandT}}>area</span>.
           </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            2 × (1) reads <b style={{color:pal.sageT}}>6x + 2y = 10</b>. That is (2)'s left side
-            exactly, and (2) says that same quantity equals <b style={{color:pal.warmT}}>7</b>. One
-            expression, two different values: no pair (x, y) can do that. The lines are parallel and
-            never cross, and one number detects it before you try to solve anything.
+          {/* The claim and the business about the sign are two different
+              things to hold, and a reader who is still building the
+              parallelogram in their head loses the second one. Two
+              sentences, two lines. */}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            Take the two rows of the grid and read each as an arrow from the origin:{" "}
+            <b style={{color:pal.warmT}}>(a, b)</b> and <b style={{color:pal.sageT}}>(c, d)</b>.
+            Two arrows sweep out a parallelogram, and the claim is that{" "}
+            <b style={{color:pal.sandT}}>ad − bc counts the grid squares it covers</b>, give or
+            take a minus sign.
           </div>
-        </div>
-
-        <motion.div initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
-          transition={{type:"spring",stiffness:240,delay:0.15}}
-          style={{textAlign:"center",marginBottom:"0.9rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.55rem",
-            color:pal.warmT,fontWeight:800,marginBottom:"0.3rem",letterSpacing:"-0.02em"}}>
-            det = ad − bc
+          <div style={{marginTop:"0.45rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            That minus sign only records which arrow you took first. The size is the area,
+            the sign is the order. Watch both.
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2,lineHeight:1.6}}>
-            a,b are the coefficients of (1) · c,d are the coefficients of (2)
-          </div>
-        </motion.div>
-
-        <div style={{padding:"0.95rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-          textAlign:"center",
-          background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.05)",
-          border:`1px solid ${pal.warm}33`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2,
-            marginBottom:"0.35rem"}}>
-            a=3, b=1, c=6, d=2
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-            color:pal.warmT,lineHeight:1.25,letterSpacing:"-0.015em"}}>
-            det = 3×2 − 1×6
-          </div>
-        </div>
-
-        <div style={{display:"flex",flexDirection:"column",gap:"0.8rem"}}>
-          <MCQCard dark={dark} topic="Computing det" flavour="prove"
-            correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-            coachTip="The determinant is a difference of two products, not a sum of them, and both diagonals have to be multiplied out before either meets that minus sign."
-            prompt={<>With <strong>a=3, b=1, c=6, d=2</strong>, the determinant is <strong>3×2 − 1×6</strong>. What does it come to?</>}
-            options={["0","12","−6","16"]} correct={0}
-            hint="Work the two diagonal products out separately and write them both down before you subtract anything."
-            explanation={<>
-              <ExFacts dark={dark} accent={pal.sand} items={[
-                { term:"ad", does:"3×2 = 6", note:"the main diagonal" },
-                { term:"bc", does:"1×6 = 6", note:"the other diagonal, identical" },
-              ]}/>
-              <div style={{marginTop:"0.7rem"}}>
-                Both diagonals came to the same 6, so det = <strong>0</strong>. The matrix is singular:
-                it has collapsed, and no unique solution exists. Two products, one subtraction, and
-                nobody had to solve anything.
-              </div>
-            </>}
-            takeaway={<>det = 0 is a verdict you can reach before solving anything. It costs two multiplications.</>}
-            onDone={()=>setDetAnswered(true)}/>
-          {detAnswered && <Next dark={dark} onClick={()=>setPhase(2)}/>}
-        </div>
-      </motion.div>
-    )}
-
-    {/* Phase 2: flatten one yourself. Both coefficients are free, so the
-        reader moves them, watches det, and watches the parallelogram the two
-        rows span until it has no area left. Two multiple-choice questions, "2
-        × 2" and "2 × 3", asked straight after an instruction that has already
-        said to double equation (1), would hold nothing to find, and a live
-        det panel that lit up only once both were answered would confirm a
-        number the reader had just been walked to. */}
-    {phase===2&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"1rem",
-          background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-          border:`1.5px solid ${pal.sage}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,
-            color:pal.sageT,lineHeight:1.4,marginBottom:"0.45rem"}}>
-            Now break one yourself.
-          </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            (1) stays at <strong style={{color:pal.warmT}}>2x + 3y</strong>. The two coefficients
-            of (2) are yours. Read each row as an arrow out of the origin and the two of them
-            span a shape:{" "}
-            <strong>find the settings that leave it with no area at all</strong>.
+          <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            Row (1) is nailed at <b style={{color:pal.warmT}}>2, 3</b>. Move row (2) and watch
+            three things at once: the shape, the number, and the two ratios underneath. The
+            question worth chasing is what the shape does when the ratios agree.
           </div>
         </div>
 
@@ -4130,7 +5526,21 @@ function Slide6({next, dark}) {
           transition:"border-color 0.4s",marginBottom:"0.8rem"}}>
 
           <div className="sys-detfig">
-          <svg viewBox="0 0 150 200" style={{width:"100%",height:"auto",display:"block"}}>
+          <svg role="img" aria-label={`Two arrows leaving the same corner, with the parallelogram they sweep out shaded between them. ${
+              det_live===0?"They are pointing the same way, so the shape has flattened to a line with no area left at all."
+              :`The patch is open, and its area is ${say(Math.abs(det_live),0)}.`}`}
+            viewBox="0 0 150 200" style={{width:"100%",height:"auto",display:"block"}}>
+            {/* The unit grid the prose has always referred to. "ad − bc
+                counts the grid squares it covers" was pointing at a frame
+                that drew two axis lines and nothing else. */}
+            {Array.from({length:8},(_,i)=>(
+              <line key={`gv${i}`} x1={22+i*18} y1={8} x2={22+i*18} y2={182}
+                stroke={pal.bdr} strokeWidth={i===0?0:0.7} opacity={0.6}/>
+            ))}
+            {Array.from({length:10},(_,i)=>(
+              <line key={`gh${i}`} x1={22} y1={182-i*18} x2={146} y2={182-i*18}
+                stroke={pal.bdr} strokeWidth={i===0?0:0.7} opacity={0.6}/>
+            ))}
             <line x1={14} y1={182} x2={146} y2={182} stroke={pal.bdr} strokeWidth={1}/>
             <line x1={22} y1={190} x2={22} y2={8} stroke={pal.bdr} strokeWidth={1}/>
             <polygon
@@ -4145,16 +5555,21 @@ function Slide6({next, dark}) {
             <line x1={22} y1={182} x2={22+a*18} y2={182-b*18}
               stroke={pal.warm} strokeWidth={2.5} strokeLinecap="round"/>
             <circle cx={22+a*18} cy={182-b*18} r={4} fill={pal.warm}/>
-            <text x={22+a*18-9} y={182-b*18-5} textAnchor="end" fontFamily="'DM Mono',monospace"
-              fontSize="13" fontWeight="800" fill={pal.warmT}>(1)</text>
-            <text x={22+cVal*18+10} y={182-dVal*18+16} fontFamily="'DM Mono',monospace"
+            {/* Each label sits OUTSIDE its own arrow, on the side away from
+                the other one. Anchored above-left, (1) was printed across
+                the green vector, which is the one it does not name. */}
+            <text x={22+a*18+9} y={182-b*18+14} textAnchor="start" fontFamily="'DM Mono',monospace"
+              fontSize="13" fontWeight="800" fill={pal.warmT}
+              stroke={dark?"#0e0c08":"#faf7f2"} strokeWidth={3} paintOrder="stroke">(1)</text>
+            <text x={22+cVal*18-9} y={182-dVal*18-7} textAnchor="end" fontFamily="'DM Mono',monospace"
               fontSize="13" fontWeight="800" fill={pal.sageT}
+              stroke={dark?"#0e0c08":"#faf7f2"} strokeWidth={3} paintOrder="stroke"
               style={{transition:"x 0.28s, y 0.28s"}}>(2)</text>
           </svg>
           </div>
 
           <div style={{minWidth:0}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.3rem"}}>
               row of (2)
             </div>
@@ -4167,19 +5582,20 @@ function Slide6({next, dark}) {
               {l:"y-coefficient",v:dVal,set:setDVal,mn:D_MIN,mx:D_MAX}].map(({l,v,set,mn,mx})=>(
               <div key={l} style={{marginBottom:"0.6rem"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
                   color:pal.ink2,marginBottom:"0.3rem"}}>
                   <span>{l}</span>
-                  <span style={{fontWeight:800,color:"#fff",background:pal.sage,borderRadius:7,
-                    minWidth:28,textAlign:"center",padding:"0.1rem 0.45rem",fontSize:"1.05rem"}}>{v}</span>
+                  <span style={{fontWeight:800,color:"#fff",background:pal.sageF,borderRadius:6,
+                    minWidth:28,textAlign:"center",padding:"0.1rem 0.45rem",fontSize:"1.12rem"}}>{v}</span>
                 </div>
                 <DragGauge value={v} min={mn} max={mx} step={1} color={pal.sage} dark={dark}
+                  ariaLabel={l} valueText={`${l} = ${v}`}
                   onChange={val=>set(val)}/>
               </div>
             ))}
 
             <div style={{borderTop:`1px dashed ${pal.bdr}`,paddingTop:"0.6rem",marginTop:"0.7rem"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
                 color:pal.ink2,marginBottom:"0.2rem"}}>
                 det = {a}×{dVal} − {b}×{cVal}
               </div>
@@ -4187,1350 +5603,796 @@ function Slide6({next, dark}) {
                 <motion.span key={det_live}
                   initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
                   transition={{type:"spring",stiffness:260}}
-                  style={{fontFamily:"'Fraunces',serif",fontSize:"2.5rem",fontWeight:800,
-                    color:det_color,lineHeight:1}}>{det_live}</motion.span>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                  letterSpacing:"0.06em",textTransform:"uppercase",color:det_color}}>
-                  {det_live===0 ? "flat: no area left" : `area ${Math.abs(det_live)}`}
+                  style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
+                    color:TXT(det_color, dark),lineHeight:1}}>{num(det_live)}</motion.span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(det_color, dark)}}>
+                  {det_live===0 ? "flat: no area left"
+                    : det_live < 0 ? "area, taken the other way round"
+                    : "square units of area"}
                 </span>
+              </div>
+
+              {/* THE MECHANISM, LIVE. Two directions side by side, and the
+                  shape is flat exactly when they read the same. It used to
+                  print "2 : 3 = 1.50 per step across" in 1.08rem monospace,
+                  which asks the reader to work out what the number means
+                  while the dials are still moving. The two directions are
+                  the comparison, so they are what is large, and the line
+                  underneath says in words which of the two cases they are
+                  in. */}
+              <div style={{marginTop:"0.75rem"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+                  marginBottom:"0.4rem"}}>which way each arrow points</div>
+                <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
+                  {[{lab:"arrow 1", x:a, y:b, col:pal.warm, colT:pal.warmT},
+                    {lab:"arrow 2", x:cVal, y:dVal, col:pal.sage, colT:pal.sageT}].map(({lab,x,y,col,colT})=>(
+                    <div key={lab} style={{flex:"1 1 130px",minWidth:0,borderRadius:12,
+                      padding:"0.5rem 0.7rem",border:`2px solid ${col}`,
+                      background:dark?`${col}18`:`${col}0c`}}>
+                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                        fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
+                        color:TXT(colT, dark)}}>{lab}</div>
+                      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
+                        fontWeight:800,color:TXT(colT, dark),lineHeight:1.2}}>{x} : {y}</div>
+                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                        color:pal.ink2}}>across : up</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+                  color:pal.ink,lineHeight:1.55,marginTop:"0.55rem"}}>
+                  {det_live===0
+                    ? <>The two read the <b style={{color:TXT(det_color, dark)}}>same way</b>, so one arrow lies along the other and there is no patch between them.</>
+                    : <>The two read <b style={{color:TXT(det_color, dark)}}>differently</b>, so the arrows point apart and always enclose something.</>}
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* The one thing the dials cannot change, said where it is felt. */}
-        <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,marginBottom:"0.9rem"}}>
-          Notice what is missing from that formula: neither right-hand side appears in it.
-          det is a statement about the two <b style={{color:pal.ink}}>left</b> sides and nothing
-          else.
-        </div>
+        {/* NOBODY GETS STUCK HERE. A reader who has moved the dials about and
+            not landed on a matching ratio can be shown one, which is the
+            same lesson arrived at by a shorter road. */}
+        {!flat && (
+          <motion.button whileHover={{y:-2,boxShadow:`0 6px 20px ${pal.sage}3a`}}
+            whileTap={{scale:0.97}}
+            onClick={()=>{ setCVal(4); setDVal(6) }}
+            style={{display:"block",margin:"0 auto 0.9rem",padding:"0.72rem 1.6rem",
+              borderRadius:12,background:pal.sageF,border:"none",color:"#fff",
+              fontFamily:"inherit",fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
+            Put the two ratios level for me
+          </motion.button>
+        )}
 
         {flat&&(
           <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-            <div style={{borderRadius:14,padding:"1rem 1.1rem",marginBottom:"0.8rem",
+            <div className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",marginBottom:"0.8rem",
               border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
                 color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem",letterSpacing:"-0.015em"}}>
-                You flattened it, and there was only one way to.
+                You flattened it, and both ways of doing it are the same way.
               </div>
-              <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-                Every setting that killed the area put the second row at the{" "}
-                <b style={{color:pal.sandT}}>same 2 : 3 ratio</b> as the first, which is what it
-                takes for the second arrow to lie along the first. Any other pair of numbers
-                points somewhere else, and two arrows pointing somewhere else always enclose
-                something.
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+                Every setting that killed the area put row (2) at the{" "}
+                <b style={{color:pal.sandT}}>same 2 : 3 ratio</b> as row (1). That is what it
+                takes for one arrow to lie along the other. Point them anywhere else and they
+                enclose something.
               </div>
             </div>
-            <Next dark={dark} onClick={()=>setPhase(3)}/>
+
+            {/* WHY EXACTLY ZERO, said here and not three screens later. The
+                reader has just watched the number land on 0 and not on
+                something small, so this is the moment the question exists. */}
+            <div style={{borderRadius:16,padding:"0.95rem 1.05rem",marginBottom:"0.9rem",
+              border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+                color:TXT(pal.sageT, dark),lineHeight:1.4,marginBottom:"0.5rem"}}>
+                Why does it land on exactly zero, every time?
+              </div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem,5.4vw,1.8rem)",
+                fontWeight:800,color:pal.ink,textAlign:"center",lineHeight:1.35,
+                letterSpacing:"-0.015em",marginBottom:"0.5rem",overflowWrap:"anywhere"}}>
+                ad − bc = a(k·b) − b(k·a) = <span style={{color:pal.sageT}}>0</span>
+              </div>
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+                Same ratio means c = k·a and d = k·b, so the two products are the same number
+                with opposite signs. Any k at all. Yours was{" "}
+                <b style={{color:pal.sageT}}>{fc}, {fd}</b>, which is k = {fk}. Nothing was lucky
+                about the zero: you built it.
+              </div>
+              {/* THE SLIDE EXPLAINED WHAT THE NUMBER IS AND NEVER WHAT IT
+                  ANSWERS. A reader could follow the area argument all the
+                  way down and still not know which value means which case,
+                  which is the one thing the number is for. */}
+              <div style={{marginTop:"0.65rem",paddingTop:"0.6rem",
+                borderTop:`1.5px dashed ${pal.sage}55`,fontSize:"1.3rem",
+                color:pal.ink,lineHeight:1.72}}>
+                <div className="kaus-prose">And that is the verdict, in one line.</div>
+                <ExBeats dark={dark} accent={pal.sage} beats={[
+                  {k:"ad − bc ≠ 0", read:<>The two slopes differ, so the lines cross once and the
+                    system has exactly one solution.</>},
+                  {k:"ad − bc = 0", read:<>The slopes match, so they are the same line or they
+                    never meet: infinitely many solutions, or none.</>},
+                ]}/>
+                <div className="kaus-prose" style={{marginTop:"0.5rem"}}>
+                  You know which before you have solved anything.
+                </div>
+              </div>
+            </div>
+
           </motion.div>
         )}
       </motion.div>
     )}
 
-    {/* Phase 3: the reveal, on the det = 0 the reader built. */}
-    {phase>=3&&(
+    {/* FOUR LETTERS, DEFINED BEFORE ANYTHING MOVED. "a is the number in
+        front of x in equation (1)", four times, sat between the subtraction
+        and the playground that is the whole point of this slide. It is a
+        lookup table: nobody reads one, and the reader who needs it needs it
+        with the dials in their hand. It sits under the playground now, where
+        looking something up is what it is for. The same correction Simone
+        asked for on the quadratic slide, where the a/b/c naming card moved
+        below the graph. */}
+    <div style={{borderRadius:16,padding:"0.9rem 1rem",marginBottom:"0.9rem",
+      border:`1.5px solid ${pal.bdr}`,background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+        marginBottom:"0.5rem"}}>which letter is which, if you need it</div>
+          {/* Each letter named at full size, in its row's colour. */}
+          <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
+            {[
+              {l:"a", col:pal.warm, colT:pal.warmT, t:<>the number in front of <b style={{color:pal.warmT}}>x</b> in equation (1)</>},
+              {l:"b", col:pal.warm, colT:pal.warmT, t:<>the number in front of <b style={{color:pal.warmT}}>y</b> in equation (1)</>},
+              {l:"c", col:pal.sage, colT:pal.sageT, t:<>the number in front of <b style={{color:pal.sageT}}>x</b> in equation (2)</>},
+              {l:"d", col:pal.sage, colT:pal.sageT, t:<>the number in front of <b style={{color:pal.sageT}}>y</b> in equation (2)</>},
+            ].map(({l,col,colT,t})=>(
+              <div key={l} style={{display:"flex",alignItems:"center",gap:"0.75rem",minWidth:0,
+                borderRadius:12,padding:"0.5rem 0.75rem",
+                border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+                  color:TXT(colT, dark),lineHeight:1,width:"1.3rem",textAlign:"center",
+                  flexShrink:0}}>{l}</span>
+                <span style={{minWidth:0,fontSize:"1.2rem",color:pal.ink,lineHeight:1.5,
+                  overflowWrap:"anywhere"}}>{t}</span>
+              </div>
+            ))}
+          </div>
+    </div>
+
+    {/* ──────────── PHASE 2: why ad − bc and no other combination ──────────── */}
+    {phase>=2&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"0.9rem 1rem",borderRadius:14,marginBottom:"0.9rem",
-          background:dark?"rgba(163,45,45,0.1)":"rgba(163,45,45,0.06)",
-          border:`2px solid #A32D2D`}}>
-          <motion.div initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
-            transition={{type:"spring",stiffness:240}}
-            style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
-              color:"#A32D2D",fontWeight:700,marginBottom:"0.5rem",textAlign:"center"}}>
-            det = 0
-          </motion.div>
-          <div style={{display:"flex",alignItems:"center",gap:"0.6rem",
-            padding:"0.7rem 0.9rem",borderRadius:10,marginBottom:"0.8rem",
-            background:dark?"rgba(163,45,45,0.12)":"rgba(163,45,45,0.07)"}}>
-            <svg width="18" height="46" viewBox="0 0 18 46" style={{flexShrink:0}}>
-              <path d="M15 2 Q5 2 5 11 L5 19 Q5 23 2 23 Q5 23 5 27 L5 35 Q5 44 15 44"
-                fill="none" stroke="#A32D2D" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            <div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",
-                color:"#A32D2D",fontWeight:700,marginBottom:"0.12rem"}}>2x + 3y = 5</div>{/* (1), fixed */}
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",
-                color:"#A32D2D",fontWeight:700}}>{fc}x + {fd}y = {fRhs}</div>
-            </div>
-          </div>
-          {/* The chips stay and each lesson gets its own block at its own
-              weight: what was built, what ad − bc = 0 means, and the
-              preflight habit are three separate lessons and do not belong in
-              one paragraph behind a chip list. */}
-          <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",marginBottom:"0.75rem"}}>
-            <div style={{padding:"0.5rem 0.85rem",borderRadius:8,fontFamily:"'DM Mono',monospace",
-              fontSize:"1.02rem",color:pal.sageT,fontWeight:800,
-              background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)",
-              border:`1.5px solid ${pal.sage}44`}}>(1) same equation</div>
-            <div style={{padding:"0.5rem 0.85rem",borderRadius:8,fontFamily:"'DM Mono',monospace",
-              fontSize:"1.02rem",color:pal.sageT,fontWeight:800,
-              background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)",
-              border:`1.5px solid ${pal.sage}44`}}>(2) = {fk} × (1) → same line</div>
-            <div style={{padding:"0.5rem 0.85rem",borderRadius:8,fontSize:"1.05rem",
-              color:"#7b5ea7",fontWeight:800,
-              background:dark?"rgba(123,94,167,0.15)":"rgba(123,94,167,0.08)",
-              border:"1.5px solid #7b5ea7"}}>∞ solutions: every point on the line</div>
-          </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
-            You built it. {fk===1
-              ? <>(2) came out as <strong>the very same equation written twice</strong>, </>
-              : <>(2) came out as exactly <strong>{fk}×(1)</strong>, </>}so both describe the{" "}
-            <strong>same line</strong>, and every point on it is a solution. Had the right sides
-            disagreed, there would have been none.
-          </div>
-          <div style={{padding:"0.75rem 0.95rem",borderRadius:10,marginBottom:"0.7rem",
-            background:dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.07)",
-            border:"1.5px solid #A32D2D"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-              color:"#A32D2D",lineHeight:1.35,marginBottom:"0.25rem"}}>
-              ad − bc = 0 means the rows are proportional.
-            </div>
-            <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
-              The lines can't cross at a single point.
-            </div>
-          </div>
-          <div style={{padding:"0.75rem 0.95rem",borderRadius:10,
-            background:dark?`${pal.warm}18`:`${pal.warm}0c`,
-            border:`1.5px solid ${pal.warm}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.3rem"}}>
-              Preflight check
-            </div>
-            <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
-              Work out det first. Non-zero, carry on. Zero, stop: there is no unique solution.
-            </div>
-          </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.8vw,1.6rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.9rem"}}>
+          You tested it and it held. Here is why, so there is nothing left to memorise.
         </div>
 
-        <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
-          style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.08)":"rgba(45,90,78,0.05)",
-          border:`1px solid ${pal.sage}33`}}>
-          {/* The algebra IS the answer to the question, so the question is
-              the heading and the cancellation line is set at hero size
-              instead of being buried mid-sentence. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,
-            color:pal.sageT,lineHeight:1.4,marginBottom:"0.5rem"}}>
-            Why does it always land on exactly zero?
-          </div>
-          <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
-            You made (2) by scaling (1) by k={fk}, so c=k·a={fc} and d=k·b={fd}. Every other
-            setting that flattened it is the same statement with a different k.
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-            color:pal.ink,textAlign:"center",lineHeight:1.35,letterSpacing:"-0.015em",
-            marginBottom:"0.6rem"}}>
-            ad − bc = a(k·b) − b(k·a) = <span style={{color:pal.sageT}}>0</span>
-          </div>
-          <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-            The same product, twice, with opposite signs. Any k, any a, any b: proportional rows
-            zero the determinant every single time. You did not get lucky. You built it.
-          </div>
-        </motion.div>
-
-        {/* Proving that proportional rows give ad − bc = 0 answers "does it
-            work" but never "why THAT combination and not some other". The
-            answer school skips: ad − bc is the signed area of the
-            parallelogram the two coefficient rows span, so a zero determinant
-            is a flattened parallelogram, and a machine that flattens the
-            plane cannot be run backwards. It ties straight back to the matrix
-            slide's "A is a machine that moves points" and makes the det = 0
-            rule a picture rather than a formula. Both numbers drawn below
-            check out: (3,1),(1,2) gives 3·2 − 1·1 = 5, and (2,3),(4,6) gives
-            2·6 − 3·4 = 0. */}
-        <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}
-          style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
-            border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+        {/* THE DISSECTION, DRAWN. This was seventy words of cut-away-the-two-
+            triangles prose that no reader has ever followed in their head.
+            Here it is for rows (3, 1) and (1, 2): the big rectangle is 4 by
+            3, the six pieces around the patch come to 7, and what is left is
+            5, which is ad − bc = 3×2 − 1×1. */}
+        <div className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",marginBottom:"0.9rem",
+          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
             Why that combination and no other
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.85rem"}}>
-            ad − bc is an <span style={{color:pal.sandT}}>area</span>.
-          </div>
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-            Read each row of A as an arrow from the origin: <b style={{color:pal.warmT}}>(a, b)</b>{" "}
-            and <b style={{color:pal.sageT}}>(c, d)</b>. Two arrows span a parallelogram, and{" "}
-            <b style={{color:pal.sandT}}>ad − bc is exactly its area</b>, sign included.
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.7rem"}}>
+          <svg role="img" aria-label="A rectangle four units wide and three tall. Inside it, the patch swept out by the two arrows is shaded, and the six triangles and rectangles filling the rest of the rectangle are tinted separately. The six come to seven, the rectangle to twelve, and the patch to five."
+            viewBox="0 0 130 118" style={{width:"100%",maxWidth:300,height:"auto",display:"block",
+            margin:"0 auto 0.6rem"}}>
             {[
-              { title:"det = 5", sub:"rows (3, 1) and (1, 2)", col:pal.sage,
-                note:<>The arrows point different ways, so they enclose <b style={{color:pal.sageT}}>real area</b>. Nothing is lost, and the machine can be run backwards.</>,
-                pts:"20,100 86,78 108,34 42,56",
-                arrows:[[86,78,pal.warm],[42,56,pal.sage]], flat:false },
-              { title:"det = 0", sub:"rows (2, 3) and (4, 6)", col:"#A32D2D",
-                note:<>One arrow lies along the other, so the parallelogram is <b style={{color:"#A32D2D"}}>squashed flat</b>. Two dimensions went in, one came out, and there is no way back.</>,
-                pts:"20,100 50,55 80,10 50,55",
-                arrows:[[50,55,pal.warm],[80,10,pal.sage]], flat:true },
-            // `flat` is destructured below, and the shorter arrow is drawn
-            // last on the flat card. The two rows are collinear there, so
-            // painting the long sage arrow over the short warm one leaves a
-            // single arrow on the card and "one arrow lies along the other"
-            // nothing to point at; drawn in this order both are on screen,
-            // one lying inside the other, which IS the collapse.
-            ].map(({title,sub,col,note,pts,arrows,flat},i)=>(
-              <div key={i} style={{borderRadius:13,padding:"0.85rem 0.9rem",
-                border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-                <svg viewBox="0 0 130 115" style={{width:"100%",height:"auto",display:"block",
-                  marginBottom:"0.5rem"}}>
-                  <line x1={20} y1={100} x2={126} y2={100} stroke={pal.bdr} strokeWidth={1}/>
-                  <line x1={20} y1={100} x2={20} y2={4} stroke={pal.bdr} strokeWidth={1}/>
-                  <polygon points={pts} fill={col} fillOpacity={0.3} stroke={col} strokeWidth={1.5}/>
-                  {(flat ? [...arrows].reverse() : arrows).map(([ax,ay,ac],j)=>(
-                    <g key={j}>
-                      <line x1={20} y1={100} x2={ax} y2={ay} stroke={ac}
-                        strokeWidth={flat&&j===1?4.5:3} strokeLinecap="round"/>
-                      <circle cx={ax} cy={ay} r={4} fill={ac}/>
-                    </g>
-                  ))}
-                </svg>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,
-                  color:col,lineHeight:1.2}}>{title}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-                  color:pal.ink2,marginBottom:"0.35rem"}}>{sub}</div>
-                <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>{note}</div>
-              </div>
+              "20,100 86,100 86,78", "86,100 108,100 108,78 86,78", "86,78 108,78 108,34",
+              "20,100 20,56 42,56", "20,56 20,34 42,34 42,56", "42,56 42,34 108,34",
+            ].map((pts,i)=>(
+              <polygon key={i} points={pts} fill={pal.warm} fillOpacity={0.14}
+                stroke={pal.warm} strokeOpacity={0.55} strokeWidth={0.8} strokeDasharray="2 2"/>
             ))}
-          </div>
-          <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-            That is the honest meaning of "singular". The machine from the matrix slide crushes
-            the whole plane onto a single line, so countless different inputs arrive at the same
-            output, and <b style={{color:pal.sandT}}>no rule could ever send them back</b>. Not
-            hard to invert. Impossible.
-          </div>
-          <div style={{marginTop:"0.6rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.75}}>
-            It also explains why the number is signed: swap the two rows and the parallelogram is
-            traced the other way round, so the area comes out negative. Only whether it is zero
-            ever decides solvability.
-          </div>
-        </motion.div>
-
-        <SlideVerdict dark={dark} accent={pal.sage}/>
-        <LevelBadge dark={dark} label="det ≠ 0 → unique solution · det = 0 → singular"/>
-        <Next dark={dark} onClick={next}/>
-      </motion.div>
-    )}
-  </>
-}
-
-
-// Slide7's frame deals two matrices in turn, A and the same matrix with one
-// entry changed, and each deal takes a call before it runs: the picture stays
-// blank until the call is locked, and the reveal answers the OPTION that was
-// picked, not the question in general. The two claims the slide exists to
-// make, that one A⁻¹ serves every point and that a singular matrix leaves
-// nothing to send back, would otherwise arrive as announcements, and prose
-// stating both of them above the button would turn the button into a
-// confirmation of reading.
-const S7_CALLS = [
-  { eyebrow:"Call it before it runs",
-    prompt:"A moves your dot somewhere, then A⁻¹ acts on wherever it landed. Which dots does A⁻¹ bring home?",
-    correctIdx:2,
-    options:[
-      { text:"This one. A⁻¹ was worked out for this dot; a different x, y would need its own undo.",
-        verdict:"Your x and y never enter the formula for A⁻¹ at all; only A's four entries do. It cannot be tuned to a dot it has never been shown, and that is precisely why one A⁻¹ covers the whole plane. Move the gauges and watch it keep landing." },
-      { text:"Every dot except the origin. Nothing comes back from zero.",
-        verdict:"That is 1/0 borrowed where it does not apply. A sends (0,0) to (0,0) and destroys nothing on the way, so there is nothing to recover: A⁻¹ hands the origin back like every other dot. Set both gauges to 0 and watch." },
-      { text:"Every dot on the plane, all of them by this same A⁻¹.",
-        verdict:"Your call, and it holds for a reason worth naming: A⁻¹ was computed from A's four entries alone, so it knows nothing about which dot it is undoing. Move the gauges and watch: the green ring keeps landing on the orange dot." },
-    ] },
-  { eyebrow:"Second call, on the broken one",
-    prompt:"A could be undone because nothing about your dot was lost on the way. S loses something. Say what: which other dot does S drop onto the same gold dot as yours?",
-    correctIdx:1,
-    options:[
-      { text:"The dot straight opposite, (−x, −y).",
-        verdict:"S sends (−x, −y) to the negative of where it sends your dot, so the two of them land at opposite ends of the line rather than on top of each other. Symmetry about the origin is not what S destroys." },
-      { text:"Two left and two up, (x − 2, y + 2).",
-        verdict:"That is it, and the reason is written in S: both of its rows read x + y and nothing else. Two left and two up leaves that sum untouched, so a whole diagonal of dots hands S the same number and arrives at the same gold dot." },
-      { text:"Two right and two up, (x + 2, y + 2).",
-        verdict:"That move adds 4 to x + y, and x + y is the only quantity S passes on, so it lands somewhere else along the line. What S loses is every difference the sum cannot see, and that move is not one of them." },
-    ] },
-]
-
-// The call block itself: a claim panel that stays inert until one option is
-// picked, then hands the commit button over. Same option hues and letter
-// chips as the module's other question panels, so a call reads as a question
-// rather than as a settings row.
-function CallBlock({ dark, accent, eyebrow, prompt, options, picked, correctIdx, locked, onPick, onCommit }) {
-  const pal = P(dark)
-  const col = accent || pal.warm
-  return (
-    <div style={{borderRadius:16,border:`2px solid ${col}`,padding:"1rem 1.1rem 1.1rem",
-      marginBottom:"0.8rem",background:dark?`${col}12`:`${col}08`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"0.45rem"}}>
-        {eyebrow}
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem",letterSpacing:"-0.01em"}}>
-        {prompt}
-      </div>
-      <div style={{display:"grid",gap:"0.55rem"}}>
-        {options.map((o,i)=>{
-          const hue = OPT_HUES(dark)[i%4]
-          const sel = picked===i
-          const right = i===correctIdx
-          let brd = sel?col:`${hue}55`
-          let bg = sel?(dark?`${col}22`:`${col}14`):(dark?"rgba(255,255,255,0.03)":"#fff")
-          let txt = pal.ink
-          if(locked && sel){
-            brd = right?pal.sage:"#A32D2D"
-            bg = right?(dark?"rgba(45,90,78,0.22)":"rgba(45,90,78,0.1)"):(dark?"rgba(163,45,45,0.2)":"rgba(163,45,45,0.08)")
-            txt = right?pal.sageT:"#A32D2D"
-          }
-          return (
-            <motion.button key={i} whileHover={locked?{}:{y:-2}} whileTap={locked?{}:{scale:0.98}}
-              onClick={()=>{ if(!locked) onPick(i) }}
-              style={{display:"flex",alignItems:"center",gap:"0.75rem",width:"100%",textAlign:"left",
-                padding:"0.8rem 0.9rem",borderRadius:13,border:`2px solid ${brd}`,background:bg,
-                color:txt,fontFamily:"inherit",fontSize:"1.12rem",fontWeight:sel?700:500,
-                lineHeight:1.45,cursor:locked?"default":"pointer",transition:"all 0.18s",
-                opacity:locked&&!sel?0.5:1}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",width:32,height:32,
-                flexShrink:0,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",
-                borderRadius:11,border:`1.5px solid ${locked&&sel?brd:`${hue}80`}`,
-                background:locked&&sel?brd:`${hue}1f`,color:locked&&sel?"#fff":hue}}>
-                {locked&&sel?(right?"✓":"✗"):String.fromCharCode(65+i)}
-              </span>
-              <span style={{minWidth:0}}>{o.text}</span>
-            </motion.button>
-          )
-        })}
-      </div>
-      {!locked && (
-        <motion.button whileHover={picked===null?{}:{y:-2,boxShadow:`0 6px 20px ${col}55`}}
-          whileTap={picked===null?{}:{scale:0.97}}
-          onClick={()=>{ if(picked!==null) onCommit() }}
-          style={{width:"100%",marginTop:"0.85rem",padding:"0.8rem",borderRadius:12,border:"none",
-            background:picked===null?(dark?"#2a2620":"#ddd5c8"):col,
-            color:picked===null?pal.ink2:"#fff",fontSize:"1rem",fontWeight:800,
-            cursor:picked===null?"default":"pointer",transition:"background 0.2s"}}>
-          {picked===null?"Pick one first":"Lock the call in →"}
-        </motion.button>
-      )}
-    </div>
-  )
-}
-
-function Slide7({next, dark}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // deferred UI steps, cleared on unmount
-  const pal = P(dark)
-  const [phase, setPhase] = useState(0)
-  // 0=analogy 1=the frame 2=when it exists 3=done
-  const [dragX, setDragX] = useState(2)
-  const [dragY, setDragY] = useState(1)
-  // One call per dealt matrix. `deal` is which matrix is loaded (0 = A, 1 =
-  // the singular S), `picks` the option claimed for each, `locked` whether
-  // that claim has been committed. The frame draws nothing beyond the orange
-  // dot until the call for the loaded matrix is locked.
-  const [deal, setDeal] = useState(0)
-  const [picks, setPicks] = useState([null,null])
-  const [locked, setLocked] = useState([false,false])
-  const [mcqAns, setMcqAns] = useState(null)
-  const [reaction, setReaction] = useState({ ok:null, msg:"" })
-  // Only wrongRef is used here: the correct-path line on this slide is
-  // hand-written rather than rolled from the shared pool.
-  const wrongRef = useRef(-1)
-
-  // The module writes "#A32D2D" for red in both themes, which is fine on a
-  // page background but not on this frame: the playground card is #0e0c08 in
-  // dark, darker than anything else the red normally sits on, and the
-  // singular deal puts red at heading size right on it. One lifted variant,
-  // built the way OPT_HUES and the palette's own `T` colours are built, is
-  // used for the red TEXT introduced here. Borders and tints keep the
-  // module's #A32D2D.
-  const redT = dark?"#c9564e":"#A32D2D"
-
-  const call = S7_CALLS[deal]
-  const pick = picks[deal]
-  const shown = locked[deal]
-  const callOk = pick === call.correctIdx
-
-  // Deal 0: A = [[2,1],[1,1]], A⁻¹ = [[1,−1],[−1,2]], det = 1. Deal 1: S =
-  // [[1,1],[1,1]], det = 0, which is A with its 2 turned into a 1. Both
-  // matrices share the second row, so only the first coordinate of b changes.
-  const SING = deal===1
-  const bx = SING ? dragX + dragY : 2*dragX + dragY
-  const by = dragX + dragY
-  // A⁻¹b: [1*bx-1*by, -1*bx+2*by] = [bx-by, -bx+2by] = [dragX, dragY] ✓
-  const rx = bx - by
-  const ry = -bx + 2*by
-  // S reads x + y and nothing else, so (x−2, y+2) is dropped on the same
-  // point. Both coordinates stay inside the frame for every gauge setting:
-  // x−2 is in [−4,0] and y+2 is in [0,4], against a frame that holds |x| ≤
-  // 6.6 and |y| ≤ 4.6.
-  const tx = dragX - 2
-  const ty = dragY + 2
-
-  // The gauges are clamped to a range b cannot escape from. Over −3 to 4 the
-  // pair b = (2x + y, x + y) reaches (12, 8) while this frame shows only |x|
-  // ≤ 7 and |y| ≤ 4, so the gold b dot and its label spend much of the slider
-  // range outside the viewBox, which breaks the one thing the playground is
-  // for: watching A move a point and A⁻¹ bring it back. The frame is taller
-  // for the same reason.
-  const W=280, H=200, cx=W/2, cy=H/2, sc=20
-  function svgX(v){ return cx+v*sc }
-  function svgY(v){ return cy-v*sc }
-
-  useEffect(()=>{
-    if(phase===0) return piPresence("reading", 4000)
-    if(phase===1) return piPresence("exploring", 6000)
-    if(phase===2) return piPresence("thinking_aloud", 4000)
-    return ()=>piSilence()
-  },[phase])
-
-  // The commit. No side effect inside the updaters: the sound and the coach
-  // line fire from here, the updaters only copy and set.
-  function lockCall() {
-    if(pick===null || locked[deal]) return
-    const right = pick===call.correctIdx
-    // A call is committed once and cannot be retried, so first try is simply
-    // whether the call was right.
-    record(slideId, { firstTry: right, tries: 1 })
-    playSound(right?"discover":"wrong")
-    setLocked(l=>{ const n=[...l]; n[deal]=true; return n })
-    coachSay(right?"correct":"thinking",
-      right ? "Called it. Now move the gauges and make it prove itself."
-            : "Not what happens. Read what did, then move the gauges.")
-  }
-
-  const s7Tries = useRef(0)
-  function pickMcq(i) {
-    if(mcqAns!==null) return
-    setMcqAns(i)
-    const right = i===1
-    playSound(right?"discover":"wrong")
-    s7Tries.current += 1
-    if(right){
-      record(slideId, { firstTry: s7Tries.current === 1, tries: s7Tries.current })
-      const msg = "det=0 collapses space onto a line, so there's no way back."
-      setReaction({ ok:true, msg })
-      setPhase(3)
-    }
-    else{
-      const msg = randomVariant(SYSTEMS_WRONG_LINES, wrongRef)
-      setReaction({ ok:false, msg })
-      later(()=>{ setMcqAns(null); setReaction({ok:null,msg:""}) },900)
-    }
-  }
-
-  return <>
-    {/* One sentence, and it is the idea rather than the instructions, which
-        the controls below carry themselves. */}
-    <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"You can't divide by a matrix, but you can build something that undoes it." },
-    ]}/>
-    <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="The inverse matrix">You can't divide by a matrix. But you can undo it.</SectionTitle>
-    </motion.div>
-
-    {phase===0&&(
-      <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}}>
-        <div style={{marginBottom:"0.9rem"}}>
-          <div style={{display:"flex",justifyContent:"center",alignItems:"center",
-            gap:"1.5rem",marginBottom:"0.9rem",flexWrap:"wrap"}}>
-            {/* The parallel between dividing by 3 and applying A⁻¹ is the
-                whole analogy, so it reads at hero size. */}
-            {[["3x = 6","÷3","x = 2"],["Ax = b","·A⁻¹","x = A⁻¹b"]].map(([left,op,right],i)=>(
-              <div key={i} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:700,color:pal.ink}}>{left}</span>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
-                  color:pal.warmT,fontWeight:800,padding:"0.2rem 0.6rem",
-                  background:dark?"rgba(200,96,42,0.15)":"rgba(200,96,42,0.08)",
-                  borderRadius:7}}>{op}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",
-                  color:i===1?pal.sageT:pal.ink,fontWeight:i===1?800:700}}>{right}</span>
-              </div>
-            ))}
-          </div>
-          {/* What A⁻¹ IS stays here; what it manages to do is left to be
-              claimed and then watched. Stating "A does something to a point,
-              A⁻¹ completely undoes it" here would turn the first call below
-              into a check on reading. */}
-          <div style={{padding:"0.9rem 1rem",borderRadius:10,
-            background:dark?"rgba(45,90,78,0.08)":"rgba(45,90,78,0.05)",
-            border:`1px solid ${pal.sage}33`}}>
-            <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.65rem"}}>
-              If 3x = 6 you divide both sides by 3 and out comes x = 2. Matrices have no
-              division. There is nothing to divide by.
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,
-              color:pal.warmT,lineHeight:1.4}}>
-              So somebody built A⁻¹, a matrix whose entire job is to send back whatever A moved.
-            </div>
-          </div>
-        </div>
-        <motion.button whileHover={{y:-2,boxShadow:`0 6px 22px ${pal.warm}66`}} whileTap={{scale:0.97}} onClick={()=>{setPhase(1);coachSay("idle","Put the dot wherever you like. Then tell me what you think that job amounts to, before I run it.")}}
-          style={{width:"100%",padding:"0.8rem",background:pal.warm,border:"none",
-            borderRadius:12,color:"#fff",fontSize:"1rem",fontWeight:700,cursor:"pointer",
-            boxShadow:`0 4px 16px ${pal.warm}44`}}>
-          Put that job to the test →
-        </motion.button>
-      </motion.div>
-    )}
-
-    {phase>=1&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        {/* Deal 0's result has to survive the swap to deal 1, or the second
-            half of the slide argues against something no longer on the page.
-            One strip, carried forward. */}
-        {SING&&(
-          <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.7rem",
-            padding:"0.55rem 0.9rem",borderRadius:11,
-            background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
-            border:`1.5px solid ${pal.sage}`}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,flexShrink:0}}>Settled</span>
-            <span style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.55}}>
-              One A⁻¹ walked every dot you tried back home. A·A⁻¹ = I.
-            </span>
-          </div>
-        )}
-
-        <div style={{background:dark?"#0e0c08":"#f5f0e8",borderRadius:14,
-          border:`1.5px solid ${SING?"#A32D2D":pal.bdr}`,padding:"0.6rem",marginBottom:"0.8rem"}}>
-          {/* Which matrix is loaded is the first thing on the frame, because
-              the second deal IS the first one with one entry changed and that
-              entry has to be visible for the change to mean anything. */}
-          <div style={{display:"flex",alignItems:"center",justifyContent:"center",
-            gap:"0.6rem",flexWrap:"wrap",padding:"0.25rem 0 0.5rem"}}>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-              color:SING?redT:pal.warmT}}>{SING?"S":"A"} =</span>
-            <span style={{display:"inline-flex",alignItems:"center",gap:"0.3rem"}}>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:300,
-                lineHeight:0.9,color:SING?redT:pal.warmT}}>[</span>
-              <span style={{display:"grid",gridTemplateColumns:"auto auto",gap:"0 0.6rem",
-                fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                textAlign:"center",color:pal.ink}}>
-                <span style={{color:SING?redT:pal.warmT}}>{SING?1:2}</span><span>1</span>
-                <span>1</span><span>1</span>
-              </span>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:300,
-                lineHeight:0.9,color:SING?redT:pal.warmT}}>]</span>
-            </span>
-            {SING&&(
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-                letterSpacing:"0.06em",textTransform:"uppercase",color:redT,
-                border:`1.5px solid ${redT}`,borderRadius:20,padding:"0.22rem 0.6rem"}}>
-                the 2 became a 1
-              </span>
-            )}
-          </div>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%">
-            <line x1={8} y1={cy} x2={W-8} y2={cy}
-              stroke={dark?"#3a3028":"#c8c0b4"} strokeWidth={1.5}/>
-            <line x1={cx} y1={8} x2={cx} y2={H-8}
-              stroke={dark?"#3a3028":"#c8c0b4"} strokeWidth={1.5}/>
-            {/* SVG floors outside the protected inverse-marker block below:
-                axis numbers at 12px and the live x coordinates at 14px. */}
-            {[-4,-3,-2,-1,1,2,3,4].map(v=>(
-              <text key={v} x={svgX(v)} y={cy+15} fontSize={12} textAnchor="middle"
-                fontFamily="DM Mono" fill={dark?"#5a5048":"#888070"}>{v}</text>
-            ))}
-            {/* Every S-image lands on y = x, so the line is drawn under the
-                dots: it is the thing the whole plane is being pressed onto,
-                not an annotation on top of it. Endpoints ±4.6 are the frame
-                edges, (48,192) to (232,8). */}
-            {shown&&SING&&(
-              <line x1={svgX(-4.6)} y1={svgY(-4.6)} x2={svgX(4.6)} y2={svgY(4.6)}
-                stroke={pal.sand} strokeWidth={2} strokeDasharray="2,4" opacity={0.5}/>
-            )}
-            {/* x vector */}
-            <circle cx={svgX(dragX)} cy={svgY(dragY)} r={11}
-              fill={pal.warm} stroke={dark?"#0e0c08":"#f5f0e8"} strokeWidth={2}
-              style={{filter:`drop-shadow(0 2px 6px ${pal.warm}88)`}}/>
-            <text x={svgX(dragX)+14} y={svgY(dragY)+5} fontSize={14}
-              fontFamily="DM Mono" fill={pal.warm} fontWeight="bold">
-              x=({dragX},{dragY})
-            </text>
-            {/* Ax = b vector, drawn only once the call for this matrix is
-                locked, so the picture never answers a question still
-                open. */}
-            {shown&&<>
-              <line x1={svgX(dragX)} y1={svgY(dragY)} x2={svgX(bx)} y2={svgY(by)}
-                stroke={pal.sand} strokeWidth={1.5} strokeDasharray="5,3"/>
-              <circle cx={svgX(bx)} cy={svgY(by)} r={11}
-                fill={pal.sand} stroke={dark?"#0e0c08":"#f5f0e8"} strokeWidth={2}
-                style={{filter:`drop-shadow(0 2px 6px ${pal.sand}88)`}}/>
-              {/* This label sits ABOVE or BELOW its dot, whichever side of
-                  the frame it is on, centred and clamped 40px off each edge,
-                  which clears the x label, always to the RIGHT of its dot, by
-                  construction. It is suppressed at the origin, the one
-                  setting where b sits on x and the two labels would be
-                  printed over each other. At 9px, below the 12px floor the
-                  rest of the module keeps, and pinned to the right of the
-                  gold dot, it was thrown clean off the frame wherever b = (2x
-                  + y, x + y) reached (6, 4) at the top of the gauges, and
-                  running rightwards it crossed the orange dot, which S puts
-                  much closer to b. */}
-              {(bx!==dragX||by!==dragY)&&(
-                <text x={Math.max(40,Math.min(W-40,svgX(bx)))}
-                  y={svgY(by)>cy?svgY(by)-17:svgY(by)+23} fontSize={12} textAnchor="middle"
-                  fontFamily="DM Mono" fill={pal.sand} fontWeight="bold">
-                  b=({bx},{by})
-                </text>
-              )}
-              {!SING&&<>
-                {/* A⁻¹ lands exactly back on x, so instead of a second
-                    filled dot sitting on top of the warm one, which would
-                    hide it and crowd its label, this is an expanding ring
-                    around the same point plus a label chip offset well
-                    clear, below it. */}
-                <motion.line initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.4}}
-                  x1={svgX(bx)} y1={svgY(by)} x2={svgX(rx)} y2={svgY(ry)}
-                  stroke={pal.sage} strokeWidth={1.5} strokeDasharray="5,3"/>
-                <motion.circle r={0} initial={{r:0,opacity:0.9}} animate={{r:18,opacity:0}}
-                  transition={{delay:0.5,duration:0.8,ease:"easeOut"}}
-                  cx={svgX(rx)} cy={svgY(ry)}
-                  fill="none" stroke={pal.sage} strokeWidth={2.5}/>
-                <motion.circle initial={{scale:0}} animate={{scale:1}} transition={{delay:0.5,type:"spring"}}
-                  cx={svgX(rx)} cy={svgY(ry)} r={11}
-                  fill="none" stroke={pal.sage} strokeWidth={3}/>
-                <motion.g initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.6}}>
-                  <rect x={svgX(rx)-48} y={svgY(ry)>H-50?svgY(ry)-36:svgY(ry)+16} width={96} height={20} rx={5}
-                    fill={dark?"#0e0c08":"#f5f0e8"} stroke={pal.sage} strokeWidth={1}/>
-                  <text x={svgX(rx)} y={svgY(ry)>H-50?svgY(ry)-22:svgY(ry)+30} fontSize={12} textAnchor="middle"
-                    fontFamily="DM Mono" fill={pal.sage} fontWeight="bold">
-                    A⁻¹b=({rx},{ry})
-                  </text>
-                </motion.g>
-              </>}
-              {/* The singular reveal: a SECOND starting dot, arriving at the
-                  gold dot the reader's own dot arrived at. The twin's
-                  coordinates stay out of the SVG and go in the readout below,
-                  so the frame only ever carries a two-character tag. */}
-              {SING&&<>
-                {(tx!==bx||ty!==by)&&(
-                  <motion.line initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.45}}
-                    x1={svgX(tx)} y1={svgY(ty)} x2={svgX(bx)} y2={svgY(by)}
-                    stroke={pal.sand} strokeWidth={1.5} strokeDasharray="5,3"/>
-                )}
-                <motion.circle initial={{scale:0}} animate={{scale:1}} transition={{delay:0.45,type:"spring"}}
-                  cx={svgX(tx)} cy={svgY(ty)} r={10}
-                  fill="none" stroke={pal.warm} strokeWidth={3} strokeDasharray="4,3"/>
-                <motion.text initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.6}}
-                  x={svgX(tx)-16} y={svgY(ty)+5} fontSize={14} textAnchor="end"
-                  fontFamily="DM Mono" fill={pal.warm} fontWeight="bold">x′</motion.text>
-              </>}
-            </>}
+            <polygon points="20,100 86,78 108,34 42,56" fill={pal.sand} fillOpacity={0.4}
+              stroke={pal.sand} strokeWidth={1.8}/>
+            <rect x={20} y={34} width={88} height={66} fill="none" stroke={pal.ink2}
+              strokeWidth={1.2}/>
+            <line x1={20} y1={100} x2={86} y2={78} stroke={pal.warm} strokeWidth={2.6} strokeLinecap="round"/>
+            <line x1={20} y1={100} x2={42} y2={56} stroke={pal.sage} strokeWidth={2.6} strokeLinecap="round"/>
+            <circle cx={86} cy={78} r={3.4} fill={pal.warm}/>
+            <circle cx={42} cy={56} r={3.4} fill={pal.sage}/>
+            <text x={64} y={113} textAnchor="middle" fontFamily="'DM Mono',monospace"
+              fontSize="11" fontWeight="800" fill={pal.ink2}>12 − 7 = 5</text>
           </svg>
-
-          {/* Drag gauges for x and y. The whole picture is a function of
-              x and y, so moving them recomputes it rather than wiping the
-              reveal, which would fight the one instruction the reveal
-              gives. */}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.7rem",
-            padding:"0.3rem 0.3rem 0"}}>
-            {[{l:"x",v:dragX,set:setDragX},{l:"y",v:dragY,set:setDragY}].map(({l,v,set})=>(
-              <div key={l}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-                  color:pal.warmT,marginBottom:"0.35rem"}}>
-                  <span>{l} =</span>
-                  <span style={{fontWeight:800,color:"#fff",background:pal.warm,borderRadius:7,
-                    minWidth:30,textAlign:"center",padding:"0.12rem 0.5rem",fontSize:"1.1rem"}}>{v}</span>
-                </div>
-                <DragGauge value={v} min={-2} max={2} step={1} color={pal.warm} dark={dark}
-                  onChange={val=>set(val)}/>
-              </div>
-            ))}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            Box the two arrows in. Take the six dashed corner pieces off the rectangle and what
+            is left is the patch: <b style={{color:pal.sandT}}>ad − bc</b>. No other combination
+            of those four numbers measures it.
+          </div>
+          <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.75}}>
+            Swap the two rows and the answer turns negative, so only{" "}
+            <b style={{color:pal.sandT}}>whether it is zero</b> ever decides anything.
           </div>
         </div>
 
-        {!shown&&(
-          <CallBlock dark={dark} accent={SING?redT:pal.warm}
-            eyebrow={call.eyebrow} prompt={call.prompt} options={call.options}
-            picked={pick} correctIdx={call.correctIdx} locked={false}
-            onPick={i=>setPicks(p=>{ const n=[...p]; n[deal]=i; return n })}
-            onCommit={lockCall}/>
-        )}
-
-        {shown&&(
-          <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-            {/* The verdict is on the OPTION that was locked in, not on
-                the question: every option carries its own answer, so a
-                wrong call buys an explanation of the thing that was
-                actually believed. */}
-            <div style={{padding:"0.9rem 1.05rem",borderRadius:14,marginBottom:"0.8rem",
-              background:callOk?(dark?"rgba(45,90,78,0.13)":"rgba(45,90,78,0.07)"):(dark?"rgba(163,45,45,0.13)":"rgba(163,45,45,0.07)"),
-              border:`2px solid ${callOk?pal.sage:"#A32D2D"}`}}>
-              <div style={{marginBottom:"0.65rem"}}>
-                <Coach mood={callOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
-                  message={callOk?"That is what the frame just did.":"The frame did something else."}/>
-              </div>
-              <div style={{fontSize:"1.25rem",color:pal.ink,lineHeight:1.75}}>
-                {call.options[pick].verdict}
-              </div>
-            </div>
-
-            {/* The trip out and back is the payoff, so it is drawn at size
-                and recomputes live as the gauges move. The live numbers and
-                the moving pill are the proof, and the verdict above is the
-                only place the claim gets words: a paragraph here saying "one
-                undo button, good for every point" would repeat the locked
-                call out loud. */}
-            <div style={{padding:"0.75rem 1rem",borderRadius:10,marginBottom:"0.8rem",
-              background:SING?(dark?"rgba(163,45,45,0.1)":"rgba(163,45,45,0.06)")
-                             :(dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)"),
-              border:`1.5px solid ${SING?"#A32D2D":pal.sage}`}}>
-              {!SING?<>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:700,
-                  color:pal.ink,lineHeight:1.45,textAlign:"center",letterSpacing:"-0.01em"}}>
-                  <span style={{color:pal.warmT}}>({dragX},{dragY})</span>
-                  {" "}<span style={{color:pal.ink2,fontSize:"1.1rem",fontFamily:"'DM Mono',monospace"}}>·A →</span>{" "}
-                  <span style={{color:pal.sandT}}>({bx},{by})</span>
-                  {" "}<span style={{color:pal.ink2,fontSize:"1.1rem",fontFamily:"'DM Mono',monospace"}}>·A⁻¹ →</span>{" "}
-                  <span style={{color:pal.sageT}}>({rx},{ry})</span>
-                </div>
-                <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginTop:"0.55rem"}}>
-                  A·A⁻¹ = I, the identity matrix: the two matrices together do nothing at all.
-                </div>
-              </>:<>
-                {/* The two inputs and the one output, live, so the collision
-                    survives every gauge setting rather than being a claim
-                    about one. x' has to earn its tag on the frame. */}
-                <div style={{display:"grid",gap:"0.3rem",justifyContent:"center",
-                  fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-                  color:pal.ink,lineHeight:1.4,letterSpacing:"-0.01em"}}>
-                  {[["x",dragX,dragY],["x′",tx,ty]].map(([tag,px,py])=>(
-                    <div key={tag}>
-                      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                        color:pal.ink2,marginRight:"0.3rem"}}>{tag}</span>
-                      <span style={{color:pal.warmT}}>({px},{py})</span>
-                      {" "}<span style={{color:pal.ink2,fontSize:"1.05rem",fontFamily:"'DM Mono',monospace"}}>·S →</span>{" "}
-                      <span style={{color:pal.sandT}}>({bx},{by})</span>
-                    </div>
-                  ))}
-                </div>
-                <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginTop:"0.55rem"}}>
-                  Hand the gold dot to any rule you like and ask it which of those two it came
-                  from. There is nothing in the output to answer with, and that is what "no
-                  inverse" means.
-                </div>
-              </>}
-              <div style={{textAlign:"center",marginTop:"0.6rem"}}>
-                <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-                  letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
-                  background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
-                  borderRadius:20,padding:"0.36rem 0.95rem"}}>
-                  <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-                    style={{display:"inline-block"}}>↔</motion.span>
-                  Move x or y
-                </span>
-              </div>
-            </div>
-
-            {/* The second deal is dealt, not chosen: the learner does not get
-                to pick a nice matrix, they get A with one entry changed and
-                have to call what that costs. */}
-            {!SING&&(
-              <motion.button whileHover={{y:-2,boxShadow:"0 6px 20px rgba(163,45,45,0.4)"}} whileTap={{scale:0.97}}
-                onClick={()=>{ setDeal(1); playSound("click");
-                  coachSay("thinking","Same frame, same dot. I have changed one entry of A.") }}
-                style={{width:"100%",padding:"0.75rem",background:"transparent",
-                  border:`2px solid ${redT}`,borderRadius:11,color:redT,
-                  fontSize:"0.95rem",fontWeight:800,cursor:"pointer",marginBottom:"0.8rem",
-                  transition:"background 0.2s"}}>
-                Now change one entry of A →
-              </motion.button>
-            )}
-
-            {/* This card waits for the singular deal, so the order is: watch
-                A⁻¹ work, watch S destroy a difference, and only then meet the
-                number that predicted both. Sitting between the single reveal
-                and the det question, it would announce that det lives in the
-                denominator before anything had been seen to fail. The closing
-                paragraph does the same three moves on S and runs into the
-                division by zero. */}
-            {SING&&<>
-            {/* The 2x2 closed form, on a slide about A⁻¹ that would otherwise
-                carry no formula for A⁻¹ anywhere. It is short, and it is the
-                single best argument this project can make for why det = 0
-                kills the inverse: det sits in the denominator. Checked
-                against the matrix this playground already uses, A =
-                [[2,1],[1,1]]: det = 2·1 − 1·1 = 1, swap 2 and 1 on the
-                diagonal, negate the two off-diagonal 1s, divide by 1, and out
-                comes [[1,−1],[−1,2]], exactly the A⁻¹ that sends the point
-                home. Three moves, no memorising. */}
-            <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.8rem",
-              border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-                Where A⁻¹ actually comes from
-              </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:700,
-                color:pal.ink,lineHeight:1.4,marginBottom:"0.8rem"}}>
-                For a 2x2 it is not a search. It is{" "}
-                <span style={{color:pal.sandT}}>three moves.</span>
-              </div>
-              <div style={{textAlign:"center",padding:"0.4rem 0 0.7rem"}}>
-                <div style={{display:"inline-flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap",
-                  justifyContent:"center"}}>
-                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:800,
-                    color:pal.ink,letterSpacing:"-0.015em"}}>A⁻¹ =</span>
-                  <span style={{display:"inline-flex",flexDirection:"column",alignItems:"center",
-                    fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.warmT}}>
-                    <span>1</span>
-                    <span style={{borderTop:`2.5px solid ${pal.warm}`,padding:"0.1rem 0.3rem 0"}}>ad − bc</span>
-                  </span>
-                  <span style={{display:"inline-flex",alignItems:"center",gap:"0.35rem"}}>
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",color:pal.sandT,
-                      fontWeight:300,lineHeight:0.9}}>[</span>
-                    <span style={{display:"grid",gridTemplateColumns:"auto auto",gap:"0.1rem 0.7rem",
-                      fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,textAlign:"center"}}>
-                      <span style={{color:pal.sageT}}>d</span><span style={{color:"#A32D2D"}}>−b</span>
-                      <span style={{color:"#A32D2D"}}>−c</span><span style={{color:pal.sageT}}>a</span>
-                    </span>
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",color:pal.sandT,
-                      fontWeight:300,lineHeight:0.9}}>]</span>
-                  </span>
-                </div>
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:"0.5rem"}}>
-                {[
-                  {n:"1",col:pal.sage,head:"Swap the diagonal",body:<>a and d trade places.</>},
-                  {n:"2",col:"#A32D2D",head:"Negate the other two",body:<>b and c flip sign, stay put.</>},
-                  {n:"3",col:pal.warm,head:"Divide by det",body:<>Every entry, by ad − bc.</>},
-                ].map(({n,col,head,body},i)=>(
-                  <div key={i} style={{borderRadius:11,padding:"0.6rem 0.7rem",
-                    border:`1.5px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-                      letterSpacing:"0.05em",textTransform:"uppercase",color:col,marginBottom:"0.2rem"}}>
-                      {n} · {head}
-                    </div>
-                    <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.5}}>{body}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{marginTop:"0.85rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-                Run it on the A you started with, <b style={{color:pal.warmT}}>[[2, 1], [1, 1]]</b>:
-                det = 2·1 − 1·1 = <b style={{color:pal.warmT}}>1</b>, swap to get 1 and 2, negate the
-                two 1s, divide by 1. Out comes{" "}
-                <b style={{color:pal.sageT}}>[[1, −1], [−1, 2]]</b>, the very matrix that walked your
-                point home.
-              </div>
-              {/* The card starts the same three moves on the matrix just
-                  watched failing and stops one step short: the third move
-                  needs det, and what det(S) turns out to be is exactly what
-                  the question below asks for. Carrying the arithmetic all the
-                  way here would answer that question before it is put. */}
-              <div style={{marginTop:"0.7rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-                Now start it on <b style={{color:redT}}>S = [[1, 1], [1, 1]]</b>, the matrix that
-                just lost your dot. Swap the diagonal: 1 and 1. Negate the other two: −1 and −1.
-                Both moves go through exactly as they did for A. The third move needs{" "}
-                <b style={{color:pal.warmT}}>det</b>, and det is the one thing about S nobody has
-                worked out yet.
-              </div>
-            </div>
-
-            {phase===1&&(
-              <motion.button whileHover={{y:-2,background:dark?`${pal.warm}1a`:`${pal.warm}0d`}} whileTap={{scale:0.97}} onClick={()=>setPhase(2)}
-                style={{width:"100%",padding:"0.7rem",background:"transparent",
-                  border:`2px solid ${pal.warm}`,borderRadius:10,color:pal.warmT,
-                  fontSize:"0.95rem",fontWeight:700,cursor:"pointer",transition:"background 0.2s"}}>
-                {/* A button label says what pressing it does. */}
-                Find out when it exists →
-              </motion.button>
-            )}
-            </>}
-          </motion.div>
-        )}
       </motion.div>
     )}
 
-    {phase>=2&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",color:pal.ink,
-          fontWeight:800,marginBottom:"0.5rem",lineHeight:1.35,letterSpacing:"-0.015em"}}>
-          A⁻¹ doesn't always exist.
-        </div>
-        {/* This paragraph only ties what was on the frame to the number the
-            question is about. The singular deal showed the collapse and the
-            formula card divided by it, so introducing it from scratch here
-            would be the third telling. */}
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.8,
-          marginBottom:"0.75rem"}}>
-          S destroyed the difference between two dots. Multiplying an ordinary number by zero
-          does the same thing to two numbers, which is why nothing can be run backwards through
-          it afterwards. The question is what, in a matrix, plays the part of that zero.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",color:pal.ink,
-          fontWeight:700,marginBottom:"0.7rem",lineHeight:1.45}}>
-          {/* The question names which matrices it is asking about. Asked
-              unrestricted, "when A has more rows than columns" is a perfectly
-              correct answer, since a rectangular matrix has no inverse
-              either, and the question is about the formula on screen. */}
-          For a <span style={{color:pal.warmT}}>2×2</span> matrix, when does{" "}
-          <span style={{color:pal.warmT}}>A⁻¹</span> fail to exist?
-        </div>
-        {/* The hint points at the formula two blocks up, where ad − bc sits
-            in the denominator, which is where the answer is visible. */}
-        <HintButton dark={dark} hint={<>Every entry of A⁻¹ is divided by <strong>ad − bc</strong>. There is exactly one value of that number the formula cannot survive.</>}/>
-        {[
-          "When A has a zero somewhere on its diagonal",
-          "When det(A) = 0, for the same reason 1/0 is undefined",
-          "When A has negative entries",
-        ].map((opt,i)=>{
-          const sel=mcqAns===i, right=i===1
-          return <motion.button key={i} whileHover={mcqAns===null?{scale:1.015,y:-1,boxShadow:dark?"0 4px 14px rgba(0,0,0,0.3)":"0 4px 14px rgba(0,0,0,0.08)"}:{}} whileTap={{scale:0.97}} onClick={()=>pickMcq(i)}
-            style={{display:"block",width:"100%",padding:"0.9rem 1.1rem",marginBottom:"0.45rem",
-              borderRadius:11,border:`1.5px solid ${sel?(right?pal.sage:"#A32D2D"):pal.bdr}`,
-              textAlign:"left",fontSize:"1.12rem",cursor:"pointer",fontWeight:sel?700:500,
-              background:sel?(right?"rgba(45,90,78,0.15)":"rgba(163,45,45,0.12)"):dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-              color:sel?(right?pal.sageT:"#A32D2D"):pal.ink,transition:"all 0.2s"}}>
-            {opt}
-          </motion.button>
-        })}
-        <StepReact dark={dark} ok={reaction.ok} reaction={reaction.msg}/>
-      </motion.div>
-    )}
-
+    {/* ──────────────── PHASE 3: what a flat determinant costs ─────────────── */}
     {phase>=3&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-          border:`1.5px solid ${pal.sage}`}}>
-          {/* Three beats out of one paragraph, with the formula the slide was
-              built to deliver set as the hero. The first beat finishes the
-              arithmetic the formula card deliberately stopped short of and
-              names the dashed line, the one thing still on screen with no
-              name, rather than deriving the collapse a third time after the
-              frame has shown it and the question above has been answered
-              about it. */}
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.65rem"}}>
-            Finish the third move: det(S) = 1·1 − 1·1 = <strong>0</strong>, so it asks you to
-            divide every entry by zero and the formula has nowhere to go. That dashed diagonal
-            is what the zero looks like from the inside: the whole plane pressed onto one line,
-            with nothing left over to say where anything came from.
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,
-            color:pal.sageT,textAlign:"center",lineHeight:1.25,letterSpacing:"-0.02em",
-            marginBottom:"0.5rem"}}>
-            x = A⁻¹b
-          </div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            One move solves any system, and only when <strong>det(A) ≠ 0</strong>. That is the
-            whole reason anyone cares about the determinant: it says whether the undo button exists.
-          </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+          A grid of four numbers is also a machine that moves points, and a machine that moves
+          points moves the patch between two arrows with them.{" "}
+          <b style={{color:pal.sandT}}>det is how much that patch grows or shrinks on the way
+          through</b>. Here only one value matters.
         </div>
-        <SlideVerdict dark={dark} accent={pal.warm}/>
-        <LevelBadge dark={dark} label="A⁻¹ exists only when det≠0 · x = A⁻¹b"/>
-        <Next dark={dark} onClick={next}/>
+
+        <div style={{display:"grid",gap:"0.7rem",marginBottom:"1rem",
+          gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))"}}>
+          {[
+            { title:"det = 5", sub:"rows (3, 1) and (1, 2)", col:pal.sage,
+              note:<>The arrows point different ways, so they enclose <b style={{color:pal.sageT}}>real area</b>.</>,
+              pts:"20,100 86,78 108,34 42,56",
+              arrows:[[86,78,pal.warm],[42,56,pal.sage]], isFlat:false },
+            { title:"det = 0", sub:"rows (2, 3) and (4, 6)", col:"#A32D2D",
+              note:<>One arrow lies along the other, so the parallelogram is{" "}
+                <b style={{color:TXT("#A32D2D", dark)}}>squashed flat</b>.</>,
+              pts:"20,100 50,55 80,10 50,55",
+              arrows:[[50,55,pal.warm],[80,10,pal.sage]], isFlat:true },
+          ].map(({title,sub,col,note,pts,arrows,isFlat},i)=>(
+            <div key={i} style={{minWidth:0,borderRadius:12,padding:"0.85rem 0.9rem",
+              border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
+              {/* The flat card draws BOTH arrows, the shorter one last, one
+                  lying inside the other, because that overlap is the
+                  collapse. Painting the long one over the short one would
+                  leave a single arrow and nothing to point at. */}
+              <svg role="img" aria-label={isFlat
+                  ? "Two arrows from the same corner lying along each other, one inside the other, with no patch of area between them at all."
+                  : "Two arrows from the same corner pointing different ways, with the parallelogram they sweep out shaded between them."}
+                viewBox="0 0 130 115" style={{width:"100%",height:"auto",display:"block",
+                marginBottom:"0.5rem"}}>
+                <line x1={20} y1={100} x2={126} y2={100} stroke={pal.bdr} strokeWidth={1}/>
+                <line x1={20} y1={100} x2={20} y2={4} stroke={pal.bdr} strokeWidth={1}/>
+                <polygon points={pts} fill={col} fillOpacity={0.3} stroke={col} strokeWidth={1.5}/>
+                {(isFlat ? [...arrows].reverse() : arrows).map(([ax,ay,ac],j)=>(
+                  <g key={j}>
+                    <line x1={20} y1={100} x2={ax} y2={ay} stroke={ac}
+                      strokeWidth={isFlat&&j===1?4.5:3} strokeLinecap="round"/>
+                    <circle cx={ax} cy={ay} r={4} fill={ac}/>
+                  </g>
+                ))}
+              </svg>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
+                color:TXT(col, dark),lineHeight:1.2}}>{title}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                color:pal.ink2,marginBottom:"0.35rem"}}>{sub}</div>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{note}</div>
+            </div>
+          ))}
+        </div>
+
+          <MCQCard dark={dark} topic="What a flat det costs" flavour="predict" accent={pal.sand}
+            pool="read" correctMsgRef={correctRef} wrongMsgRef={wrongRef}
+            coachTip="Think about where the points go, not about the equations. If a whole plane of inputs arrives on a single line, how many of them share an output?"
+            prompt={<>det = 0 means the machine squashes the patch down to nothing: everything it
+              is handed comes out on <strong>one line</strong>. Why does that make it impossible
+              to run backwards?</>}
+            options={[
+              "Because countless inputs now land on the same output, and nothing could say which one you started from",
+              "Because the arithmetic involves dividing by det, and dividing by zero is not something arithmetic allows",
+              "Because the machine stops working altogether at det = 0 and hands back nothing at all, whichever way you run it",
+              "Because the area has gone negative on the way through, and a negative area is not something you can turn back",
+            ]} correct={0}
+            hint="Running it backwards means being shown an output and naming the input. Ask whether that question even has one answer when the whole plane has been flattened onto a line."
+            wrongNotes={[
+              null,
+              "That is the symptom rather than the reason. The formula divides by det because of what det means, not the other way round: if squashing lost nothing, there would be a formula that did not divide by it.",
+              "It works perfectly well going forwards. Hand it any pair and it hands you a point back, every time. What it cannot do is tell you which pair it was given.",
+              "A negative determinant is a perfectly good one: it just means the two rows are the other way round, and the machine undoes itself without any trouble. Only zero is fatal.",
+            ]}
+            explanation={<>
+              <ExSteps dark={dark} accent={pal.sand} steps={[
+                <>Two dimensions of input went in and one dimension of output came out, so a whole direction of the plane was lost on the way through.</>,
+                <>Which means endlessly many different pairs arrive at exactly the same point. Information was destroyed, not hidden.</>,
+                <><strong>No rule could ever send them back</strong>, because there is no single answer to send. That is what the word <strong>singular</strong> is for, and it is why det = 0 ends unique solutions.</>,
+              ]}/>
+            </>}
+            takeaway={<>Non-zero det, exactly one answer. Zero det, the plane was crushed and the right-hand sides decide between none and infinitely many.</>}
+            onDone={()=>setSingDone(true)}/>
+
+        {singDone && (
+          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+            <div className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",margin:"0.9rem 0 0.9rem",
+              border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
+                marginBottom:"0.35rem"}}>Preflight check</div>
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+                Work out det before you solve anything. Non-zero, carry on: there is exactly one
+                answer waiting. Zero, stop and look at the constants, because the only two things
+                left are <b style={{color:pal.warmT}}>none</b> and{" "}
+                <b style={{color:pal.sageT}}>infinitely many</b>, and that is the
+                previous slide in one line.
+              </div>
+            </div>
+            <LevelBadge dark={dark} label="det ≠ 0 → unique solution · det = 0 → singular"/>
+            <Next dark={dark} onClick={next} label="Where all of this is running →"/>
+          </motion.div>
+        )}
       </motion.div>
     )}
   </>
 }
 
+// ── S8: systems, out in the world ────────────────────────────────────────────
+// WHAT THIS SLIDE IS FOR, and it is not what it used to be for. The old one
+// explained how GPS works: what a satellite broadcasts, how a travel time
+// becomes a distance, why the receiver's clock matters. All true, all beside
+// the point. Simone: "tu hai parlato solo per presentare come funziona il
+// GPS, quando a me non interessa affatto: io volevo solo che incuriosissi
+// l'utente su come il GPS utilizza sistemi di equazioni per localizzare
+// qualsiasi cosa, e farmi vedere che i sistemi nella vita possono avere
+// funzioni così importanti."
+//
+// So the subject is the chapter's own, carried outside: a distance from a
+// known point IS an equation, several of them IS a system, and solving it is
+// how anything on Earth knows where it is. The reader closes the circles in
+// one at a time and watches a whole map shrink to one point. The satellites
+// arrive afterwards as the biggest instance of it, not as the topic.
+const TOWERS = [
+  { x: 90,  y: 88,  name:"A" },
+  { x: 252, y: 92,  name:"B" },
+  { x: 172, y: 186, name:"C" },
+]
+const HERE = { x: 170, y: 120 }
+const tdist = t => Math.hypot(t.x - HERE.x, t.y - HERE.y)
+// The second place two rings agree: reflect HERE across the line joining the
+// two centres. With both rings drawn through HERE the pair is exact, so the
+// "two places left" state is a real picture and not a decoration.
+function mirrorPoint(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const L2 = dx*dx + dy*dy
+  if (!L2) return p
+  const t = ((p.x - a.x)*dx + (p.y - a.y)*dy) / L2
+  const fx = a.x + t*dx, fy = a.y + t*dy
+  return { x: 2*fx - p.x, y: 2*fy - p.y }
+}
 
 function Slide8({next, dark, onGoToPractice}) {
-  const slideId = useContext(SlideCtx)
-  const later = useTimers()   // deferred UI steps, cleared on unmount
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
-  const [active, setActive] = useState(null)   // which card is open
-  const [guessed, setGuessed] = useState({})   // id → bool (right/wrong)
-  const [revealed, setRevealed] = useState(new Set())
-  // Which option was tapped per card, and Pi's reaction to it, so a pick
-  // recolours inline and gets a visible Coach reaction before the card, on a
-  // correct pick, transitions into its permanent revealed state.
-  const [picks, setPicks] = useState({})       // id → picked option index
-  const [reacts, setReacts] = useState({})     // id → {ok, msg}
-  const correctRef = useRef(-1)
-  const wrongRef = useRef(-1)
-
-  const apps = [
-    {
-      id:0, icon:"📡",
-      col: pal.warm,
-      hook: "Your position in space is three numbers.\nA GPS fix needs four satellites.",
-      question: "Three unknowns, four equations. What is the fourth one paying for?",
-      opts:[
-        "Redundancy, in case one signal drops out",
-        "The phone's own clock, which is the fourth unknown",
-        "Altitude: the first three only give latitude and longitude",
-        "Nothing, four is simply what the network broadcasts",
-      ],
-      correct:1,
-      stat: "4",
-      statLabel: "unknowns: x, y, z, t",
-      reveal: [
-        "A distance is the speed of light times a travel time, so the phone has to know exactly when each signal left and arrived.",
-        "The satellites carry atomic clocks. Your phone carries a cheap one, and light covers 300 metres in a millionth of a second.",
-        "So the clock error stops being an error and becomes a fourth unknown, alongside x, y and z.",
-        "Four unknowns want four independent equations, which is the countdown from the first slide, decided by hardware.",
-      ],
-    },
-    {
-      id:1, icon:"🎮",
-      col: pal.sage,
-      hook: "Every frame of every 3D game:\nmillions of points, each hit by one matrix.",
-      question: "Rotating, scaling and adding perspective are three separate operations. What does folding them into a single matrix buy?",
-      opts:[
-        "Three passes over every vertex collapse into one",
-        "The numbers involved come out smaller",
-        "The GPU can skip vertices that are off screen",
-        "Nothing: it is only a tidier notation",
-      ],
-      correct:0,
-      stat: "18M",
-      statLabel: "matrix ops/sec per game",
-      reveal: [
-        "100K triangles is 300K vertices, for one object.",
-        "Rotation, scale and perspective are multiplied together into one matrix before anything is drawn.",
-        "Every vertex then costs one multiplication by that matrix instead of three.",
-        "60 frames a second × 300K vertices = 18 million of them, every second you play.",
-      ],
-    },
-    {
-      id:2, icon:"⚡",
-      col: pal.sand,
-      hook: "The power grid keeping your screen on\nsolves a 1000×1000 system constantly.",
-      // The prompt asks the thing the options actually answer. Asking which
-      // FIELD uses this while offering four laws leaves the honest answer off
-      // the list.
-      question: "Which law turns every junction in the grid into one equation?",
-      opts:["Ohm's law","Kirchhoff's law","Newton's law","Faraday's law"],
-      correct:1,
-      stat: "1000×1000",
-      statLabel: "equations, right now",
-      reveal: [
-        "Every junction: current in = current out.",
-        "1000 junctions → 1000 equations, 1000 unknowns.",
-        "Gaussian elimination balances the whole grid.",
-        "Fail to solve it and the lights go out.",
-      ],
-    },
-    {
-      id:3, icon:"📊",
-      col: "#7b5ea7",
-      hook: "Steel needs coal. Coal needs electricity.\nElectricity needs steel.",
-      question: "So how much steel should a country make? Why can that not be settled one industry at a time?",
-      opts:[
-        "Each industry's demand depends on the others', so every amount is fixed at the same instant",
-        "Because the numbers involved are too large to handle",
-        "Because prices move while the calculation is running",
-        "It can be, industry by industry, it is only slow",
-      ],
-      correct:0,
-      stat: "500",
-      statLabel: "equations, one per industry",
-      reveal: [
-        "Ask how much steel is needed and the answer depends on coal, which depends on electricity, which depends back on steel.",
-        "Leontief gave every US industry one equation: what it must produce to supply everyone who draws on it.",
-        "In 1949 that came to 500 equations in 500 unknowns, run on Harvard's Mark II.",
-        "Circular demand is exactly what a system of equations is for. The Nobel followed in 1973.",
-      ],
-    },
-  ]
-
-  const allDone = revealed.size === apps.length
+  // How many towers the reader has switched on, and how many satellites they
+  // have put up. Two counts, two different scales of the same idea.
+  const [rings, setRings] = useState(1)
+  const [sats, setSats] = useState(3)
 
   useEffect(()=>{
-    if(!allDone) return piPresence("reading", 6000)
-    return ()=>piSilence()
-  },[allDone])
+    if(rings < 3) return piPresence("exploring", 7000)
+    return piPresence("reading", 5000)
+  },[rings])
 
-  const s8Tries = useRef({})
-  function guess(id, optIdx) {
-    if(guessed[id] !== undefined) return
-    const right = apps[id].correct === optIdx
-    s8Tries.current[id] = (s8Tries.current[id] || 0) + 1
-    if(right) record(slideId, { firstTry: s8Tries.current[id] === 1, tries: s8Tries.current[id] })
-    setGuessed(p=>({...p,[id]:right}))
-    setPicks(p=>({...p,[id]:optIdx}))
-    if(right) {
-      playSound("discover")
-      const msg = [
-        "A cheap clock, promoted to a fourth unknown.",
-        "Three passes over every vertex, folded into one.",
-        "One equation per junction, keeping the lights on.",
-        "Circular demand is exactly what a system is for.",
-      ][id]
-      setReacts(p=>({...p,[id]:{ok:true,msg}}))
-      // Let the recoloured pick and the Coach reaction paint before the card
-      // swaps into its permanent revealed-facts state, instead of an instant
-      // swap that skips straight past the feedback.
-      later(()=>{ setRevealed(s=>{const n=new Set(s);n.add(id);return n}) }, 900)
-    } else {
-      playSound("wrong")
-      const msg = randomVariant(SYSTEMS_WRONG_LINES, wrongRef)
-      setReacts(p=>({...p,[id]:{ok:false,msg}}))
-      later(()=>{
-        setGuessed(p=>{const n={...p};delete n[id];return n})
-        setPicks(p=>{const n={...p};delete n[id];return n})
-        setReacts(p=>{const n={...p};delete n[id];return n})
-      }, 900)
-    }
-  }
+  const W = 340, H = 260
+  const ghost = mirrorPoint(HERE, TOWERS[0], TOWERS[1])
+  const RING_COL = [pal.warm, pal.sage, pal.sand]
+  const RING_COLT = [pal.warmT, pal.sageT, pal.sandT]
+
+  const VERDICT = [
+    { head:"A whole circle of places",
+      body:<>One distance, and every point on that ring is still possible. Thousands of
+        them. One equation, two unknowns: the chapter’s very first lesson, drawn round.</>,
+      col:pal.warm },
+    { head:"Down to two",
+      body:<>Two rings cross twice and nowhere else, so the map has gone from thousands of
+        places to exactly <b>two</b>. Two equations, two unknowns, and still one question
+        left.</>,
+      col:pal.sand },
+    { head:"One place. Found.",
+      body:<>The third ring passes through one of those two and misses the other.
+        <b> Three equations, two unknowns</b>, and the only point that satisfies all three
+        is where you are standing.</>,
+      col:pal.sage },
+  ]
+  const v = VERDICT[Math.min(rings,3)-1]
 
   return <>
-    {/* One sentence. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"All of this is running right now, in places you'd never guess." },
+        text:"Your phone runs this several times a second, and it needs a fourth satellite for a reason nobody guesses." },
     ]}/>
+
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sand} eyebrow="Where this shows up">The algorithm you just learned runs the modern world.</SectionTitle>
+      <SectionTitle dark={dark} accent={pal.sand} eyebrow="Where this shows up">
+        Everything that knows where it is,<br/>
+        <span style={{color:pal.sandT}}>is solving a system.</span>
+      </SectionTitle>
+    </motion.div>
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Nobody writes a system down for the pleasure of it. Every one of them comes from a
+        situation where several things have to be true at the same moment, and the useful ones
+        are being solved by the thousand, continuously, a few centimetres from your hand.
+      </div>
+
+    {/* THE BRIDGE. The reader is not dropped among satellites: they are told,
+        in the chapter's own words, that they already own the idea. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+      className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.15rem",marginBottom:"1rem",
+        border:`2.5px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
+      {/* A RECAP AND A LIST OF FOUR. The first line read the chapter back to
+          the reader, and the second named a ship, a phone indoors, an
+          earthquake and a map, three of which are taught properly in their
+          own cards at the foot of this very slide. Naming them here spends
+          them and teaches none of them. What is left is the thing that
+          makes the whole slide work, which nothing else on it says. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.85rem)",
+        fontWeight:800,color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",
+        marginBottom:"0.55rem"}}>
+        Nothing can measure where it is.
+      </div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        A receiver has no sense of place at all. What it can measure is{" "}
+        <b style={{color:TXT(pal.sandT, dark)}}>how far away things are</b>, and that turns out
+        to be enough, because a distance is not a measurement. It is an equation.
+      </div>
     </motion.div>
 
-    {/* The two operations are the claim, so they get the heading, and "read
-        the clue, guess the field" becomes a pill rather than being buried
-        inside an instruction sentence. */}
-    <div style={{marginBottom:"1.1rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.5rem"}}>
-        Two operations. Multiply a row, add it to another.
+    <StageMark dark={dark} accent={pal.warm}>A distance is an equation</StageMark>
+
+    <motion.div initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.2}}
+      style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1rem",
+        border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
+      <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
+        fontSize:"clamp(1.3rem,5.2vw,1.6rem)",fontWeight:700,color:pal.ink,
+        lineHeight:1.4,marginBottom:"0.35rem"}}>
+        “I am <b style={{color:TXT(pal.warmT, dark)}}>5 km</b> from the tower
+        at <b style={{color:TXT(pal.warmT, dark)}}>(2, 1)</b>.”
       </div>
-      <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
-        That is the whole of Gaussian elimination, and four things you touch every day are
-        running it right now. Each card hides one, behind a question about how it works rather
-        than what it is called.
+      <div aria-hidden="true" style={{textAlign:"center",fontSize:"1.4rem",
+        color:pal.ink2,lineHeight:1}}>↓</div>
+      <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
+        fontSize:"clamp(1.6rem,6.4vw,2.1rem)",fontWeight:800,
+        color:TXT(pal.warmT, dark),lineHeight:1.25,marginTop:"0.25rem",
+        overflowWrap:"anywhere"}}>
+        (x − 2)² + (y − 1)² = 25
       </div>
-      <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-        letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sandT,
-        background:dark?`${pal.sand}22`:`${pal.sand}12`,border:`1.5px solid ${pal.sand}`,
-        borderRadius:20,padding:"0.42rem 1rem"}}>
-        <motion.span animate={{y:[0,3,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-          style={{display:"inline-block"}}>▸</motion.span>
-        Open a card
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.6rem",
+        textAlign:"left"}}>
+        That is all a measurement ever is. One sentence about where you are, written so it can
+        be solved with another.
       </div>
-    </div>
+    </motion.div>
 
-    <div style={{display:"flex",flexDirection:"column",gap:"0.7rem",marginBottom:"1rem"}}>
-      {apps.map(({id,icon,col,hook,question,opts,stat,statLabel,reveal})=>{
-        const isOpen     = active===id
-        const isRevealed = revealed.has(id)
+    <StageMark dark={dark} accent={pal.sage}>Close it in</StageMark>
 
-        return (
-          <motion.div key={id} layout
-            style={{borderRadius:16,overflow:"hidden",
-              border:`2px solid ${isRevealed?col:isOpen?col+"88":pal.bdr}`,
-              transition:"border-color 0.3s",
-              boxShadow:isRevealed?dark?`0 4px 24px ${col}33`:`0 4px 20px ${col}22`:"none"}}>
+    {/* THE PICTURE, CLOSED IN BY THE READER. Three rings, one at a time, and
+        the map going from thousands of places to one. This is the slide. */}
+    <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1rem",
+      border:`2.5px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
+      <svg ref={figRef} role="img" viewBox={`0 0 ${W} ${H}`} width="100%"
+        aria-label={`A map with ${rings} radio tower${rings>1?"s":""}, each with a ring drawn at its measured distance. ${rings===1?"The ring is a whole circle of possible places.":rings===2?"The two rings cross at two places.":"The three rings meet at one place."}`}
+        style={{display:"block",borderRadius:12,marginBottom:"0.75rem",
+          background:dark?"#0e0c08":"#f3efe6"}}>
+        {Array.from({length:7},(_,i)=>(
+          <line key={`g${i}`} x1={0} y1={i*(H/6)} x2={W} y2={i*(H/6)}
+            stroke={dark?"#241f18":"#e6ded0"} strokeWidth={1}/>
+        ))}
+        {Array.from({length:9},(_,i)=>(
+          <line key={`gv${i}`} x1={i*(W/8)} y1={0} x2={i*(W/8)} y2={H}
+            stroke={dark?"#241f18":"#e6ded0"} strokeWidth={1}/>
+        ))}
+        {TOWERS.slice(0,rings).map((t,i)=>(
+          <motion.circle key={`r${i}`} cx={t.x} cy={t.y} r={tdist(t)}
+            initial={{scale:0.2,opacity:0}} animate={{scale:1,opacity:1}}
+            transition={{type:"spring",stiffness:160,damping:22}}
+            style={{transformOrigin:`${t.x}px ${t.y}px`}}
+            fill={RING_COL[i]} fillOpacity={0.09}
+            stroke={RING_COL[i]} strokeWidth={3}/>
+        ))}
+        {rings===2 && (
+          <circle cx={ghost.x} cy={ghost.y} r={7} fill="none"
+            stroke={pal.ink2} strokeWidth={2.5} strokeDasharray="4 3"/>
+        )}
+        {TOWERS.slice(0,rings).map((t,i)=>(
+          <g key={`t${i}`}>
+            {/* 10 units on this box is 9.1px on the card, and the letter
+                naming a tower is not decoration. The disc grows with it. */}
+            <circle cx={t.x} cy={t.y} r={figPx(9.5, figK, 10.5)} fill={RING_COL[i]}/>
+            <text x={t.x} y={t.y + figPx(3.9, figK, 5.4)} textAnchor="middle" fontFamily="DM Mono"
+              fontSize={figPx(12.2, figK, 15)} fontWeight="800" fill="#fff">{t.name}</text>
+          </g>
+        ))}
+        {rings>=3 && (
+          <motion.g initial={{scale:0}} animate={{scale:1}}
+            transition={{type:"spring",stiffness:340,damping:16}}
+            style={{transformOrigin:`${HERE.x}px ${HERE.y}px`}}>
+            <circle cx={HERE.x} cy={HERE.y} r={11} fill={dark?"#0e0c08":"#f3efe6"}
+              stroke={pal.sage} strokeWidth={3.5}/>
+            <circle cx={HERE.x} cy={HERE.y} r={4.5} fill={pal.sage}/>
+          </motion.g>
+        )}
+        {rings===2 && (
+          <circle cx={HERE.x} cy={HERE.y} r={7} fill="none" stroke={pal.ink2}
+            strokeWidth={2.5} strokeDasharray="4 3"/>
+        )}
+      </svg>
 
-            {/* Card header, always visible */}
-            <motion.div
-              onClick={()=>!isRevealed&&setActive(isOpen?null:id)}
-              style={{cursor:isRevealed?"default":"pointer",
-                background:isRevealed?dark?`${col}20`:`${col}10`:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
-                padding:"0.9rem 1rem",transition:"background 0.3s"}}>
-              <div style={{display:"flex",alignItems:"flex-start",gap:"0.8rem"}}>
-                <motion.span
-                  animate={isRevealed?{scale:[1,1.3,1],rotate:[0,10,-5,0]}:{scale:1}}
-                  transition={{duration:0.5}}
-                  style={{fontSize:"2rem",flexShrink:0,lineHeight:1}}>{icon}</motion.span>
-                <div style={{flex:1}}>
-                  {/* Hook: two lines, large */}
-                  {hook.split('\n').map((line,j)=>(
-                    <div key={j} style={{fontFamily:"'Fraunces',serif",
-                      fontSize: j===0?"1.3rem":"1.18rem",
-                      color: isRevealed?col:pal.ink,
-                      fontWeight: j===0?700:500,
-                      lineHeight:1.4,
-                      marginBottom: j===0?"0.1rem":"0",
-                      transition:"color 0.3s"}}>
-                      {line}
-                    </div>
-                  ))}
-                </div>
-                {/* Stat badge, revealed only */}
-                {isRevealed&&(
-                  <motion.div initial={{scale:0,opacity:0}} animate={{scale:1,opacity:1}}
-                    transition={{type:"spring",stiffness:300,delay:0.2}}
-                    style={{textAlign:"center",padding:"0.4rem 0.7rem",borderRadius:10,
-                      background:dark?`${col}30`:`${col}18`,border:`1.5px solid ${col}`,
-                      flexShrink:0}}>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",
-                      color:col,fontWeight:800,lineHeight:1.05}}>{stat}</div>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
-                      color:col,lineHeight:1.35,marginTop:"0.15rem"}}>{statLabel}</div>
-                  </motion.div>
-                )}
-                {!isRevealed&&(
-                  <motion.div animate={{rotate:isOpen?90:0}}
-                    style={{color:pal.ink2,fontSize:"1.1rem",flexShrink:0,
-                      marginTop:"0.2rem"}}>›</motion.div>
-                )}
-              </div>
-            </motion.div>
+      <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",flexWrap:"wrap",
+        marginBottom:"0.7rem"}}>
+        {[["− ring", ()=>setRings(n=>Math.max(1,n-1)), rings<=1],
+          ["+ ring", ()=>setRings(n=>Math.min(3,n+1)), rings>=3]].map(([lab,fn,off])=>(
+          <motion.button key={lab} whileHover={off?{}:{y:-2}} whileTap={off?{}:{scale:0.96}}
+            onClick={()=>{ if(!off){ fn(); playSound("tick") } }} disabled={off}
+            style={{padding:"0.58rem 1.2rem",borderRadius:999,cursor:off?"default":"pointer",
+              border:`1.5px solid ${off?pal.bdr:pal.sage}`,
+              background:off?"transparent":(dark?`${pal.sage}24`:`${pal.sage}14`),
+              // TWO DIMMINGS ON THE SAME WORD, which textSafe.js says is
+              // one too many: ink2 at half opacity measured 2.5:1 here, and
+              // the label is what says which way the stepper goes. The
+              // border and the emptied background already read as off, so
+              // the word carries the project's one dimming colour and no
+              // opacity on top of it.
+              color:off?quietText(dark):TXT(pal.sageT, dark),
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.08em",textTransform:"uppercase"}}>{lab}</motion.button>
+        ))}
+      </div>
 
-            {/* Expanded: question + options */}
-            <AnimatePresence>
-              {isOpen&&!isRevealed&&(
-                <motion.div
-                  initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}}
-                  exit={{height:0,opacity:0}} transition={{duration:0.25}}>
-                  <div style={{padding:"0 1rem 0.9rem 1rem",
-                    borderTop:`1px solid ${col}33`}}>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-                      color:pal.ink,fontWeight:700,marginBottom:"0.65rem",lineHeight:1.45,
-                      marginTop:"0.75rem"}}>{question}</div>
-                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.4rem"}}>
-                      {opts.map((opt,i)=>{
-                        const picked = picks[id]===i
-                        const pickedRight = picked && guessed[id]===true
-                        const pickedWrong = picked && guessed[id]===false
-                        let bg=dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)", brd=pal.bdr, txt=pal.ink
-                        if(pickedRight){ bg=dark?"rgba(45,90,78,0.2)":"rgba(45,90,78,0.1)"; brd=pal.sage; txt=pal.sage }
-                        if(pickedWrong){ bg=dark?"rgba(163,45,45,0.18)":"rgba(163,45,45,0.08)"; brd="#A32D2D"; txt="#A32D2D" }
-                        return (
-                          <motion.button key={i} whileHover={guessed[id]===undefined?{scale:1.03,borderColor:col}:{}} whileTap={{scale:0.96}}
-                            onClick={()=>guess(id,i)}
-                            style={{padding:"0.75rem 0.85rem",borderRadius:10,
-                              border:`1.5px solid ${brd}`,
-                              fontSize:"1.1rem",cursor:guessed[id]!==undefined?"default":"pointer",textAlign:"left",
-                              lineHeight:1.5,fontWeight:picked?700:500,
-                              background:bg,
-                              color:txt,transition:"all 0.15s"}}>
-                            {pickedRight?"✓ ":pickedWrong?"✗ ":""}{opt}
-                          </motion.button>
-                        )
-                      })}
-                    </div>
-                    <StepReact dark={dark} ok={(reacts[id]||{}).ok} reaction={(reacts[id]||{}).msg}/>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Revealed: bullet facts */}
-            <AnimatePresence>
-              {isRevealed&&(
-                <motion.div
-                  initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}}
-                  transition={{duration:0.3}}>
-                  <div style={{padding:"0 1rem 1rem 1rem",
-                    borderTop:`1px solid ${col}33`}}>
-                    <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",
-                      marginTop:"0.7rem"}}>
-                      {reveal.map((fact,i)=>(
-                        <motion.div key={i}
-                          initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
-                          transition={{delay:i*0.08}}
-                          style={{display:"flex",gap:"0.5rem",alignItems:"flex-start"}}>
-                          <span style={{color:col,fontWeight:800,fontSize:"1.15rem",
-                            flexShrink:0,marginTop:"0.05rem"}}>→</span>
-                          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",
-                            color:pal.ink,lineHeight:1.6,fontWeight:500}}>{fact}</span>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        )
-      })}
-    </div>
-
-    {allDone&&(
-      <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
-        <div style={{padding:"1rem 1.1rem",borderRadius:14,marginBottom:"0.9rem",
-          background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.07)",
-          border:`2px solid ${pal.sage}`}}>
-          <motion.div initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
-            transition={{type:"spring",stiffness:240}}
-            style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",
-              fontWeight:800,color:pal.sageT,marginBottom:"0.5rem",lineHeight:1.3,
-              letterSpacing:"-0.015em"}}>
-            GPS · graphics · power grids · a whole economy
-          </motion.div>
-          <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.85}}>
-            Four fields, four wildly different scales, and the same two moves:{" "}
-            <strong>multiply a row, add it to another</strong>.
-          </div>
-          {/* Gauss published the method in 1810 and it was already ancient:
-              the Chinese Nine Chapters lays the coefficients out in a
-              rectangular array and eliminates down the columns, in a chapter
-              named after the array itself. Worth saying on the last screen of
-              a module that has spent nine slides arguing that the reasoning
-              came before the notation. */}
-          <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.85,marginTop:"0.6rem"}}>
-            Gauss published them in 1810 and the method carries his name. The{" "}
-            <em>Nine Chapters on the Mathematical Art</em> had already set the same two moves out
-            on a rectangular array of coefficients, in a chapter called{" "}
-            <b style={{color:pal.sageT}}>fangcheng</b>, some seventeen centuries earlier. Nobody
-            had to invent the idea twice. They had to invent it once and then wait for someone
-            to write it down in a language the rest of the world was reading.
-          </div>
+      <motion.div key={rings} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,6vw,1.95rem)",
+          fontWeight:800,color:TXT(v.col, dark),lineHeight:1.2,marginBottom:"0.3rem"}}>
+          {v.head}
         </div>
-
-        {/* The algorithm is three lines, every one of them a move the reader
-            has already made by hand on Slide 2 and Slide 3, and saying so is
-            what turns the module's last screen from trivia into a closing
-            idea. Asserting that two row operations scale to a thousand
-            equations without saying HOW leaves the 1000x1000 claim a stat
-            rather than something understood. The n³ cost is the standard
-            operation count for Gaussian elimination. */}
-        <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
-          border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-            How two moves reach a thousand equations
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.85rem"}}>
-            You do not solve a thousand at once. You{" "}
-            <span style={{color:pal.sandT}}>shrink it by one</span>, a thousand times.
-          </div>
-          <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-            {[
-              {n:"1",col:pal.warm,head:"Clear a column",
-               body:<>Use the first equation to kill x out of <b style={{color:pal.warmT}}>every</b> equation below it. Exactly the multiplier move from the elimination slide, repeated down the list.</>},
-              {n:"2",col:pal.sage,head:"Repeat on what is left",
-               body:<>What remains is a system with one fewer equation and one fewer unknown. Do the same thing to it. Then again.</>},
-              {n:"3",col:"#7b5ea7",head:"Read it back up the triangle",
-               body:<>The last row has one unknown, so it reads off directly. Feed it up into the row above, and up again. That is the <b style={{color:"#7b5ea7"}}>back-substitution</b> you already did twice by hand.</>},
-            ].map(({n,col,head,body},i)=>(
-              <motion.div key={i} initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
-                transition={{delay:0.15+i*0.12,type:"spring",stiffness:260}}
-                style={{display:"flex",gap:"0.75rem",alignItems:"flex-start",
-                  borderRadius:12,padding:"0.75rem 0.9rem",
-                  border:`1.5px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.9rem",fontWeight:800,
-                  color:col,lineHeight:1,flexShrink:0}}>{n}</span>
-                <div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                    letterSpacing:"0.05em",textTransform:"uppercase",color:col,marginBottom:"0.2rem"}}>{head}</div>
-                  <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-          <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-            Nothing in that loop cares whether n is 2 or 1000, which is the entire reason a
-            grid operator can trust it. The work grows like{" "}
-            <b style={{color:pal.sandT}}>n³</b>, so doubling the grid costs about eight times as
-            much, and that is a bill a computer is happy to pay.
-          </div>
-          <div style={{marginTop:"0.6rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.8}}>
-            It is also why the determinant mattered: on a thousand equations you cannot eyeball
-            whether two of them secretly say the same thing, and the algorithm tells you by
-            arriving at a row of zeros instead of a usable pivot.
-          </div>
-        </div>
-
-        <SlideVerdict dark={dark} accent={pal.sand}/>
-        <LevelBadge dark={dark} label="Gaussian elimination → GPS · graphics · grids · economics"/>
-        <motion.button onClick={()=>onGoToPractice?.()}
-          whileHover={{y:-2}} whileTap={{scale:0.97}}
-          style={{display:"block",width:"100%",padding:"0.95rem",
-            background:pal.warm,border:"none",borderRadius:13,color:"#fff",
-            fontSize:"1.15rem",fontWeight:700,cursor:"pointer",marginTop:"0.5rem",
-            boxShadow:`0 6px 24px ${pal.warm}44`}}>
-          Go to Practice →
-        </motion.button>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{v.body}</div>
       </motion.div>
-    )}
+
+      {rings>=3 && (
+        <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+          style={{marginTop:"0.8rem",borderRadius:12,padding:"0.8rem 0.85rem",
+            background:dark?"rgba(0,0,0,0.26)":"rgba(255,255,255,0.8)",
+            border:`1.5px solid ${pal.bdr}`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+            marginBottom:"0.4rem"}}>and on paper it is just this</div>
+          {TOWERS.map((t,i)=>(
+            <div key={t.name} style={{fontFamily:"'Fraunces',serif",
+              fontSize:"clamp(1.2rem,4.8vw,1.45rem)",fontWeight:800,
+              color:TXT(RING_COLT[i], dark),lineHeight:1.45,overflowWrap:"anywhere"}}>
+              (x − {t.name}ₓ)² + (y − {t.name}ᵧ)² = d{i+1}²
+            </div>
+          ))}
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.4rem"}}>
+            Three equations, two unknowns. One is spare, and a spare is how the answer gets
+            checked.
+          </div>
+        </motion.div>
+      )}
+    </div>
+
+
+    {/* The two closings this slide used to carry, the three instances and
+        the door into practice, moved to the slide the orbit went to: this
+        one ends where the flat picture ends. */}
+    <Next dark={dark} onClick={next} label="One dimension up →"/>
   </>
 }
 
+function Slide8B({next, dark, onGoToPractice}) {
+  const pal = P(dark)
+  const [sats, setSats] = useState(3)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"exploring",eyebrow:"Coach Pi",
+       text:"Everything you just did to lines works on planes. Same picture, with room to stand up in."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sand, dark),marginBottom:"0.3rem"}}>
+      Where this shows up · in orbit
+    </div>
+    <StageMark dark={dark} accent={pal.sand}>Towers in orbit</StageMark>
+
+    <motion.div initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.2}}
+      style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"0.9rem",
+        border:`2.5px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.4vw,1.75rem)",
+        fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
+        Same picture, one dimension up.
+      </div>
+      {/* THIS PARAGRAPH USED TO SAY "RINGS NEEDED THREE TO PIN A POINT ON A
+          map", which is both the past tense of something the reader may not
+          have done and the answer the ring builder immediately above exists
+          to hand them. It now says only that rings do close in, and keeps
+          the count for the spheres, where the count is the surprise. */}
+      {/* A COMPARISON WRITTEN AS A LIST OF SENTENCES. Rings and spheres are
+          being held against each other, and in prose the reader has to
+          carry the ring half in their head while reading the sphere half.
+          Two columns and the comparison does itself; the line underneath
+          then gets to be the surprise it is. */}
+      <div style={{display:"grid",gap:"0.5rem",marginBottom:"0.6rem",
+        gridTemplateColumns:"repeat(auto-fit, minmax(min(215px, 100%), 1fr))"}}>
+        {[
+          {src:"A tower on the ground", shape:"a ring", col:pal.warm, colT:pal.warmT,
+           note:"flat map, flat answer"},
+          {src:"A satellite in orbit", shape:"a sphere", col:pal.sand, colT:TXT(pal.sandT, dark),
+           note:"you could be above the ground as well as along it"},
+        ].map(({src,shape,col,colT,note})=>(
+          <div key={shape} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
+            border:`1.5px solid ${col}33`,borderLeft:`4px solid ${col}`,
+            background:dark?`${col}0d`:`${col}07`}}>
+            <div style={{display:"flex",alignItems:"center",gap:"0.7rem"}}>
+              {/* A RING AND A SPHERE, NAMED AND NOT DRAWN. Both are one
+                  circle away from being on the page, and the difference
+                  between them is the whole comparison these two cards are
+                  making. */}
+              <svg viewBox="0 0 54 54" role="img"
+                aria-label={shape === "a ring" ? "a flat ring" : "a sphere, drawn as a ring with the far side curving behind it"}
+                style={{width:46,height:46,flexShrink:0}}>
+                <circle cx="27" cy="27" r="18" fill="none" stroke={col} strokeWidth="2.6"/>
+                {shape !== "a ring" && <>
+                  <ellipse cx="27" cy="27" rx="18" ry="6.5" fill="none" stroke={col}
+                    strokeWidth="1.6" opacity="0.55"/>
+                  <ellipse cx="27" cy="27" rx="6.5" ry="18" fill="none" stroke={col}
+                    strokeWidth="1.6" opacity="0.55"/>
+                </>}
+                <circle cx="27" cy="27" r="2.6" fill={col}/>
+              </svg>
+              <div style={{minWidth:0}}>
+                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{src} gives you</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+                  color:colT,lineHeight:1.3,margin:"0.1rem 0 0.15rem"}}>{shape}</div>
+              </div>
+            </div>
+            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.15rem"}}>{note}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+        Rings close in on a flat map until a single place is left. Spheres are not as
+        tidy: three of them leave you with <b style={{color:TXT(pal.sandT, dark)}}>two
+        points rather than one</b>, and one of those is out in space, so the receiver
+        keeps the one it could plausibly be standing on.
+      </div>
+
+      {/* THE CLOCK, FINALLY SAID WITH A NUMBER THAT LANDS. The old card gave
+          "300 metres in a millionth of a second" and left the reader to work
+          out why that mattered. The comparison is what matters: a cheap clock
+          is out by about a thousandth, and a thousandth of a light-second is
+          three hundred kilometres. */}
+      <div style={{borderRadius:12,padding:"0.85rem 0.9rem",marginBottom:"0.8rem",
+        border:`2px solid #A32D2D`,background:dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.09)"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#A32D2D", dark),
+          marginBottom:"0.4rem"}}>except the distances are guesses</div>
+        <ExBeats dark={dark} accent={"#A32D2D"} beats={[
+          {k:"The clock is the weak link", read:<>Every one of those distances came from a clock,
+            and the clock in your pocket is cheap.</>},
+          {k:"And a cheap clock costs you", read:<>Out by a <b>thousandth of a second</b> and the
+            distance it hands back is out by{" "}
+            <b style={{color:TXT("#A32D2D", dark)}}>three hundred kilometres</b>, because that is
+            how far light travels in a thousandth of a second.</>},
+        ]}/>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.5rem"}}>
+          Nobody fixes the clock. They do the thing this chapter has been teaching:{" "}
+          <b style={{color:TXT(pal.sandT, dark)}}>call the error t and make it a fourth
+          unknown</b>. A fourth unknown wants a fourth equation, and a fourth equation is a
+          fourth satellite.
+        </div>
+      </div>
+
+      <div style={{display:"grid",gap:"0.6rem",marginBottom:"0.7rem",
+        gridTemplateColumns:"1fr 1fr"}}>
+        {[["unknowns",4,pal.warm,pal.warmT,"x, y, z and t"],
+          ["satellites",sats,pal.sage,pal.sageT,"one equation each"]].map(([lab,n,c,ct,sub])=>(
+          <div key={lab} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.6rem",
+            textAlign:"center",border:`2px solid ${c}`,
+            background:dark?`${c}1e`:`${c}10`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.1em",textTransform:"uppercase",
+              color:TXT(ct, dark)}}>{lab}</div>
+            <motion.div key={String(n)} initial={{scale:0.7,opacity:0}} animate={{scale:1,opacity:1}}
+              transition={{type:"spring",stiffness:420,damping:18}}
+              style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2.2rem,9.5vw,3.4rem)",fontWeight:800,
+                color:TXT(ct, dark),lineHeight:1}}>{n}</motion.div>
+            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>{sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div aria-hidden="true" style={{display:"flex",justifyContent:"center",
+        gap:"0.45rem",marginBottom:"0.7rem"}}>
+        {[1,2,3,4,5].map(i=>(
+          <motion.span key={i} animate={{opacity:i<=sats?1:0.2,y:i<=sats?0:4}}
+            transition={{type:"spring",stiffness:300,damping:22}}
+            style={{fontSize:"1.7rem",lineHeight:1}}>🛰️</motion.span>
+        ))}
+      </div>
+
+      <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",flexWrap:"wrap",
+        marginBottom:"0.7rem"}}>
+        {[["− satellite", ()=>setSats(n=>Math.max(2,n-1)), sats<=2],
+          ["+ satellite", ()=>setSats(n=>Math.min(5,n+1)), sats>=5]].map(([lab,fn,off])=>(
+          <motion.button key={lab} whileHover={off?{}:{y:-2}} whileTap={off?{}:{scale:0.96}}
+            onClick={()=>{ if(!off){ fn(); playSound("tick") } }} disabled={off}
+            style={{padding:"0.55rem 1.05rem",borderRadius:999,cursor:off?"default":"pointer",
+              border:`1.5px solid ${off?pal.bdr:pal.sand}`,
+              background:off?"transparent":(dark?`${pal.sand}22`:`${pal.sand}14`),
+              // Same stepper, same stacked dimming as the one above.
+              color:off?quietText(dark):TXT(pal.sandT, dark),
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.08em",textTransform:"uppercase"}}>{lab}</motion.button>
+        ))}
+      </div>
+
+      <motion.div key={sats} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+        style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem,5.2vw,1.65rem)",
+          fontWeight:800,lineHeight:1.4,textAlign:"center",
+          color:sats<4?"#A32D2D":sats===4?TXT(pal.sageT, dark):TXT(pal.sandT, dark)}}>
+        {sats<4
+          ? <>{4-sats} short. Still a whole {sats===3?"line":"patch"} of places that all fit.</>
+          : sats===4
+          ? <>Four and four. One point, and your watch gets corrected on the way.</>
+          : <>One spare, and the spare is a free check on the other four.</>}
+      </motion.div>
+    </motion.div>
+    {/* THE POINT OF THE SLIDE, SAID ONCE AT THE END. Three instances, so that
+        "systems locate things" is a pattern and not an anecdote about phones. */}
+    <motion.div initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.2}}
+      style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1rem",
+        border:`2px solid ${pal.bdr}`,
+        background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.66)"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink2,
+        marginBottom:"0.6rem"}}>the same three rings, elsewhere</div>
+      <div style={{display:"grid",gap:"0.55rem",
+        gridTemplateColumns:"repeat(auto-fit,minmax(min(175px, 100%), 1fr))"}}>
+        {[["🌍", pal.warm, pal.warmT, "An earthquake", "Three seismometers time the shock. Three distances, one epicentre, found before anybody gets there."],
+          ["📶", pal.sage, pal.sageT, "A phone indoors", "No sky, so it uses the wifi routers it can hear instead. Same three rings, smaller room."],
+          /* TWO STATIONS GIVE ONE HYPERBOLA, which locates nothing: a
+             crossing wants two of them, so it wants two pairs of stations.
+             Three is also the count the eyebrow above these cards is
+             built on. */
+          ["⚓", pal.sand, pal.sandT, "A ship, in 1940", "Three radio stations and a paper chart. No satellites, no computer, and a navigator fixing a position in the middle of the Atlantic from where the curves crossed."]
+        ].map(([icon,c,ct,head,body])=>(
+          <div key={head} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.85rem",
+            border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0a`}}>
+            <div style={{fontSize:"1.7rem",lineHeight:1,marginBottom:"0.3rem"}}>{icon}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+              color:TXT(ct, dark),lineHeight:1.25,marginBottom:"0.2rem"}}>{head}</div>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",
+        fontSize:"clamp(1.4rem,5.4vw,1.75rem)",fontWeight:800,color:pal.ink,
+        lineHeight:1.35,letterSpacing:"-0.015em"}}>
+        Different machines, different centuries, one piece of algebra.
+      </div>
+      {/* AND NOT A SENTENCE AFTER IT. "Write down what you know as
+          equations, then find the one place they are all true together, you
+          have been doing it since the first page of this chapter" is the
+          chapter read back to somebody who has just finished it, and the
+          badge below says the same rule in eight words. */}
+    </motion.div>
+
+    {/* "THREE DISTANCES, ONE PLACE" IS THE FLAT-MAP COUNT ONLY, and the
+        satellite stretch above it spends its whole length saying that three
+        spheres leave two points and that a fourth unknown wants a fourth
+        satellite. The badge now carries the rule that survives both: count
+        what you do not know, then go and measure that many distances. */}
+    <LevelBadge dark={dark} label="Count the unknowns, then measure that many distances"/>
+    <motion.button onClick={()=>onGoToPractice?.()}
+      whileHover={{y:-2}} whileTap={{scale:0.97}}
+      style={{display:"block", width:"100%", padding:"0.95rem",
+        background:pal.warmF, border:"none", borderRadius:12, color:"#fff",
+        fontSize:"1.2rem", fontWeight:700, cursor:"pointer", marginTop:"0.5rem",
+        boxShadow:`0 6px 24px ${pal.warm}44`}}>
+      Go to Practice →
+    </motion.button>
+  </>
+}
 
 function buildSlides(dark) {
   const pal = P(dark)
@@ -5543,13 +6405,75 @@ function buildSlides(dark) {
     { accent:pal.sage,  content:({next,dark})=><Slide2 next={next} dark={dark}/> },
     { accent:pal.warm,  content:({next,dark})=><Slide3 next={next} dark={dark}/> },
     { accent:pal.sage,  content:({next,dark})=><Slide4 next={next} dark={dark}/> },
+    { accent:pal.warm,  content:({next,dark})=><Slide4B next={next} dark={dark}/> },
     { accent:pal.warm,  content:({next,dark})=><Slide5 next={next} dark={dark}/> },
+    { accent:pal.warm,  content:({next,dark})=><Slide5B next={next} dark={dark}/> },
 
-    // Slide 6: determinants, with an interactive 2x2 calculator
+    // Slide 6: determinants, with an interactive 2×2 calculator
     { accent:pal.sage, content:({next,dark})=><Slide6 next={next} dark={dark}/> },
-    { accent:pal.warm, content:({next,dark})=><Slide7 next={next} dark={dark}/> },
-    { accent:pal.sand, content:({next,dark,onGoToPractice})=><Slide8 next={next} dark={dark} onGoToPractice={onGoToPractice}/> }
+    // The inverse-matrix slide used to sit here. A⁻¹ is a lovely object and
+    // it is not what this chapter is for: a reader who can eliminate, read a
+    // matrix and test a determinant can solve every system in the chapter
+    // without ever meeting it, and the slide spent its length on a second
+    // machine instead of on the one being taught. Removed rather than
+    // shortened.
+    { accent:pal.sand, content:({next,dark})=><Slide8 next={next} dark={dark}/> },
+    { accent:pal.sand, content:({next,dark,onGoToPractice})=><Slide8B next={next} dark={dark} onGoToPractice={onGoToPractice}/> }
   ]
+}
+
+// THE ONE MULTIPLICATION THE SLIDE ASKS THE READER TO TAKE ON TRUST.
+// The paragraph below Ax = b describes the row-against-column product in
+// words: lay the row against the column, multiply what lines up, add. A
+// described operation is an operation the reader has to build in their head
+// while still reading the sentence that describes it. Here the row and the
+// column are printed one directly above the other, so "what lines up" is
+// what is literally lined up, and the product is read off the page rather
+// than imagined. It also breaks the longest unbroken stretch of prose in
+// the chapter, which ran the whole height of this phase.
+function RowTimesColumn({ dark, a, b }) {
+  const pal = P(dark)
+  // Raw viewBox numbers shrink with the figure, so these labels fell under the
+  // readability floor on a 320px phone. figPx asks for a size ON SCREEN and
+  // holds it below the reference width, leaving 390 and wider exactly as they were.
+  const ref = useRef(null), k = useFigK(ref)
+  // THE TWO SIDE LABELS NEED A GUTTER OF THEIR OWN. "ROW OF A" is eight mono
+  // characters with letterspacing, which is 116 viewBox units once the type
+  // holds its size on a narrow phone, and the first column sat at 110: the
+  // label ran straight through the number. The pairs move right, the rule and
+  // the total move with them, and the label gutter is now wide enough at every
+  // width instead of only at the one everything was drawn at.
+  const CX = [155, 250]
+  const pair = (cx, top, bottom, topCol, botCol) => (
+    <g>
+      <text x={cx} y={46} textAnchor="middle" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(21.1, k, 26)} fontWeight={800} fill={TXT(topCol, dark)}>{top}</text>
+      <line x1={cx} y1={56} x2={cx} y2={63} stroke={pal.ink2} strokeWidth={1.5} opacity={0.45}/>
+      <text x={cx} y={78} textAnchor="middle" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(12.2, k, 15)} fill={pal.ink2}>&#215;</text>
+      <line x1={cx} y1={84} x2={cx} y2={91} stroke={pal.ink2} strokeWidth={1.5} opacity={0.45}/>
+      <text x={cx} y={112} textAnchor="middle" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(21.1, k, 26)} fontWeight={800} fill={TXT(botCol, dark)}>{bottom}</text>
+    </g>
+  )
+  const sign = Number(b) < 0 ? "\u2212" : "+"
+  const mag = num(Math.abs(Number(b)))
+  return (
+    <svg ref={ref} viewBox="0 0 330 182" style={{width:"100%",display:"block"}} role="img"
+      aria-label={`One row of A written directly above the column. ${num(a)} sits over x and ${num(b)} sits over y, each pair multiplied, the two results added.`}>
+      <text x={14} y={46} fontFamily="'DM Mono',monospace" fontSize={figPx(12.6, k, 15.5)} fontWeight={700}
+        letterSpacing="0.08em" fill={TXT(pal.sage, dark)}>ROW OF A</text>
+      <text x={14} y={112} fontFamily="'DM Mono',monospace" fontSize={figPx(12.6, k, 15.5)} fontWeight={700}
+        letterSpacing="0.08em" fill={TXT(pal.warm, dark)}>COLUMN</text>
+      {pair(CX[0], num(a), "x", pal.sage, pal.warm)}
+      {pair(CX[1], num(b), "y", pal.sage, pal.warm)}
+      <line x1={120} y1={132} x2={290} y2={132} stroke={pal.ink2} strokeWidth={1.5} opacity={0.4}/>
+      <text x={205} y={164} textAnchor="middle" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(17.9, k, 22)} fontWeight={800} fill={TXT(pal.sandT, dark)}>
+        {`${num(a)}\u00b7x ${sign} ${mag}\u00b7y`}
+      </text>
+    </svg>
+  )
 }
 
 export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPractice,startSlide,onSlideChange}) {
@@ -5561,6 +6485,30 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
   // landing page here would offer the same two choices a second time, and
   // being sent somewhere and then asked where to go is not a deep link.
   const[view,setView]=useState(mode==="practice"?"practice":(sent?"learn":"landing"))
+
+  // ── Entering Learn has to put the page back at the top ──────────────────
+  // Swapping the view does not touch the scroll position, and the landing
+  // page is long enough to scroll: the written intro, the two cards and
+  // their descriptions. A reader who had scrolled down to read the Learn
+  // card and then pressed it landed partway into the first slide, with the
+  // start of it above the fold and no sign that anything had been missed.
+  //
+  // Keyed on `view` rather than bolted onto the button, because the three
+  // call sites across the modules are written three different ways and a
+  // fix attached to one shape silently misses the others. The 80ms delay
+  // lets the new view mount and lay out first, so the scroll lands against
+  // the real document height rather than the old one.
+  // There used to be a SECOND effect here, a bare setTimeout(80) firing
+  // three scrollTo calls on the same `view` change. Two resets racing on one
+  // event is the state pageTop.js exists to end, and the naive one loses:
+  // it fires once against a page that is still growing. The hold below is
+  // the only authority.
+
+  // Any change of view is a new page for the reader, and a new page
+  // starts at the top of itself. Landing to slides, slides to practice
+  // and back again all change the page without changing the slide, so
+  // nothing else in the app was resetting the scroll for them.
+  useEffect(()=>{ scrollPageToTop() },[view])
   const[slide,setSlide]=useState(startSlide||0)
   // `visited` tracks every slide index the reader has ever reached in this
   // Learn session, and the render below keeps each of those mounted
@@ -5582,24 +6530,37 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
   useEffect(()=>{ setVisited(v=>v.has(slide)?v:new Set(v).add(slide)) },[slide])
   const slides=buildSlides(darkMode)
 
+  // A SAVED RESUME POSITION CAN OUTLIVE THE CHAPTER IT POINTS INTO. The
+  // index and the chapter's length are both written to localStorage when the
+  // reader leaves, and neither is revalidated when they come back; every
+  // slide added or removed since then makes the stored pair a little more
+  // wrong. Left alone, an index past the end matches no slide in the render
+  // below, so the chapter paints as an empty page under a counter reading
+  // "10 / 9", with nothing on it and no way forward.
+  useEffect(()=>{ if(slide > slides.length-1) setSlide(Math.max(0, slides.length-1)) },
+    [slide, slides.length])
   useEffect(()=>{ if(view==="landing"||view==="practice")return; onSlideChange?.(slide, slides.length) }, [slide, view])
 
   useEffect(()=>{
     piSilence(); stopSpeaking()
     resetTally()   // a re-entry starts from nothing
   },[])
-  function goNext(){if(slide===slides.length-1){onComplete?.();return}const nextSlide=Math.min(slide+1,slides.length-1);setSlide(nextSlide);setVisited(v=>v.has(nextSlide)?v:new Set(v).add(nextSlide));setTimeout(()=>{window.scrollTo({top:0,behavior:"smooth"});document.documentElement.scrollTo({top:0,behavior:"smooth"});document.body.scrollTo({top:0,behavior:"smooth"})},80)}
+  function goNext(){if(slide===slides.length-1){onComplete?.();return}const nextSlide=Math.min(slide+1,slides.length-1);setSlide(nextSlide);setVisited(v=>v.has(nextSlide)?v:new Set(v).add(nextSlide));scrollPageToTop()}
   function goToPractice(){onComplete?.();onGoToPractice?.()}
 
   if(view==="landing") return (
     <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}>
 
-      <div style={{display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap",marginBottom:"1.3rem",paddingTop:"0.6rem"}}>
+      <div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:500,lineHeight:1.35}}>
-          <div><span style={{color:pal.warmT}}>a</span><span style={{color:pal.ink}}>x + </span><span style={{color:pal.sageT}}>b</span><span style={{color:pal.ink}}>y = </span><span style={{color:pal.sandT}}>c</span></div>
-          <div><span style={{color:pal.warmT}}>d</span><span style={{color:pal.ink}}>x + </span><span style={{color:pal.sageT}}>e</span><span style={{color:pal.ink}}>y = </span><span style={{color:pal.sandT}}>f</span></div>
+          {/* Numbers, not subscripts. The chapter's first screen is not the
+              place to meet a₁ and b₂: a real pair says "system" faster and
+              asks nothing to be remembered. */}
+          <div><span style={{color:pal.warmT}}>2</span><span style={{color:pal.ink}}>x + </span><span style={{color:pal.sageT}}>3</span><span style={{color:pal.ink}}>y = </span><span style={{color:pal.sandT}}>7</span></div>
+          <div><span style={{color:pal.warmT}}>4</span><span style={{color:pal.ink}}>x − </span><span style={{color:pal.sageT}}>1</span><span style={{color:pal.ink}}>y = </span><span style={{color:pal.sandT}}>2</span></div>
         </div>
-        <svg width="100" height="88" viewBox="0 0 100 88" style={{flexShrink:0,opacity:0.65}}>
+        {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at low opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every chapter has the same one, so none is announced. */}
+        <svg aria-hidden="true" focusable="false" width="100" height="88" viewBox="0 0 100 88" style={{flexShrink:0,opacity:0.65}}>
           <motion.line x1="6" y1="70" x2="94" y2="14" stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
             initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:1,ease:"easeInOut",delay:0.2}}/>
           <motion.line x1="6" y1="14" x2="94" y2="70" stroke={pal.sage} strokeWidth={3} strokeLinecap="round"
@@ -5609,51 +6570,22 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
         </svg>
       </div>
 
-      <h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:700,color:pal.ink,lineHeight:1.3,marginBottom:"0.5rem"}}>Systems of Equations</h1>
-      <p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.85,marginBottom:"1.6rem",maxWidth:560}}>Every GPS route, every circuit board, every 3D animation runs on systems of equations solved thousands of times per second. Two lines meet at one point, and finding it is the entire skill.</p>
+      <ChapterTitle dark={darkMode} pal={pal}
+        title={<>Where two truths are<br/>forced to agree.</>}
+        blurb={<>Seven cinema tickets and a receipt for €62. Neither fact tells you anything on its own, and together they leave exactly one group of people standing. <strong style={{color:pal.warmT}}>Finding the one case that survives every condition at once is the entire skill</strong>, and a GPS fix is that same move, run several times a second.</>}/>
 
-      {/* Each chip says what the system in it actually is, at a size somebody
-          would read, in its own colour. Four chips at 0.8rem each holding a
-          noun and nothing else are a row of labels rather than four reasons
-          to care. */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(142px,1fr))",
-        gap:"0.6rem",marginBottom:"1.6rem"}}>
-        {[
-          {icon:"🛰️",label:"GPS",body:"four satellite distances, one position",col:pal.warm},
-          {icon:"🏭",label:"Markets",body:"the price where supply meets demand",col:pal.sage},
-          {icon:"💊",label:"Mixtures",body:"how much of each to reach one concentration",col:pal.sand},
-          {icon:"🎮",label:"3D",body:"where two surfaces cross",col:"#7b5ea7"},
-        ].map((app,i)=>(
-          <motion.div key={app.label}
-            initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5+i*0.08}}
-            style={{background:darkMode?`${app.col}12`:`${app.col}0a`,
-              border:`1.5px solid ${app.col}55`,borderRadius:13,padding:"0.8rem 0.85rem"}}>
-            <div style={{fontSize:"1.4rem",lineHeight:1,marginBottom:"0.3rem"}}>{app.icon}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:app.col,
-              marginBottom:"0.25rem"}}>{app.label}</div>
-            <div style={{fontSize:"1.05rem",color:pal.ink,lineHeight:1.45}}>{app.body}</div>
-          </motion.div>
-        ))}
-      </div>
 
-      {/* The one strip on this screen that knows who is arriving. */}
-      <ChapterVoice n={3} dark={darkMode} style={{marginBottom:"1.8rem"}}
-        first={<>Everything in this chapter is one question asked in different shapes:{" "}
-          <b style={{color:pal.ink}}>where do two things agree?</b> You will not be asked to
-          memorise a method before you have needed one.</>}/>
+<ChapterDoors n={3} dark={darkMode} pal={pal}
+        learnDesc={"Two ways to make a letter leave the page, the two ways a system can break, and a solver you can poke."}
+        practiceDesc={"Two hints for the moments where you know the method and not the move."}
+        onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"1rem"}}>
-        {[{key:"learn",icon:"📖",label:"Learn",accent:pal.warm,desc:"Elimination, substitution, the two ways a system can break, and a solver you can poke."},{key:"practice",icon:"⚡",label:"Practice",accent:pal.sage,desc:"Sixteen questions, three lives, no clock. Two hints for the moments where you know the method and not the move."}].map(({key,icon,label,desc,accent})=>(
-          <motion.button key={key} whileHover={{y:-3,boxShadow:`0 12px 32px ${accent}33`}} whileTap={{scale:0.97}}
-            onClick={()=>{if(key==="learn"){setView("learn")}else onGoToPractice?.()}}
-            style={{background:pal.card,border:`2px solid ${pal.bdr}`,borderTop:`4px solid ${accent}`,borderRadius:16,padding:"1.5rem 1.2rem",cursor:"pointer",textAlign:"left"}}>
-            <div style={{fontSize:"1.9rem",marginBottom:"0.5rem"}}>{icon}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,marginBottom:"0.4rem"}}>{label}</div>
-            <div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.6}}>{desc}</div>
-          </motion.button>
-        ))}
-      </div>
+      {/* THE FOUR CHIPS THAT STOOD HERE were already the best version of
+          this block in the app: an icon, a name and a clause each, rather
+          than the bare nouns every other chapter carried. They are the same
+          block as everywhere else now, and what changed is that the clause
+          became a sentence with the idea inside it. See chapterOut.jsx. */}
+      
     </motion.div>
   )
 
@@ -5663,11 +6595,11 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
     stopSpeaking(); piSilence()
     if(slide>0){
       setSlide(s=>Math.max(s-1,0))
-      setTimeout(()=>{
-        window.scrollTo({top:0,behavior:"smooth"})
-        document.documentElement.scrollTo({top:0,behavior:"smooth"})
-        document.body.scrollTo({top:0,behavior:"smooth"})
-      },80)
+      // Going back is as much a new page as going forward, and it gets the
+      // same hold. A bare setTimeout(80) fires against a slide that is a
+      // fraction of its final height, which is the whole reason pageTop
+      // watches the document instead of guessing at a delay.
+      scrollPageToTop()
     }else{
       setView("landing")
     }
@@ -5678,17 +6610,27 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
       <div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}>
         <motion.button whileHover={{ scale:1.03, x:-2 }} whileTap={{ scale:0.97 }}
           onClick={goPrevOrExit}
-          style={{ background:`${pal.warm}14`, border:`1.5px solid ${pal.warm}50`, borderRadius:10,
-            padding:"0.5rem 1rem", color:pal.warmT, fontSize:"0.78rem", fontWeight:600,
+          style={{ background:`${pal.warm}14`, border:`1.5px solid ${pal.warm}50`, borderRadius:12,
+            padding:"0.5rem 1rem", color:pal.ink, fontSize:"0.93rem", fontWeight:600,
             fontFamily:"'DM Mono',monospace", letterSpacing:"0.06em",
             textTransform:"uppercase", cursor:"pointer", minHeight:40,
             display:"flex", alignItems:"center", gap:"0.45rem",
             boxShadow:`0 2px 8px ${pal.warm}14`, transition:"box-shadow 0.2s" }}>
-          <span aria-hidden="true" style={{ fontSize:"0.95rem" }}>←</span> Previous
+          <span aria-hidden="true" style={{ fontSize:"0.93rem" }}>←</span> Previous
         </motion.button>
-        <div style={{flex:1,height:1,background:`linear-gradient(90deg,transparent,${pal.bdr},transparent)`}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",color:pal.ink2,flexShrink:0}}>
-          {slide+1} / {slides.length}
+        {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+            before that a hairline doing nothing. Simone: "non mi piace
+            proprio la linea colorata che hai messo a sinistra di 4 / 10 per
+            far vedere a che punto siamo, non ha senso, lo si sa già con
+            solo il numero, levala". The counter says it, so the bar was the
+            same fact drawn twice. What is left is the space that pushes the
+            counter to the right-hand end of the row. */}
+        <div style={{flex:1,minWidth:0}}/>
+        <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,
+          fontFamily:"'DM Mono',monospace"}}>
+          <span style={{fontSize:"1.2rem",fontWeight:800,color:pal.warmT,
+            letterSpacing:"-0.01em"}}>{slide+1}</span>
+          <span style={{fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>/ {slides.length}</span>
         </div>
       </div>
       {/* See the `visited` note near the top of this component. Every slide
@@ -5710,8 +6652,9 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
               <motion.div id={i===slide?"kaus-slide":undefined}
                 initial={{opacity:0,y:24,scale:0.98}} animate={{opacity:1,y:0,scale:1}}
                 transition={{duration:0.32,ease:[0.25,0.46,0.45,0.94]}}
-                style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderTop:`3px solid ${s.accent}`,borderRadius:18,padding:"2.2rem 2.4rem",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
+                className="kaus-slidepad" style={{background:pal.card,borderRight: `1px solid ${pal.bdr}`, borderBottom: `1px solid ${pal.bdr}`, borderLeft: `1px solid ${pal.bdr}`,borderTop:`3px solid ${s.accent}`,borderRadius:16,padding:"2.2rem clamp(1.15rem, 4.8vw, 2.4rem)",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
                 <SlideScope id={"m3s"+i}>{s.content({next:goNext,onGoToPractice:goToPractice,dark:darkMode})}</SlideScope>
+                <SlideAside n={3} i={i} dark={darkMode} />
               </motion.div>
             </div>
           )

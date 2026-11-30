@@ -39,8 +39,32 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY)
     const v = raw ? JSON.parse(raw) : null
-    return v && typeof v === "object" && v.seen ? v : { seen: {} }
+    if (!v || typeof v !== "object" || !v.seen) return { seen: {} }
+    return migrate(v)
   } catch { return { seen: {} } }
+}
+
+// Rows written before the module prefix was dropped from questionKey read
+// "10|<text>" or "|<text>". Stripping the prefix in place is what keeps a
+// reader's history: without it every question in the app would look unseen
+// on the day this shipped, which is the exact state the freshness map is
+// there to avoid. Two rows that collapse onto one keep the later date, so
+// the most recent sighting wins. The rewrite is done once, in memory, on
+// whatever read comes first, and saved by the next markSeen.
+function migrate(v) {
+  let touched = false
+  const out = {}
+  for (const k of Object.keys(v.seen)) {
+    const cut = k.indexOf("|")
+    // Only a short, digits-or-empty prefix is one of ours. A question whose
+    // own text contains a pipe must not be chopped at it.
+    const pre = cut >= 0 ? k.slice(0, cut) : null
+    const legacy = pre !== null && pre.length <= 3 && /^\d*$/.test(pre)
+    const nk = legacy ? k.slice(cut + 1) : k
+    if (legacy) touched = true
+    if (!out[nk] || out[nk] < v.seen[k]) out[nk] = v.seen[k]
+  }
+  return touched ? { ...v, seen: out } : v
 }
 
 function save(state) {
@@ -58,14 +82,23 @@ function save(state) {
 }
 
 // A question has no id of its own, and its text is what actually has to not
-// repeat, so the text is the identity. The module number is included where
-// the question carries one, which Cross-Training sets, so two chapters that
-// happen to word a question the same way keep separate records.
+// repeat, so the text is the identity.
+//
+// THE MODULE NUMBER USED TO BE PART OF THIS KEY, and it split every record
+// in two. A chapter's own run does not stamp `mod` on its questions and
+// Cross-Training does, so the same question answered in chapter 10 on
+// Monday was filed under "|log(a)+log(b) =" and the same question met in a
+// mixed run on Tuesday under "10|log(a)+log(b) =". Neither row could see
+// the other, so a mixed run would deal a question the reader had answered
+// an hour earlier and count it brand new, which is the one thing this file
+// exists to stop. The prefix was there in case two chapters word a question
+// identically; measured across all 368, no two do, and if two ever did they
+// would be the same question and should share a record anyway.
 export function questionKey(q) {
   if (!q) return null
   const text = q.q || q.question || null
   if (!text) return null
-  return `${q.mod ?? ""}|${text}`
+  return text
 }
 
 export function markSeen(q) {

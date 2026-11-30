@@ -23,17 +23,20 @@
 //                      Nothing about this page is a sandbox.
 import { useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { getMisconception, offeredBy, tagForOption } from "./misconceptions"
-import { getBeliefs, recordPick } from "./useMisconceptions"
-import { getTrapQuestions } from "./Module"
+import { getMisconception, beliefExists, beliefsFailed, beliefSpine, offeredBy, tagForOption } from "./misconceptions"
+import { getBeliefs, recordPick, settleDispute } from "./useMisconceptions"
+import { getTrapQuestions, hasTrapFor, ensureChaptersForBeliefs } from "./questionPool"
 import { getRepair } from "./repairs"
-import { CHAPTERS, CAT_COLOR } from "./skillChapters"
+import { useBeliefText } from "./useBeliefText"
+import { CHAPTERS, CAT_COLOR, chapterOf } from "./skillChapters"
 import PracticeVisual from "./PracticeVisual"
-import Coach, { PiSays } from "./Coach"
+import { PiSays } from "./Coach"
+import { useSounds } from "./useSounds"
 import BackPill from "./BackPill"
 import Panel, { chipMaths } from "./Panel"
 import KausMark from "./KausMark"
 import { textSafe } from "./PlayCard"
+import { whiteOn } from "./textSafe"
 import SignLine from "./repairs/SignLine"
 import ParabolaLab from "./repairs/ParabolaLab"
 import VietaLab from "./repairs/VietaLab"
@@ -84,16 +87,57 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
   const sageT = textSafe(sage, darkMode)
   const sandT = textSafe(sand, darkMode)
 
+  // Every cause in this file carries its sentence, so the chapters of the
+  // beliefs stored in this browser are fetched once on arrival.
+  let myBeliefIds = []
+  try { myBeliefIds = (getBeliefs() || []).map(b => b.id) } catch { myBeliefIds = [] }
+  useBeliefText(myBeliefIds)
   const [tick, setTick] = useState(0)
   const [sel, setSel] = useState(openId)
   const [act, setAct] = useState(1)
+  // ONE PRESS, ONE ACT. The clamp below stops an overshoot landing on a
+  // screen that does not exist; this stops a double tap spending two acts
+  // and walking the reader past one they never saw. The lock is a ref, so
+  // it is set before the second press can arrive, and it is released by the
+  // effect that fires once the new act is actually on screen.
+  const actMoving = useRef(false)
+  useEffect(() => { actMoving.current = false }, [act])
+  // The chapters that hold the questions for the cause being read. Only
+  // those are fetched, and `poolTick` is what tells the memo below to look
+  // again once they have arrived: the cause can also be chosen by the
+  // caller (openId), where there is no click to await on.
+  const [poolTick, setPoolTick] = useState(0)
+  useEffect(() => {
+    if (!sel) return
+    let alive = true
+    ensureChaptersForBeliefs([sel]).then(() => { if (alive) setPoolTick(t => t + 1) }).catch(() => {})
+    return () => { alive = false }
+  }, [sel])
 
-  useEffect(() => { try { window.scrollTo({ top: 0, behavior: "auto" }) } catch {} }, [sel, act])
+  // A NEW ACT IS NOT A NEW PAGE. Sending the window to zero on every act
+  // put the heading and the quote back on screen and the act's own first
+  // line below the fold: on a 375 by 667 phone the retest opened on a
+  // question with every option out of sight, and the first thing it asked
+  // of a reader who had just pressed "prove it" was to go looking. A new
+  // cause still starts at the top, because the quote is the point of it.
+  // An act starts at the stepper, which keeps the three steps on screen
+  // and puts the act under them.
+  const railRef = useRef(null)
+  useEffect(() => {
+    if (act === 1) { try { window.scrollTo({ top: 0, behavior: "auto" }) } catch {} ; return }
+    const el = railRef.current
+    if (!el) return
+    const r = requestAnimationFrame(() => {
+      const top = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY) - 12)
+      try { window.scrollTo({ top, behavior: "auto" }) } catch {}
+    })
+    return () => cancelAnimationFrame(r)
+  }, [sel, act])
 
   const all = useMemo(() => {
     let bs = []
     try { bs = getBeliefs() } catch {}
-    return bs.filter(b => getMisconception(b.id))
+    return bs.filter(b => beliefExists(b.id))
   }, [tick])
   const live = all.filter(b => b.status !== "retired")
   const closed = all.filter(b => b.status === "retired")
@@ -101,7 +145,7 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
   const entry = sel ? all.find(b => b.id === sel) : null
   const mis = sel ? getMisconception(sel) : null
   const rep = sel ? getRepair(sel) : null
-  const traps = useMemo(() => (sel ? trapsFor(sel) : []), [sel])
+  const traps = useMemo(() => (sel ? trapsFor(sel) : []), [sel, poolTick])
   const acts = rep && rep.machine ? 3 : 2
 
   // ── the index ──────────────────────────────────────────────────────────────
@@ -115,9 +159,30 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
   // the cards sit in a grid that uses the width a wide screen actually has.
   if (!entry || !mis) {
     const caught = all.reduce((n, b) => n + Math.max(1, b.hits || 0), 0)
+    // THE CARDS ARE THE SENTENCES, so until the sentences are here there
+    // are no cards to draw. Every CauseCard opens by reading its belief's
+    // own wording and the chapter inside it, and when the catalogue became
+    // one file per chapter this page started rendering those cards from
+    // nothing: pressing "take them apart" on a home page whose sentences
+    // had not landed, or had failed, threw straight into the root boundary,
+    // which then told the reader a new version of the site had gone up.
+    // Measured by blocking the belief chunks and pressing the button.
+    //
+    // All or none, deliberately. The counts in the band above come from the
+    // record and are right from the first frame; the groups below count
+    // cards. Drawing the cards that happen to have arrived would put two
+    // different numbers for the same thing on one screen, and the wordings
+    // for one reader are one or two files that arrive together anyway.
+    const wordingsHere = all.every(b => !!getMisconception(b.id))
+    const wordingFailed = (() => {
+      try { return beliefsFailed(all.map(b => b.id)) } catch { return false }
+    })()
     const GROUPS = [
-      { one: "open cause", many: "open causes", list: live, col: warm, closed: false },
-      { one: "closed cause", many: "closed causes", list: closed, col: sage, closed: true },
+      // "Open causes" and "closed causes" are the filing cabinet's words.
+      // These are the reader's: one group is still standing, the other is
+      // already beaten.
+      { one: "still standing", many: "still standing", list: live, col: warm, closed: false },
+      { one: "already beaten", many: "already beaten", list: closed, col: sage, closed: true },
     ]
     return (
       <div>
@@ -169,21 +234,33 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
                       the same reason: naming the keeper makes the record read
                       as somebody's opinion of the reader rather than as what
                       the record says. */}
-                  the file on you
+                  {/* THE SAME FACTS, WITHOUT THE CHARGE SHEET.
+                      "The file on you", "caught in the act", "every one of
+                      these taken apart": this page was written in the
+                      language of surveillance, and a reader who opens it is
+                      told that somebody has been keeping a record of their
+                      failures. The facts here are the most encouraging ones
+                      in the whole app, because an idea that is nearly right
+                      is a thing you can finish, and the page should sound
+                      like that. */}
+                  what you are about to beat
                 </div>
                 <h1 style={{ fontFamily: SERIF, fontSize: "clamp(2.1rem,6.4vw,3.05rem)",
                              fontWeight: 700, color: ink, margin: "0 0 0.9rem",
                              letterSpacing: "-0.028em", lineHeight: 1.06 }}>
-                  Every one of these,<br />
-                  <span style={{ color: warmT, fontStyle: "italic" }}>taken apart.</span>
+                  {live.length === 1 ? "One idea," : `${live.length || "No"} ideas,`}<br />
+                  <span style={{ color: warmT, fontStyle: "italic" }}>each one nearly right.</span>
                 </h1>
                 <div style={{ fontSize: "clamp(1.1rem,3.2vw,1.22rem)", color: ink2,
                               lineHeight: 1.65, maxWidth: 620 }}>
-                  A cause is not a question you got wrong. It is{" "}
-                  <b style={{ color: ink }}>a step in the way you reason</b>, caught in the
-                  act, and every one of them opens into the same three rooms: the cause and
-                  what it makes you do, a machine where you can watch it fail with your own
-                  hands, and a retest with real questions that counts.
+                  {/* The third sentence used to list the three rooms, which
+                      every card below then printed as three chips of its
+                      own. Said twice on one screen, once as prose and once
+                      as the thing itself. The prose goes. */}
+                  None of these is a question you got wrong. Each one is{" "}
+                  <b style={{ color: ink }}>a rule you worked out yourself</b> that holds
+                  almost everywhere, and <b style={{ color: ink }}>stops holding in exactly
+                  one place</b>.
                 </div>
               </div>
 
@@ -198,6 +275,10 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
           {all.length === 0 ? (
             <EmptyFile card={card} bdr={bdr} ink={ink} ink2={ink2} paper={paper}
               warm={warm} sage={sage} warmT={warmT} sageT={sageT} dark={darkMode} />
+          ) : !wordingsHere ? (
+            <WordingsOnTheWay count={all.length} failed={wordingFailed}
+              where={causeChapters(all.map(b => b.id))} card={card}
+              bdr={bdr} ink={ink} ink2={ink2} warm={warm} warmT={warmT} dark={darkMode} />
           ) : (
             GROUPS.map(g => g.list.length === 0 ? null : (
               <div key={g.many} style={{ marginBottom: "2.4rem" }}>
@@ -222,7 +303,12 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
                       ord={i + 1} col={g.col} colT={textSafe(g.col, darkMode)} closed={g.closed}
                       card={card} bdr={bdr} ink={ink} ink2={ink2} sand={sand}
                       dark={darkMode} delay={Math.min(i, 6) * 0.05}
-                      onOpen={() => { setSel(b.id); setAct(1) }} />
+                      onOpen={async () => {
+                        // Fetched before the card opens, so the first frame
+                        // of the file already has its questions.
+                        try { await ensureChaptersForBeliefs([b.id]) } catch {}
+                        setSel(b.id); setAct(1)
+                      }} />
                   ))}
                 </div>
               </div>
@@ -252,10 +338,11 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap",
                     margin: "1.3rem 0 0.7rem" }}>
         <span style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.13em",
-                       textTransform: "uppercase", color: "#fff", background: col,
+                       textTransform: "uppercase", color: "#fff", background: whiteOn(col),
                        borderRadius: 999, padding: "0.26rem 0.75rem" }}>
-          {entry.status === "retired" ? `closed ${ago(entry.retiredAt)}`
-            : `caught ${hits} ${hits === 1 ? "time" : "times"} · last ${ago(entry.lastHit)}`}
+          {entry.status === "retired" ? `beaten ${ago(entry.retiredAt)}`
+            : `spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`
+              + ` · last ${ago(entry.lastHit)}`}
         </span>
         {chName && (
           <span style={{ ...MONO, fontSize: "0.95rem", color: ink2 }}>{chName}</span>
@@ -268,18 +355,26 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
       </h1>
 
       {/* the stepper */}
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.8rem" }}>
+      <div ref={railRef}
+           style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.8rem" }}>
         {STEPS.map(([label, n], i) => {
           const on = act === n
           return (
             <button key={n} onClick={() => setAct(n)}
               style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem",
-                       background: on ? col : "none", color: on ? "#fff" : ink2,
+                       background: on ? whiteOn(col) : "none", color: on ? "#fff" : ink2,
                        border: `1.5px solid ${on ? col : bdr}`, borderRadius: 999,
                        padding: "0.5rem 1rem", minHeight: 44, cursor: "pointer",
                        fontFamily: "inherit", ...MONO, fontSize: "0.98rem", fontWeight: 800,
                        letterSpacing: "0.06em" }}>
-              <span style={{ opacity: on ? 0.75 : 0.6 }}>{String(i + 1).padStart(2, "0")}</span>
+              {/* THE STEP NUMBER IS PART OF THE LABEL, SO IT HAS TO BE READ.
+                  It was faded to 0.75 on the lit chip and 0.6 on the others,
+                  which measured 3.26:1 and 3.1:1 against their own fills. On
+                  a fill tuned so that white just clears 4.5, ANY fade on the
+                  white fails, so the lit chip carries its number at full
+                  strength and the mono face is what keeps it a number rather
+                  than a word. 0.8 is 5.09:1 for the chips that are off. */}
+              <span style={{ opacity: on ? 1 : 0.8 }}>{String(i + 1).padStart(2, "0")}</span>
               {label}
             </button>
           )
@@ -291,7 +386,9 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
           <motion.div key="a1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}>
             <ActOne mis={mis} rep={rep} traps={traps} col={col} ink={ink} ink2={ink2} bdr={bdr}
-              card={card} sage={sage} bad={bad} dark={darkMode} onOpenFix={onOpenFix} />
+              id={sel} entry={entry} onSettled={() => setTick(t => t + 1)}
+              card={card} sage={sage} bad={bad} dark={darkMode}
+              onOpenFix={onOpenFix && (fix => onOpenFix({ ...fix, fromRepair: sel }))} />
           </motion.div>
         )}
         {act === 2 && rep && rep.machine && (
@@ -324,8 +421,18 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
         )}
         {act < 3 && (
           <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
-            onClick={() => setAct(a => (a === 1 && acts === 2 ? 3 : a + 1))}
-            style={{ background: col, border: "none", borderRadius: 12,
+            // CLAMPED AT THE LAST ACT. Measured: three presses of this
+            // button inside one tick took `act` to 4, no `act === n` branch
+            // matched, and the screen collapsed from 862 characters to 195
+            // with nothing lit and no way forward. React has not
+            // re-rendered yet when the second press of a double tap
+            // arrives, so `act < 3` on the button cannot be the guard.
+            onClick={() => {
+              if (actMoving.current) return
+              actMoving.current = true
+              setAct(a => (a >= 3 ? 3 : (a === 1 && acts === 2 ? 3 : a + 1)))
+            }}
+            style={{ background: whiteOn(col), border: "none", borderRadius: 12,
                      padding: "0.78rem 1.35rem", color: "#fff", fontWeight: 800, minHeight: 48,
                      fontSize: "1.1rem", cursor: "pointer", fontFamily: "inherit",
                      boxShadow: `0 5px 18px ${col}3a` }}>
@@ -342,37 +449,71 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
 // uppercase at the size of a caption, which left the single most informative
 // thing on the screen looking like a label on something else.
 function FileTally({ open, closed, caught, card, bdr, ink, ink2, warmT, sageT, sandT, dark }) {
-  const rows = [
-    ["open causes", open, warmT, "still shaping answers"],
-    ["closed for good", closed, sageT, "cleared across separate days"],
-    ["times caught", caught, sandT, "picks that named one of them"],
-  ]
+  // THREE NUMBERS IN A COLUMN IS A RECEIPT, NOT A STANDING.
+  // They were three rows: a label, a grey note, and a big figure on the
+  // right in a colour of its own. Simone: this panel has to look a great
+  // deal better. He is right, and the reason it did not is a thing the old
+  // version got wrong rather than a matter of taste: the three numbers are
+  // not three of a kind. Beaten and still standing are the two halves of
+  // ONE quantity, the ideas on this file, and the third is evidence, which
+  // is a different unit entirely and was being printed as if it were a
+  // third kind of idea.
+  // So the two halves are drawn as what they are, one bar with two ends,
+  // and the colours stop being decoration: sage is the part that is done
+  // and warm is the part that is not, which is the same pairing the rest
+  // of the file already uses. The evidence goes underneath, in one line,
+  // in the quietest voice on the card, because it is the reason to believe
+  // the other two and not a score.
+  const total = Math.max(1, open + closed)
+  const pct = Math.round((closed / total) * 100)
+  const half = (n, label, col, on) => (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: "0.45rem" }}>
+        <span style={{ fontFamily: SERIF, fontSize: "2.3rem", fontWeight: 700,
+                       color: on ? col : ink2, opacity: on ? 1 : 0.4, lineHeight: 1,
+                       letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>
+          {n}
+        </span>
+        <span style={{ fontSize: "1.01rem", fontWeight: 700, color: on ? ink : ink2,
+                       lineHeight: 1.2 }}>
+          {label}
+        </span>
+      </div>
+    </div>
+  )
   return (
     <div style={{ background: card, border: `1px solid ${bdr}`, borderRadius: 20,
-                  padding: "1.05rem 1.15rem 0.55rem",
+                  padding: "1.05rem 1.15rem 1.1rem",
                   boxShadow: dark ? "none" : "0 12px 32px rgba(26,24,20,0.07)" }}>
       <div style={{ ...MONO, fontSize: "0.84rem", fontWeight: 800, letterSpacing: "0.16em",
-                    textTransform: "uppercase", color: ink2, marginBottom: "0.35rem" }}>
-        the tally
+                    textTransform: "uppercase", color: ink2, marginBottom: "0.8rem" }}>
+        where you stand
       </div>
-      {rows.map(([label, n, col, note], i) => (
-        <div key={label} style={{ display: "flex", alignItems: "center", gap: "0.9rem",
-                                  padding: "0.72rem 0",
-                                  borderTop: i ? `1px solid ${bdr}` : "none" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: "1.01rem", fontWeight: 700, color: ink, lineHeight: 1.3 }}>
-              {label}
-            </div>
-            <div style={{ fontSize: "0.9rem", color: ink2, lineHeight: 1.45 }}>{note}</div>
-          </div>
-          <div style={{ fontFamily: SERIF, fontSize: "2.1rem", fontWeight: 700,
-                        color: n ? col : ink2, opacity: n ? 1 : 0.45,
-                        lineHeight: 1, letterSpacing: "-0.035em",
-                        fontVariantNumeric: "tabular-nums" }}>
-            {n}
-          </div>
-        </div>
-      ))}
+
+      <div style={{ display: "flex", alignItems: "flex-end",
+                    justifyContent: "space-between", gap: "1rem", marginBottom: "0.7rem" }}>
+        {half(closed, "beaten", sageT, closed > 0)}
+        {half(open, open === 1 ? "still standing" : "still standing", warmT, open > 0)}
+      </div>
+
+      {/* One bar, two ends, and the width is the fact. */}
+      <div style={{ display: "flex", height: 10, borderRadius: 999, overflow: "hidden",
+                    background: `${ink2}1f`, gap: 2 }}>
+        {closed > 0 && (
+          <div style={{ width: `${pct}%`, background: sageT, borderRadius: 999 }} />
+        )}
+        {open > 0 && (
+          <div style={{ flex: 1, background: warmT, borderRadius: 999, opacity: 0.85 }} />
+        )}
+      </div>
+
+      <div style={{ ...MONO, fontSize: "0.86rem", color: ink2, lineHeight: 1.5,
+                    marginTop: "0.65rem" }}>
+        {caught === 0
+          ? "nothing has named one of these yet"
+          : <><span style={{ color: sandT, fontWeight: 800 }}>{caught}</span>{" "}
+              {caught === 1 ? "answer of yours named one of them" : "answers of yours named one of them"}</>}
+      </div>
     </div>
   )
 }
@@ -403,22 +544,45 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
       onClick={onOpen}
       style={{ textAlign: "left", width: "100%", cursor: "pointer", fontFamily: "inherit",
                display: "flex", flexDirection: "column", gap: "0.75rem",
-               background: dark ? `linear-gradient(145deg, ${col}1c, ${card} 62%)`
-                                : `linear-gradient(145deg, ${col}14, ${card} 62%)`,
-               border: `1.5px solid ${col}3a`, borderLeft: `6px solid ${col}`,
+               // THE PAGE WAS ONE COLOUR FROM TOP TO BOTTOM.
+               // Every card wore the state colour: warm for the group
+               // headed "still standing", sage for the group headed
+               // "already beaten". Inside a group that is the same colour
+               // on every card, which is a lot of paint spent saying what
+               // the heading above the group has already said, and it left
+               // a page about four different parts of mathematics looking
+               // like one long warning.
+               // The rail now carries the CHAPTER, which is the only thing
+               // that actually differs from card to card, and the project
+               // already gives each discipline a colour on the home grid.
+               // The state keeps the one mark it needs: a struck sentence
+               // and a beaten badge, which no colour was doing anyway.
+               background: dark ? `linear-gradient(145deg, ${catC}1c, ${card} 62%)`
+                                : `linear-gradient(145deg, ${catC}12, ${card} 62%)`,
+               borderTop: `1.5px solid ${catC}3a`, borderRight: `1.5px solid ${catC}3a`, borderBottom: `1.5px solid ${catC}3a`, borderLeft: `6px solid ${catC}`,
                borderRadius: 18, padding: "1.05rem 1.2rem 1.15rem",
                boxShadow: dark ? "none" : "0 6px 20px rgba(26,24,20,0.05)" }}>
 
-      {/* the spine: where it came from and what is inside it */}
+      {/* THE WHOLE CARD WAS ONE COLOUR AND SO NOTHING ON IT WAS FIRST.
+          Simone: they are nice but the writing is not clear, because it is
+          all coloured the same. Measured on the card he was looking at:
+          the ordinal, the chapter chip, the seven tally marks, the words
+          "spotted 3 times", the three room chips and the way in were all
+          the state colour, and the only thing NOT wearing it was the
+          sentence, which is the card.
+          The colour budget is now three: the rail says open or beaten, the
+          chapter chip says which part of mathematics, and the way in is
+          the one thing to press. Everything else is ink or the quiet ink,
+          which is what metadata is. */}
       <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
-        <span style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, color: colT,
-                       opacity: 0.75, letterSpacing: "0.04em" }}>
+        <span style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, color: ink2,
+                       opacity: 0.6, letterSpacing: "0.04em" }}>
           {String(ord).padStart(2, "0")}
         </span>
         {chName && (
           <span style={{ ...MONO, fontSize: "0.86rem", fontWeight: 700, color: catT,
-                         background: dark ? `${catC}26` : `${catC}18`,
-                         border: `1px solid ${catC}44`, borderRadius: 999,
+                         background: "transparent",
+                         border: `1px solid ${catC}59`, borderRadius: 999,
                          padding: "0.18rem 0.6rem", whiteSpace: "nowrap" }}>
             {chName}
           </span>
@@ -427,18 +591,19 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
                        marginLeft: "auto" }}>
           {Array.from({ length: marks }).map((_, k) => (
             <span key={k} aria-hidden="true"
-              style={{ width: 5, height: 14, borderRadius: 2, background: col }} />
+              style={{ width: 4, height: 13, borderRadius: 2, background: catC,
+                       opacity: 0.5 }} />
           ))}
-          <span style={{ ...MONO, fontSize: "0.85rem", fontWeight: 800, color: colT,
+          <span style={{ ...MONO, fontSize: "0.84rem", fontWeight: 700, color: ink2,
                          marginLeft: 4, whiteSpace: "nowrap" }}>
-            {closed ? `closed ${ago(b.retiredAt)}`
-              : `caught ${hits} ${hits === 1 ? "time" : "times"}`}
+            {closed ? `beaten ${ago(b.retiredAt)}`
+              : `spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`}
           </span>
         </span>
       </div>
 
-      <div style={{ fontFamily: SERIF, fontSize: "clamp(1.16rem,3.6vw,1.3rem)", fontWeight: 700,
-                    color: ink, lineHeight: 1.38, letterSpacing: "-0.012em",
+      <div style={{ fontFamily: SERIF, fontSize: "clamp(1.24rem,3.9vw,1.42rem)", fontWeight: 700,
+                    color: ink, lineHeight: 1.34, letterSpacing: "-0.014em",
                     textDecoration: closed ? "line-through" : "none",
                     textDecorationColor: closed ? `${col}88` : undefined,
                     opacity: closed ? 0.82 : 1 }}>
@@ -456,18 +621,26 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
         {(acts === 3 ? ROOMS : ROOMS.filter(r => r !== "the machine"))
           .map((room, k) => (
           <span key={room} style={{ ...MONO, fontSize: "0.8rem", fontWeight: 700,
-                                    color: ink2, background: dark ? `${col}18` : `${col}0d`,
-                                    border: `1px solid ${col}33`, borderRadius: 999,
+                                    color: ink2, background: "transparent",
+                                    border: `1px solid ${bdr}`, borderRadius: 999,
                                     padding: "0.16rem 0.55rem", whiteSpace: "nowrap" }}>
-            <span style={{ color: colT, fontWeight: 800 }}>{k + 1}</span>&nbsp;{room}
+            <span style={{ color: ink2, fontWeight: 800, opacity: 0.7 }}>{k + 1}</span>
+            &nbsp;{room}
           </span>
         ))}
       </div>
 
-      <div className="rf-go" style={{ fontFamily: SERIF, fontSize: "1.02rem", fontWeight: 800,
-                                      color: colT, letterSpacing: "-0.01em",
-                                      paddingTop: "0.15rem" }}>
-        Take it apart &rarr;
+      <div className="rf-go" style={{ alignSelf: "flex-start", fontFamily: SERIF,
+                                      fontSize: "1.02rem", fontWeight: 800, color: catT,
+                                      letterSpacing: "-0.01em", borderRadius: 999,
+                                      border: `1.5px solid ${catC}77`,
+                                      background: dark ? `${catC}26` : `${catC}14`,
+                                      padding: "0.42rem 0.95rem", marginTop: "0.1rem" }}>
+        {/* A BEATEN IDEA IS NOT SOMETHING TO TAKE APART. The same
+            label sat on both groups, so the page offered the identical
+            move on a sentence that is still costing the reader something
+            and on one they have already closed. */}
+        {closed ? <>Read it back &rarr;</> : <>Take it apart &rarr;</>}
       </div>
     </motion.button>
   )
@@ -478,6 +651,84 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
 // rectangle holding a paragraph. The two panels split the paragraph along the
 // line it was already drawing: the things that never open a cause, and the one
 // thing that does.
+// What this page says while the wordings are still coming, what it says once
+// they are not coming, and what it says when neither has happened for long
+// enough that waiting is no longer an answer. Three states because there are
+// three facts: `failed` is the loader reporting a chapter that came back with
+// nothing, and the timer only covers the case it cannot report on. The first
+// version called it a failure on the timer alone, which on a slow connection
+// said the wording had not arrived while it was still on its way.
+// Which chapters the causes belong to is in the spine, which is resident and
+// has not gone anywhere, so this card names them. The sentences are the only
+// part that travels by chapter, and a card that can still say something true
+// about the file is worth more than one that only apologises for it.
+function causeChapters(ids) {
+  const ns = [...new Set((ids || []).map(id => {
+    const r = (() => { try { return beliefSpine(id) } catch { return null } })()
+    return r && r.mod
+  }).filter(Boolean))]
+  const names = ns.map(n => (CHAPTERS[n] && CHAPTERS[n].name)).filter(Boolean)
+  if (!names.length) return ""
+  if (names.length === 1) return `All of them in ${names[0]}.`
+  if (names.length === 2) return `In ${names[0]} and ${names[1]}.`
+  if (names.length === 3) return `In ${names[0]}, ${names[1]} and ${names[2]}.`
+  return names.length === 1 ? `All of it in one chapter.` : `Across ${names.length} chapters.`
+}
+
+function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, warmT, dark }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 8000)
+    return () => clearTimeout(t)
+  }, [])
+  const stuck = failed || slow
+  return (
+    <div style={{ borderRadius: 24, border: `1px solid ${bdr}`, overflow: "hidden",
+                  background: card, maxWidth: 560,
+                  boxShadow: dark ? "none" : "0 12px 34px rgba(26,24,20,0.06)" }}>
+      <div style={{ padding: "1.8rem 1.7rem" }}>
+        <div style={{ ...MONO, fontSize: "0.8rem", fontWeight: 800, letterSpacing: "0.15em",
+                      textTransform: "uppercase", color: warmT, marginBottom: "0.6rem" }}
+             role="status" aria-live="polite">
+          {failed ? "the wording did not arrive"
+            : slow ? "this is taking too long"
+            : "opening the file"}
+        </div>
+        <div style={{ fontFamily: SERIF, fontSize: "1.5rem", fontWeight: 700, color: ink,
+                      lineHeight: 1.25, marginBottom: where ? "0.35rem" : "0.6rem" }}>
+          {count === 1 ? "One cause is in here." : `${count} causes are in here.`}
+        </div>
+        {/* The detail at reading size, under the fact, not inside it. */}
+        {where ? (
+          <div style={{ fontSize: "1.02rem", color: ink2, lineHeight: 1.5,
+                        marginBottom: "0.6rem" }}>{where}</div>
+        ) : null}
+        <div style={{ fontSize: "1.06rem", color: ink2, lineHeight: 1.65 }}>
+          {failed
+            ? `What did not come down is the sentence that goes with each one, which
+               is a separate file. The record itself is here and safe, and reloading
+               the page gets the rest.`
+            : slow
+            ? `The sentence that goes with each one is a separate file and it is still
+               not here. The record itself is here and safe, and reloading the page is
+               the quickest way through it.`
+            : "Each one is a sentence, and the sentences are on their way."}
+        </div>
+        {stuck && (
+          <button type="button" onClick={() => window.location.reload()}
+            style={{ ...MONO, marginTop: "1.1rem", fontSize: "0.95rem", fontWeight: 700,
+                     letterSpacing: "0.04em", padding: "0.7rem 1.15rem", borderRadius: 11,
+                     minHeight: 44, cursor: "pointer", border: `2px solid ${warm}`,
+                     background: dark ? warm : whiteOn(warm),
+                     color: dark ? "#14110c" : "#ffffff" }}>
+            Reload the page
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark }) {
   const NEVER = ["being slow", "using a hint", "an ordinary miss"]
   return (
@@ -551,15 +802,59 @@ function restates(short, long) {
   return A.filter(w => B.has(w)).length / A.length >= 0.8
 }
 
-function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, onOpenFix }) {
-  // the gentlest question in the pool, so the reader looks at the step rather
-  // than blaming the question
-  const q = traps.length ? traps[traps.length - 1] : null
+function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, onOpenFix,
+                 id, entry, onSettled }) {
+  // Open only when the reader asks for it. The sentence is the subject of
+  // this act, so the place to say "that is not mine" is here, under it, and
+  // not on a screen they have to go and find.
+  const [arguing, setArguing] = useState(false)
+  // The gentlest question in the pool, so the reader looks at the step
+  // rather than blaming the question, AND one from the belief's own
+  // chapter when there is one. Measured on "the number sitting on its own
+  // is the root": the gentlest question in the bank that offers that trap
+  // was a three-dimensional ray meeting a floor, which is a true instance
+  // of the same slip and a baffling thing to show somebody who has just
+  // read a sentence about quadratics. Same chapter first, gentlest within
+  // it, and the old behaviour as the fallback.
+  //
+  // WHICH CHAPTER A QUESTION IS IN IS q.mod, NOT chapterOf(q.skill). Those
+  // two disagree for the nine tags asked in two chapters, and the test used
+  // to be written on the skill alone, which got this backwards both ways.
+  // Fifteen beliefs had no trap whose SKILL was filed under their home
+  // chapter even though the trap itself sat in that chapter, so the filter
+  // emptied and the fallback handed over whatever was gentlest anywhere. Six
+  // more passed the test on the skill while the question came from somewhere
+  // else: "examples count as proof" is taken apart in chapter 19 and was
+  // answered with Euclid's primes from chapter 20, with three counterexample
+  // questions from chapter 19 itself waiting unused. The question's own
+  // chapter is the first rung now, the skill's chapter the second, and the
+  // gentlest anywhere is still the floor.
+  const home = mis.fix && mis.fix.mod
+  const q = (() => {
+    if (!traps.length) return null
+    if (home) {
+      const here = traps.filter(t => t && t.mod === home)
+      if (here.length) return here[here.length - 1]
+      const mine = traps.filter(t => t && t.skill && chapterOf(t.skill) === home)
+      if (mine.length) return mine[mine.length - 1]
+    }
+    return traps[traps.length - 1]
+  })()
   const Block = (props) => <Panel card={card} dark={dark} {...props} />
   return (
     <div>
+      {/* THE WRONG STEP AND THE TRUE ONE ARE A PAIR, SO THEY STAND AS A PAIR.
+          Stacked, the reader meets the mistake, scrolls, and meets the
+          correction four hundred pixels later with the mistake no longer on
+          screen, which is exactly the comparison the page exists to make.
+          Side by side the two are read in one movement of the eye, and the
+          whole act is a screen shorter. Under 760 they stack, because two
+          columns on a phone are two slivers. */}
+      <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem",
+                    gridTemplateColumns: "repeat(auto-fit,minmax(min(330px, 100%),1fr))",
+                    alignItems: "start" }}>
       {rep && rep.chain && (
-        <Block label="what it makes you do" col={bad} mark="✕">
+        <Block flush label="what it makes you do" col={bad} mark="✕">
           <div style={{ display: "grid", gap: "0.85rem" }}>
             {rep.chain.map((step, i) => (
               <div key={i} style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start" }}>
@@ -580,7 +875,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
         </Block>
       )}
 
-      <Block label="what is actually true" col={sage} mark="✓">
+      <Block flush label="what is actually true" col={sage} mark="✓">
         <div style={{ fontSize: "clamp(1.16rem,3.5vw,1.3rem)", color: ink, lineHeight: 1.68 }}>
           {chipMaths(mis.but, sage, dark)}
         </div>
@@ -600,41 +895,51 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
           </div>
         )}
       </Block>
+      </div>
 
       {q && (
         <Block label="what it does to a real question" col={col} mark="?">
-          {(q.visual || q.viz) && (
-            <div style={{ marginBottom: "1rem" }}>
-              <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q} />
-            </div>
-          )}
+          {/* THE QUESTION BEFORE THE PICTURE. The drawing was on top, so a
+              reader met a graph with no idea what was being asked of it and
+              had to come back to it after reading the question. */}
           <div style={{ fontFamily: SERIF, fontSize: "clamp(1.2rem,3.8vw,1.38rem)", fontWeight: 700,
                         color: ink, lineHeight: 1.45, marginBottom: "1rem" }}>
             {q.q}
           </div>
-          <div style={{ display: "grid", gap: "0.7rem" }}>
+          {/* The two answers as two columns rather than two rows with their
+              values flung to the right margin: a comparison belongs beside
+              itself, and a number eight hundred pixels from its own label is
+              not beside anything. */}
+          <div style={{ display: "grid", gap: "0.7rem", marginBottom: "1rem",
+                        gridTemplateColumns: "repeat(auto-fit,minmax(min(220px, 100%),1fr))" }}>
             {[[bad, "✕", "what this belief answers", q.trapOption],
               [sage, "✓", "what is true", q.options[q.correct]]].map(([c, mark, label, val]) => (
-              <div key={label} style={{ display: "flex", alignItems: "center", gap: "0.8rem",
-                                        flexWrap: "wrap", borderRadius: 13,
-                                        border: `1.5px solid ${c}55`,
+              <div key={label} style={{ borderRadius: 13, border: `1.5px solid ${c}55`,
                                         background: dark ? `${c}18` : `${c}0d`,
-                                        padding: "0.75rem 0.95rem" }}>
-                <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8,
-                  display: "grid", placeItems: "center", flexShrink: 0, background: c,
-                  color: "#fff", ...MONO, fontSize: "0.9rem", fontWeight: 800 }}>{mark}</span>
-                <span style={{ ...MONO, fontSize: "0.86rem", fontWeight: 800,
-                               letterSpacing: "0.13em", textTransform: "uppercase", color: c }}>
-                  {label}
+                                        padding: "0.8rem 0.95rem 0.85rem" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 7,
+                    display: "grid", placeItems: "center", flexShrink: 0, background: c,
+                    color: "#fff", ...MONO, fontSize: "0.84rem", fontWeight: 800 }}>{mark}</span>
+                  <span style={{ ...MONO, fontSize: "0.78rem", fontWeight: 800,
+                                 letterSpacing: "0.12em", textTransform: "uppercase", color: c }}>
+                    {label}
+                  </span>
                 </span>
-                <span style={{ ...MONO, fontSize: "clamp(1.12rem,3.4vw,1.3rem)", fontWeight: 800,
-                               color: ink, marginLeft: "auto", textAlign: "right",
-                               overflowWrap: "anywhere" }}>
+                <div style={{ ...MONO, fontSize: "clamp(1.2rem,3.6vw,1.44rem)", fontWeight: 800,
+                              color: ink, marginTop: "0.5rem", overflowWrap: "anywhere" }}>
                   {val}
-                </span>
+                </div>
               </div>
             ))}
           </div>
+          {/* and the drawing last, at a size that supports the question
+              instead of dominating the panel */}
+          {(q.visual || q.viz) && (
+            <div style={{ maxWidth: 520, margin: "0 auto 0.9rem" }}>
+              <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q} />
+            </div>
+          )}
           {traps.length > 1 && (
             <div style={{ ...MONO, fontSize: "1rem", color: ink2, marginTop: "0.9rem" }}>
               the same step is waiting in {traps.length - 1} other{" "}
@@ -644,19 +949,304 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
         </Block>
       )}
 
-      {mis.fix && onOpenFix && (
-        <button onClick={() => onOpenFix(mis.fix)}
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem",
-                   background: dark ? `${col}1a` : `${col}0e`,
-                   border: `1.5px solid ${col}66`, borderRadius: 12,
-                   padding: "0.72rem 1.2rem", color: textSafe(col, dark), fontWeight: 700,
-                   minHeight: 46, fontSize: "1.04rem", cursor: "pointer",
-                   fontFamily: "inherit" }}>
-          Read the slide this comes from
-          <span aria-hidden="true" style={{ ...MONO }}>&rarr;</span>
-        </button>
-      )}
+      {/* TWO MOVES, AND THEY ARE NOT THE SAME KIND OF MOVE. The first is
+          the constructive one and stays first. The second is the one the
+          end of every session promises and that nothing on this page
+          offered: a reader who has just read a sentence attributed to them
+          and does not recognise it can say so here. It is drawn quieter and
+          dashed, because disagreeing should be available rather than
+          suggested, and it only appears when there is a question in the
+          bank able to settle the argument. A belief already closed is not
+          argued with: there is nothing left to take off the list. */}
+      <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap", alignItems: "center" }}>
+        {mis.fix && onOpenFix && (
+          <button onClick={() => onOpenFix(mis.fix)}
+            style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem",
+                     background: dark ? `${col}1a` : `${col}0e`,
+                     border: `1.5px solid ${col}66`, borderRadius: 12,
+                     padding: "0.72rem 1.2rem", color: textSafe(col, dark), fontWeight: 700,
+                     minHeight: 46, fontSize: "1.04rem", cursor: "pointer",
+                     fontFamily: "inherit" }}>
+            Read the slide this comes from{" "}
+            <span aria-hidden="true" style={{ ...MONO }}>&rarr;</span>
+          </button>
+        )}
+        {id && entry && entry.status !== "retired" && traps.length > 0 && (
+          <button type="button" onClick={() => setArguing(v => !v)}
+            aria-expanded={arguing}
+            style={{ background: "none",
+                     border: `1.5px ${arguing ? "solid" : "dashed"} ${col}77`,
+                     borderRadius: 12, padding: "0.72rem 1.2rem",
+                     color: textSafe(col, dark), fontWeight: 700, minHeight: 46,
+                     fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit" }}>
+            {arguing ? "Never mind" : "This is not what I think"}
+          </button>
+        )}
+      </div>
+      <AnimatePresence>
+        {arguing && (
+          <SettleIt key={id} misId={id} col={col} dark={dark} ink={ink} ink2={ink2}
+            card={card} bdr={bdr} tried={entry ? entry.disputes || 0 : 0}
+            avoid={(entry && entry.hitQids) || []} never={q ? q.q : null}
+            onDone={() => { setArguing(false); onSettled && onSettled() }} />
+        )}
+      </AnimatePresence>
     </div>
+  )
+}
+
+// ── SETTLE IT: the fast path, which had no door ──────────────────────────────
+// THE APP PROMISED THIS TWICE AND OFFERED IT NOWHERE. The summary at the end
+// of every session that caught a belief says, in these words, that closing one
+// the ordinary way takes several clean answers across days, and that "if you
+// read that back and it is simply not what you think, the map lets you say so
+// and settle it in a single question". The map did not. `settleDispute` in
+// useMisconceptions.js is complete and carefully argued, the questions that
+// offer each trap are indexed, and the panel below was written for the
+// beliefs page that is no longer mounted. A reader who disagreed was sent to
+// a screen with nothing on it to disagree with.
+//
+// So this is the same panel, in this file, with the same contract. Nothing
+// about the model changed: the rules it runs on are in the long note above
+// `settleDispute`, and the short version is that a dispute is not an absence.
+// The reader states the sentence is not theirs, and is handed the hardest
+// question in the bank that offers exactly that trap, with no hint, having
+// already said what the answer should be. Winning retires the belief on that
+// one act. Walking into the trap after claiming not to hold it lands as a
+// full-weight hit. Being wrong some OTHER way settles nothing and says so,
+// which is the whole reason `trap` is passed separately.
+// `never` is the question this page is ALREADY showing with its answer on it.
+// `avoid` is a preference: questions that have caught the reader are set
+// aside, and if setting them aside empties the pool they come back, because a
+// belief offered by one question must still be arguable. `never` is not a
+// preference. Handing back the item whose answer is printed a few hundred
+// pixels up this same page would let somebody close a belief by reading, and
+// the whole justification for settling in one answer is that the answer was
+// an act.
+function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [], never = null, onDone }) {
+  // The questions that have already caught this belief are set aside first:
+  // the head of the list is usually the one that raised it a minute ago, and
+  // handing that back lets somebody close a belief from short-term memory.
+  // Some beliefs are offered by exactly one question in the bank, so when
+  // setting those aside empties the pool the full list comes back rather than
+  // the argument becoming impossible to have.
+  // The questions already seen, joined into one string, so that the memo has
+  // a dependency it can compare. `avoid` is an array built fresh by the
+  // caller on every render, so listing it directly would rebuild the pool
+  // every time; its contents are what matter and avoidKey is its contents.
+  // The array itself is still what gets passed in, untouched, because a
+  // question's text is free to contain any character including the one
+  // joined on.
+  const avoidKey = avoid.join("|")
+  const pool = useMemo(() => {
+    const mcq = (list) => list.filter(q => q && (!q.type || q.type === "mcq")
+      && Array.isArray(q.options) && q.options.length > 1)
+    const allowed = (list) => list.filter(q => !never || q.q !== never)
+    const fresh = allowed(mcq(getTrapQuestions(misId, { exclude: avoid })))
+    return fresh.length ? fresh : allowed(mcq(getTrapQuestions(misId)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoidKey IS avoid
+  }, [misId, avoidKey, never])
+  // Hardest first, but a second argument about the same belief must not be
+  // the same question again: answering from memory would settle nothing.
+  // Each new dispute steps one further down the list and wraps.
+  const [idx] = useState(() => (pool.length ? tried % pool.length : 0))
+  const [q] = useState(() => pool.length ? pool[idx] : null)
+  const [t0] = useState(() => Date.now())
+  const sounds = useSounds()   // at the top: there is an early return below
+  const [picked, setPicked] = useState(null)
+  // A ref, not the state: two taps inside one React batch both read the same
+  // render's `picked` and both go through, which on a loss is two
+  // full-weight hits for one argument.
+  const locked = useRef(false)
+  const timer = useRef(null)
+  const headRef = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  // The control that opens this panel stays, but focus has to come here or a
+  // keyboard reader is left at the top of the page after asking for it.
+  useEffect(() => { headRef.current && headRef.current.focus() }, [])
+  // THE DISPUTE DEALT ITS OPTIONS IN SOURCE ORDER. The correct answer is the
+  // first option in 410 of the 528 questions in the bank, so a reader who
+  // pressed A settled better than three disputes in four while holding no
+  // position at all, and a dispute is the one place in the project where a
+  // stated position is recorded against a belief. Practice deals its options
+  // in dealOptions and the retest further down shuffles its own; this third
+  // path was the one left out. `picked` stays an index into q.options, so
+  // the trap check and the win check below are untouched, and the letter
+  // beside a tile comes from where it sits on screen.
+  const dealt = useMemo(() => {
+    const a = q ? q.options.map((t, k) => ({ t, k })) : []
+    for (let j = a.length - 1; j > 0; j--) {
+      const r = Math.floor(Math.random() * (j + 1));
+      [a[j], a[r]] = [a[r], a[j]]
+    }
+    return a
+  }, [q])
+  // NO QUESTION TO ARGUE WITH IS AN ANSWER, NOT A DEAD END. A hundred and
+  // fifty-four of the three hundred and thirty beliefs are offered by exactly
+  // one question in the whole bank, and for those that one question is the
+  // one printed above with its answer beside it. Settling against it would be
+  // settling from the page rather than from the reader, so the argument is
+  // refused and the reason is given. Hiding the control instead would have
+  // been worse: the end of every session tells the reader this exists, and
+  // half of them would arrive and find nothing.
+  if (!q) {
+    return (
+      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+        exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}
+        style={{ overflow: "hidden" }}>
+        <div style={{ marginTop: "1rem", border: `1.5px dashed ${col}77`, borderRadius: 16,
+                      padding: "1rem 1.15rem", maxWidth: 640, background: dark ? `${col}0d` : `${col}08` }}>
+          <div ref={headRef} tabIndex={-1} role="heading" aria-level={3}
+               style={{ ...MONO, fontSize: "0.86rem", fontWeight: 800, letterSpacing: "0.15em",
+                        textTransform: "uppercase", color: textSafe(col, dark),
+                        marginBottom: "0.5rem", outline: "none" }}>
+            not in one answer, not for this one
+          </div>
+          <div style={{ fontSize: "1.08rem", color: ink2, lineHeight: 1.65 }}>
+            One question in the bank offers this step, and it is the one above with its
+            answer already on it. Settling against that would be settling from the page
+            rather than from you, which is the one thing this model does not accept
+            anywhere. The ordinary way is still open, and prove it is the room where it
+            starts.
+          </div>
+        </div>
+      </motion.div>
+    )
+  }
+  const done = picked !== null
+  const won = done && picked === q.correct
+  const trapped = done && (q.trapOptions || [q.trapOption]).includes(q.options[picked])
+
+  function choose(i) {
+    if (locked.current || done) return
+    locked.current = true
+    setPicked(i)
+    // THE MOST CHARGED ANSWER IN THE PROJECT WAS SILENT. This is the screen
+    // where the reader has said "this is not what I think" and is given the
+    // hardest question in the bank that offers that exact trap, hint
+    // withheld, one answer. Winning it retires the belief on the spot.
+    // Nothing made a sound either way, and the only thing that moved was
+    // the colour of a tile. Simone: "se risponde bene festeggialo e se
+    // risponde male correggilo, ma almeno fagli sentire che non è solo".
+    try { i === q.correct ? sounds.correct() : sounds.wrong() } catch {}
+    const r = settleDispute({
+      id: misId,
+      correct: i === q.correct,
+      // Whether the option chosen is the one encoding THIS belief. A list,
+      // because one question can encode a belief in more than one option.
+      trap: (q.trapOptions || [q.trapOption]).includes(q.options[i]),
+      ms: Date.now() - t0,
+      qid: q.q,
+    })
+    timer.current = setTimeout(() => onDone && onDone(r && r.won), 4600)
+  }
+
+  // Which question is actually being offered, rather than always claiming it
+  // is the hardest, because a second argument steps past the hardest.
+  const hardness = pool.length === 1 ? "the only question I have that offers it"
+    : idx > 0 ? "the next one down, since you have had the hardest"
+    : q.difficulty >= 3 ? "the hardest one I have"
+    : q.difficulty === 2 ? "a real one"
+    : "one that offers it squarely"
+  const chapterName = (CHAPTERS[q.mod] && CHAPTERS[q.mod].name) || `Chapter ${q.mod}`
+
+  return (
+    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }}
+      style={{ overflow: "hidden" }}>
+      <div style={{ marginTop: "1rem", border: `2px solid ${col}`, borderRadius: 16,
+                    background: dark ? `${col}10` : `${col}08`, overflow: "hidden",
+                    maxWidth: 640 }}>
+        <div style={{ background: whiteOn(col), padding: "0.55rem 1.1rem", display: "flex",
+                      alignItems: "center", gap: "0.7rem", flexWrap: "wrap" }}>
+          <span ref={headRef} tabIndex={-1} role="heading" aria-level={3}
+            style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, letterSpacing: "0.16em",
+                     textTransform: "uppercase", color: "#fff", outline: "none" }}>
+            settle it
+          </span>
+          <span style={{ ...MONO, fontSize: "0.92rem", color: "#fff", opacity: 0.85 }}>
+            one answer · no hint
+          </span>
+        </div>
+
+        <div style={{ padding: "1rem 1.15rem 1.2rem" }}>
+          {!done && (
+            <div style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.6,
+                          marginBottom: "0.9rem" }}>
+              Then take {hardness}. If this is not your belief, it will not catch you.
+            </div>
+          )}
+
+          <div style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, letterSpacing: "0.12em",
+                        textTransform: "uppercase", color: textSafe(col, dark),
+                        marginBottom: "0.45rem" }}>
+            {chapterName}
+          </div>
+          <div style={{ fontFamily: SERIF, fontSize: "1.32rem", fontWeight: 700, color: ink,
+                        lineHeight: 1.45, marginBottom: "0.95rem" }}>
+            {q.q}
+          </div>
+
+          <div style={{ display: "grid", gap: "0.5rem" }}>
+            {dealt.map(({ t: opt, k }, pos) => {
+              const isRight = k === q.correct
+              const chosen = picked === k
+              const show = done && (chosen || isRight)
+              const good = "#2D5A4E", badc = "#b5442f"
+              const bg = !show ? card : isRight ? (dark ? `${good}26` : `${good}14`)
+                                                : (dark ? `${badc}26` : `${badc}14`)
+              const bc = !show ? bdr : isRight ? good : badc
+              return (
+                <motion.button key={k} whileHover={done ? {} : { x: 3 }}
+                  whileTap={done ? {} : { scale: 0.99 }}
+                  onClick={() => choose(k)} disabled={done}
+                  style={{ textAlign: "left", background: bg, border: `1.5px solid ${bc}`,
+                           borderRadius: 11, padding: "0.7rem 0.95rem", color: ink,
+                           fontSize: "1.14rem", fontFamily: "inherit", minHeight: 46,
+                           cursor: done ? "default" : "pointer",
+                           opacity: done && !show ? 0.42 : 1,
+                           display: "flex", alignItems: "center", gap: "0.7rem" }}>
+                  <span style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, color: bc,
+                                 flexShrink: 0 }}>
+                    {show ? (isRight ? "\u2713" : "\u2717") : String.fromCharCode(65 + pos)}
+                  </span>
+                  <span style={{ minWidth: 0 }}>{opt}</span>
+                </motion.button>
+              )
+            })}
+          </div>
+
+          {done && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+              role="status" aria-live="polite"
+              style={{ marginTop: "1rem", fontSize: "1.16rem", lineHeight: 1.65, color: ink }}>
+              {/* Pi says it out loud. This is the one moment in the project
+                  where the reader takes a stated position and has it settled
+                  in front of them. */}
+              <PiSays dark={dark} mark markCol={col} speakNow
+                text={won
+                  ? "You were right and I was wrong. I will take that off the list, and I will remember you argued for it."
+                  : trapped
+                  ? "It caught you. I would rather be told I am wrong and be proved right than never be told at all, so do that again whenever you think it."
+                  : "Wrong, but not by the thing we were arguing about. That question got you a different way, so the argument is still open."}>
+                <span style={{ fontSize: "1.1rem", lineHeight: 1.6, color: ink }}>
+                  {won
+                    ? <>You were right and I was wrong. I will take that off the list, and
+                      I will remember <b style={{ color: ink }}>you argued for it</b>.</>
+                    : trapped
+                    ? <>It caught you. I would rather be told I am wrong and be proved
+                      right than <b style={{ color: ink }}>never be told at all</b>, so do
+                      that again whenever you think it.</>
+                    : <>Wrong, but <b style={{ color: ink }}>not by the thing we were
+                      arguing about</b>. That question got you a different way, so the
+                      argument is still open.</>}
+                </span>
+              </PiSays>
+            </motion.div>
+          )}
+        </div>
+      </div>
+    </motion.div>
   )
 }
 
@@ -675,12 +1265,12 @@ function ActTwo({ rep, ink, ink2, bdr, card, warm, sage, bad, dark }) {
           other two acts use. */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem",
                     borderRadius: 16, marginBottom: "1.4rem",
-                    border: `1.5px solid ${warm}3a`, borderLeft: `5px solid ${warm}`,
+                    borderTop: `1.5px solid ${warm}3a`, borderRight: `1.5px solid ${warm}3a`, borderBottom: `1.5px solid ${warm}3a`, borderLeft: `5px solid ${warm}`,
                     background: dark ? `linear-gradient(152deg, ${warm}22, ${card} 58%)`
                                      : `linear-gradient(152deg, ${warm}18, ${card} 58%)`,
                     padding: "0.9rem 1.2rem 1rem" }}>
         <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, flexShrink: 0,
-          background: warm, color: "#fff", display: "grid", placeItems: "center", ...MONO,
+          background: whiteOn(warm), color: "#fff", display: "grid", placeItems: "center", ...MONO,
           fontSize: "0.86rem", fontWeight: 800, marginTop: "0.18rem" }}>2</span>
         <div style={{ minWidth: 0 }}>
           <div style={{ ...MONO, fontSize: "0.92rem", fontWeight: 800, letterSpacing: "0.15em",
@@ -696,7 +1286,7 @@ function ActTwo({ rep, ink, ink2, bdr, card, warm, sage, bad, dark }) {
         </div>
       </div>
       {m.kind === "signline" && (
-        <SignLine expr={m.expr} factors={m.factors} task={m.task} {...common} />
+        <SignLine expr={m.expr} factors={m.factors} task={m.task} domain={m.domain} {...common} />
       )}
       {m.kind === "parabola" && (
         <ParabolaLab start={m.start} sliders={m.sliders} region={m.region} task={m.task}
@@ -714,6 +1304,7 @@ function ActTwo({ rep, ink, ink2, bdr, card, warm, sage, bad, dark }) {
 // a clean answer in practice is worth, and a wrong tagged pick raises the
 // belief again, because a retest that cannot go badly is not a test.
 function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dark, onChanged }) {
+  const sounds3 = useSounds()
   const pool = useMemo(() => {
     const seen = new Set()
     const out = []
@@ -728,6 +1319,10 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
   }, [traps])
 
   const [i, setI] = useState(0)
+  // Same lock as the acts above, for the same reason: one press, one
+  // question. Released by the effect on `i` further down.
+  const moving = useRef(false)
+  useEffect(() => { moving.current = false }, [i])
   const [picked, setPicked] = useState(null)
   const [score, setScore] = useState({ right: 0, total: 0 })
   // One entry per question answered, so the row of dots at the top can say
@@ -735,6 +1330,24 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
   const [marks, setMarks] = useState([])
   const locked = useRef(false)
   const q = pool[i] || null
+
+  // THE NEXT QUESTION IS NOT WHERE THE LAST ANSWER WAS. "Next" is pressed at
+  // the foot of an explanation, five hundred pixels down the page, and the
+  // question that arrives is laid out from the top of the panel, so the
+  // reader was left looking at three options with the question itself above
+  // the top of the screen. Measured at 375 by 667: prompt at minus 559.
+  // Each question, and the closing card, starts at the top of itself.
+  const boxRef = useRef(null)
+  useEffect(() => {
+    if (i === 0) return
+    const el = boxRef.current
+    if (!el) return
+    const r = requestAnimationFrame(() => {
+      const top = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY) - 12)
+      try { window.scrollTo({ top, behavior: "auto" }) } catch {}
+    })
+    return () => cancelAnimationFrame(r)
+  }, [i])
 
   const shuffled = useMemo(() => {
     if (!q) return []
@@ -750,6 +1363,11 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
     if (locked.current || picked !== null || !q) return
     locked.current = true
     const correct = opt.k === q.correct
+    // THE RETEST ANSWERED IN SILENCE TOO. This is the third act of the
+    // repair file, the questions that decide whether the belief is really
+    // gone, and the only thing that happened on an answer was a tile
+    // changing colour.
+    try { correct ? sounds3.correct() : sounds3.wrong() } catch {}
     setPicked(opt)
     setScore(s => ({ right: s.right + (correct ? 1 : 0), total: s.total + 1 }))
     setMarks(m => [...m, correct])
@@ -759,15 +1377,53 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
       if (onChanged) onChanged()
     } catch {}
   }
-  const next = () => { locked.current = false; setPicked(null); setI(k => k + 1) }
+  // i === pool.length is the finished state, so the clamp stops there: a
+  // second press of Next inside the same tick used to take i past the end
+  // of the pool and skip a question nobody answered.
+  const next = () => {
+    if (moving.current) return
+    moving.current = true
+    locked.current = false
+    setPicked(null)
+    setI(k => Math.min(k + 1, pool.length))
+  }
 
+  // AN EMPTY POOL HAS TWO CAUSES AND THEY ARE NOT THE SAME SENTENCE. The
+  // bank is one file per chapter now, so a pool can be empty because no
+  // question in the bank offers this belief as an option, which is a gap and
+  // is what the line below was written for, or because the chapter that
+  // holds those questions did not come down, which is a download and saying
+  // "a gap in the bank" about it would be inventing a fact about the
+  // project. `hasTrapFor` answers the first question from the resident
+  // index, without fetching anything, so the two can be told apart.
   if (!pool.length) {
+    const inTheBank = (() => { try { return hasTrapFor(id) } catch { return false } })()
     return (
       <div style={{ borderRadius: 16, border: `1.5px dashed ${bdr}`, background: card,
                     padding: "1.3rem 1.4rem", fontSize: "1.16rem", color: ink2,
                     lineHeight: 1.7 }}>
-        No question in the bank offers this one as an option any more, so there is nothing
-        honest to retest it with. That is a gap in the bank rather than a verdict on you.
+        {inTheBank ? (
+          <>
+            The questions that offer this one as an option are in the bank, and the file
+            holding them has not come down. Nothing of yours is lost and nothing is wrong
+            with the cause. Reloading the page gets them.
+            <div style={{ marginTop: "1rem" }}>
+              <button type="button" onClick={() => window.location.reload()}
+                style={{ ...MONO, fontSize: "0.95rem", fontWeight: 700, letterSpacing: "0.04em",
+                         padding: "0.68rem 1.1rem", borderRadius: 11, minHeight: 44,
+                         cursor: "pointer", border: `2px solid ${warm}`,
+                         background: dark ? warm : whiteOn(warm),
+                         color: dark ? "#14110c" : "#ffffff" }}>
+                Reload the page
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            No question in the bank offers this one as an option any more, so there is nothing
+            honest to retest it with. That is a gap in the bank rather than a verdict on you.
+          </>
+        )}
       </div>
     )
   }
@@ -775,7 +1431,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
   if (i >= pool.length) {
     const clean = score.right === score.total
     return (
-      <div>
+      <div ref={boxRef}>
         <div style={{ borderRadius: 18, border: `2px solid ${clean ? sage : warm}`,
                       background: dark ? `${clean ? sage : warm}18` : `${clean ? sage : warm}0d`,
                       padding: "1.3rem 1.4rem 1.4rem" }}>
@@ -827,7 +1483,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
     </span>
   )
   return (
-    <div>
+    <div ref={boxRef}>
       <Panel label={`question ${i + 1} of ${pool.length}`} col={warm} mark={i + 1}
         right={dots} card={card} dark={dark}>
         <div style={{ ...MONO, fontSize: "0.88rem", color: ink2, marginBottom: "0.9rem" }}>
@@ -856,7 +1512,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
               <motion.button key={o.k} onClick={() => choose(o)} disabled={done}
                 whileHover={done ? {} : { y: -2 }} whileTap={done ? {} : { scale: 0.99 }}
                 style={{ textAlign: "left", borderRadius: 14,
-                         border: `1.5px solid ${show ? c : `${warm}3a`}`,
+                         borderTop: `1.5px solid ${show ? c : `${warm}3a`}`, borderRight: `1.5px solid ${show ? c : `${warm}3a`}`, borderBottom: `1.5px solid ${show ? c : `${warm}3a`}`,
                          borderLeft: `5px solid ${show ? c : warm}`,
                          padding: "1rem 1.1rem", minHeight: 62,
                          cursor: done ? "default" : "pointer", fontFamily: "inherit",
@@ -905,7 +1561,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
                 </div>
               </div>
               <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} onClick={next}
-                style={{ background: warm, border: "none", borderRadius: 13,
+                style={{ background: whiteOn(warm), border: "none", borderRadius: 13,
                          padding: "0.8rem 1.4rem", color: "#fff", fontWeight: 800,
                          minHeight: 50, fontSize: "1.12rem", cursor: "pointer",
                          fontFamily: "inherit" }}>

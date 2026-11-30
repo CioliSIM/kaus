@@ -1,4 +1,5 @@
 import { motion } from "framer-motion"
+import { textSafe } from "./PlayCard"
 
 // ── BackPill ─────────────────────────────────────────────────────────────────
 // The quiet back control shared across the app: a tinted capsule, a hairline
@@ -12,13 +13,21 @@ import { motion } from "framer-motion"
 // one app. One component, one look, every way out of every screen.
 export default function BackPill({ onClick, children = "Home", hue, dark = false, style }) {
   const col = hue || (dark ? "#d4703a" : "#c8602a")
+  // THE LABEL IS TEXT, THE TINT AND THE HAIRLINE ARE SURFACES, and the
+  // same hue cannot do both jobs. `col` was used for all three, so the
+  // warm accent printed its own small caps at 3.74:1 on its own 12%
+  // tint: the way out of every chapter in the app, below the threshold
+  // for type this size. textSafe deepens a hue only as far as it has
+  // to, so the capsule and its border are unchanged and only the
+  // lettering moves.
+  const ink = textSafe(col, dark)
   return (
     <motion.button onClick={onClick}
       whileHover={{ x: -3, boxShadow: `0 8px 22px ${col}3d` }}
       whileTap={{ scale: 0.97 }}
       style={{ background: dark ? `${col}1e` : `${col}12`,
         border: `1.5px solid ${col}66`, borderRadius: 999,
-        padding: "0.55rem 1.2rem 0.55rem 1rem", color: col,
+        padding: "0.55rem 1.2rem 0.55rem 1rem", color: ink,
         fontFamily: "'DM Mono',monospace", fontSize: "0.92rem", fontWeight: 800,
         letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer",
         display: "inline-flex", alignItems: "center", gap: "0.55rem",

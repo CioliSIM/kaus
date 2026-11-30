@@ -1,7 +1,8 @@
-import { coachSay } from "./CoachOverlay"
-import { getMsg } from "./Coach"
+import { useEffect, useRef, useId } from "react"
+import { textSafe } from "./PlayCard"
+import { getMsg, pickFresh } from "./Coach"
 import { createPortal } from "react-dom"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import Coach from "./Coach"
 
 // ── Topic-aware tail clauses ────────────────────────────────────────────────
@@ -29,8 +30,8 @@ const SKILL_LABEL_OVERRIDES = {
   "lcm": "LCM",
   "3d-distance": "3D distance",
   "3d-midpoint": "3D midpoint",
-  "lhopital-rule": "L'Hopital's rule",
-  "eulers-formula": "Euler's formula",
+  "lhopital-rule": "L’Hôpital’s rule",
+  "eulers-formula": "Euler’s formula",
 }
 function skillLabel(skill) {
   if (!skill) return null
@@ -39,12 +40,17 @@ function skillLabel(skill) {
   return words[0].charAt(0).toUpperCase() + words[0].slice(1) + (words.length > 1 ? " " + words.slice(1).join(" ") : "")
 }
 
+// A tag follows a line that has ALREADY delivered the verdict, so a tag that
+// delivers it again reads as a stammer: "Nailed it. No notes. Factoring.
+// Exactly right." Two of the five used to do exactly that. Each one here
+// adds a different fact instead, about what was retained, how fast it went,
+// or how hard the tag's own topic usually is.
 const CORRECT_TOPIC_TAGS = [
-  (t) => `${t}. That one's yours now.`,
-  (t) => `${t}, and clean.`,
-  (t) => `${t} is sticking.`,
-  (t) => `${t}. Exactly right.`,
-  (t) => `${t}: didn't even slow you down.`,
+  (t) => `${t}. That one is yours now, and understanding is the kind that keeps.`,
+  (t) => `${t} is sticking, which is how a method quietly turns into an instinct.`,
+  (t) => `${t}: it did not even slow you down.`,
+  (t) => `${t}, holding up across different questions, which is the only test that counts.`,
+  (t) => `${t}: it catches most people once, and it has now had its turn at you.`,
 ]
 // A wrong-answer tag is one clause that names the topic rather than the
 // feeling. Consolation, plus an instruction to read something already on
@@ -54,27 +60,38 @@ const CORRECT_TOPIC_TAGS = [
 // makes one the object of a verb comes out crooked ("That one was solving
 // by roots."). Every tag here is a colon, a comma or an apposition, which
 // reads whatever part of speech the label happens to be.
+// Two of these were the label with a full stop after it. "Factoring,
+// then." and "Factoring again." name the topic and stop, which leaves the
+// tag doing the one job the comment above says it must not do: taking up
+// room beside a verdict without adding to it. Each now says something
+// about the topic itself, true of it in general, since a pooled tag cannot
+// know which question was missed.
 const WRONG_TOPIC_TAGS = [
-  (t) => `${t}: one more look.`,
-  (t) => `${t}, then.`,
-  (t) => `${t}: worth a second pass.`,
-  (t) => `${t} again.`,
+  (t) => `${t}: the kind you get back by redoing one, not by rereading three.`,
+  (t) => `${t}, which is a skill rather than a fact, so it comes back with use.`,
+  (t) => `${t}: worth a second pass while the wrong version is still warm.`,
+  (t) => `${t} is where the careful readers pull ahead of the quick ones.`,
+  // THE ONE THAT COLLIDED. Three of the fifteen generic miss lines are
+  // already "nearly everybody misses it here", and this said the same
+  // thing a second time in the same bubble: "No. Most people arrive at
+  // exactly that the first time, including the ones who end up good at
+  // this. Special angles: everybody who is good at this was wrong about it
+  // first." A tag follows a line that has already been said; it has to add.
+  (t) => `${t}: the mistake in it is more interesting than the answer.`,
 ]
-let _lastCorrectTagIdx = -1
+// BLOCKING ONLY THE LAST INDEX IS NOT ENOUGH ON A POOL OF FIVE. Driven
+// through a practice run in a browser, answering to miss: the same wrong tag,
+// "the kind you get back by redoing one, not by rereading three", came back
+// on the second wrong answer of the run. Five lines drawn once per answer
+// repeat 63% of the time within four draws when only the previous index is
+// blocked. pickFresh keeps a memory of all but two of the pool, so a tag
+// cannot return until three others have been spent and two choices are always
+// still free. Same five lines, same wording.
 function pickCorrectTag(label) {
-  const pool = CORRECT_TOPIC_TAGS
-  let idx, attempts = 0
-  do { idx = Math.floor(Math.random() * pool.length); attempts++ } while (idx === _lastCorrectTagIdx && attempts < 8)
-  _lastCorrectTagIdx = idx
-  return pool[idx](label)
+  return pickFresh(CORRECT_TOPIC_TAGS, "tag:correct")(label)
 }
-let _lastWrongTagIdx = -1
 function pickWrongTag(label) {
-  const pool = WRONG_TOPIC_TAGS
-  let idx, attempts = 0
-  do { idx = Math.floor(Math.random() * pool.length); attempts++ } while (idx === _lastWrongTagIdx && attempts < 8)
-  _lastWrongTagIdx = idx
-  return pool[idx](label)
+  return pickFresh(WRONG_TOPIC_TAGS, "tag:wrong")(label)
 }
 
 // streak: the streak count AFTER this correct answer (so callers pass the
@@ -86,7 +103,15 @@ export function getCorrectMsg(streak = 0, skill = null) {
   let text = getMsg(pool)
   const label = skillLabel(skill)
   if (label) text = `${text} ${pickCorrectTag(label)}`
-  coachSay("correct", text)
+  // THE LINE IS SAID ONCE, BY THE THING THAT SHOWS IT.
+  //
+  // This used to hand the line to coachSay as well as return it, and the
+  // only caller passes what it returns straight to a <Coach message=...
+  // autoSpeak> in the reveal panel. So both channels fired: measured on one
+  // answer in the built app, Pi's exclamation and his chime played twice,
+  // about 150ms apart, and the voice started the same sentence twice. The
+  // panel's own Coach is the one that has the line on screen, so it is the
+  // one that sounds and speaks it.
   return { text, sub: "" }
 }
 
@@ -99,14 +124,25 @@ export function getWrongMsg(livesLeft = null, skill = null) {
   let text = getMsg(pool)
   const label = skillLabel(skill)
   if (label) text = `${text} ${pickWrongTag(label)}`
-  coachSay("wrong", text)
+  // Same as getCorrectMsg above: the reveal panel's Coach says this line
+  // and plays the reaction, and this used to do both as well.
   return { text, sub: "" }
 }
 
+// THE BETWEEN-SLIDE LINE IS WRITTEN, NOT SPOKEN, AND THAT IS DELIBERATE.
+//
+// It used to be spoken, and the Continue button that produced it moved the
+// reader on 1.1 seconds later. Moving on silences the voice, as it should,
+// so a line that takes four or five seconds to say was cut off after one
+// word, on every single transition, and what the reader heard was Pi
+// starting a sentence and dying. Starting a sentence you have already
+// decided to interrupt is worse than saying nothing.
+//
+// Nothing is lost by writing it. The line is a beat, not information, and
+// the slide being arrived at has its own opening line, which does get
+// spoken, in full, the moment it is on screen.
 export function getBetweenMsg() {
-  const text = getMsg("between")
-  coachSay("idle", text)
-  return text
+  return getMsg("between")
 }
 
 // Every practice explanation marks its load-bearing value with <strong>,
@@ -125,13 +161,26 @@ export function getBetweenMsg() {
 // Every string the kit prints goes through RichText, a fact's `does`, a
 // `formula` and a note's `label` included, so a <strong> added to the bank
 // later cannot leak out raw.
-const STRONG_RE = /<strong>([\s\S]*?)<\/strong>/g
-function RichText({ children }) {
+//
+// THE PATTERN IS BUILT PER CALL AND NOT ONCE AT MODULE LEVEL. A regular
+// expression with the g flag carries a cursor, `lastIndex`, and writing to
+// it is writing to shared state from inside a render. Resetting the cursor
+// at the top of the loop made it correct, but correct by remembering to,
+// which is the kind of thing that survives until somebody adds an early
+// return above the reset. One allocation per call buys a function that
+// cannot be made wrong from the outside.
+// EXPORTED, because a second screen now prints the same strings. The
+// fixture's review shows every explanation of the ten at the end, and
+// rendering them as plain children printed "<strong>3</strong>" on the page,
+// in full, as text. Any screen that shows a string out of the bank has to go
+// through this one function, which is what the note above means by "every
+// string the kit prints".
+export function RichText({ children }) {
   if (typeof children !== "string") return children ?? null
+  const re = /<strong>([\s\S]*?)<\/strong>/g
   const out = []
   let last = 0, m, key = 0
-  STRONG_RE.lastIndex = 0
-  while ((m = STRONG_RE.exec(children)) !== null) {
+  while ((m = re.exec(children)) !== null) {
     if (m.index > last) out.push(children.slice(last, m.index))
     out.push(<strong key={key++}>{m[1]}</strong>)
     last = m.index + m[0].length
@@ -158,60 +207,87 @@ function RichText({ children }) {
 // genuinely one true sentence stays one true sentence, in `explanation`,
 // and gets none of this.
 
+// ── The chain ────────────────────────────────────────────────────────────
+// No numbered boxes. A number tells a reader nothing that the order of the
+// lines was not already telling them, and a column of numbered tiles makes
+// every argument look like an assembly manual rather than like somebody
+// thinking. This is the shape `_EXPLANATION_STANDARD.md` Round 57 settled
+// on for the Learn slides, brought over so a reveal in practice and a
+// reveal in a chapter are the same object: one rail, a hollow dot per
+// line, a filled dot on the last, and weight on the last line because
+// that is where the answer lands.
 function ExSteps({ steps, accent, ink, ink2, card, dark }) {
   return (
-    <div style={{ display:"flex", flexDirection:"column", gap:"0.72rem" }}>
-      {steps.map((t, i) => (
-        <motion.div key={i} initial={{ opacity:0, x:-6 }} animate={{ opacity:1, x:0 }}
-          transition={{ delay:0.1 + i * 0.09, duration:0.32 }}
-          style={{ display:"flex", gap:"0.75rem", alignItems:"flex-start" }}>
-          <span style={{ width:28, height:28, flexShrink:0, borderRadius:9, marginTop:"0.1rem",
-                         background:`${accent}26`, border:`1.5px solid ${accent}6b`, color:accent,
-                         fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,
-                         display:"flex", alignItems:"center", justifyContent:"center" }}>
-            {i + 1}
-          </span>
-          <span style={{ flex:1, minWidth:0, fontSize:"1.1rem", color:ink, lineHeight:1.62 }}>
-            <RichText>{t}</RichText>
-          </span>
-        </motion.div>
-      ))}
+    <div style={{ display:"flex", flexDirection:"column" }}>
+      {steps.map((t, i) => {
+        const last = i === steps.length - 1
+        return (
+          <motion.div key={i} initial={{ opacity:0, x:-6 }} animate={{ opacity:1, x:0 }}
+            transition={{ delay:0.1 + i * 0.09, duration:0.32 }}
+            style={{ display:"flex", gap:"0.85rem", alignItems:"flex-start",
+                     position:"relative", paddingBottom: last ? 0 : "0.72rem" }}>
+            <span aria-hidden="true" style={{ position:"relative", width:13, flexShrink:0,
+                                              marginTop:"0.52rem" }}>
+              {/* the rail only runs BETWEEN dots, so the chain has a first
+                  link and a last one instead of trailing off the bottom */}
+              {!last && (
+                <span style={{ position:"absolute", left:5.5, top:13, bottom:-13, width:2,
+                               background:`${accent}3d`, borderRadius:1 }}/>
+              )}
+              <span style={{ display:"block", width:13, height:13, borderRadius:"50%",
+                             border:`2px solid ${accent}`,
+                             background: last ? accent : (dark ? card : "#fff") }}/>
+            </span>
+            <span style={{ flex:1, minWidth:0, fontSize:"1.22rem", color:ink, lineHeight:1.62,
+                           fontWeight: last ? 600 : 400 }}>
+              <RichText>{t}</RichText>
+            </span>
+          </motion.div>
+        )
+      })}
     </div>
   )
 }
 
-// With the block accent already sage, an item marked `sage` to flag it as
-// the odd one out is indistinguishable from its neighbours. A row with no
-// colour of its own takes the neutral grey instead, so a colour on a row
-// means something.
+// ── The readings ─────────────────────────────────────────────────────────
+// What you take off the problem before any work starts, one line each.
+//
+// This used to be a three-column tile: a boxed term, a verb phrase, and a
+// trailing grey fragment, all on one row. Read aloud it came out as a
+// database record ("Product +6. Rules out mixed signs. The pair has to
+// match.") rather than as a person noticing something, and with no `color`
+// on an item the whole block came out grey, which is the one hue in the
+// palette that means nothing at all.
+//
+// A reading is now ONE sentence. `read` carries it, continuing straight on
+// from the term, so the term stays inside the sentence that gives it its
+// meaning instead of being lifted out of it. All 370 readings in the
+// project were rewritten into that shape in one pass, so there is no
+// `does`/`note` fallback here: an item without a `read` is a bug to fix in
+// the question, not a shape to render around.
 function ExFacts({ facts, accent, ink, ink2, card, dark }) {
   const HUE = dark
-    ? { warm:"#d4703a", sage:"#5fa98a", sand:"#c9a227", none:"#9e9080" }
-    : { warm:"#c8602a", sage:"#2d5a4e", sand:"#a8893e", none:"#4a4540" }
+    ? { warm:"#d4703a", sage:"#5fa98a", sand:"#c9a227", blue:"#6fa8cf", plum:"#a884cf" }
+    : { warm:"#c8602a", sage:"#2d5a4e", sand:"#a8893e", blue:"#2f6d96", plum:"#7d55ab" }
   return (
-    <div style={{ display:"grid", gap:"0.5rem" }}>
+    <div style={{ display:"flex", flexDirection:"column", gap:"0.62rem" }}>
       {facts.map((f, i) => {
-        const c = HUE[f.color] || HUE.none
+        const c = HUE[f.color] || accent
         return (
           <motion.div key={i} initial={{ opacity:0, y:4 }} animate={{ opacity:1, y:0 }}
             transition={{ delay:0.1 + i * 0.08, duration:0.3 }}
-            style={{ display:"flex", gap:"0.85rem", alignItems:"baseline", flexWrap:"wrap",
-                     padding:"0.75rem 0.95rem", borderRadius:13,
-                     background: dark ? `${c}1e` : `${c}14`, border:`1.5px solid ${c}4a`,
-                     borderLeft:`5px solid ${c}` }}>
-            {/* the term is the thing being talked about, so it is a chip and
-                not a word: three rows of plain text in three greys was the
-                whole problem with this block */}
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.06rem", fontWeight:800,
-                           color:c, flexShrink:0, background: dark ? `${c}22` : `${c}1a`,
-                           border:`1px solid ${c}4a`, borderRadius:9,
-                           padding:"0.18rem 0.6rem" }}><RichText>{f.term}</RichText></span>
-            <span style={{ fontSize:"1.14rem", color:ink, fontWeight:700 }}><RichText>{f.does}</RichText></span>
-            {f.note && (
-              <span style={{ fontSize:"1.06rem", color:ink2, lineHeight:1.55 }}>
-                <RichText>{f.note}</RichText>
-              </span>
-            )}
+            style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start" }}>
+            <span aria-hidden="true" style={{ width:7, height:7, borderRadius:"50%",
+                                              background:c, flexShrink:0, marginTop:"0.62rem" }}/>
+            <span style={{ flex:1, minWidth:0, fontSize:"1.22rem", color:ink, lineHeight:1.6 }}>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontWeight:800,
+                             color:textSafe(c, dark),
+                             borderBottom:`2.5px solid ${c}61`,
+                             padding:"0 0.06em 0.06em" }}>
+                <RichText>{f.term}</RichText>
+              </span>{" "}
+              <RichText>{f.read}</RichText>
+            </span>
           </motion.div>
         )
       })}
@@ -226,12 +302,12 @@ function ExFormula({ formula, caption, accent, ink, ink2, dark }) {
       style={{ textAlign:"center", padding:"0.85rem 1rem 0.75rem", borderRadius:12,
                background: dark ? `${accent}16` : `${accent}0f`,
                border:`1px dashed ${accent}66` }}>
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"clamp(1.1rem,4.2vw,1.3rem)",
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"clamp(1.35rem,4.6vw,1.72rem)",
                     fontWeight:800, color:ink, letterSpacing:"0.01em", lineHeight:1.4 }}>
         <RichText>{formula}</RichText>
       </div>
       {caption && (
-        <div style={{ fontSize:"0.98rem", color:ink2, lineHeight:1.55, marginTop:"0.4rem" }}>
+        <div style={{ fontSize:"1.12rem", color:ink2, lineHeight:1.55, marginTop:"0.4rem" }}>
           <RichText>{caption}</RichText>
         </div>
       )}
@@ -246,14 +322,16 @@ function ExNote({ label, text, accent, ink, ink2, dark }) {
                padding:"0.6rem 0.85rem", borderRadius:10,
                background: dark ? `${accent}12` : `${accent}0b`,
                borderLeft:`3px solid ${accent}` }}>
-      <span style={{ fontSize:"0.92rem", lineHeight:1.6, flexShrink:0 }}>⚑</span>
       <div style={{ minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", fontWeight:800,
-                      letterSpacing:"0.13em", textTransform:"uppercase", color:accent,
-                      marginBottom:"0.3rem" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:"0.55rem",
+                      marginBottom:"0.3rem", fontFamily:"'DM Mono',monospace",
+                      fontSize:"0.95rem", fontWeight:800, letterSpacing:"0.13em",
+                      textTransform:"uppercase", color:textSafe(accent, dark) }}>
+          <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2, flexShrink:0,
+                                            background:textSafe(accent, dark) }}/>
           <RichText>{label || "Watch out"}</RichText>
         </div>
-        <div style={{ fontSize:"1.02rem", color:ink2, lineHeight:1.62 }}>
+        <div style={{ fontSize:"1.2rem", color:ink2, lineHeight:1.62 }}>
           <RichText>{text}</RichText>
         </div>
       </div>
@@ -261,9 +339,51 @@ function ExNote({ label, text, accent, ink, ink2, dark }) {
   )
 }
 
-// Renders whatever pieces a question's `how` carries, in the one order that
-// always reads: the parallel picture, then the argument, then what it reduces
-// to, then the trap. A question with no `how` falls back to its paragraph.
+// ── A named beat ─────────────────────────────────────────────────────────
+// Every piece of the reasoning arrives under a heading that says what kind
+// of thing it is, on a rail in its own colour. An unlabelled block of rows
+// leaves the reader to work out whether they are looking at observations,
+// at a derivation or at a warning, and a block that never says reads as a
+// summary table of everything that mattered rather than as somebody
+// talking them through it.
+function Beat({ icon, label, accent, children, ink2, dark }) {
+  return (
+    <div style={{ borderLeft:`3px solid ${accent}59`, paddingLeft:"1.05rem" }}>
+      {/* ONE EYEBROW SHAPE FOR THE WHOLE PANEL. Each beat used to open
+          with its own emoji, a magnifier, a set square, a mortarboard, so a
+          screen that already carries four accent colours also carried four
+          pictures drawn in four styles by four different people. The rule
+          in the hue is the mark the rest of the project uses for an
+          eyebrow, and `icon` is still accepted for a caller that has a
+          reason to pass one. */}
+      <div style={{ display:"flex", alignItems:"center", gap:"0.55rem", marginBottom:"0.5rem" }}>
+        <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2, flexShrink:0,
+                                          background:textSafe(accent, dark) }}/>
+        {icon && <span aria-hidden="true" style={{ fontSize:"1.02rem", fontWeight:800,
+                                                   lineHeight:1, color:textSafe(accent, dark) }}>{icon}</span>}
+        {/* Every accent in this file goes through textSafe before it is
+            used as TEXT. A hue picked to be legible on paper is not
+            automatically legible on a tinted panel of its own colour,
+            which is where most of these labels sit. */}
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.98rem", fontWeight:800,
+                       letterSpacing:"0.15em", textTransform:"uppercase", color:textSafe(accent, dark) }}>
+          {label}
+        </span>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+// Renders whatever pieces a question's `how` carries. A question with no
+// `how` falls back to its paragraph.
+//
+// The order is the order the question DECLARED, not a fixed one. The old
+// renderer always put the parallel readings before the chain, whatever the
+// data said, so a question whose readings are the two branches a derivation
+// splits into ("k = 6 gives...", "k = −6 gives...") printed its branches
+// before the derivation that produced them, which is the argument backwards.
+// Object keys preserve insertion order in JS, so the data already knew.
 //
 // Every question in the bank carries a `how`, so that fallback does not
 // fire today. It stays because `explanation` is not dead text: it is the
@@ -272,23 +392,46 @@ function ExNote({ label, text, accent, ink, ink2, dark }) {
 function HowBlock({ how, explanation, accent, ink, ink2, card, dark, read }) {
   if (!how) {
     return explanation ? (
-      <div style={{ ...read, fontSize:"1.14rem", color:ink, lineHeight:1.78 }}>
+      <div style={{ ...read, fontSize:"1.3rem", color:ink, lineHeight:1.78 }}>
         <RichText>{explanation}</RichText>
       </div>
     ) : null
   }
-  const pieces = []
-  if (how.facts?.length) pieces.push(<ExFacts key="f" facts={how.facts} accent={accent} ink={ink} ink2={ink2} card={card} dark={dark}/>)
-  if (how.steps?.length) pieces.push(<ExSteps key="s" steps={how.steps} accent={accent} ink={ink} ink2={ink2} card={card} dark={dark}/>)
-  // Sage is the argument, sand is what is worth keeping (the same colour THE
-  // POINT wears), warm is the thing to be careful of. Three pieces in one
-  // block never end up looking like three of the same thing.
+  // Four jobs, four colours, and none of them grey. Blue is what you read
+  // off the problem before any work starts, sage is the argument, sand is
+  // what it reduces to, which is the colour THE POINT wears because both
+  // are things worth keeping, and warm is the thing to be careful of.
+  const blueHue = dark ? "#6fa8cf" : "#2f6d96"
   const sandHue = dark ? "#c9a227" : "#a8893e"
   const warmHue = dark ? "#d4703a" : "#c8602a"
-  if (how.formula) pieces.push(<ExFormula key="m" formula={how.formula} caption={how.caption} accent={sandHue} ink={ink} ink2={ink2} dark={dark}/>)
-  if (how.note) pieces.push(<ExNote key="n" label={how.note.label} text={how.note.text} accent={warmHue} ink={ink} ink2={ink2} dark={dark}/>)
+  const pieces = []
+  for (const key of Object.keys(how)) {
+    if (key === "facts" && how.facts?.length) {
+      pieces.push(
+        <Beat key="f" label="What to notice" accent={blueHue} ink2={ink2} dark={dark}>
+          <ExFacts facts={how.facts} accent={blueHue} ink={ink} ink2={ink2} card={card} dark={dark}/>
+        </Beat>)
+    } else if (key === "steps" && how.steps?.length) {
+      pieces.push(
+        <Beat key="s" label="How it follows" accent={accent} ink2={ink2} dark={dark}>
+          <ExSteps steps={how.steps} accent={accent} ink={ink} ink2={ink2} card={card} dark={dark}/>
+        </Beat>)
+    }
+  }
+  if (how.formula) {
+    pieces.push(
+      <Beat key="m" icon="∴" label="What it all comes down to" accent={sandHue} ink2={ink2} dark={dark}>
+        <ExFormula formula={how.formula} caption={how.caption} accent={sandHue}
+                   ink={ink} ink2={ink2} dark={dark}/>
+      </Beat>)
+  }
+  if (how.note) {
+    pieces.push(
+      <ExNote key="n" label={how.note.label} text={how.note.text} accent={warmHue}
+              ink={ink} ink2={ink2} dark={dark}/>)
+  }
   if (!pieces.length) return null
-  return <div style={{ ...read, display:"flex", flexDirection:"column", gap:"0.85rem" }}>{pieces}</div>
+  return <div style={{ ...read, display:"flex", flexDirection:"column", gap:"1.15rem" }}>{pieces}</div>
 }
 
 // ── The reveal ───────────────────────────────────────────────────────────────
@@ -309,10 +452,27 @@ function HowBlock({ how, explanation, accent, ink, ink2, card, dark, read }) {
 //                 explanation is the thing to read, so it is simply set, at
 //                 size, on the page.
 //
-// It stays fixed to the bottom of the viewport, which earns its keep in a
-// drill: the answer and Continue are always one look away, with no
-// scrolling between the reader and the next question.
-export function CoachBanner({ correct, msg, explanation, how, point, answerWas, dark, onContinue, ratingEvent, championMove }) {
+// It is a full page, not a drawer. A drawer capped at 80vh over a dimmed
+// slide forced every block in here to be set small enough to fit, which is
+// the one thing a reveal cannot afford: it is the part of a drill that
+// teaches. Covering the slide costs nothing, because the slide is already
+// inert and dimmed behind it, and Continue stays at the end of the
+// reading rather than in the corner of a window.
+// SPOKEN, THE VERDICT IS ITS FIRST SENTENCE AND NOTHING MORE.
+// The pool lines run to seventy-odd characters because they are written to
+// be READ, and they stay that length in the bubble. Said out loud in front
+// of the diagnosis they push one reaction past twenty seconds, which is
+// longer than any reader waits before pressing Continue, so Pi would be cut
+// off mid-diagnosis nearly every time. The first sentence is the verdict
+// itself ("No.", "Not quite.", median ten characters) and it is all the
+// voice needs before the thing worth hearing.
+function verdictOnly(line) {
+  const t = String(line || "").trim()
+  const m = t.match(/^[^.!?]*[.!?]/)
+  return m ? m[0] : t
+}
+
+export function CoachBanner({ correct, msg, explanation, how, point, answerWas, dark, onContinue, ratingEvent, championMove, belief, fromChapter = null }) {
   const ink    = dark ? "#e8e0d4" : "#1a1814"
   const ink2   = dark ? "#9e9080" : "#4a4540"
   const paper  = dark ? "#171410" : "#fffdf8"
@@ -322,6 +482,69 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
   const sand   = dark ? "#c9a227" : "#a8893e"
   const plum   = dark ? "#a884cf" : "#7d55ab"
   const col    = correct ? sage : warm
+
+  // ── The page underneath goes quiet while this is open ──────────────────
+  // The reveal used to be a card that floated over a live page: the
+  // question and its options were still clickable behind it, the wheel
+  // still scrolled them, and a tab key walked straight into them. That
+  // reads as a notification rather than as the answer, and it is the one
+  // moment in a session when nothing else should be competing. The panel
+  // is portalled to document.body, so marking the app root `inert` takes
+  // the whole page out of pointer, keyboard and assistive-tech reach at
+  // once without touching the panel itself.
+  const contRef = useRef(null)
+  // ── THE VERDICT IS SAID OUT LOUD ────────────────────────────────────────
+  // This panel is already a modal in every way that matters: it is
+  // portalled to the body, it covers the page, and the app root is marked
+  // inert while it is open. What it never said was that it IS one, and
+  // where focus lands. Focus goes to Continue on purpose, so a keyboard
+  // reader can press Enter and move on without hunting for the button; the
+  // cost was that a screen reader then announced "Continue, button" and
+  // nothing else, at the one moment in a session when the answer is the
+  // whole point. The dialog now carries the verdict as its name and the
+  // button points at the same line as its description, so the verdict is
+  // read on arrival without moving the focus off the way out.
+  const verdictId = useId()
+  // The keydown listener below is installed once, so it cannot close over
+  // onContinue directly: a session rebuilds that function on every render
+  // and the listener would keep calling the first one for ever.
+  const contFn = useRef(onContinue)
+  useEffect(() => { contFn.current = onContinue }, [onContinue])
+  useEffect(() => {
+    const root = document.getElementById("root")
+    const de = document.documentElement, bd = document.body
+    const prev = { de: de.style.overflow, bd: bd.style.overflow, touch: bd.style.touchAction }
+    de.style.overflow = "hidden"
+    bd.style.overflow = "hidden"
+    // Without this a touch drag still scrolls the page on iOS, where
+    // overflow:hidden on the body is not enough on its own.
+    bd.style.touchAction = "none"
+    // Re-entrancy: if the attribute was already there, something else owns
+    // it and this must not be the one to take it away again.
+    const owned = root && !root.hasAttribute("inert")
+    if (owned) root.setAttribute("inert", "")
+    // Focus lands on Continue, so Enter carries straight on and a screen
+    // reader starts inside the panel rather than wherever the click left it.
+    const t = setTimeout(() => { try { contRef.current?.focus({ preventScroll:true }) } catch {} }, 60)
+    // AND ESCAPE IS THE SAME KEY AS CONTINUE. The three other dialogs in
+    // the app close on Escape, and a reader who has learnt that pressed it
+    // here and got nothing: Tab is trapped inside the panel, which is the
+    // modal doing its job, so Escape was the one habit left with no answer.
+    // There is nothing to cancel here, the reveal is a step in the session
+    // rather than something opened by mistake, so Escape does what the only
+    // way out does. The handler reads the latest onContinue through a ref,
+    // because this effect runs once and that prop is rebuilt every render.
+    const k = e => { if (e.key === "Escape") { e.preventDefault(); contFn.current?.() } }
+    window.addEventListener("keydown", k)
+    return () => {
+      window.removeEventListener("keydown", k)
+      clearTimeout(t)
+      de.style.overflow = prev.de
+      bd.style.overflow = prev.bd
+      bd.style.touchAction = prev.touch
+      if (owned) root.removeAttribute("inert")
+    }
+  }, [])
 
   // A flat column of left-aligned text running the panel's full width lands
   // well past the sixty to seventy-five characters a line where the eye
@@ -345,139 +568,328 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
   const READ = { maxWidth: "56ch" }
 
   return createPortal(
+    <>
+    {/* The slide stays visible, as the thing just answered, and stops
+        being a surface: dimmed and softened so the panel is the only
+        lit object, and absorbing every click so nothing underneath can
+        be hit through it. It does not dismiss on click, because the
+        reveal is a step in the session and Continue is how it ends. */}
+    <motion.div aria-hidden="true"
+      initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
+      transition={{ duration:0.22 }}
+      onMouseDown={e => e.preventDefault()}
+      style={{ position:"fixed", inset:0, zIndex:199,
+               background: dark ? "rgba(8,7,6,0.58)" : "rgba(26,23,20,0.34)",
+               backdropFilter:"blur(2.5px)", WebkitBackdropFilter:"blur(2.5px)" }}/>
     <motion.div
-      initial={{ y:16, opacity:0 }}
+      initial={{ y:24, opacity:0 }}
       animate={{ y:0, opacity:1 }}
-      exit={{ y:16, opacity:0 }}
-      transition={{ duration:0.28, ease:[0.16, 0.84, 0.3, 1] }}
-      // A sheet pinned left:0 right:0 across the whole window, holding a
-      // narrower column of content in the middle, leaves hundreds of pixels
-      // of blank paper doing nothing down each side of a wide screen. This
-      // is a panel instead, as wide as the content it holds, with its top
-      // corners rounded so it reads as something that slid up rather than
-      // as a wall that fell.
-      // Centred with left:0 right:0 and margin auto, NOT with a translateX:
-      // framer-motion animates this element on y, so motion owns the
-      // transform property and a translateX written here is overwritten the
-      // moment the entrance animation runs, which leaves the panel sitting
-      // half off the right edge of the screen.
-      style={{ position:"fixed", bottom:0, left:0, right:0,
-               width:"min(960px, calc(100% - 1.6rem))", maxWidth:"100%",
-               boxSizing:"border-box", margin:"0 auto", overflowX:"hidden",
+      exit={{ y:24, opacity:0 }}
+      transition={{ duration:0.26, ease:[0.16, 0.84, 0.3, 1] }}
+      // THE REVEAL IS A PAGE, NOT A DRAWER.
+      //
+      // It used to be a sheet pinned to the bottom of the window with
+      // maxHeight 80vh. Everything the reveal has to say, the point, what
+      // to notice, why a non-zero reading matters, the line to carry
+      // forward, had to be squeezed into four fifths of the screen on top
+      // of a page it was covering, so every one of those blocks was set
+      // small to make it fit. Reported as exactly that: the writing is
+      // tiny because there is no room for it.
+      //
+      // Full height instead. The page underneath is already inert and
+      // dimmed, so nothing is lost by covering it, and the explanation
+      // gets a whole screen with a normal reading measure and body type
+      // the size it is everywhere else in the app.
+      role="dialog" aria-modal="true" aria-labelledby={verdictId}
+      style={{ position:"fixed", inset:0,
+               width:"100%", maxWidth:"100%",
+               boxSizing:"border-box", overflowX:"hidden",
                background:paper,
                borderTop:`4px solid ${col}`,
-               borderLeft:`1px solid ${col}2e`, borderRight:`1px solid ${col}2e`,
-               borderRadius:"22px 22px 0 0",
                boxShadow:"0 -14px 40px rgba(0,0,0,0.18)",
-               padding:"1.25rem clamp(0.85rem,3vw,1.5rem) 1.4rem", zIndex:200,
-               maxHeight:"80vh", overflowY:"auto" }}>
+               // No bottom padding: the Continue strip below is sticky at
+               // bottom:0, which is the scrollport's PADDING edge, so 2rem
+               // here left a 32px band under the button where the text went
+               // on scrolling in plain view. The strip carries that space
+               // itself now and reaches the real bottom of the panel.
+               padding:"1.4rem clamp(0.85rem,3vw,1.5rem) 0", zIndex:200,
+               overflowY:"auto" }}>
       <div style={{ maxWidth:880, margin:"0 auto" }}>
+
+        {/* Read, never drawn: the bubble below already says this in the
+            coach's own words and a second heading would be furniture. */}
+        <h2 id={verdictId} style={{ position:"absolute", width:1, height:1, margin:-1,
+          padding:0, overflow:"hidden", clip:"rect(0 0 0 0)", clipPath:"inset(50%)",
+          whiteSpace:"nowrap", border:0 }}>
+          {correct ? "Correct." : "Not quite."}{msg ? ` ${msg}` : ""}
+        </h2>
 
         {/* The coach's reaction. The bubble carries its own label, so
             nothing else here repeats the verdict. */}
         <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between",
                       gap:"0.9rem", flexWrap:"wrap", marginBottom:"1rem" }}>
           <div style={{ minWidth:0, flex:"1 1 300px" }}>
-            <Coach mood={correct?"correct":"wrong"} message={msg} dark={dark} size={36}
-              autoSpeak={true} showBubble={true}/>
+            {/* THE BUBBLE WAS 380 PIXELS WIDE IN AN 880 PIXEL COLUMN, so the
+                coach spoke into the left third of the panel and the rest of
+                the row was empty paper with a rating chip floating at the
+                far end of it. The line is the first thing read after an
+                answer and it should use the measure the rest of the panel
+                uses. */}
+            {/* PI SAYS THE DIAGNOSIS, THE PANEL PRINTS IT.
+                The bubble carries the verdict and the block below carries
+                the named belief, so a reader who cannot hear is given
+                everything. What the VOICE does, and a page on its own
+                cannot, is put the two together in one breath at the moment
+                of the miss: the verdict, and then the thought that
+                produced it, read back in the reader's own words. That is
+                the whole difference between a tutor and a book. If no
+                belief was named, there is nothing extra to say and he
+                reads the verdict alone. */}
+            <Coach announce={false} mood={correct?"correct":"wrong"} message={msg} dark={dark} size={36}
+              say={!correct && belief && belief.you
+                    ? `${verdictOnly(msg)} What you were going on was this. ${belief.you}`
+                    : null}
+              bubbleWidth={640} autoSpeak={true} showBubble={true}/>
           </div>
           {ratingEvent && (
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
-                          color: ratingEvent.delta >= 0 ? sage : warm,
+                          // Measured on the wrong-answer path: raw warm on a
+                          // warm 8% tint is 3.63:1 and this is 12.8px, so it
+                          // needs 4.5. textSafe leaves sage alone, which
+                          // already clears, and deepens warm until it does.
+                          color: textSafe(ratingEvent.delta >= 0 ? sage : warm, dark),
                           border:`1.5px solid ${(ratingEvent.delta >= 0 ? sage : warm)}55`,
                           background: `${(ratingEvent.delta >= 0 ? sage : warm)}14`,
                           padding:"0.28rem 0.68rem", borderRadius:999, flexShrink:0,
                           marginTop:"0.3rem" }}>
-              {ratingEvent.delta >= 0 ? "+" : ""}{ratingEvent.delta} rating
+              {/* WHICH RATING. This is the rating for the ONE SKILL the
+                  question tested, and it moves in twenties. The summary at
+                  the end of the run shows the overall rating, which moves
+                  in ones. Printing both as "rating" meant a reader was told
+                  "−25 rating" three times and then "RATING 997 · −3", and
+                  the only way to read that is as the screen contradicting
+                  itself. The skill's name is what separates them, and it is
+                  the more useful thing to say anyway: it names what moved. */}
+              {skillLabel(ratingEvent.skill) ? `${skillLabel(ratingEvent.skill)} ` : ""}
+              {/* A real minus, not a hyphen. Every other number in this
+                  project that goes below zero is set with U+2212, and a
+                  JavaScript number prints a hyphen, so the sign is written
+                  rather than inherited. */}
+              {ratingEvent.delta >= 0 ? "+" : "−"}{Math.abs(ratingEvent.delta)}
               {ratingEvent.isPersonalBest ? " · PB" : ""}
             </div>
           )}
         </div>
+
+        {/* THE ONE THING A MIXED RUN CAN GIVE BACK THAT A CHAPTER CANNOT.
+            Cross-Training takes the heading off every question on purpose,
+            and working out what kind of question it is is the whole
+            exercise. The moment the answer is in, that exercise is over,
+            and the name of the chapter it came from is the answer to the
+            question the reader was actually asked. It never appears in a
+            chapter's own practice, where it would say nothing. */}
+        {fromChapter && (
+          <div style={{ display:"flex", alignItems:"center", gap:"0.6rem",
+                        margin:"0 0 1rem" }}>
+            <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2,
+                                              background:textSafe(sand, dark), flexShrink:0 }}/>
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
+                           letterSpacing:"0.14em", textTransform:"uppercase",
+                           color:textSafe(sand, dark) }}>
+              That one was {fromChapter}
+            </span>
+          </div>
+        )}
 
         {/* The one fact a reader who got it wrong needs before any prose. */}
         {!correct && answerWas != null && String(answerWas).length > 0 && (
           <div style={{ display:"flex", alignItems:"baseline", gap:"0.6rem", flexWrap:"wrap",
                         margin:"0 0 1rem", padding:"0.85rem 0",
                         borderTop:`1px solid ${bdr}`, borderBottom:`1px solid ${bdr}` }}>
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.74rem", fontWeight:800,
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:800,
                            letterSpacing:"0.14em", textTransform:"uppercase", color:ink2 }}>
               The answer was
             </span>
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.12rem", fontWeight:800,
-                           color:sage, borderBottom:`2.5px solid ${sage}59`, lineHeight:1.35 }}>
+                           color:textSafe(sage, dark), borderBottom:`2.5px solid ${sage}59`,
+                           lineHeight:1.35 }}>
               {String(answerWas)}
             </span>
           </div>
         )}
 
-        {/* THE POINT: the sentence worth keeping, first and largest, and
-            shown on a wrong answer too. A question with no `point` skips
-            the block rather than showing an empty frame. */}
+        {/* THE IDEA THAT PRODUCED THE ANSWER, IN THE READER'S OWN VOICE.
+            The home page promises, in the present tense, that a wrong
+            answer here is not marked and moved past: you are shown the
+            idea of yours that produced it. The machinery for that has
+            existed for months, every wrong option in the bank tagged and
+            every belief named, and at the moment of the miss it showed none
+            of it.
+            The named belief surfaced on the summary screen at the end of
+            sixteen questions, which is a ledger, and on the home page the
+            next day, which is a reminder. Neither of those is the moment.
+            The moment is now, while the thought that produced the answer
+            is still in the room, and it goes ABOVE the explanation because
+            a reader who is about to be told the right answer should first
+            be told what they were actually doing.
+
+            It is set as a quotation, in the first person, because that is
+            what it is: Kaus reading the reader's own reasoning back to
+            them.
+
+            AND IT STOPS THERE. The belief's own `but` field used to be
+            printed under the quotation as a refutation. Read down one
+            wrong answer with it in place: the but corrected the mistake,
+            then THE POINT corrected it, then HOW IT FOLLOWS worked it
+            through, then WHAT CANCELLING LOSES named it again, then NEXT
+            TIME said it once more. Five corrections of one thought on one
+            screen, four of them already written per question by the
+            chapter that knows the question best. The thing that was
+            missing at this moment was never another correction, it was
+            the diagnosis, and that is this block's whole job. */}
+        {!correct && belief && belief.you && (
+          <motion.div initial={{ opacity:0, y:-4 }} animate={{ opacity:1, y:0 }}
+            transition={{ delay:0.05 }}
+            style={{ marginBottom:"1.5rem", borderLeft:`4px solid ${warm}`,
+                     paddingLeft:"1rem" }}>
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
+                          letterSpacing:"0.14em", textTransform:"uppercase",
+                          color:textSafe(warm, dark), marginBottom:"0.45rem" }}>
+              What you were going on
+            </div>
+            <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontWeight:500,
+                          fontSize:"clamp(1.1rem,3.6vw,1.26rem)", color:ink, lineHeight:1.5,
+                          marginBottom:"0.4rem" }}>
+              {belief.you}
+            </div>
+          </motion.div>
+        )}
+
+        {/* THE POINT: the sentence worth keeping, and the one thing on the
+            panel that should survive the session. It is shown on a wrong
+            answer too, because the reader who just got it wrong is the one
+            who most needs the conclusion stated outright before any
+            working. A question with no `point` skips the block rather than
+            showing an empty frame.
+
+            It used to be a faintly tinted box with a 0.92rem label, set at
+            the same weight as the three beats under it, so the one line
+            worth keeping looked like a fourth section. It is a card now:
+            its own surface, a filled banner carrying the ∴ that is Kaus's
+            own mark, and the sentence at a size nothing else on the panel
+            comes near. */}
         {point && (
           <motion.div initial={{ opacity:0, y:-4 }} animate={{ opacity:1, y:0 }}
             transition={{ delay:0.08 }}
-            style={{ padding:"0.95rem 1.2rem 1.05rem", borderRadius:14, marginBottom:"1.1rem",
-                     border:`1.5px solid ${sand}66`, borderLeft:`4px solid ${sand}`,
-                     background: dark ? `${sand}16` : `${sand}0e` }}>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,
-                          letterSpacing:"0.15em", textTransform:"uppercase", color:sand,
-                          marginBottom:"0.4rem" }}>
-              The point
+            // THE BANNER WAS A SLAB. A filled tab in deepened sand, stuck
+            // to the top left corner with one rounded corner, is the
+            // heaviest object on a panel whose job is to be read, and it
+            // fought every other accent on the screen. The card keeps its
+            // own surface, because this is the one line worth carrying
+            // away, and the label goes back to the eyebrow the rest of the
+            // project uses: a short rule in the hue, the mark, and the
+            // words, all inside the card's own padding.
+            style={{ position:"relative", overflow:"hidden", borderRadius:18,
+                     marginBottom:"1.5rem", border:`1px solid ${sand}4d`,
+                     background: dark
+                       ? `linear-gradient(118deg, ${sand}24, ${sand}0e 76%)`
+                       : `linear-gradient(118deg, ${sand}1c, ${sand}08 76%)`,
+                     boxShadow: dark ? "none" : `0 6px 20px ${sand}1f`,
+                     padding:"1.15rem 1.35rem 1.3rem" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:"0.6rem",
+                          marginBottom:"0.65rem" }}>
+              <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2,
+                                                background:textSafe(sand, dark), flexShrink:0 }}/>
+              <span aria-hidden="true" style={{ fontSize:"1.02rem", fontWeight:800,
+                                                lineHeight:1, color:textSafe(sand, dark) }}>∴</span>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
+                             letterSpacing:"0.17em", textTransform:"uppercase",
+                             color:textSafe(sand, dark) }}>
+                What it comes down to
+              </span>
             </div>
             <div style={{ ...READ, fontFamily:"'Fraunces',serif",
-                          fontSize:"clamp(1.16rem,4.2vw,1.34rem)",
-                          fontWeight:700, color:ink, lineHeight:1.48 }}>
+                          fontSize:"clamp(1.3rem,5vw,1.62rem)",
+                          fontWeight:700, color:ink, lineHeight:1.44,
+                          letterSpacing:"-0.012em" }}>
               <RichText>{point}</RichText>
             </div>
           </motion.div>
         )}
 
+        {/* The reasoning. Each piece arrives under its own heading and in
+            its own colour, inside HowBlock: this wrapper carries only the
+            emphasis rule, because a single "How it follows" header over
+            everything was what made three different kinds of thing read as
+            one undifferentiated table. */}
         {(how || explanation) && (
-          <div className="mcq-explain"
-            style={{ borderLeft:`3px solid ${sage}4d`, paddingLeft:"1.05rem", marginBottom:"1.1rem" }}>
+          <div className="mcq-explain" style={{ marginBottom:"1.4rem" }}>
             {/* An emphasis keeps its place in the sentence rather than being
                 lifted out into a pill that breaks the line carrying it. It
                 used to take a thick coloured underline to do that, which read
                 as a correction mark scrawled under the words. Colour does the
                 same job and does not sit on the baseline of the next line. */}
-            <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:${sage}; }`}</style>
-            <div style={{ display:"flex", alignItems:"center", gap:"0.4rem", marginBottom:"0.45rem" }}>
-              <span style={{ fontSize:"0.95rem" }}>📐</span>
-              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,
-                             letterSpacing:"0.15em", textTransform:"uppercase", color:sage }}>
-                How it follows
-              </span>
-            </div>
+            <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:${textSafe(sage, dark)}; }`}</style>
             <HowBlock how={how} explanation={explanation} accent={sage}
               ink={ink} ink2={ink2} card={paper} dark={dark} read={READ}/>
           </div>
         )}
 
+        {/* What to do with this the next time it turns up, which is the
+            only part of a worked answer that is worth anything away from
+            this particular question. */}
         {championMove && (
-          <div style={{ borderLeft:`3px solid ${plum}4d`, paddingLeft:"1.05rem", marginBottom:"1.2rem" }}>
-            <div style={{ display:"flex", alignItems:"center", gap:"0.4rem", marginBottom:"0.4rem" }}>
-              <span style={{ fontSize:"0.95rem" }}>🥋</span>
-              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,
-                             letterSpacing:"0.15em", textTransform:"uppercase", color:plum }}>
-                The champion move
+          <div className="mcq-next"
+               style={{ borderLeft:`3px solid ${plum}59`, paddingLeft:"1.05rem", marginBottom:"1.4rem" }}>
+            {/* This block sits OUTSIDE .mcq-explain, so a <strong> inside a
+                Next time used to render as plain bold and the one line worth
+                carrying away looked like the rest of the paragraph. It gets
+                the same treatment the reasoning gets, in its own hue: the
+                rule you keep is marked, the setup around it is not. */}
+            <style>{`.mcq-next strong { font-family:'DM Mono',monospace; font-weight:800; color:${textSafe(plum, dark)}; border-bottom:2.5px solid ${plum}59; padding:0 0.06em 0.06em; }`}</style>
+            <div style={{ display:"flex", alignItems:"center", gap:"0.55rem", marginBottom:"0.5rem" }}>
+              <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2, flexShrink:0,
+                                                background:textSafe(plum, dark) }}/>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", fontWeight:800,
+                             letterSpacing:"0.15em", textTransform:"uppercase",
+                             color:textSafe(plum, dark) }}>
+                Next time
               </span>
             </div>
-            <div style={{ ...READ, fontSize:"1.06rem", color:ink2, lineHeight:1.72 }}>
+            <div style={{ ...READ, fontSize:"1.28rem", color:ink, lineHeight:1.72 }}>
               <RichText>{championMove}</RichText>
             </div>
           </div>
         )}
 
+
+        {/* Sticky, because the reveal is now a full page and a long one
+            scrolls. Measured on a 620px-tall laptop: Continue sat at 843px,
+            below the fold, so finishing a question meant scrolling to find
+            the way out. It rides the bottom of the screen instead, with the
+            paper behind it so the text does not run underneath. */}
+        {/* A 62% stop left the top 38% of this strip see-through, so a line
+            of the explanation sat half-painted behind the button every time
+            the panel was long enough to scroll. The fade is a thin band
+            inside the top padding now, above the button and not across it,
+            and the rest is solid paper. */}
+        <div style={{ position:"sticky", bottom:0, paddingTop:"1.15rem", paddingBottom:"1.15rem",
+                      background:`linear-gradient(to top, ${paper} 86%, transparent)` }}>
         <motion.button whileHover={{ y:-1 }} whileTap={{ scale:0.985 }}
-          onClick={onContinue}
-          style={{ width:"100%", background:col, border:"none", borderRadius:13,
+          onClick={onContinue} ref={contRef} aria-describedby={verdictId}
+          // White at 16.6px on raw warm is 4.07:1. The fill is the deepened
+          // hue, where the same white clears, and the glow underneath keeps
+          // the raw one so the button is the same colour object it was.
+          style={{ width:"100%", background:textSafe(col, dark), border:"none", borderRadius:13,
                    padding:"0.9rem 1.8rem", color:"#fff", fontSize:"1.04rem",
                    fontWeight:800, cursor:"pointer", letterSpacing:"0.01em",
                    boxShadow:`0 6px 18px ${col}45` }}>
           Continue →
         </motion.button>
+        </div>
       </div>
-    </motion.div>,
+    </motion.div>
+    </>,
     document.body
   )
 }

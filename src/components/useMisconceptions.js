@@ -42,6 +42,9 @@
 // honest, and it is why `recordPick()` takes the question's whole tag list
 // and not just the option that was clicked.
 
+import { noteWriteFailure, noteWriteSuccess } from "./storageHealth"
+import { noteReview } from "./reviewSchedule"
+
 const KEY = "mathtutor_misconceptions_v1"
 
 // Soft-signal thresholds. First guesses, meant to be calibrated against real
@@ -106,7 +109,9 @@ function load() {
 }
 
 function save(state) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch {}
+  // Reported rather than swallowed: storageHealth.js explains why.
+  try { localStorage.setItem(KEY, JSON.stringify(state)); noteWriteSuccess() }
+  catch (err) { noteWriteFailure("what you believe", err) }
 }
 
 function blank(id) {
@@ -224,6 +229,9 @@ export function recordPick({ offered = [], picked = null, correct = false, ms = 
     b.clears = []
     if (b.retiredAt) { b.retiredBefore = [...b.retiredBefore, { at: b.retiredAt }].slice(-MAX_EVENTS); b.retiredAt = null }
     state.beliefs[picked] = b
+    // A belief that has just caught the reader again starts its diary over
+    // at three days, whatever it had earned before. See reviewSchedule.js.
+    try { noteReview("belief", picked, false) } catch {}
     events.raised.push(picked)
   }
 
@@ -246,6 +254,11 @@ export function recordPick({ offered = [], picked = null, correct = false, ms = 
         events.progressed.push(id)
       }
       state.beliefs[id] = b
+      // A clean answer to a question that OFFERED this belief pushes its
+      // next meeting one rung further out. Only the offered ones, for the
+      // same reason the clear itself is only credited here: a question that
+      // never put the trap on the table says nothing about it.
+      try { noteReview("belief", id, true) } catch {}
     }
   }
 

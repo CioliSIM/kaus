@@ -1,14 +1,70 @@
 import { useState, useEffect, useRef, createContext, useContext } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { scrollPageToTop } from "../pageTop"
+import Path from "../SlidePath"
+import { motion } from "framer-motion"
 import { coachSay, piPresence, piSilence } from "../CoachOverlay"
+import { noteRep } from "../trainingLog"
 import { stopSpeaking, CoachRead } from "../Coach"
 import Coach from "../Coach"
-import ChapterVoice from "../ChapterVoice"
-import { CoachGuide } from "../CoachCompanion"
+import { CoachGuide, useCoachCompanion, CoachTakeover } from "../CoachCompanion"
 import AskBlock from "../AskBlock"
+import { litText, axisLabel, whiteOn } from "../textSafe"
+import { Seam, neg } from "../slideKit"
+import { ChapterTitle, ChapterDoors } from "../ChapterLanding"
+import SlideAside from "../SlideAside"
+import { sharedAudioCtx } from "../audio"
 
+const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d97f4f":"#a24c1c",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#5b9a8a":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#786024",viol:"#6030c0",gold:"#c89020",
+  // Text-safe partners. The raw hues above are fills, borders and glows;
+  // used as TEXT several of them measured under 4.5:1, so these are the
+  // same hues taken to at least 5:1 against white and against the dark
+  // card. Only type changes colour, never a surface.
+  violT: dark ? "#be6eff" : "#6030c0",
+  goldT: dark ? "#c89020" : "#795813",
 
-const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d4703a":"#b3541f",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#569182":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#7f6626",viol:"#6030c0",gold:"#c89020"})
+  // The hue as a FILLED SURFACE: a third job beside the fill-and-glow hue and
+  // its text-safe partner. A chip or a button that carries white type is a
+  // surface, and the dark theme's hues are lifted precisely so they can be
+  // read AS text against a dark page, which is what makes them too light to
+  // be read ON. One value serves both themes here, because a filled button
+  // is its own surface and has no reason to change with the page behind it.
+  // Each is dark enough to hold white at 90% opacity, the faintest the app
+  // ever sets it, so a dimmed label on a filled header stays readable too.
+  warmF: "#ab5224",
+  sageF: "#2d5a4e",
+  sandF: "#816930",
+  goldF: "#8c6516",
+  violF: "#6030c0",
+})
+
+// The hue as a SURFACE. A fill that carries white type has to be the
+// deepened value, not the raw hue: white on the raw warm measures 4.07:1
+// where the text needs 4.5. Most of these fills arrive as a variable out of
+// a data array, so the lookup is by value.
+const _SURF = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["warm","sage","sand","gold","viol","rust","navy","teal","blue","pur","bronze"])
+      if (p[k] && p[k + "F"]) m[dk ? "d" : "l"][p[k]] = p[k + "F"] }
+  return m })()
+const SURF = (c, dark) => (dark ? _SURF.d : _SURF.l)[c] || (_SURF.l[c] || c)
+
+// An accent handed back as the colour it has to be when used as TEXT. The raw
+// hues are fills, borders and glows; several of them measured under 4.5:1 as
+// type, so every label that takes a slide's accent goes through here. Only
+// type changes; no surface does.
+const _TXT = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["warm", "sage", "sand", "viol", "gold"]) if (p[k] && p[k + "T"]) m[dk ? "d" : "l"][p[k]] = p[k + "T"] }
+  return m })()
+// An accent handed back as the colour it has to be when used as TEXT, for the
+// surface it is read on. The raw hues are fills, borders and glows; several
+// of them measure under 4.5:1 as type, and which ones depends on the theme:
+// sage reads at 7.25 on the cream page and 2.28 on the dark card. A hue whose
+// literal is written the same in both themes cannot be answered by a map
+// keyed on the hue at all, so those come from the shared table. Leaving
+// `dark` out still answers for the light surface, which is what every call
+// site meant before the dark surface was measured.
+const TXT = (c, dark) => litText(c, dark) || (dark ? _TXT.d : _TXT.l)[c] || _TXT.l[c] || c
 // Multi-digit unicode superscript exponents (e.g. "10¹⁸") render with digits
 // at inconsistent heights in most fonts, because the single-digit superscript
 // codepoints come from different Unicode blocks. Any run of two or more
@@ -16,6 +72,13 @@ const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2
 // digits, which every font aligns correctly. A lone superscript digit is left
 // as it is, since it renders fine.
 const SUP_MAP={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9"}
+// The other direction, for strings built at runtime. A factorisation used to
+// come out as "360 = 2^3 × 3^2 × 5" while the chips right underneath it wrote
+// the same exponents as 2³ and 3², so two adjacent lines disagreed about how
+// a power is written. Everything the reader sees uses the real characters,
+// and fixExp above turns any multi-digit run into a proper <sup>.
+const TO_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"}
+const sup=(v)=>String(v).split("").map(c=>TO_SUP[c]||c).join("")
 function fixExp(text){if(typeof text!=="string")return text;return text.split(/([⁰¹²³⁴⁵⁶⁷⁸⁹]{2,})/g).map((p,i)=>/^[⁰¹²³⁴⁵⁶⁷⁸⁹]{2,}$/.test(p)?<sup key={i}>{p.split("").map(c=>SUP_MAP[c]).join("")}</sup>:p)}
 // ── playSound ─────────────────────────────────────────────────────────────────
 // A single AudioContext is made on first use and reused. Building a new one
@@ -24,16 +87,9 @@ function fixExp(text){if(typeof text!=="string")return text;return text.split(/(
 // constructor throws, the bare catch swallows it, and every sound in the
 // module stays silent for the rest of the session with nothing in the
 // console. One Learn pass fires this dozens of times.
-let _audioCtx=null
-function audioCtx(){
-  if(!_audioCtx){
-    const AC=window.AudioContext||window.webkitAudioContext
-    if(!AC)return null
-    _audioCtx=new AC()
-  }
-  if(_audioCtx.state==="suspended"){try{_audioCtx.resume()}catch{}}
-  return _audioCtx
-}
+// The context is shared with every other sound in the app. See audio.js:
+// each file solving the cap on its own is what put the application past it.
+function audioCtx() { return sharedAudioCtx() }
 function playSound(t){try{const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);if(t==="correct"){o.frequency.value=523;g.gain.setValueAtTime(0.18,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.4)}else{o.frequency.value=200;g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25)};o.start();o.stop(c.currentTime+0.5);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}}}catch(e){}}
 
 // ── deferred UI steps ────────────────────────────────────────────────────────
@@ -53,8 +109,8 @@ function useTimers(){
     return h
   }
 }
-function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(96,48,192,0.15)":"rgba(96,48,192,0.08)",border:`1.5px solid ${pal.viol}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.viol,fontWeight:700,textAlign:"center"}}>{label}</div>}
-function Next({dark,onClick,label}){const pal=P(dark);return<motion.button whileHover={{y:-2,boxShadow:`0 8px 24px ${pal.viol}44`}} whileTap={{scale:0.97}} onClick={onClick} style={{width:"100%",padding:"0.9rem",background:pal.viol,border:"none",borderRadius:12,color:"#fff",fontSize:"1.05rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.viol}44`}}>{label||"Got it →"}</motion.button>}
+function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(96,48,192,0.15)":"rgba(96,48,192,0.11)",border:`1.5px solid ${pal.viol}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.violT,fontWeight:700,textAlign:"center"}}>{label}</div>}
+function Next({dark,onClick,label}){const pal=P(dark);return<motion.button data-kaus-next="" data-hold="" whileHover={{y:-2,boxShadow:`0 8px 24px ${pal.viol}44`}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }} style={{width:"100%",padding:"0.9rem",background:pal.violF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.viol}44`}}>{label||"Continue →"}</motion.button>}
 // Four hues that identify the four option slots in a challenge, so A, B, C
 // and D are told apart by colour and not only by a letter. They are
 // deliberately NOT the palette's sage or the wrong-answer red: those two mean
@@ -62,7 +118,20 @@ function Next({dark,onClick,label}){const pal=P(dark);return<motion.button while
 // look like it is already telling you the answer before you have picked it.
 const OPT_HUES = (dark) => dark
   ? ["#d4703a", "#5b8fb9", "#b89848", "#8f6bb0"]
+
   : ["#c8602a", "#3f7296", "#a8893e", "#75579b"]
+
+// The same four identities, deepened just enough to be legible AS TEXT on
+// their own 12% tint. Measured across 195 slides: the raw hues give 3.27,
+// 4.11, 2.74 and 4.61 against that tint, so three of the four option letters
+// sat under the bar and the gold one was badly under. Fills, borders and
+// glows keep the raw hues, so no option changes colour; only its letter does.
+// The option letter sits in a chip washed with its own hue at 12%, not on the
+// card, so these are measured against that chip and not against the page.
+// Three of the dark four were a tenth or two short of 4.5 there.
+const OPT_HUES_T = (dark) => dark
+  ? ["#d67744","#6093bc","#b89848","#a27dc4"]
+  : ["#a24e22","#3b6a8c","#7b642d","#75579b"]
 
 // ── EXPLANATION KIT ───────────────────────────────────────────────────
 // One paragraph of `explanation` gives every explanation in the project the
@@ -71,30 +140,9 @@ const OPT_HUES = (dark) => dark
 // or two that fit ITS idea, which is what keeps every explanation looking
 // like itself rather than like a template. See _EXPLANATION_STANDARD.md.
 //
-//   ExFacts    a row of 2-4 parallel things being contrasted (gcd vs lcm)
 //   ExSteps    an argument that has to be walked in order
 //   ExFormula  the one expression the whole thing reduces to
 //   ExNote     the aside, the trap, the "watch out"
-export function ExFacts({dark,items=[],accent}){
-  const pal=P(dark)
-  const col=accent||pal.warm
-  return<div style={{display:"grid",gap:"0.6rem",marginTop:"0.2rem",
-    gridTemplateColumns:`repeat(auto-fit,minmax(${items.length>2?150:200}px,1fr))`}}>
-    {items.map((it,i)=>{
-      const c=it.color||col
-      return<motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-        transition={{delay:0.1+i*0.11,type:"spring",stiffness:300,damping:24}}
-        style={{borderRadius:14,padding:"0.75rem 0.85rem 0.85rem",
-          border:`1.5px solid ${c}4d`,background:dark?`${c}14`:`${c}0d`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-          color:c,lineHeight:1.1,marginBottom:"0.3rem"}}>{it.term}</div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,fontWeight:700,lineHeight:1.35}}>{it.does}</div>
-        {it.note&&<div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.25rem"}}>{it.note}</div>}
-      </motion.div>
-    })}
-  </div>
-}
-
 export function ExSteps({dark,steps=[],accent}){
   const pal=P(dark)
   const col=accent||pal.warm
@@ -126,29 +174,74 @@ export function ExFormula({dark,formula,caption,accent}){
   const col=accent||pal.warm
   return<motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
     transition={{delay:0.18,type:"spring",stiffness:280,damping:22}}
-    style={{marginTop:"0.75rem",borderRadius:14,overflow:"hidden",border:`1.5px solid ${col}59`}}>
+    style={{marginTop:"0.75rem",borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}59`}}>
     <div style={{background:dark?`${col}20`:`${col}12`,padding:"0.85rem 1rem",textAlign:"center"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,
-        color:col,lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
+      {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
+        color:TXT(col, dark),lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
     </div>
-    {caption&&<div style={{padding:"0.7rem 1rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,
+    {caption&&<div style={{padding:"0.7rem 1rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,
       background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.55)"}}>{caption}</div>}
   </motion.div>
 }
 
-export function ExNote({dark,children,accent,label="Watch out"}){
+export // THE WARNING GLYPH USED TO STAND BESIDE THE TEXT, NOT ABOVE IT.
+// A 1.3rem emoji plus its 0.7rem gutter is about 31px, and this note is
+// usually three or four cards deep by the time it renders, so the body came
+// out at 117px on a phone: ten characters a line, which is a column of word
+// fragments rather than a paragraph. Three modules already set the mark as an
+// absolute bar with the label on its own row; this is that shape, so every
+// note in the project now reads the same and the text gets the full width.
+// BEATS WITH THEIR OWN NAMES.
+//
+// ExSteps draws a chain where the ORDER is the point. Some notes are not a
+// chain: they are two or three separate things said about one idea, and
+// numbering them implies a sequence that is not there. Those used to be one
+// paragraph with <br/><br/> in it, which is a block pretending to be three,
+// and measured on a phone it printed as thirty-eight lines with no landing
+// place in them.
+//
+// So: each beat carries a short name in mono above it, and a hairline
+// separates it from the next. The names are the argument in four words each.
+// A reader who only reads the names has still read the shape of the note,
+// which is the thing a paragraph can never offer.
+function ExBeats({dark,accent,beats=[]}){
+  const pal=P(dark)
+  const col=accent||pal.sand
+  return <div style={{marginTop:"0.15rem"}}>
+    {beats.filter(b=>b&&b.read).map((b,i)=>(
+      <div key={i} style={{minWidth:0,marginTop:i?"0.62rem":0,paddingTop:i?"0.58rem":0,
+        borderTop:i?`1px solid ${col}2e`:"none"}}>
+        {b.k&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),
+          marginBottom:"0.28rem"}}>{b.k}</div>}
+        <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.62}}>{b.read}</div>
+      </div>
+    ))}
+  </div>
+}
+
+function ExNote({dark,children,accent,label="Watch out"}){
   const pal=P(dark)
   const col=accent||pal.warm
-  return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
-    style={{marginTop:"0.85rem",display:"flex",gap:"0.7rem",alignItems:"flex-start",
-      borderRadius:12,padding:"0.8rem 1rem",borderLeft:`5px solid ${col}`,
-      background:dark?`${col}16`:`${col}0c`}}>
-    <span style={{fontSize:"1.2rem",lineHeight:1.4,flexShrink:0}}>⚠️</span>
-    <div style={{minWidth:0}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-        letterSpacing:"0.1em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{label}</div>
-      <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
+  return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
+    className="kaus-notex" style={{marginTop:"0.85rem",position:"relative",overflow:"hidden",
+      borderRadius:12,padding:"0.78rem 1rem 0.88rem 1.15rem",
+      border:`1px solid ${col}33`,
+      background:dark?`${col}16`:`${col}0d`}}>
+    <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,width:5,
+      background:col}}/>
+    <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.3rem"}}>
+      <span aria-hidden="true" style={{fontSize:"1.03rem",lineHeight:1,flexShrink:0}}>⚠️</span>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:0}}>{label}</div>
     </div>
+    <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
   </motion.div>
 }
 
@@ -168,18 +261,26 @@ function HintButton({hint,dark,accent, onOpen}){
       onClick={()=>{setShown(true);onOpen&&onOpen()}}
       style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",
         border:`1.5px solid ${col}`,borderRadius:12,padding:"0.6rem 1.15rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:col,fontWeight:700,letterSpacing:"0.04em"}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink,fontWeight:700,letterSpacing:"0.04em"}}>
       <motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
-        style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
+        style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
       <span>Need a hint?</span>
     </motion.button>:<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
       transition={{type:"spring",stiffness:300,damping:20}}>
-      <div style={{borderRadius:14,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
-        <div style={{background:`linear-gradient(120deg, ${col}, ${col}bb)`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
+      <div style={{borderRadius:12,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
+        <div style={{background:dark
+              ? `linear-gradient(120deg, ${col}, ${col}bb)`
+              // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
+              // page is LIGHTER than the accent, so the white "HINT" ran
+              // over a washed-out tail and measured 4.07:1, and 3.33:1 on
+              // the palest accent. Two solid stops, each walked down by
+              // whiteOn until white clears the bar, keep the run and lose
+              // the hole in it.
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
           <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
             transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
-            style={{fontSize:"1.12rem",display:"inline-block"}}>💡</motion.span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
         </div>
         {/* The hint payload gets the attention, not only the button: the text
             steps to 1.23rem, a string hint arrives one sentence at a time
@@ -187,7 +288,7 @@ function HintButton({hint,dark,accent, onOpen}){
             marked with <strong> gets the same tinted monospace pill the
             explanation panel already uses, so a formula inside a hint reads
             as a formula. None of it requires a call site to change. */}
-        <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
+        <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",borderRight: `1.5px solid ${col}`, borderBottom: `1.5px solid ${col}`, borderLeft: `1.5px solid ${col}`,borderTop:"none"}}>
           <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over himself, and each sentence is a beat of
               its own, which turns a two-sentence hint into two visible moves
@@ -206,7 +307,7 @@ function HintButton({hint,dark,accent, onOpen}){
               either, because two or three sentences read top to bottom
               already ARE in order. */}
           {(()=>{
-            const parts=(typeof hint==="string"?hint.split(/(?<=[.!?])\s+/).filter(Boolean):[hint])
+            const parts=(typeof hint==="string"?hint.replace(/([.!?])\s+/g,"$1\u0000").split("\u0000").filter(Boolean):[hint])
             const many=parts.length>1
             const LINE="2.07rem"   // 1.23rem type at 1.68 line-height
             return<div style={{display:"flex",gap:"0.95rem",alignItems:"flex-start"}}>
@@ -233,7 +334,7 @@ function HintButton({hint,dark,accent, onOpen}){
                         background:col,display:"block",
                         boxShadow:lastOne?`0 0 0 3.5px ${col}2e`:"none"}}/>
                     </span>}
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.23rem",color:pal.ink,
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                       lineHeight:1.68,display:"block",flex:1,minWidth:0}}>
                       {part}
                     </span>
@@ -271,13 +372,13 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   return<>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+        <span aria-hidden="true" style={{fontSize:"1.12rem",display:"inline-block",
             lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark)}}>{FLAV.label}</span>
       </div>
-      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+        letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(col, dark),
         background:"transparent",border:`1px solid ${col}55`,
         padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
@@ -307,23 +408,36 @@ const MCQ_EXPLAIN_CSS=`.mcq-explain strong { font-family:'DM Mono',monospace; fo
 function ExplainPanel({children,dark,col,takeaway}){
   const pal=P(dark)
   return<div style={{display:"flex",flexDirection:"column",gap:"0.9rem"}}>
-    {takeaway&&<motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
-      style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
+    {takeaway&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+      transition={{delay:0.3,duration:0.4,ease:"easeOut"}}
+      style={{borderRadius:16,overflow:"hidden",
         border:`2px solid ${pal.sand}`,
-        background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-        letterSpacing:"0.13em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
-        The point
+        background:dark?`${pal.sand}1e`:`${pal.sand}10`,
+        boxShadow:dark?`0 10px 30px ${pal.sand}26`:`0 8px 24px ${pal.sand}1f`}}>
+      {/* THE SAME BLOCK AS THE OTHER TWENTY ONE CHAPTERS. It was a quiet
+          card with a small "The point" label, which read as a footnote to
+          the slide rather than its conclusion. */}
+      <div style={{background:pal.sandF||pal.sand,padding:"0.62rem 1.1rem",
+        display:"flex",alignItems:"center",gap:"0.6rem"}}>
+        <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          the one thing to keep
+        </div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
-        fontWeight:700,color:pal.ink,lineHeight:1.5}}>{takeaway}</div>
+      <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
+        <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
+          fontSize:"clamp(1.42rem,5vw,1.68rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.01em",
+          overflowWrap:"anywhere"}}>{takeaway}</div>
+      </div>
     </motion.div>}
     <div className="mcq-explain">
       <style>{MCQ_EXPLAIN_CSS}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.6rem"}}>
-        <span style={{fontSize:"1.05rem"}}>📐</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:col||pal.sageT}}>How it follows</span>
+        <span style={{fontSize:"1.12rem"}}>📐</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>How it follows</span>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
     </div>
@@ -336,54 +450,94 @@ function ExplainPanel({children,dark,col,takeaway}){
 // same line twice in a row at that spot. CORRECT_LINES and MCQ_WRONG_LINES
 // are warm, varied, never-scolding reaction pools generic enough to fit any
 // module.
-function randomVariant(arr,ref){
-  if(!arr||arr.length===0)return""
-  if(arr.length===1)return arr[0]
-  let idx=Math.floor(Math.random()*arr.length)
-  if(idx===ref.current)idx=(idx+1)%arr.length
-  ref.current=idx
-  return arr[idx]
+// A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
+// This used to draw an index at random and refuse only the one immediately
+// before it, remembered in a ref owned by the call site. Most call sites own
+// their own ref and a question is answered once, so the guard almost never
+// had anything to compare against: across a chapter the draws were
+// independent, and with six lines in a pool two questions in a row landing on
+// the same sentence is a one in six event. It happened, and a coach who says
+// the same sentence twice running stops sounding like anybody.
+// Each pool is now dealt from a shuffled bag held for the whole chapter, so
+// every line is used once before any line is used twice, and a fresh bag
+// never opens with the line the last one closed on. The ref is still written
+// for any caller that reads it.
+const _variantBags = new Map()
+function randomVariant(arr, ref) {
+  if (!arr || arr.length === 0) return ""
+  if (arr.length === 1) return arr[0]
+  let bag = _variantBags.get(arr)
+  if (!bag || bag.left.length === 0) {
+    const left = arr.slice()
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = left[i]; left[i] = left[j]; left[j] = t
+    }
+    const last = bag ? bag.last : null
+    if (left[0] === last && left.length > 1) { const t = left[0]; left[0] = left[1]; left[1] = t }
+    bag = { left, last }
+    _variantBags.set(arr, bag)
+  }
+  const out = bag.left.shift()
+  bag.last = out
+  if (ref) ref.current = arr.indexOf(out)
+  return out
 }
+// Drawn at random on every question in the chapter, so no line here may
+// assume there is something to factor or a remainder to take: four of the
+// seven questions have neither, and one of them is the slide that has just
+// said checking cases is not proving. The question-specific advice lives in
+// each call site's own coachTip and bumpWrong, where it can know where it
+// landed.
 const CORRECT_LINES=[
-  "Yes. The factors decided that one, the arithmetic just wrote it down.",
+  "Yes. The whole numbers decided that one, the arithmetic just wrote it down.",
   "Right. And the number never had a choice about it, which is the good part.",
   "That one. Notice how little actual calculating there was.",
-  "Yes. A tiny example would have shown the same thing, and tiny examples never lie.",
-  "Got it. Divisibility does the heavy lifting here and gets none of the credit.",
+  "Yes, and the reason is short enough to say out loud, which is the test for this chapter.",
+  "Got it. The structure did the heavy lifting here and gets none of the credit.",
   "Correct. And the same move works on numbers far too big to look at, which still bothers me.",
-  "Yes. That was the primes doing the work while you watched.",
+  "Yes. That held because it had to, not because it happened to.",
   "There. Whole numbers crack like that more often than school lets on.",
+  "Right. You argued about every number of that kind, not about the one in front of you.",
+  "Yes. Two thousand years old and it has not needed a correction yet.",
+  "Correct, and nothing in that would change if the numbers had forty digits.",
+  "That one. Divisibility is the only thing going on in this chapter, wearing different coats.",
 ]
+// A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
+// every wrong pick in the module, so no line in it can know which question it
+// landed on. Lines that asserted what the reader had just done were therefore
+// bluffing on most of the questions they reached, and a line that asserted how
+// many options the card held was false wherever a question has fewer. A line
+// may ask, or name something worth checking; the sentence that says what
+// actually went wrong is the per-question note, written for its own question,
+// and it is the only thing allowed to diagnose.
 const MCQ_WRONG_LINES=[
-  "No. Factor it first, then look again. Everything gets easier in pieces.",
-  "Check the remainder. That is where this one usually goes wrong.",
-  "Tempting, but the divisibility rule is pointing somewhere else.",
-  "Not it. Try it on a tiny number first. Tiny numbers never lie.",
-  "No. The primes in there are deciding this, not the size of the number.",
-  "Have a look at whether this is counting or dividing. They look alike and they are not.",
-  "Not that one. One more pass through the factorisation settles it.",
+  "Not that. Say what the question is about before you say what the answer is. In this chapter the two are rarely the same sentence.",
+  "Close, and close is where this one usually goes wrong. Work it rather than recognise it.",
+  "Tempting, and tempting is not the same as true here. Whole numbers do not care what looks reasonable.",
+  "No. Run it once on the smallest case the question allows and see whether it survives.",
+  "Not it. The structure in there is deciding this, not the size of the number.",
+  "No. Is this counting or dividing. They look alike on the page and behave nothing alike.",
+  "Not that one. Walk the argument step by step and find the one that was taken on trust.",
+  "No. Which divides which. Swap them round and the claim stops being true, which tells you the order was doing work.",
+  "Close. Check it against an even number and against an odd one, because one of the two always breaks first.",
+  "No. A statement about every whole number is never settled by the first few cases. That is the oldest trap in the subject.",
 ]
-// There is no pool of generic teases rolled once per question. A rolled line
-// is a dead spot: it is not about the question, it is not about the lesson
-// above it, and by the third one it has stopped being read. Pi speaks only
-// when a call site gives him something written for THIS question, a `bridge`
-// or a `coachTip`, and otherwise stays quiet.
-//
-// The two jobs are different and so are their positions. `bridge` carries the
-// hand-over from the thing the slide has just taught to the thing about to be
-// asked, so it sits ABOVE the question. `coachTip` is a read of the question
-// itself, so it sits BELOW it: a line about how to look at a question means
-// nothing to somebody who has not reached it yet.
-//
-// One spoken voice per challenge. The hand-over keeps it, because it is about
-// what just happened, and renders at 58px so it frames the block instead of
-// dominating it.
-function CoachBridge({dark,bridge,answered}){
+// THE SET-UP IS THE FIRST LINE OF THE QUESTION, NOT A SPEECH ABOVE IT.
+// This was a bubble with an avatar, then a bare line with an avatar and a
+// speaker button, sitting above the challenge banner, with the question in
+// its own card underneath: one question drawn as three separate things.
+// Simone, about several slides: "voglio che la compatti alla domanda e che la
+// scrivi come la stessa, cosi organizzi anche meglio lo spazio."
+// It now renders exactly like AskBlock's own set-up line, directly above the
+// ask inside the same card, so the two read as one block. Pi still reads the
+// question aloud from the card's own controls.
+function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge)return null
+  const pal=P(dark)
   return(
-    <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
-    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
+      color:pal.ink,lineHeight:1.5,marginBottom:"0.1rem"}}>{bridge}</div>
   )
 }
 
@@ -410,22 +564,32 @@ function SlideIntro({dark,beats}){
   // sentence. A slide hidden with display:none has no offsetParent; one
   // merely scrolled past still has one. That is the distinction this needs.
   const onScreen=()=>{const el=anchorRef.current;return !!el&&el.offsetParent!==null}
-  useEffect(()=>{
-    let fired=false
-    function trigger(){
-      if(fired||!onScreen())return   // a hidden slide: stay armed
-      fired=true
-      setOpen(true)
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
+  // ARRIVING IS THE TRIGGER, NOT TOUCHING.
+  //
+  // This used to arm a listener and wait for the reader's first tap, which
+  // on a slide people read before they touch anything means Pi introducing
+  // the slide when the slide is already behind them. The line belongs at
+  // the top, so it goes out as soon as this slide is the one on screen.
+  //
+  // It still cannot simply fire on mount: every visited slide stays mounted
+  // and hidden, so a slide that mounts behind the current one would speak
+  // from off screen and fight for the voice. The poll below asks the one
+  // question that tells them apart, and keeps asking, so coming back with
+  // Previous also gets its line. The short delay lets the slide's entrance
+  // settle, so the guide does not land on a card still sliding in.
+  useEffect(() => {
+    let taken = false
+    let openTimer = null
+    function take() {
+      if (taken || !onScreen()) return
+      taken = true
+      clearInterval(poll)
+      openTimer = setTimeout(() => setOpen(true), 260)
     }
-    window.addEventListener("pointerdown",trigger)
-    window.addEventListener("scroll",trigger,true)
-    return()=>{
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
-    }
-  },[])
+    const poll = setInterval(take, 200)
+    take()
+    return () => { clearInterval(poll); if (openTimer) clearTimeout(openTimer) }
+  }, [])
   // Moving on while this intro is still talking hides the slide but keeps
   // this component mounted, so the guide would hold the voice channel and
   // fight the next slide's intro for it. Close it instead.
@@ -464,6 +628,18 @@ function record(id, meta){
   if (meta && meta.firstTry) t.first += 1
   if (meta && meta.usedHint) t.hints += 1
   t.tries += (meta && meta.tries) || 1
+  // ── AND THE REP LEAVES THE CHAPTER ───────────────────────────────────────
+  // Everything above this line has been running in all twenty-two chapters
+  // for rounds and the number went nowhere: SlideVerdict, the one thing that
+  // ever read SLIDE_TALLY, was neutered to `return null`, so every check a
+  // reader answered inside a slide was counted and thrown away when they left
+  // the chapter. The work was being done and not written down.
+  //
+  // One line, in the one function every check in this chapter already funnels
+  // through, so no question and no slide has to know the diary exists.
+  // trainingLog keeps counts and nothing else: not which question, not which
+  // answer, not which chapter.
+  try { noteRep({ firstTry: !!(meta && meta.firstTry) && !(meta && meta.usedHint) }) } catch {}
   fireTally()
 }
 function SlideScope({ id, children }){
@@ -490,145 +666,29 @@ function useSlideTally(explicit){
 // Reads its own slide's tally and says one true thing about it. Every branch
 // is a fact about what just happened; none of them is praise for its own
 // sake.
-function SlideVerdict({ dark, accent, id }){
-  const ctx = useContext(SlideCtx)
-  const key = id || ctx
-  const cur = SLIDE_TALLY[key]
-  const n = cur ? cur.n : 0
-  const [, bump] = useState(0)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const f = () => bump(x => x + 1)
-    TALLY_SUBS.add(f)
-    return () => { TALLY_SUBS.delete(f) }
-  }, [])
-  useEffect(() => {
-    if (!n){ setShown(false); return }
-    const r = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(r)
-  }, [n])
-  const pal = P(dark)
-  if (!cur || n === 0) return null
-  const ks = String(key)
-  // A stable pick, not a random one: the same slide always says the same
-  // thing, but two slides in a row never say it the same way.
-  let h = 0
-  for (let i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) % 9973
-  const one = (arr) => arr[h % arr.length]
-  const ring = [pal.warm, pal.sage, pal.sand].filter(Boolean)
-  const col = accent || ring[h % (ring.length || 1)] || pal.ink2
-  const first = cur.first, hints = cur.hints
-  const missed = n - first
-  const s = hints === 1 ? "" : "s"
-  let mood = "idle", line = null
-  if (n === 1 && first && !hints){
-    mood = "correct"
-    line = one([
-      <>First time, no hint. Nothing on this slide was new to you.</>,
-      <>One question, one answer, hint untouched. This slide asked you something you already had.</>,
-      <>Straight through. Slides that cost you nothing are slides you can move faster through,
-        so take the win.</>,
-    ])
-  } else if (n === 1 && first){
-    mood = "correct"
-    line = one([
-      <>Straight through, with the hint open. Asking what a question means is not the same as not
-        knowing the answer.</>,
-      <>Right first time, after reading the hint. The hint told you what was being asked. The
-        answer was still yours.</>,
-    ])
-  } else if (n === 1 && hints){
-    mood = "thinking"
-    line = one([
-      <>Hint open, and it still took {cur.tries === 2 ? "a second go" : cur.tries + " goes"}. Good.
-        The hint was not the missing piece, which means you now know which step was.</>,
-      <>You read the hint and were still wrong first time, so the gap was not in the wording. It
-        was in the step underneath it, and you have just found out where.</>,
-    ])
-  } else if (n === 1){
-    mood = "thinking"
-    line = one([
-      <>You came back to it. The answer you get after being wrong is the only one you can be
-        certain was yours.</>,
-      <>It took you more than one go, so this is the version of the slide you will still have next
-        week. The ones that go straight through are the ones that fade.</>,
-    ])
-  } else if (missed === 0 && hints === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, hints untouched. This slide had nothing for you, which is worth
-        knowing before you give the next one an afternoon.</>,
-      <><b style={{ color: col }}>{n}</b> for {n}, no hints. Nothing here was new, so the useful
-        thing you just learned is that you can move quicker through this part than you thought.</>,
-      <>All {n} landed first time with the hints untouched. Take the free pass, and spend what you
-        saved on the slide that fights back.</>,
-    ])
-  } else if (missed === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, with {hints} hint{s} opened. Opening a hint is asking a question, and
-        asking questions is the entire activity.</>,
-      <>{n} out of {n}, with {hints} hint{s} read along the way, and{" "}
-        {hints === 1 ? "it cost you nothing" : "not one of them cost you an attempt"}. A hint you
-        open before answering is a question you asked, not one you failed.</>,
-    ])
-  } else if (first === 0){
-    mood = "thinking"
-    line = one([
-      <>None of those {n} landed first time, and nothing has gone wrong. You just found out exactly
-        which step you do not have yet. An hour of reading rarely tells you that.</>,
-      <>{n} questions, {cur.tries} attempts in all, and not one of them went in first time. That is
-        not a bad slide. That is the slide where the thing you were missing finally showed
-        itself.</>,
-    ])
-  } else {
-    mood = "thinking"
-    line = one([
-      <><b style={{ color: col }}>{first}</b> of {n} first time. {missed === 1
-        ? <>The one you had to come back to is the one that will still be here next week, so it is
-            worth a second look before you move on.</>
-        : <>The {missed} you had to come back to are the ones that will still be here next week, so
-            they are the ones worth a second look before you move on.</>}</>,
-      <><b style={{ color: col }}>{first}</b> landed straight away and {missed} did not. The {missed === 1
-        ? "one that fought back is the only part" : "ones that fought back are the only part"} of
-        this slide worth re-reading.</>,
-    ])
-  }
-  return (
-    <div style={{ display:"flex", alignItems:"flex-start", gap:"0.85rem", flexWrap:"wrap",
-      margin:"1.1rem 0 0.2rem", padding:"0.9rem 1.05rem", borderRadius:15,
-      border:`1.5px solid ${col}55`, background: dark ? `${col}12` : `${col}0a`,
-      opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)",
-      transition:"opacity 0.45s ease, transform 0.45s ease" }}>
-      <div style={{ flexShrink:0, marginTop:"-0.2rem" }}>
-        <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark}/>
-      </div>
-      <div style={{ flex:"1 1 230px", minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", fontWeight:800,
-          letterSpacing:"0.16em", textTransform:"uppercase", color:col, marginBottom:"0.25rem" }}>
-          how that went
-        </div>
-        <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.65 }}>{line}</div>
-      </div>
-    </div>
-  )
+function SlideVerdict(){
+  // DRAWS NOTHING, DELIBERATELY. This card used to sit at the foot of
+  // every slide and remark on how the reader had done on it. Simone:
+  // "perche sono futili". It also broke this project's own rule that Pi
+  // teaches rather than comments, and it was spending the last word of
+  // all 196 slides doing it. It was first neutered to `return null` with
+  // the body left unreachable below; the body is now gone from all
+  // sixteen chapters that carried a copy. The tally machinery above is
+  // still live, because the slides still record their answers.
+  return null
 }
-
-
-// Some slides ask their questions inline rather than through a question card,
-// as a list of options with their own click handler. Those call this instead,
-// with a key of their own choosing, so several questions on one slide stay
-// apart.
 function useSlideTallies(){
   const ctx = useContext(SlideCtx)
   const st = useRef({})
   const slot = (k) => st.current[k] || (st.current[k] = { t:0, h:false, d:false })
   const hint = (k) => { slot(k).h = true }
-  const mark = (k, ok) => {
+  const mark = (k, ok, final) => {
     const e = slot(k)
     if (e.d) return
     e.t += 1
-    if (ok){ e.d = true; record(ctx, { firstTry: e.t === 1, usedHint: e.h, tries: e.t }) }
+    // `final` is for a call that cannot be taken again: it reports what
+    // happened rather than waiting for a correct answer that cannot come.
+    if (ok || final){ e.d = true; record(ctx, { firstTry: ok && e.t === 1, usedHint: e.h, tries: e.t }) }
   }
   return { mark, hint }
 }
@@ -641,7 +701,32 @@ function MCQ(props){
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){const pal=P(dark);const col=accent||pal.warm;const[sel,setSel]=useState(null);const[tried,setTried]=useState(()=>new Set());const[shuffled]=useState(()=>{const idx=options.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]};return idx});const newCorrect=shuffled.indexOf(correct);const ok=sel===newCorrect;
+// WHERE IT WENT. A wrong pick used to be answered only by the coach's short
+// line and by material about the question itself, so the same words came back
+// whichever wrong option the reader chose. This band carries the sentence
+// written for THAT option, and it never names the answer: the card stays open.
+function WrongNote({ dark, children }) {
+  const pal = P(dark)
+  if (!children) return null
+  return (
+    <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+      style={{marginTop:"0.2rem", marginBottom:"0.75rem", position:"relative",
+        borderRadius:12, overflow:"hidden",
+        background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)",
+        border:"1.5px solid rgba(163,45,45,0.35)",
+        padding:"0.7rem 0.95rem 0.75rem 1.15rem"}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,
+        width:5,background:"#A32D2D"}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
+        overflowWrap:"anywhere"}}>{children}</div>
+    </motion.div>
+  )
+}
+
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){const pal=P(dark);const col=accent||pal.warm;const[sel,setSel]=useState(null);const[tried,setTried]=useState(()=>new Set());const[shuffled]=useState(()=>{const idx=options.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]};return idx});const newCorrect=shuffled.indexOf(correct);const ok=sel===newCorrect;
   // Coach Pi's reaction, computed once per pick and used both as the visible
   // feedback header AND the embedded Coach's spoken message, so what it says
   // (if speech succeeds) always matches what is already on screen (which
@@ -669,17 +754,20 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   // column, each letter with its own hue, dealing themselves in one at a
   // time. The `tried` lock-out keeps every option already ruled out marked
   // wrong.
-  return<div style={{position:"relative",overflow:"hidden",borderRadius:20,marginTop:"1.2rem",
-    border:`2px solid ${col}4d`,padding:"1.25rem 1.35rem 1.35rem",
+  return<div className="kaus-challenge" style={{position:"relative",overflow:"hidden",borderRadius:20,marginTop:"1.2rem",
+    border:`2px solid ${col}4d`,padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",
     background:dark?`linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
       :`linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
     boxShadow:dark?`0 10px 34px ${col}22`:`0 10px 30px ${col}1a`}}>
-    <div aria-hidden="true" style={{position:"absolute",top:-70,right:-60,width:200,height:200,
+    {/* The decorative wash used to hang 60px past the card's right edge.
+        Clipped out of sight, it still extended the document's scroll area by
+        three pixels at 320, which is a sideways scrollbar on a blurred circle
+        nobody can see. It sits inside the card now. */}
+    <div aria-hidden="true" style={{position:"absolute",top:-40,right:0,width:200,height:200,
       borderRadius:"50%",background:col,opacity:dark?0.14:0.09,filter:"blur(60px)",pointerEvents:"none"}}/>
     {/* The hand-over from the lesson, ABOVE the banner, because it is about
         what has just been read rather than about a question not yet
         reached. */}
-    <CoachBridge dark={dark} bridge={bridge} answered={sel!==null}/>
     <div style={{position:"relative"}}>
       <ChallengeBanner col={col} label={topic} dark={dark} flavour={flavour}/>
     </div>
@@ -687,10 +775,10 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         more paragraph of the lesson. Pi's read of the question lives in this
         same card, in a block of its own: it is part of the ask, and it
         appears with it rather than after a spoken line has finished. */}
-    <div style={{position:"relative",borderRadius:15,padding:"0.95rem 1.1rem",
+    <div className="kaus-cardx" style={{position:"relative",borderRadius:16,padding:"0.95rem 1.1rem",
       border:`1.5px solid ${col}45`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
       marginBottom:"1rem"}}>
-      <AskBlock node={q} col={col} dark={dark}/>
+      <AskBlock lead={(sel!==null)?null:(bridge)} node={q} given={given} col={col} dark={dark}/>
       {/* Pi's read of the question, rendered under the ask. Destructuring
           `coachTip` without rendering it leaves every one of these reads
           written and never seen. */}
@@ -698,29 +786,30 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.74rem",fontWeight:800,
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
         {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
     <div style={{position:"relative",display:"grid",gap:"0.65rem",
-      gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))"}}>
+      gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))"}}>
       {shuffled.map((origIdx,i)=>{
         const opt=options[origIdx]
         const hue=OPT_HUES(dark)[i%4]
+          const hueT=OPT_HUES_T(dark)[i%4]
         const isCorrectPick=sel===i&&ok
-        // every already-tried option stays marked wrong (it's locked out of
+        // every already-tried option stays marked wrong (it’s locked out of
         // being re-clicked anyway), instead of silently reverting to neutral
         // the moment the user tries a different one.
         const isWrongPick=tried.has(i)
         // only the option you JUST got wrong shakes; the ones you ruled out
         // earlier stay put and keep their red mark.
         const justWrong=sel===i&&!ok
-        const dimmed=sel!==null&&!ok&&!isCorrectPick&&!isWrongPick
+        const dimmed=ok&&!isCorrectPick   // Dim only once the question is solved. Fading the alternatives after a wrong pick makes them look disabled exactly when the reader should be trying another one.
         let bg=dark?"rgba(255,255,255,0.03)":"#fff",brd=`${hue}55`,txt=pal.ink,fw=600,sh="none"
         if(isCorrectPick){bg=dark?"rgba(45,90,78,0.24)":"rgba(45,90,78,0.1)";brd=pal.sage;txt=pal.sage;fw=800;sh="0 6px 20px rgba(45,90,78,0.28)"}
-        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.08)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
+        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.11)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
         return<motion.button key={i}
           initial={{opacity:0,y:14,scale:0.97}}
           animate={justWrong
@@ -737,14 +826,14 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             if(i===newCorrect){playSound("correct");setReaction(randomVariant(CORRECT_LINES,correctMsgRef));onAnswer(true)}
             else{playSound("wrong");setTried(prev=>new Set(prev).add(i));setReaction(randomVariant(MCQ_WRONG_LINES,wrongMsgRef));onAnswer(false)}
           }}
-          style={{padding:"0.95rem 1.05rem",borderRadius:15,border:`2px solid ${brd}`,textAlign:"left",fontSize:"1.18rem",
-            cursor:(ok||isWrongPick)?"default":"pointer",background:bg,color:txt,fontWeight:fw,fontFamily:"inherit",
-            display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",lineHeight:1.4,boxShadow:sh}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",width:36,height:36,flexShrink:0,
+          style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",fontSize:"1.3rem",
+            cursor:(ok||isWrongPick)?"default":"pointer",background:bg,color:TXT(txt, dark),fontWeight:fw,fontFamily:"inherit",
+            display:"flex",alignItems:"center",gap:"clamp(0.5rem, 2vw, 0.8rem)",width:"100%",lineHeight:1.4,boxShadow:sh}}>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",width:"clamp(30px, 8.4vw, 36px)",height:"clamp(30px, 8.4vw, 36px)",flexShrink:0,
             fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",borderRadius:12,
-            background:isCorrectPick?pal.sage:isWrongPick?"#A32D2D":`${hue}1f`,
+            background:isCorrectPick?pal.sageF:isWrongPick?"#A32D2D":`${hue}1f`,
             border:`1.5px solid ${isCorrectPick?pal.sage:isWrongPick?"#A32D2D":`${hue}80`}`,
-            color:(isCorrectPick||isWrongPick)?"#fff":hue}}>
+            color:TXT((isCorrectPick||isWrongPick)?"#fff":hueT, dark)}}>
             {isCorrectPick?"✓":isWrongPick?"✗":String.fromCharCode(65+i)}
           </span>
           <span style={{minWidth:0}}>{opt}</span>
@@ -752,21 +841,80 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       })}
     </div>
     {sel!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
-      style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
+      className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
         <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
+          back through the order before it can index a source-ordered list. */}
+      {!ok && <WrongNote dark={dark}>
+        {(wrongNotes && sel!==null && wrongNotes[shuffled[sel]]) || wrongNote}
+      </WrongNote>}
       </div>
       <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
     </motion.div>}
   </div>
 }
 
-
-
 // -- S1: Unique factorisation, gcd and lcm from exponents
+// Every interactive element states, in one short line each: what it lets you
+// change, what to watch while you change it, and what it proves. A playground
+// that cannot answer the third one is a toy. Three chips, the third carrying
+// the weight.
+
+// ── PartSwitch ────────────────────────────────────────────────────────────
+// A slide that comes in two parts says so with one object, not with two
+// small pills parked in a corner in a monospaced caption. The two titles
+// are what the reader is choosing between, so they are set in the heading
+// face at heading size and they lead; the numeral is there to say which
+// comes first, never to stand in for the title. The part being read carries
+// a tinted ground and a bar along its bottom edge, which is what a tab
+// looks like when it is a tab rather than a button that happens to be on.
+function PartSwitch({dark,accent,accentF,parts,at,onPick,innerRef}){
+  const pal=P(dark)
+  const rule=dark?"rgba(255,255,255,0.10)":"rgba(0,0,0,0.08)"
+  return(
+    <div ref={innerRef} style={{display:"flex",marginBottom:"1rem",
+      borderRadius:16,overflow:"hidden",border:`2px solid ${accent}3a`,
+      background:dark?"rgba(255,255,255,0.025)":"rgba(0,0,0,0.018)"}}>
+      {parts.map((part,i)=>{
+        const on=at===i
+        return(
+          <motion.button key={i} type="button"
+            onClick={()=>{if(!on)onPick(i)}}
+            whileHover={on?{}:{background:dark?"rgba(255,255,255,0.055)":"rgba(0,0,0,0.035)"}}
+            whileTap={on?{}:{scale:0.985}}
+            aria-current={on?"true":undefined}
+            style={{flex:1,minWidth:0,position:"relative",textAlign:"left",
+              display:"flex",flexDirection:"column",alignItems:"flex-start",
+              justifyContent:"flex-start",
+              padding:"0.85rem 0.85rem 1rem",border:"none",
+              borderLeft:i?`1.5px solid ${rule}`:"none",
+              cursor:on?"default":"pointer",
+              background:on?(dark?`${accent}20`:`${accent}16`):"transparent",
+              transition:"background 0.18s"}}>
+            <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",
+              width:22,height:22,borderRadius:"50%",marginBottom:"0.42rem",
+              fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+              background:on?accentF:"transparent",color:on?"#fff":pal.ink2,
+              border:on?"none":`1.5px solid ${pal.bdr}`}}>{i+1}</span>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+              fontWeight:on?800:700,lineHeight:1.28,
+              color:on?pal.ink:pal.ink2}}>{part.title}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",fontWeight:500,
+              lineHeight:1.42,color:pal.ink2,marginTop:"0.15rem"}}>{part.sub}</div>
+            {on&&<span aria-hidden="true" style={{position:"absolute",left:0,right:0,
+              bottom:0,height:4,background:accentF}}/>}
+          </motion.button>
+        )
+      })}
+    </div>
+  )
+}
+
 function NT_S1({next,dark}){
+  const[ftaStep,setFtaStep]=useState(0)
   const tally = useSlideTallies()
   const pal=P(dark)
   // The gcd/lcm readout in this box is live from mount, so a default pair
@@ -804,7 +952,7 @@ function NT_S1({next,dark}){
   // Factorize a number into prime factors with exponents
   function factorize(n){
     if(n<=1)return{}
-    const f={},x={n}
+    const f={}
     let num=n,d=2
     while(d*d<=num){
       while(num%d===0){f[d]=(f[d]||0)+1;num=Math.floor(num/d)}
@@ -848,7 +996,7 @@ function NT_S1({next,dark}){
   // Format factorisation as string
   function fmtF(f){
     if(Object.keys(f).length===0)return"1"
-    return Object.entries(f).map(([p,e])=>e>1?`${p}^${e}`:p).join(" × ")
+    return Object.entries(f).map(([p,e])=>e>1?`${p}${sup(e)}`:p).join(" × ")
   }
 
   // Colors for each prime
@@ -882,7 +1030,7 @@ function NT_S1({next,dark}){
       // The whole row is ONE question: closed only once all three primes have
       // been chosen, and wrong on every tap out of place.
       const after={...gcdPicks,[p]:exp}
-      if(GCD_LCM_PRIMES.every(pp=>after[pp]!==undefined)) tally.mark("gcd", true)
+      if(GCD_LCM_PRIMES.every(pp=>(peelFactors[60][pp]||0)===(peelFactors[48][pp]||0)||after[pp]!==undefined)) tally.mark("gcd", true)
       playSound("correct");setGcdPicks(prev=>({...prev,[p]:exp}))
     }
     else{tally.mark("gcd", false);playSound("wrong");setPickWrong("g"+p);later(()=>setPickWrong(null),420)}
@@ -891,14 +1039,22 @@ function NT_S1({next,dark}){
     if(lcmPicks[p]!==undefined)return
     if(exp===correct){
       const after={...lcmPicks,[p]:exp}
-      if(GCD_LCM_PRIMES.every(pp=>after[pp]!==undefined)) tally.mark("lcm", true)
+      if(GCD_LCM_PRIMES.every(pp=>(peelFactors[60][pp]||0)===(peelFactors[48][pp]||0)||after[pp]!==undefined)) tally.mark("lcm", true)
       playSound("correct");setLcmPicks(prev=>({...prev,[p]:exp}))
     }
     else{tally.mark("lcm", false);playSound("wrong");setPickWrong("l"+p);later(()=>setPickWrong(null),420)}
   }
-  const allGcdLcmPicked=GCD_LCM_PRIMES.every(p=>gcdPicks[p]!==undefined)&&GCD_LCM_PRIMES.every(p=>lcmPicks[p]!==undefined)
-  const builtGcd=GCD_LCM_PRIMES.reduce((acc,p)=>acc*Math.pow(p,gcdPicks[p]||0),1)
-  const builtLcm=GCD_LCM_PRIMES.reduce((acc,p)=>acc*Math.pow(p,lcmPicks[p]||0),1)
+  // A prime both numbers carry to the same power offers no choice (60 and
+  // 48 both have 3¹), so its row states that instead of rendering two
+  // identical buttons and scoring a pick that cannot be got wrong. It still
+  // contributes its exponent to both products.
+  const sameExp=p=>(peelFactors[60][p]||0)===(peelFactors[48][p]||0)
+  const expLo=p=>Math.min(peelFactors[60][p]||0,peelFactors[48][p]||0)
+  const expHi=p=>Math.max(peelFactors[60][p]||0,peelFactors[48][p]||0)
+  const allGcdLcmPicked=GCD_LCM_PRIMES.every(p=>sameExp(p)||gcdPicks[p]!==undefined)
+    &&GCD_LCM_PRIMES.every(p=>sameExp(p)||lcmPicks[p]!==undefined)
+  const builtGcd=GCD_LCM_PRIMES.reduce((acc,p)=>acc*Math.pow(p,sameExp(p)?expLo(p):(gcdPicks[p]||0)),1)
+  const builtLcm=GCD_LCM_PRIMES.reduce((acc,p)=>acc*Math.pow(p,sameExp(p)?expHi(p):(lcmPicks[p]||0)),1)
 
   // Every integer's unique prime factorisation, dramatized as the
   // "combination" that a vault dial reveals once it finishes turning.
@@ -906,28 +1062,45 @@ function NT_S1({next,dark}){
   const VAULT_SEQ=["2","×","2","×","3","×","5"]
   const DIAL_PRIMES=[2,3,5,7,11,13,17,19]
   const DEPOSITS=[
+    // THE METAPHOR WAS DOING THE WORK OF A DEFINITION. “Refuse to break”
+    // is the right way to meet a prime and is not a statement a reader can
+    // test, and the chapter then says “every integer above 1” without ever
+    // saying why 1 is kept out. One sentence settles both.
     {col:"#c04030",icon:"⚛️",bold:"Some integers refuse to break.",
-     text:"Hit them with anything and nothing comes off. Those are the primes, the atoms of arithmetic."},
+     text:"Hit them with anything and nothing comes off. Those are the primes: a prime has exactly two divisors, 1 and itself, which is why 7 is one and 1 is not, since 1 has only the one."},
+    // The credit for uniqueness is Gauss's, not Euclid's. Euclid has the
+    // lemma that a prime dividing a product divides one of the factors, and
+    // the existence half, that every integer breaks into primes at all;
+    // the uniqueness half, which the card further down calls the part doing
+    // all the work, was first stated and proved in the Disquisitiones in
+    // 1801. Handing the whole theorem to Euclid gives away the one piece he
+    // did not have.
     {col:pal.sage,icon:"🔗",bold:"Every other integer is built from them.",
-     text:"And in exactly one way. That is a theorem, not an observation, and Euclid had to prove it."},
+     text:"And in exactly one way. That is a theorem, not an observation: Euclid got the lemma it turns on, and Gauss proved the uniqueness in 1801."},
     {col:pal.warm,icon:"🔐",bold:"Which is why primes guard your money.",
      text:"RSA, the thing between you and everyone else on the internet, leans on a theorem from the 1600s about primes."},
   ]
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"Every integer only opens one way. Find that one combination and the whole number is yours."}]}/>
     {/* INTRO: a vault door, not a stack of cards */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} style={{textAlign:"center",marginBottom:"1.1rem"}}>
-      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.55rem",marginBottom:"0.6rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
-          color:pal.viol,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
           Number Theory
         </div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.22}}>
         Every integer is hiding a combination.<br/>
-        <span style={{color:pal.viol}}>Only one, and it never changes.</span>
+        <span style={{color:pal.violT}}>Only one, and it never changes.</span>
       </div>
     </motion.div>
 
@@ -946,7 +1119,10 @@ function NT_S1({next,dark}){
           const R=42
           const x=50+R*Math.cos(ang), y=50+R*Math.sin(ang)
           return <div key={p} style={{position:"absolute",left:`${x}%`,top:`${y}%`,transform:"translate(-50%,-50%)",
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.gold}}>{p}</div>
+            /* goldT is the gold made safe on a PALE surface; this dial is
+               #2b2116 and the numbers on it measured 2.9:1. pal.gold, the
+               raw hue, is the right one on a dark face: 5.6:1. */
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.gold}}>{p}</div>
         })}
       </motion.div>
       {/* pointer, fixed, marking the current combination digit */}
@@ -959,9 +1135,9 @@ function NT_S1({next,dark}){
         background:dark?"#14110d":"#fffdf8",border:`2px solid ${pal.viol}`,
         display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
         boxShadow:"0 4px 18px rgba(0,0,0,0.3)",padding:"0.4rem",textAlign:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,color:pal.ink2,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.ink2,
           letterSpacing:"0.1em",marginBottom:"0.3rem"}}>COMBINATION FOR {VAULT_N}</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,color:pal.viol}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:pal.violT}}>
           {VAULT_SEQ.map((d,i)=>(
             <motion.span key={i} initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.9+i*0.22}}>
               {d}
@@ -972,9 +1148,9 @@ function NT_S1({next,dark}){
     </motion.div>
 
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:2.6}}
-      style={{textAlign:"center",fontSize:"1.15rem",color:pal.ink2,marginBottom:"1.2rem",padding:"0 0.4rem",lineHeight:1.65}}>
+      style={{textAlign:"center",fontSize:"1.2rem",color:pal.ink2,marginBottom:"1.2rem",padding:"0 0.4rem",lineHeight:1.65}}>
       Try every combination you like: for {VAULT_N} there is exactly{" "}
-      <strong style={{color:pal.viol}}>one that works</strong>. Not two. Never zero.
+      <strong style={{color:pal.violT}}>one that works</strong>. Not two. Never zero.
     </motion.div>
 
     {/* THE DEPOSIT WALL: the real-world stakes and grounding, laid out as a
@@ -985,7 +1161,7 @@ function NT_S1({next,dark}){
         const d=DEPOSITS[i]
         return <motion.div key={i} initial={{opacity:0,scale:0.7}} animate={{opacity:1,scale:1}}
           transition={{delay:2.8+i*0.06,type:"spring",stiffness:280}}
-          style={{aspectRatio:"1/1",borderRadius:8,
+          style={{aspectRatio:"1/1",borderRadius:6,
             background:d?(dark?`${d.col}14`:`${d.col}0a`):(dark?"#1c1712":"#efe9dd"),
             border:d?`2px solid ${d.col}`:`1.5px solid ${pal.bdr}`,
             display:"flex",alignItems:"center",justifyContent:"center",fontSize:d?"1.15rem":"0.85rem",
@@ -997,31 +1173,24 @@ function NT_S1({next,dark}){
     <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.4rem"}}>
       {DEPOSITS.map((d,i)=>(
         <motion.div key={d.bold} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:3.3+i*0.1}}
-          style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.65}}>
-          <strong style={{color:d.col}}>{d.bold}</strong>{" "}{d.text}
+          style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+          <strong style={{color:TXT(d.col, dark)}}>{d.bold}</strong>{" "}{d.text}
         </motion.div>
       ))}
     </div>
 
     {/* TABS */}
-    <div ref={tabRef} style={{display:"flex",gap:"0.35rem",marginBottom:"0.85rem"}}>
-      {["① Prime DNA: factorisation","② The Sieve: find them all"].map((label,i)=>{
-        const on=phase===i
-        return<motion.button key={i} whileHover={on?{}:{y:-2,background:dark?"rgba(255,255,255,0.09)":"rgba(0,0,0,0.06)"}} whileTap={{scale:0.96}}
-          onClick={()=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,
-            cursor:"pointer",textAlign:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:on?700:500,
-            background:on?pal.warm:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
-            color:on?"#fff":pal.ink,border:`1.5px solid ${on?pal.warm:pal.bdr}`,
-            boxShadow:on?`0 3px 12px ${pal.warm}50`:"none",transition:"all 0.15s"}}>
-          {label}
-        </motion.button>
-      })}
-    </div>
+    <PartSwitch dark={dark} innerRef={tabRef} accent={pal.warm} accentF={pal.warmF}
+      at={phase} onPick={i=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+      parts={[{title:"Prime DNA",sub:"one factorisation, only one"},{title:"The Sieve",sub:"finding them all at once"}]}/>
 
     {/* PHASE 0: Prime DNA playground */}
     {phase===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
+      {/* A route, not a page. Each beat is one idea, the control under it
+          says what the next one is, and nothing below the reader exists
+          yet, so nothing below the reader can speak. */}
+      <Path stack dark={dark} col={pal.warm} onDone={()=>setFtaStep(1)} beats={[
+      {node:<>
 
       {/* Setup: one example, fixed */}
       {/* The definition stays here on its own and the stage directions for
@@ -1033,48 +1202,52 @@ function NT_S1({next,dark}){
           factorisation is precisely why gcd and lcm can be read off exponents
           at all, and why "hard to factor" is a sentence that makes sense to
           say about RSA. */}
-      <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.85rem",
+      <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.85rem",
         border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.09em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.3rem"}}>
           The Fundamental Theorem of Arithmetic
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.65rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
           color:pal.ink,lineHeight:1.3,marginBottom:"0.45rem"}}>
           Every integer above 1 has{" "}
           <span style={{color:pal.warmT}}>exactly one</span> prime factorisation.
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
-          Not "at least one", which would be easy. Exactly one, up to the order you
-          write the factors in. It is a real theorem with a real proof, and the
-          uniqueness half is the part that does all the work.
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+          Not <i>at least one</i>, which would be easy. Exactly one, up to the order you
+          write the factors in, and the uniqueness half is the part that does
+          all the work.
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
-          {[
-            {h:"So every number has an address",b:<>Once each integer sits at exactly one point in prime space, every divisibility question turns into a question about <b style={{color:pal.warmT,fontWeight:800}}>exponents</b>, and exponents you can just look at side by side. Everything else on this slide is that one idea.</>},
-            {h:"So one direction is hard",b:<>Multiplying two large primes takes a moment. Recovering them from the product is, as far as anyone knows, hopelessly slow. That gap is not a curiosity: it is what the encryption slide later is built on.</>},
-          ].map(({h,b},i)=>(
-            <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
-              border:`1.5px solid ${pal.warm}66`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-                letterSpacing:"0.06em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.25rem"}}>{h}</div>
-              <div style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
-            </div>
-          ))}
+        {/* WHY 1 IS KEPT OUT, ARGUED RATHER THAN DECREED. The slide above
+            defines a prime as having exactly two divisors and notes in a
+            clause that 1 therefore is not one. That is correct and it reads
+            as a definition written to get the answer somebody wanted, which
+            is exactly what a sharp reader suspects. The real reason is one
+            line long, it is sitting directly under the theorem this card
+            states, and it turns an arbitrary-looking exclusion into the one
+            thing holding the chapter up. */}
+        <div style={{borderTop:`1.5px dashed ${pal.warm}55`,paddingTop:"0.7rem",
+          fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          {/* NINETEEN LINES IN ONE BLOCK. Three steps, three paragraphs: the
+              claim, what goes wrong if you let 1 in, and the conclusion.
+              "and so does everything in this chapter built on it" went,
+              because "the theorem dies" has already said it. */}
+          <b style={{color:pal.warmT}}>And this is where 1 gets thrown out of the primes.</b>{" "}
+          Being told it is excluded because it has only one divisor is true, and it sounds like
+          a definition bent to suit somebody.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>
+          Let it in and watch what happens to the line above: 12 would be 2²·3, and also
+          1·2²·3, and also 1·1·2²·3, for ever. <b style={{color:pal.warmT}}>Exactly one</b>{" "}
+          becomes infinitely many, and the theorem dies.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>
+          One is kept out to protect the uniqueness, and that is the only reason.
         </div>
       </div>
-      <div style={{textAlign:"center",marginBottom:"0.85rem"}}>
-        <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
-          background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
-          borderRadius:20,padding:"0.42rem 1rem"}}>
-          <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>↓</motion.span>
-          Peel out a prime
-        </span>
-      </div>
-
+      </>},
+      {cue:"Peel 60 and 48 apart with your own hands", hold:!(peelDone60&&peelDone48),
+       holdNote:"Take both numbers all the way down to 1, and the reason opens underneath.", node:<>
       {/* Peel game: two numbers, side by side, divided down by the player's
           own taps */}
       <div style={{display:"flex",gap:"0.6rem",flexWrap:"wrap",marginBottom:"0.75rem"}}>
@@ -1085,33 +1258,33 @@ function NT_S1({next,dark}){
           const col=demoN===60?pal.warm:pal.sage
           const chips=Object.entries(facts).flatMap(([p,e])=>Array.from({length:e},()=>parseInt(p)))
           return(
-            <div key={demoN} style={{flex:1,minWidth:230,borderRadius:14,overflow:"hidden",
+            <div key={demoN} style={{flex:1,minWidth:230,borderRadius:12,overflow:"hidden",
               border:`2px solid ${col}${isDone?"70":"40"}`,
               boxShadow:isDone?(dark?`0 6px 22px ${col}28`:`0 4px 16px ${col}18`):"none",
               transition:"box-shadow 0.3s,border-color 0.3s"}}>
               <div style={{padding:"0.6rem 0.9rem",
                 background:dark?`${col}16`:`${col}0b`,borderBottom:`1.5px solid ${col}28`,
                 display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:col}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:TXT(col, dark)}}>
                   {demoN}
                 </div>
                 {isDone
-                  ?<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:col}}>peeled ✓</span>
-                  :<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink2}}>left: {rem}</span>}
+                  ?<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(col, dark)}}>peeled ✓</span>
+                  :<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,color:pal.ink2}}>left: {rem}</span>}
               </div>
               <div style={{padding:"0.75rem 0.9rem",background:dark?"#0a0806":"#fff"}}>
                 <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.25rem",minHeight:30,marginBottom:"0.6rem"}}>
-                  {chips.length===0&&<span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontStyle:"italic",color:pal.ink2}}>tap a prime and see if it comes off</span>}
+                  {chips.length===0&&<span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontStyle:"italic",color:pal.ink2}}>tap a prime and see if it comes off</span>}
                   {chips.map((p,i)=>(
                     <motion.div key={i} initial={{scale:0}} animate={{scale:1}}
                       transition={{type:"spring",stiffness:300,damping:18}}
-                      style={{padding:"0.2rem 0.5rem",borderRadius:7,
+                      style={{padding:"0.2rem 0.5rem",borderRadius:6,
                         background:PRIME_COLS[p]||col,color:"#fff",
-                        fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:800}}>
+                        fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800}}>
                       {p}
                     </motion.div>
                   ))}
-                  {isDone&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",color:col,fontWeight:700}}>
+                  {isDone&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT(col, dark),fontWeight:700}}>
                     = {demoN}
                   </span>}
                 </div>
@@ -1124,8 +1297,8 @@ function NT_S1({next,dark}){
                       onClick={()=>peelTap(demoN,p)}
                       style={{width:38,height:38,borderRadius:9,border:`1.5px solid ${wrong?"#c04030":col+"50"}`,
                         cursor:"pointer",background:wrong?"rgba(192,64,48,0.15)":(dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.04)"),
-                        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-                        color:wrong?"#c04030":pal.ink}}>
+                        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                        color:TXT(wrong?"#c04030":pal.ink, dark)}}>
                       {p}
                     </motion.button>
                   })}
@@ -1136,21 +1309,29 @@ function NT_S1({next,dark}){
         })}
       </div>
 
-      {peelDone60&&peelDone48&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-        style={{padding:"0.7rem 0.9rem",borderRadius:10,marginBottom:"0.75rem",
+      </>},
+      {cue:"Why that was the only way to peel them", node:<>
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+        style={{padding:"0.7rem 0.9rem",borderRadius:12,marginBottom:"0.75rem",
         background:dark?`${pal.sage}12`:`${pal.sage}08`,borderLeft:`3px solid ${pal.sage}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
         <strong style={{color:pal.sageT}}>Fundamental Theorem of Arithmetic:</strong>{" "}
-        that's the only way to peel either number: 60 = {fmtF(peelFactors[60])} and 48 = {fmtF(peelFactors[48])}.
-        Every integer has exactly one prime DNA.
-      </motion.div>}
+        60 = {fmtF(peelFactors[60])} and 48 = {fmtF(peelFactors[48])}, and no other peeling order
+        could have given you anything else. Uniqueness is not something you check by peeling, though.
+        It rests on one fact: if a prime p divides a product ab, then it divides a or it divides b.
+        Grant that and a second factorisation is impossible, because every prime on one side has to
+        turn up on the other. The Bézout identity, later in this chapter, is what proves it.
+      </motion.div>
 
+      </>},
+      {cue:"Build gcd and lcm out of what you just peeled", hold:!allGcdLcmPicked,
+       holdNote:"Pick a power on every row that offers one, and the reason opens underneath.", node:<>
       {/* Build GCD and LCM, prime by prime, from what you just found */}
-      {peelDone60&&peelDone48&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-        style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",border:`2px solid ${pal.viol}45`}}>
+      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+        style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",border:`2px solid ${pal.viol}45`}}>
         <div style={{padding:"0.65rem 1rem",background:dark?`${pal.viol}15`:`${pal.viol}09`,
-          borderBottom:`1.5px solid ${pal.viol}25`,fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-          fontWeight:700,color:pal.viol,textTransform:"uppercase",letterSpacing:"0.07em"}}>
+          borderBottom:`1.5px solid ${pal.viol}25`,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+          fontWeight:700,color:pal.violT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           Now build GCD and LCM, prime by prime
         </div>
         <div style={{padding:"0.9rem 1rem",background:dark?"#0a0806":"#fff",display:"flex",flexDirection:"column",gap:"0.6rem"}}>
@@ -1160,16 +1341,24 @@ function NT_S1({next,dark}){
             const gPick=gcdPicks[p], lPick=lcmPicks[p]
             const col=PRIME_COLS[p]||pal.viol
             return(
-              <div key={p} style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${col}35`}}>
+              <div key={p} style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}35`}}>
                 <div style={{padding:"0.4rem 0.8rem",background:dark?`${col}12`:`${col}08`,
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,color:col}}>
-                  prime {p}: 60 has {p}^{expA}, 48 has {p}^{expB}
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:TXT(col, dark)}}>
+                  prime {p}: 60 has {p}{sup(expA)}, 48 has {p}{sup(expB)}
                 </div>
-                <div style={{padding:"0.6rem 0.8rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
+                {expA===expB?<div style={{padding:"0.6rem 0.8rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
+                  fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+                  {/* Two identical buttons is not a question. Both numbers
+                      carry the same power of this prime, so min and max are
+                      the same number and there is nothing to choose. */}
+                  Both carry {p}{sup(expA)}, so the smaller power and the larger power are the
+                  same one and there is nothing to pick. The interesting primes are the ones
+                  where the two numbers disagree.
+                </div>:<div style={{padding:"0.6rem 0.8rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
                   display:"flex",flexDirection:"column",gap:"0.5rem"}}>
                   {/* GCD row */}
                   <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"}}>
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink2,minWidth:170}}>
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,minWidth:170}}>
                       GCD: tap the <em>smaller</em> power
                     </span>
                     {[expA,expB].map((exp,i)=>{
@@ -1177,20 +1366,20 @@ function NT_S1({next,dark}){
                       return<motion.button key={i} whileHover={gPick===undefined?{scale:1.06}:{}} whileTap={{scale:0.93}}
                         animate={shakeG?{x:[0,-5,5,-5,0]}:{}}
                         onClick={()=>pickGcd(p,exp,lo)}
-                        style={{padding:"0.3rem 0.7rem",borderRadius:8,
+                        style={{padding:"0.3rem 0.7rem",borderRadius:6,
                           border:`1.5px solid ${shakeG?"#c04030":gPick===exp?pal.sage:col+"40"}`,
                           cursor:gPick===undefined?"pointer":"default",
                           background:shakeG?"rgba(192,64,48,0.15)":gPick===exp?(dark?`${pal.sage}25`:`${pal.sage}12`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"),
-                          fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
-                          color:shakeG?"#c04030":gPick===exp?pal.sageT:pal.ink}}>
-                        {p}^{exp}
+                          fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+                          color:TXT(shakeG?"#c04030":gPick===exp?pal.sageT:pal.ink, dark)}}>
+                        {p}{sup(exp)}
                       </motion.button>
                     })}
-                    {gPick!==undefined&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.sageT}}>✓ min = {lo}</span>}
+                    {gPick!==undefined&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sageT}}>✓ min = {lo}</span>}
                   </div>
                   {/* LCM row */}
                   <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"}}>
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink2,minWidth:170}}>
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,minWidth:170}}>
                       LCM: tap the <em>larger</em> power
                     </span>
                     {[expA,expB].map((exp,i)=>{
@@ -1198,47 +1387,49 @@ function NT_S1({next,dark}){
                       return<motion.button key={i} whileHover={lPick===undefined?{scale:1.06}:{}} whileTap={{scale:0.93}}
                         animate={shakeL?{x:[0,-5,5,-5,0]}:{}}
                         onClick={()=>pickLcm(p,exp,hi)}
-                        style={{padding:"0.3rem 0.7rem",borderRadius:8,
+                        style={{padding:"0.3rem 0.7rem",borderRadius:6,
                           border:`1.5px solid ${shakeL?"#c04030":lPick===exp?pal.viol:col+"40"}`,
                           cursor:lPick===undefined?"pointer":"default",
                           background:shakeL?"rgba(192,64,48,0.15)":lPick===exp?(dark?`${pal.viol}25`:`${pal.viol}12`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"),
-                          fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
-                          color:shakeL?"#c04030":lPick===exp?pal.viol:pal.ink}}>
-                        {p}^{exp}
+                          fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+                          color:TXT(shakeL?"#c04030":lPick===exp?pal.viol:pal.ink, dark)}}>
+                        {p}{sup(exp)}
                       </motion.button>
                     })}
-                    {lPick!==undefined&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.viol}}>✓ max = {hi}</span>}
+                    {lPick!==undefined&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.violT}}>✓ max = {hi}</span>}
                   </div>
-                </div>
+                </div>}
               </div>
             )
           })}
 
           {allGcdLcmPicked&&<motion.div initial={{opacity:0,scale:0.94}} animate={{opacity:1,scale:1}}
             style={{display:"flex",gap:"0.6rem",flexWrap:"wrap",marginTop:"0.2rem"}}>
-            <div style={{flex:1,minWidth:150,padding:"0.7rem 0.9rem",borderRadius:11,
+            <div style={{flex:1,minWidth:150,padding:"0.7rem 0.9rem",borderRadius:12,
               background:dark?`${pal.sage}18`:`${pal.sage}0c`,border:`2px solid ${pal.sage}50`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.06em"}}>gcd(60,48)</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",fontWeight:800,color:pal.sageT}}>{builtGcd}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.06em"}}>gcd(60,48)</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,color:pal.sageT}}>{builtGcd}</div>
             </div>
-            <div style={{flex:1,minWidth:150,padding:"0.7rem 0.9rem",borderRadius:11,
+            <div style={{flex:1,minWidth:150,padding:"0.7rem 0.9rem",borderRadius:12,
               background:dark?`${pal.viol}18`:`${pal.viol}0c`,border:`2px solid ${pal.viol}50`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,color:pal.viol,textTransform:"uppercase",letterSpacing:"0.06em"}}>lcm(60,48)</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",fontWeight:800,color:pal.viol}}>{builtLcm}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.violT,textTransform:"uppercase",letterSpacing:"0.06em"}}>lcm(60,48)</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,color:pal.violT}}>{builtLcm}</div>
             </div>
           </motion.div>}
 
           {allGcdLcmPicked&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-            style={{padding:"0.75rem 0.95rem",borderRadius:11,marginTop:"0.2rem",
+            style={{padding:"0.75rem 0.95rem",borderRadius:12,marginTop:"0.2rem",
             background:dark?`${pal.warm}12`:`${pal.warm}08`,border:`2px solid ${pal.warm}40`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
             <strong style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>GCD × LCM = {builtGcd*builtLcm}</strong>{" "}
-            and 60 × 48 = {60*48}, so they match. That identity holds for any two integers, and you just
+            and 60 × 48 = {60*48}, so they match. That identity holds for any two positive integers, and you just
             built both sides of it by hand: min exponent wins for GCD, max exponent wins for LCM.
           </motion.div>}
         </div>
-      </motion.div>}
+      </motion.div>
 
+      </>},
+      {cue:"Why smaller for one and larger for the other", node:<>
       {/* The min-and-max rule that the closing question requires is taught
           here, always visible, and taught with its REASON rather than as two
           words to memorise: once you ask what a common divisor is allowed to
@@ -1246,14 +1437,14 @@ function NT_S1({next,dark}){
           possible answers. Left to the payoff line of the builder game, which
           renders only once that game is finished, and to the question's own
           explanation, it reaches nobody who did not complete the game. */}
-      <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.85rem",
+      <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.85rem",
         border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
           lineHeight:1.35,marginBottom:"0.55rem"}}>
-          Nobody needs to memorise <span style={{color:pal.viol}}>min</span> and{" "}
-          <span style={{color:pal.viol}}>max</span>.
+          Nobody needs to memorise <span style={{color:pal.violT}}>min</span> and{" "}
+          <span style={{color:pal.violT}}>max</span>.
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:"0.65rem",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(240px, 100%), 1fr))",gap:"0.65rem",
           marginBottom:"0.85rem"}}>
           {[
             {col:pal.sage,tag:"GCD",f:"take the smaller exponent",
@@ -1261,63 +1452,74 @@ function NT_S1({next,dark}){
             {col:pal.viol,tag:"LCM",f:"take the larger exponent",
              body:<>A common multiple has to be divisible by <i>both</i>, so it must carry at least as many copies as the greedier number needs. Anything less and one of them will not divide it.</>},
           ].map(({col,tag,f,body},i)=>(
-            <div key={i} style={{borderRadius:13,padding:"0.8rem 0.9rem",background:pal.card,
+            <div key={i} style={{borderRadius:12,padding:"0.8rem 0.9rem",background:pal.card,
               border:`1.5px solid ${col}`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:800,
-                letterSpacing:"0.07em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{tag}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.28rem",fontWeight:800,
-                color:col,lineHeight:1.3,marginBottom:"0.3rem"}}>{f}</div>
-              <div style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.07em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>{tag}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
+                color:TXT(col, dark),lineHeight:1.3,marginBottom:"0.3rem"}}>{f}</div>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
             </div>
           ))}
         </div>
+      </div>
+      </>},
+      {cue:"One identity falls out of that for free", node:<>
+      <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.85rem",
+        border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
         {/* The identity, made obvious instead of quoted. */}
-        <div style={{borderTop:`1px solid ${pal.viol}44`,paddingTop:"0.8rem"}}>
-          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.9rem",
-            fontWeight:800,color:pal.viol,lineHeight:1.25,marginBottom:"0.4rem"}}>
+        <div>
+          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2rem",
+            fontWeight:800,color:pal.violT,lineHeight:1.25,marginBottom:"0.4rem"}}>
             gcd(a,b) × lcm(a,b) = a × b
           </div>
-          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
-            And this is not a fact to look up either. For each prime, one of the two
-            sides takes the min and the other takes the max, so between them they take{" "}
-            <b style={{color:pal.viol,fontWeight:800}}>both exponents, exactly
-            once</b>. Which is what a × b already was. Use it constantly: finding one
-            gcd hands you the lcm for free, and gcds are much cheaper to find.
+          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
+            color:pal.ink2,lineHeight:1.6,marginBottom:"0.5rem"}}>
+            for positive a and b
+          </div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+            Not a fact to look up. For each prime, one side takes the min and the other takes the
+            max, so between them they take{" "}
+            <b style={{color:pal.violT,fontWeight:800}}>both exponents, exactly once</b>, which is
+            what a × b already was. So one gcd hands you the lcm for free, and gcds are much
+            cheaper to find.
           </div>
         </div>
       </div>
 
+      </>},
+      {cue:"Try it on a pair of your own, and watch the identity hold", node:<>
       {/* Try it yourself: live gcd/lcm on your own pair */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`2px solid ${pal.sage}45`}}>
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.sage}15`:`${pal.sage}09`,
           borderBottom:`1.5px solid ${pal.sage}25`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           Try it yourself: pick your own pair
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",gap:"0.5rem",
             alignItems:"center",marginBottom:"0.75rem"}}>
-            <input value={aIn}
+            <input value={aIn} aria-label="The first number of your pair"
               onChange={e=>{const raw=e.target.value.replace(/\D/g,"").slice(0,4);setAIn(raw);const v=parseInt(raw);if(!isNaN(v)&&v>=1)setA(v)}}
               inputMode="numeric" maxLength={4}
-              style={{padding:"0.7rem",borderRadius:11,border:`2px solid ${pal.sage}50`,
+              style={{padding:"0.7rem",borderRadius:12,border:`2px solid ${pal.sage}50`,
                 background:dark?"#120a04":"#fff",color:pal.ink,
                 fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:700,
                 outline:"none",textAlign:"center"}}/>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink2,textAlign:"center"}}>&amp;</div>
-            <input value={bIn}
+            <input value={bIn} aria-label="The second number of your pair"
               onChange={e=>{const raw=e.target.value.replace(/\D/g,"").slice(0,4);setBIn(raw);const v=parseInt(raw);if(!isNaN(v)&&v>=1)setB(v)}}
               inputMode="numeric" maxLength={4}
-              style={{padding:"0.7rem",borderRadius:11,border:`2px solid ${pal.sage}50`,
+              style={{padding:"0.7rem",borderRadius:12,border:`2px solid ${pal.sage}50`,
                 background:dark?"#120a04":"#fff",color:pal.ink,
                 fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:700,
                 outline:"none",textAlign:"center"}}/>
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:700,color:pal.ink,lineHeight:1.8}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:700,color:pal.ink,lineHeight:1.8}}>
             <div>{a} = {fmtF(fA)}</div>
             <div>{b} = {fmtF(fB)}</div>
           </div>
@@ -1328,14 +1530,14 @@ function NT_S1({next,dark}){
               {/* Each readout label wears its own card's colour, sage for gcd
                   and violet for lcm, which is what the rest of the slide
                   uses. */}
-              <div style={{fontSize:"0.95rem",fontWeight:800,color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.07em"}}>gcd</div>
+              <div style={{fontSize:"1.03rem",fontWeight:800,color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.07em"}}>gcd</div>
               <div style={{fontSize:"2rem",fontWeight:800,color:pal.sageT}}>{gcdVal}</div>
             </div>
             <div style={{flex:1,minWidth:120,padding:"0.55rem 0.8rem",borderRadius:9,
               background:dark?`${pal.viol}15`:`${pal.viol}09`,border:`1.5px solid ${pal.viol}40`,
               fontFamily:"'DM Mono',monospace"}}>
-              <div style={{fontSize:"0.95rem",fontWeight:800,color:pal.viol,textTransform:"uppercase",letterSpacing:"0.07em"}}>lcm</div>
-              <div style={{fontSize:"2rem",fontWeight:800,color:pal.viol}}>{lcmVal}</div>
+              <div style={{fontSize:"1.03rem",fontWeight:800,color:pal.violT,textTransform:"uppercase",letterSpacing:"0.07em"}}>lcm</div>
+              <div style={{fontSize:"2rem",fontWeight:800,color:pal.violT}}>{lcmVal}</div>
             </div>
           </div>
           {/* gcd(a,b) × lcm(a,b) = a × b is pinned to the pair it describes
@@ -1346,10 +1548,10 @@ function NT_S1({next,dark}){
           <div style={{marginTop:"0.65rem",padding:"0.6rem 0.8rem",borderRadius:9,
             background:dark?`${pal.warm}12`:`${pal.warm}08`,border:`1.5px solid ${pal.warm}45`,
             display:"flex",flexWrap:"wrap",alignItems:"baseline",gap:"0.3rem 0.55rem",
-            fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,color:pal.ink}}>
             <span style={{color:pal.sageT}}>{gcdVal}</span>
             <span style={{color:pal.ink2}}>×</span>
-            <span style={{color:pal.viol}}>{lcmVal}</span>
+            <span style={{color:pal.violT}}>{lcmVal}</span>
             <span style={{color:pal.ink2}}>=</span>
             <motion.span key={gcdVal*lcmVal} initial={{scale:1.22}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
@@ -1363,41 +1565,48 @@ function NT_S1({next,dark}){
       </div>
 
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-        style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",
-          background:pal.warm,color:"#fff",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+        style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",
+          background:pal.warmF,color:"#fff",cursor:"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           boxShadow:`0 4px 16px ${pal.warm}50`,marginBottom:"0.85rem"}}>
         now see how to find all primes: the Sieve →
       </motion.button>
+      </>},
+    ]}/>
     </motion.div>}
     {/* PHASE 1: How to find primes */}
     {phase===1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
+      {/* The bound, then the bound used, then the bound turned into a
+          machine. Three ideas, and the third only reads as inevitable if
+          the first two are behind the reader rather than beside them. */}
+      <Path stack dark={dark} col={pal.warm} beats={[
+        {node:<>
       {/* Core insight */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.85rem"}}>
         Proving <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> prime means ruling out every divisor except 1 and <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>. Sounds like a lot of work.
         You never have to go anywhere near <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> to do it.
       </div>
 
       {/* The key theorem */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.8rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.8rem",
         border:`2px solid ${pal.warm}50`,
         boxShadow:dark?`0 6px 22px ${pal.warm}20`:`0 4px 15px ${pal.warm}12`}}>
         <div style={{padding:"0.8rem 1.1rem",
           background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff4ea,#ffe4c8)",
           borderBottom:`1.5px solid ${pal.warm}30`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.3rem"}}>
             Key insight
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
             color:pal.ink,lineHeight:1.35}}>
-            If <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> is composite, it must have a prime factor <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>.
+            If <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> is composite, it must have a prime factor <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>.
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0e0804":"#fffbf7"}}>
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0e0804":"#fffbf7"}}>
           {/* The proof of the √n bound carries three separate moves: the
               contradiction, the descent from a factor to a prime factor, and
               the conclusion drawn from the two. One beat per line on an
@@ -1407,50 +1616,51 @@ function NT_S1({next,dark}){
             paddingLeft:"0.9rem",borderLeft:`3px solid ${pal.warm}55`,marginBottom:"0.75rem"}}>
             <div style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
               <span style={{width:9,height:9,borderRadius:"50%",flexShrink:0,marginTop:"0.5rem",border:`2px solid ${pal.warm}`,background:"transparent"}}/>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.72}}>
-                Why? If <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> = <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sageT}}>a</span> × <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.viol}}>b</span> and both <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sageT}}>a</span> {">"} √<span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> and <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.viol}}>b</span> {">"} √<span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>, then <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sageT}}>a</span> × <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.viol}}>b</span> {">"} <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>, a contradiction.
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+                Why? <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> is composite, so it splits as <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> = <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sageT}}>a</span> × <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.violT}}>b</span> with both factors strictly between 1 and <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>. If both <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sageT}}>a</span> {">"} √<span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> and <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.violT}}>b</span> {">"} √<span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>, then <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sageT}}>a</span> × <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.violT}}>b</span> {">"} <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>, a contradiction.
               </div>
             </div>
             <div style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
               <span style={{width:9,height:9,borderRadius:"50%",flexShrink:0,marginTop:"0.5rem",border:`2px solid ${pal.warm}`,background:"transparent"}}/>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.72}}>
-                So at least one factor must be <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>. And if it's composite, it has a prime factor of its own.
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+                So at least one factor must be <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>. And if it’s composite, it has a prime factor of its own.
               </div>
             </div>
             <div style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
               <span style={{width:9,height:9,borderRadius:"50%",flexShrink:0,marginTop:"0.5rem",border:`2px solid ${pal.warm}`,background:`${pal.warm}`}}/>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.65}}>
-                Therefore: <strong style={{color:pal.warmT}}>at least one prime factor is <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span></strong>.
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.65}}>
+                Therefore: <strong style={{color:pal.warmT}}>at least one prime factor is <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span></strong>.
               </div>
             </div>
           </div>
           {/* Consequence */}
-          <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+          <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?`${pal.warm}12`:`${pal.warm}08`,
             borderLeft:`3px solid ${pal.warm}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-            To test if <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> is prime: divide by every prime up to <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>.
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+            To test if <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> is prime: divide by every prime up to <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span>.
             If none divide it evenly, <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>n</span> is prime.
-            That is it. That is the whole test.
+            That is it. That is the test.
           </div>
         </div>
       </div>
-
+        </>},
+        {cue:"Watch it decide two numbers", node:<>
       {/* Worked examples */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.8rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.8rem",
         border:`2px solid ${pal.sage}45`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?`${pal.sage}15`:`${pal.sage}09`,
           borderBottom:`1.5px solid ${pal.sage}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem"}}>
             See it in action
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>
             Testing three numbers
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff",
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.65rem"}}>
           {[
             // The bound under each number is the FLOOR of the square root,
@@ -1458,31 +1668,34 @@ function NT_S1({next,dark}){
             // "check primes ≤ 10" for 97 and for 91, and √97 is 9.8, so 10 is
             // not the bound the card above derives and a reader who trusted
             // the line would go looking for a check that is not there.
-            {n:97,sq:"√97 ≈ 9.8",primes:[2,3,5,7],
+            {n:97,sq:"√97 ≈ 9.8",
              checks:["97 ÷ 2 = 48.5 ✗","97 ÷ 3 = 32.3 ✗","97 ÷ 5 = 19.4 ✗","97 ÷ 7 = 13.9 ✗"],
              prime:true,
              note:"None divide evenly. No need to check beyond 7. 97 is prime."},
-            {n:91,sq:"√91 ≈ 9.5",primes:[2,3,5,7],
+            {n:91,sq:"√91 ≈ 9.5",
              checks:["91 ÷ 2 = 45.5 ✗","91 ÷ 3 = 30.3 ✗","91 ÷ 5 = 18.2 ✗","91 ÷ 7 = 13 ✓"],
              prime:false,
              note:"7 divides 91 exactly: 91 = 7 × 13. Composite, and found in just 4 checks."},
-            {n:100,sq:"√100 = 10",primes:[2,3,5,7],
-             checks:["100 ÷ 2 = 50 ✓"],
+            // The heading says three, so there are three. This is the case
+            // the first two do not show: one that falls on the second check
+            // and would never have been suspected from its last digit.
+            {n:51,sq:"√51 ≈ 7.1",
+             checks:["51 ÷ 2 = 25.5 ✗","51 ÷ 3 = 17 ✓"],
              prime:false,
-             note:"2 divides it immediately. 100 = 2² × 5². No need to continue."},
-          ].map(({n,sq,primes,checks,prime,note})=>(
+             note:"3 divides 51 exactly: 51 = 3 × 17. The one that looks prime and is not."},
+          ].map(({n,sq,checks,prime,note})=>(
             <div key={n} style={{borderRadius:12,overflow:"hidden",
               border:`1.5px solid ${prime?pal.sage:"#c04030"}45`}}>
               <div style={{padding:"0.55rem 0.9rem",
-                background:prime?(dark?`${pal.sage}12`:`${pal.sage}08`):(dark?"rgba(192,64,48,0.1)":"rgba(192,64,48,0.07)"),
+                background:prime?(dark?`${pal.sage}12`:`${pal.sage}08`):(dark?"rgba(192,64,48,0.1)":"rgba(192,64,48,0.11)"),
                 borderBottom:`1px solid ${prime?pal.sage:"#c04030"}25`,
                 display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",
-                  fontWeight:800,color:prime?pal.sageT:"#c04030"}}>{n}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
+                  fontWeight:800,color:TXT(prime?pal.sageT:"#c04030", dark)}}>{n}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                   color:pal.ink2}}>{sq} → check primes ≤ {Math.floor(Math.sqrt(n))}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-                  color:prime?pal.sageT:"#c04030"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                  color:TXT(prime?pal.sageT:"#c04030", dark)}}>
                   {prime?"PRIME":"COMPOSITE"}
                 </div>
               </div>
@@ -1490,45 +1703,46 @@ function NT_S1({next,dark}){
                 <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem",marginBottom:"0.45rem"}}>
                   {checks.map((ch,i)=>{
                     const isHit=ch.includes("✓")
-                    return<div key={i} style={{padding:"0.28rem 0.6rem",borderRadius:8,
-                      background:isHit?(dark?"rgba(192,64,48,0.15)":"rgba(192,64,48,0.08)")
+                    return<div key={i} style={{padding:"0.28rem 0.6rem",borderRadius:6,
+                      background:isHit?(dark?"rgba(192,64,48,0.15)":"rgba(192,64,48,0.11)")
                         :(dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)"),
                       border:`1px solid ${isHit?"#c04030":"#00000020"}`,
-                      fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-                      color:isHit?"#c04030":pal.ink2,fontWeight:isHit?700:500}}>
+                      fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                      color:TXT(isHit?"#c04030":pal.ink2, dark),fontWeight:isHit?700:500}}>
                       {ch}
                     </div>
                   })}
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.7,fontStyle:"italic"}}>{note}</div>
               </div>
             </div>
           ))}
         </div>
       </div>
-
+        </>},
+        {cue:"Turn the same bound into a machine", node:<>
       {/* The Sieve as a corollary */}
       <div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.85rem",
         background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
         border:`1px solid ${pal.bdr}`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.45rem"}}>
           The Sieve of Eratosthenes, 240 BC
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
           To find all primes up to <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>N</span>: start from 2, cross out all its multiples.
           Move to the next uncrossed number, which is prime, cross out its multiples, and repeat.
-          Stop when you reach <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>N</span>.
+          Stop when you reach <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>N</span>.
           <strong style={{color:pal.warmT}}>{" "}Why stop at √<span style={{fontFamily:"'DM Mono',monospace"}}>N</span>?</strong>{" "}
-          Any composite ≤ N has a prime factor <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>N</span>, so it has already been crossed out.
+          Any composite ≤ N has a prime factor <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.ink2}}>≤</span> <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>√</span><span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>N</span>, so it has already been crossed out.
           What is left standing is exactly the primes up to <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>N</span>.
-          Somebody worked this out 2,300 years ago and nobody has improved on it since.
+          Somebody worked this out 2,300 years ago and it is still the first thing anyone writes.
         </div>
       </div>
 
       {/* Try it yourself: interactive sieve grid */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`2px solid ${pal.warm}45`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?`${pal.warm}15`:`${pal.warm}09`,
@@ -1536,11 +1750,11 @@ function NT_S1({next,dark}){
           display:"flex",justifyContent:"space-between",alignItems:"center",
           flexWrap:"wrap",gap:"0.5rem"}}>
           <div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem"}}>
               Try it yourself
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,color:pal.ink}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>
               Sieve the numbers 1 to {N}
             </div>
           </div>
@@ -1549,8 +1763,8 @@ function NT_S1({next,dark}){
               onClick={sieveNext} disabled={done}
               style={{padding:"0.5rem 1rem",borderRadius:9,border:"none",
                 cursor:done?"default":"pointer",opacity:done?0.5:1,
-                background:pal.warm,color:"#fff",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:700}}>
+                background:pal.warmF,color:"#fff",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
               {done?"done":`cross multiples of ${remainingPrimes[0]} →`}
             </motion.button>
             <motion.button whileHover={{scale:1.05}} whileTap={{scale:0.95}}
@@ -1558,15 +1772,15 @@ function NT_S1({next,dark}){
               style={{padding:"0.5rem 1rem",borderRadius:9,
                 border:`1.5px solid ${pal.bdr}`,cursor:"pointer",
                 background:"transparent",color:pal.ink2,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:700}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
               reset
             </motion.button>
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:600,color:pal.ink2,marginBottom:"0.7rem"}}>
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:600,color:pal.ink2,marginBottom:"0.7rem"}}>
             {done
-              ?`Done: ${finalPrimes.length} primes found up to ${N}.`
+              ?`Done: ${finalPrimes.length} ${finalPrimes.length===1?"prime":"primes"} found up to ${N}.`
               :currentP
                 ?`Just crossed out multiples of ${currentP}. Next: multiples of ${remainingPrimes[0]}.`
                 :"Cross out multiples of 2, the first prime."}
@@ -1578,11 +1792,11 @@ function NT_S1({next,dark}){
               const isFoundPrime=!isCrossed&&nn>1&&(processedPrimes.includes(nn)||(done&&finalPrimes.includes(nn)))
               const col=PRIME_COLS[nn]||pal.sage
               return<div key={nn} style={{
-                aspectRatio:"1",borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+                aspectRatio:"1",borderRadius:6,display:"flex",alignItems:"center",justifyContent:"center",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
                 textDecoration:isCrossed?"line-through":"none",
-                background:isCurrent?pal.warm:isFoundPrime?col:isCrossed?(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.04)"):(dark?"rgba(255,255,255,0.06)":"#fff"),
-                color:isCurrent||isFoundPrime?"#fff":isCrossed?pal.bdr:pal.ink,
+                background:isCurrent?pal.warmF:isFoundPrime?col:isCrossed?(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.04)"):(dark?"rgba(255,255,255,0.06)":"#fff"),
+                color:TXT(isCurrent||isFoundPrime?"#fff":isCrossed?pal.bdr:pal.ink, dark),
                 border:`1px solid ${isCurrent?pal.warm:isFoundPrime?col:pal.bdr}`}}>
                 {nn}
               </div>
@@ -1590,6 +1804,8 @@ function NT_S1({next,dark}){
           </div>
         </div>
       </div>
+        </>},
+      ]}/>
     </motion.div>}
 
     {/* The two factorisations and the question each carry their own weight
@@ -1605,70 +1821,81 @@ function NT_S1({next,dark}){
         carrying its own full derivation while the distractors carry a phrase
         each makes the longest line the right one and leaves nothing to
         decide. */}
-    <MCQ dark={dark} topic="Reading exponents off" flavour="trap"
-      coachTip="A common divisor has to divide both numbers, so it can never come out larger than the smaller of them. That check costs nothing and does half the work here."
+    {/* A CARD OF DIRECTIONS IS NOT A FIX FOR A VANISHED PANEL. This used
+        to read "the question for this slide is the last stop on the route,
+        back on the Prime DNA tab", which is wayfinding written around a
+        tab strip that unmounts whatever you leave. The question still
+        waits for the rule it needs, and says what it is waiting for
+        instead of sending the reader somewhere. */}
+    {ftaStep<1&&<div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.85rem",
+      border:`1.5px solid ${pal.sage}55`,background:dark?`${pal.sage}0d`:`${pal.sage}07`,
+      fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+      <b style={{color:pal.sageT}}>gcd and lcm</b> look like two unrelated questions about the
+      same pair of numbers. They are one question, and the route above ends on why.
+    </div>}
+    {ftaStep>=1&&<MCQ dark={dark} topic="Three of the four" flavour="prove"
+      coachTip="You are not being asked to find the two numbers, and you could not: more than one pair fits what you are told."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
           marginBottom:"0.6rem"}}>
-          {[{n:"12",f:"2² × 3",c:pal.warm},{n:"18",f:"2 × 3²",c:pal.sage}].map(({n,f,c})=>(
+          {[{n:"gcd = 6",c:pal.warm},{n:"a × b = 216",c:pal.sage}].map(({n,c})=>(
             <span key={n} style={{display:"inline-flex",alignItems:"baseline",gap:"0.5rem",
               padding:"0.4rem 0.9rem",borderRadius:12,background:pal.card,
               border:`1.5px solid ${c}`}}>
-              <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",color:c,fontWeight:800}}>{n}</b>
-              <span style={{color:pal.ink2}}>=</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink,fontWeight:700}}>{f}</span>
+              <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",color:TXT(c, dark),fontWeight:800}}>{n}</b>
             </span>
           ))}
         </div>
         <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          What is <b style={{color:pal.viol}}>gcd(12, 18)</b>?
+          Two numbers you are never shown. What is their <b style={{color:pal.violT}}>lcm</b>?
         </div>
       </>}
       options={[
-        "6, taking the smaller power of each shared prime",
-        "36, taking the larger power of each shared prime",
-        "216, multiplying 12 by 18",
-        "2, the smallest prime the two of them share",
+        "36, from 216 ÷ 6",
+        "1296, from 216 × 6",
+        "210, from 216 − 6",
+        "Not enough: you would have to know the two numbers",
+      ]}
+      wrongNotes={[
+        null,
+        "That multiplies where the identity divides. gcd × lcm = a × b, so the lcm is the product taken down by the gcd, never taken up by it.",
+        "Subtraction has no part in this. The relation is a product, because between them the gcd and the lcm spend every prime exponent exactly once.",
+        "The two numbers themselves never enter. gcd × lcm = a × b, so a product and a gcd between them already pin the lcm down.",
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>Prime 2: 12 carries 2², 18 carries 2¹. gcd takes the minimum, so <strong>2¹</strong>.</>,
-          <>Prime 3: 12 carries 3¹, 18 carries 3². The minimum again, so <strong>3¹</strong>.</>,
-          <>Multiply what you collected: gcd = <strong>2×3 = 6</strong>.</>,
+          <>For each prime, the gcd takes the smaller exponent and the lcm takes the larger one. Between them they use every exponent in a and in b <strong>exactly once</strong>.</>,
+          <>So gcd × lcm = a × b, always. Here 6 × lcm = 216, which gives lcm = <strong>36</strong>.</>,
+          <>The two numbers never came into it, and could not have: 12 and 18 fit, and so do 6 and 36. Both pairs have gcd 6, product 216 and lcm 36.</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="And the lcm comes free">
-          12×18 = 216, divided by 6, gives <strong>lcm = 36</strong>. Which is the 36 sitting in
-          the options, put there on purpose: take the maxima instead of the minima and that is
-          exactly where you land.
+        <ExNote dark={dark} accent={pal.warm} label="Which is what an identity buys you">
+          Four quantities tied by one equation means any three of them hand you the fourth. That is
+          the difference between a rule you apply and a rule you can turn round.
         </ExNote>
       </>}
-      takeaway={<>Never work number by number. Each prime is its own small question, and gcd and lcm are the only two answers it takes: the smaller pile, or the bigger one.</>}
-      hint="Stop seeing 12 and 18. See 2s and 3s. How many 2s can you take and still divide both of them? Now the same question for 3, and there is nothing else left to ask."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
+      takeaway={<>min and max between them spend every exponent exactly once, so gcd × lcm = a × b. Any three of those four numbers give the fourth, and the two numbers themselves are often the three you do not need.</>}
+      hint="Do not hunt for the two numbers. Ask instead what the smaller exponent and the larger exponent, taken together for every prime, add up to."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Stop looking for a and b. Four quantities are tied by one identity here, three of them are printed in front of you, and the fourth follows by one division.")}}}
+    />}
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
-          A number is a list of exponents, and that is the whole trick.
+          A number is a list of exponents, and the trick ends there.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
-          Unique factorisation lets you stop treating integers as single lumps and
-          start treating them as{" "}
-          <b style={{color:pal.sageT,fontWeight:800}}>one exponent per prime</b>.
-          Divisibility becomes "every exponent is smaller". gcd becomes min, lcm
-          becomes max. Multiplication becomes addition of exponents. Almost every
-          hard-looking question in this module is easy once it is asked in these
-          coordinates.
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          Divisibility becomes <b style={{color:pal.sageT,fontWeight:800}}>every exponent is
+          smaller</b>, gcd becomes min, lcm becomes max, multiplication becomes addition. The hard
+          questions in this module are the easy ones asked in the wrong coordinates.
         </div>
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="FTA: exactly one factorisation · a number is its exponent list · gcd=min, lcm=max, and why · gcd×lcm=a×b"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Why the digit trick works →"/>
     </motion.div>}
   </>
 }
@@ -1709,11 +1936,11 @@ function NT_S2({next,dark}){
     return f
   }
   const grouped=factorize(n)
-  const factorStr=Object.entries(grouped).map(([p,e])=>e>1?`${p}^${e}`:p).join(' × ')
+  const factorStr=Object.entries(grouped).map(([p,e])=>e>1?`${p}${sup(e)}`:p).join(' × ')
 
   const rules=[
     {d:2,  pass:n%2===0,
-     why:`Last digit is ${digits.at(-1)}, ${digits.at(-1)%2===0?"even":"odd"}`,
+     why:`Last digit is ${digits[digits.length-1]}, ${digits[digits.length-1]%2===0?"even":"odd"}`,
      rule:"divisible by 2 ↔ last digit is even",
      mod:"10 ≡ 0 (mod 2), so only the last digit determines the remainder."},
     {d:3,  pass:n%3===0,
@@ -1721,7 +1948,7 @@ function NT_S2({next,dark}){
      rule:"divisible by 3 ↔ digit sum divisible by 3",
      mod:"10 ≡ 1 (mod 3), so every power of 10 leaves remainder 1 and a number ≡ its digit sum (mod 3)."},
     {d:5,  pass:n%5===0,
-     why:`Last digit is ${digits.at(-1)}, ${[0,5].includes(digits.at(-1))?"0 or 5":"not 0 or 5"}`,
+     why:`Last digit is ${digits[digits.length-1]}, ${[0,5].includes(digits[digits.length-1])?"0 or 5":"not 0 or 5"}`,
      rule:"divisible by 5 ↔ last digit is 0 or 5",
      mod:"10 ≡ 0 (mod 5), so only the last digit matters, and 0 and 5 are the only options."},
     {d:9,  pass:n%9===0,
@@ -1729,7 +1956,7 @@ function NT_S2({next,dark}){
      rule:"divisible by 9 ↔ digit sum divisible by 9",
      mod:"10 ≡ 1 (mod 9), the same reasoning as 3. Digit sum ≡ n (mod 9)."},
     {d:10, pass:n%10===0,
-     why:`Last digit is ${digits.at(-1)}, ${digits.at(-1)===0?"which is 0":"not 0"}`,
+     why:`Last digit is ${digits[digits.length-1]}, ${digits[digits.length-1]===0?"which is 0":"not 0"}`,
      rule:"divisible by 10 ↔ last digit is 0",
      mod:"10 ≡ 0 (mod 10), so the last digit is exactly n mod 10."},
     {d:11, pass:n%11===0,
@@ -1738,17 +1965,25 @@ function NT_S2({next,dark}){
      mod:"10 ≡ −1 (mod 11), so powers of 10 alternate ±1 and the digits alternate in sign."},
   ]
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"thinking",eyebrow:"Coach Pi",
        text:"Nobody ever told me why the digit sum thing works. Turns out there is a reason, and it is the same reason every time."},
     ]}/>
+    <Path stack dark={dark} col={pal.viol} beats={[
+    {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          Divisibility rules
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
@@ -1756,9 +1991,25 @@ function NT_S2({next,dark}){
         Add up the digits. If that divides by 3, so does the number.<br/>
         <span style={{color:pal.warmT}}>Why on earth should that work?</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,
+      {/* The heading asks why the digit sum test works and this card promises
+          two lines of proof, so it also says what the two lines wait on.
+          Without that the clock underneath reads as a change of subject
+          rather than as the thing the proof needs first. */}
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        You have just taken numbers apart into primes, where the division came out exact. The other half of the story is what happens when it does not: <b style={{color:pal.sandT,fontWeight:800}}>what is left over</b>.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.75rem"}}>
-        School handed these over as tricks. They are theorems, and the proof is two lines long.
+        School handed these over as tricks. <b style={{color:pal.sandT,fontWeight:800}}>They are theorems, and the proof is two lines long.</b>{" "}
+        Both lines wait on one idea: what a remainder really is. A clock is the quickest way to see it.
       </div>
 
       {/* Clock game: walk 17 steps around an m-hour clock and watch where you
@@ -1768,12 +2019,12 @@ function NT_S2({next,dark}){
         boxShadow:dark?`0 8px 32px ${pal.warm}22`:`0 5px 20px ${pal.warm}14`}}>
 
         {/* Header */}
-        <div style={{padding:"0.85rem 1.2rem",
+        <div className="kaus-cardx" style={{padding:"0.85rem 1.2rem",
           background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff8f0,#ffe4c4)",
           borderBottom:`1.5px solid ${pal.warm}30`}}>
           {/* The question is the hero, and the two lines of stage directions
               become one pill on the control. */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.35rem"}}>
             Start here, everything else follows
           </div>
@@ -1782,28 +2033,40 @@ function NT_S2({next,dark}){
             Walk 17 steps around a {modM}-hour clock.<br/>
             <span style={{color:pal.warmT}}>Where do you land?</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
             Wherever it lands <em>is</em> 17 mod {modM}.
           </div>
         </div>
 
-        <div style={{padding:"0.95rem 1.2rem",background:dark?"#0e0804":"#fffbf7"}}>
-          <div style={{display:"flex",gap:"0.35rem",flexWrap:"wrap",marginBottom:"0.85rem",alignItems:"center"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:700,color:pal.warmT}}>clock size m=</span>
+        <div className="kaus-cardx" style={{padding:"0.95rem 1.2rem",background:dark?"#0e0804":"#fffbf7"}}>
+          {/* TWO ROWS OF BARE DIGITS ON ONE SLIDE, and 2 and 3 appear in
+              both: these set the clock's size, the ones further down call
+              where step 17 lands. The words that tell them apart are
+              printed beside each row and nowhere in the buttons, so each
+              row is named. */}
+          <div role="group" aria-label="clock size"
+            style={{display:"flex",gap:"0.35rem",flexWrap:"wrap",marginBottom:"0.85rem",alignItems:"center"}}>
+            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.warmT}}>clock size m=</span>
             {[2,3,5,7,9,10,11].map(m=>(
               <motion.button key={m} whileHover={{scale:1.08,y:-1}} whileTap={{scale:0.93}}
                 onClick={()=>{setModM(m);setModSteps(0);setCallGuess(null)}}
-                style={{width:32,height:32,borderRadius:8,cursor:"pointer",
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:modM===m?800:600,
-                  background:modM===m?pal.warm:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                  color:modM===m?"#fff":pal.ink,border:`1.5px solid ${modM===m?pal.warm:pal.bdr}`}}>
+                style={{width:44,height:44,borderRadius:12,cursor:"pointer",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:modM===m?800:600,
+                  background:modM===m?pal.warmF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                  color:TXT(modM===m?"#fff":pal.ink, dark),border:`1.5px solid ${modM===m?pal.warm:pal.bdr}`}}>
                 {m}
               </motion.button>
             ))}
           </div>
 
           <div style={{display:"flex",gap:"1.2rem",flexWrap:"wrap",alignItems:"center",justifyContent:"center"}}>
-            <svg viewBox="0 0 200 200" width={180} height={180}>
+            {/* The chips above set the clock size and the readout beside it
+                counts the steps. The dial is where "every full lap is
+                invisible" stops being a sentence: the hand keeps walking
+                and keeps coming back to the same small ring of numbers,
+                and the one it is standing on is all that survives. */}
+            <svg role="img" aria-label={`A clock face with ${modM} positions round it, numbered 0 up to ${modM-1}. A hand points out from the centre, and after ${modSteps} ${modSteps===1?"step":"steps"} it is standing on ${modSteps%modM}, which is lit up while the others stay plain.`}
+              viewBox="0 0 200 200" width={240} height={240}>
               <circle cx={100} cy={100} r={92} fill={dark?"#0e0804":"#fffbf7"} stroke={pal.bdr} strokeWidth={2}/>
               {Array.from({length:modM},(_,i)=>i).map(i=>{
                 const angle=(i/modM)*2*Math.PI-Math.PI/2
@@ -1816,7 +2079,7 @@ function NT_S2({next,dark}){
                   <text x={x} y={y} textAnchor="middle" dominantBaseline="central"
                     fontSize={isCurrent?16:14} fontWeight={isCurrent?800:600}
                     fontFamily="'DM Mono',monospace"
-                    fill={isCurrent?pal.warm:(dark?"rgba(255,255,255,0.4)":"rgba(0,0,0,0.4)")}>{i}</text>
+                    fill={isCurrent?TXT(pal.warm, dark):axisLabel(dark)}>{i}</text>
                 </g>
               })}
               {(()=>{const angle=((modSteps%modM)/modM)*2*Math.PI-Math.PI/2
@@ -1831,24 +2094,30 @@ function NT_S2({next,dark}){
                 remainder feel like the only thing that survives. */}
             <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",alignItems:"flex-start",maxWidth:250}}>
               {callGuess===null?<>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                   color:pal.ink,lineHeight:1.45}}>
                   Call it before you walk. Which hour does step 17 land on?
                 </div>
-                <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
+                <div role="group" aria-label={`which hour step 17 lands on, on a clock of ${modM}`}
+                  style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
                   {Array.from({length:modM},(_,i)=>i).map(i=>(
                     <motion.button key={i} whileHover={{scale:1.12,y:-1}} whileTap={{scale:0.92}}
                       onClick={()=>setCallGuess(i)}
                       style={{width:38,height:38,borderRadius:9,cursor:"pointer",
                         border:`1.5px solid ${pal.warm}`,
                         background:dark?`${pal.warm}18`:`${pal.warm}0c`,
-                        fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:800,color:pal.warmT}}>
+                        fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:pal.warmT}}>
                       {i}
                     </motion.button>
                   ))}
                 </div>
               </>:<>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.warmT}}>
+                {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,color:pal.warmT}}>
                   step {modSteps} of 17
                 </div>
                 <div style={{display:"flex",gap:"0.4rem"}}>
@@ -1859,75 +2128,73 @@ function NT_S2({next,dark}){
                     onClick={()=>setModSteps(s=>Math.min(17,s+1))}
                     style={{padding:"0.45rem 1rem",borderRadius:9,border:"none",
                       cursor:modSteps<17?"pointer":"default",opacity:modSteps<17?1:0.5,
-                      background:pal.warm,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700}}>
+                      background:pal.warmF,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700}}>
                     step →
                   </motion.button>
                   <motion.button whileHover={{scale:1.06}} whileTap={{scale:0.93}}
                     onClick={()=>{setModSteps(0);setCallGuess(null)}}
                     style={{padding:"0.4rem 0.8rem",borderRadius:9,border:`1.5px solid ${pal.bdr}`,
-                      cursor:"pointer",background:"none",color:pal.ink2,fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:700}}>
+                      cursor:"pointer",background:"none",color:pal.ink2,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
                     ↺ call again
                   </motion.button>
                 </div>
                 <motion.div key={`${modSteps}-${modM}`} initial={{scale:1.15}} animate={{scale:1}}
                   transition={{type:"spring",stiffness:420,damping:17}}
-                  style={{fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:800,color:pal.sageT,
-                  padding:"0.45rem 0.8rem",borderRadius:8,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
+                  style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.sageT,
+                  padding:"0.45rem 0.8rem",borderRadius:6,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
                   {modSteps} ≡ {modSteps%modM} (mod {modM})
                 </motion.div>
                 {modSteps<17
-                  ?<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink2,lineHeight:1.5}}>
+                  ?<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.5}}>
                     You called <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{callGuess}</b>. Walk it out and see.
                   </div>
                   :<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-                    style={{padding:"0.55rem 0.8rem",borderRadius:10,
+                    style={{padding:"0.55rem 0.8rem",borderRadius:12,
                       border:`2px solid ${callGuess===17%modM?pal.sage:"#c04030"}`,
-                      background:callGuess===17%modM?(dark?`${pal.sage}18`:`${pal.sage}0c`):(dark?"rgba(192,64,48,0.16)":"rgba(192,64,48,0.08)"),
-                      fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.55}}>
+                      background:callGuess===17%modM?(dark?`${pal.sage}18`:`${pal.sage}0c`):(dark?"rgba(192,64,48,0.16)":"rgba(192,64,48,0.11)"),
+                      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>
                     {callGuess===17%modM
                       ?<>You called <b style={{color:pal.sageT}}>{callGuess}</b> and it landed on {17%modM}.</>
-                      :<>You called <b style={{color:"#c04030"}}>{callGuess}</b>, it landed on <b style={{color:pal.warmT}}>{17%modM}</b>.</>}
+                      :<>You called <b style={{color:TXT("#c04030", dark)}}>{callGuess}</b>, it landed on <b style={{color:pal.warmT}}>{17%modM}</b>.</>}
                     {" "}Seventeen steps is {Math.floor(17/modM)} whole lap{Math.floor(17/modM)!==1?"s":""} of {modM}, and then {17%modM} more.
                   </motion.div>}
               </>}
             </div>
           </div>
 
-          {/* The third line states what the clock demonstrates. Without a
-              stated claim it is a free playground, and stepping around it
-              reads as a toy. */}
-          <div style={{marginTop:"0.85rem",display:"grid",
-            gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:"0.5rem"}}>
-            {[
-              {k:"Change",v:<>the size of the clock, then call the landing spot before you walk</>},
-              {k:"Watch",v:<>how little of the 17 survives the walk</>},
-              {k:"It proves",v:<>every full lap is invisible, so only the <b style={{color:pal.warmT}}>remainder</b> can possibly matter</>},
-            ].map(({k,v},i)=>(
-              <div key={i} style={{borderRadius:11,padding:"0.55rem 0.75rem",
-                background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.8)",
-                border:`1.5px solid ${i===2?pal.warm:pal.bdr}`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-                  letterSpacing:"0.08em",textTransform:"uppercase",
-                  color:i===2?pal.warmT:pal.ink2,marginBottom:"0.2rem"}}>{k}</div>
-                <div style={{fontSize:"1.06rem",color:pal.ink,lineHeight:1.5}}>{v}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{marginTop:"0.85rem",padding:"0.7rem 0.95rem",borderRadius:11,
+          <div style={{marginTop:"0.85rem",padding:"0.7rem 0.95rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-            <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.8}}>
-              Every full lap of {modM} steps brings you right back to where you started,
-              so only the leftover steps, the remainder, decide where you land.
-              That leftover is exactly what <strong style={{color:pal.warmT}}>mod {modM}</strong> means:
-              17 and {17%modM} are <em>interchangeable</em> for anything about dividing by {modM}.
-              That is the trick every rule below relies on.
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+              {/* THIS CARD USED TO PRINT THE ANSWER. It read "17 and
+                  {"{17%modM}"} are interchangeable", two centimetres under
+                  a row of buttons asking the reader to call where step 17
+                  lands, so "call it before you walk" was dead on arrival.
+                  It names the mechanic now and leaves the number to the
+                  walk. */}
+              {/* TWO BEATS FOR ONE IDEA. "Only the leftover decides where
+                  you land" and "that leftover is exactly what mod m means"
+                  are the same sentence twice, the second one adding only
+                  the name. Named in the first. */}
+              <ExBeats dark={dark} accent={pal.warm} beats={[
+                {k:"Why only the leftover matters", read:<>Every full lap of {modM} steps brings
+                  you right back to where you started, so <b style={{color:pal.sandT,fontWeight:800}}>only the
+                  leftover steps, the remainder, decide where you land</b>. That leftover is
+                  what <strong style={{color:pal.warmT}}>mod {modM}</strong> means: a number and
+                  its remainder are <em>interchangeable</em> for anything about dividing by
+                  {" "}{modM}.</>},
+              ]}/>
             </div>
           </div>
         </div>
       </div>
     </motion.div>
 
+    {/* The two rules and the proof they buy stood behind a cue bar of their
+        own. The paragraph at the top of this slide promises that the proof is
+        two lines long, so a reader who taps nothing was promised a proof and
+        given a clock, and the rules the proof quotes were behind the same bar.
+        Both cards belong to the opening beat, in this order: the rules first,
+        because the proof cites them as the two rules above. */}
     {/* Modular arithmetic is a NUMBER SYSTEM, not a notation for the
         leftover, and the fact that makes it one, that congruences may be
         added and multiplied, is these two lines. Without them the digit sum
@@ -1936,67 +2203,29 @@ function NT_S2({next,dark}){
         later slide is an application of the two. The caveat about division is
         the case that breaks a naive reading, and it is the mistake people
         actually make. */}
-    <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"0.9rem",
-      border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.3rem"}}>
-        Why this is a whole chapter and not a notation
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.62rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.3,marginBottom:"0.5rem"}}>
-        Modular arithmetic is ordinary arithmetic, done on{" "}
-        <span style={{color:pal.viol}}>remainders</span>.
-      </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
-        Replacing a number by its remainder is not just a shorthand. You can do it{" "}
-        <b style={{color:pal.viol,fontWeight:800}}>in the middle of a calculation</b>{" "}
-        and the answer still comes out right, because these two rules hold:
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem",
-        marginBottom:"0.85rem"}}>
-        {[
-          {f:"a + c ≡ b + d",b:<>if a ≡ b and c ≡ d (mod m)</>},
-          {f:"a × c ≡ b × d",b:<>if a ≡ b and c ≡ d (mod m)</>},
-        ].map(({f,b},i)=>(
-          <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
-            border:`1.5px solid ${pal.viol}`,textAlign:"center"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,
-              color:pal.viol,lineHeight:1.35,marginBottom:"0.2rem"}}>{f}</div>
-            <div style={{fontSize:"1.04rem",color:pal.ink2,lineHeight:1.5}}>{b}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
-        So you never have to carry big numbers. To find 7¹⁰⁰ mod 13 you reduce after
-        every step and never handle a number above 12. That one permission is what
-        turns "impossible to compute" into{" "}
-        <b style={{color:pal.viol,fontWeight:800}}>a few lines</b>, and it is the
-        engine under every remaining slide in this module.
-      </div>
-      <div style={{borderRadius:12,padding:"0.8rem 0.9rem",marginBottom:"0.85rem",
-        background:pal.card,border:`1.5px dashed ${pal.warm}`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-          letterSpacing:"0.06em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.25rem"}}>
-          But not division
-        </div>
-        <div style={{fontSize:"1.1rem",color:pal.ink,lineHeight:1.65}}>
-          Add and multiply freely. Cancelling is where people get hurt:{" "}
-          <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>2×3 ≡ 2×8 (mod 10)</span>{" "}
-          because 6 and 16 both leave 6, yet 3 and 8 are nothing alike mod 10. The
-          2 cannot be cancelled. Dividing in modular arithmetic is a real operation
-          with real conditions, and assuming it works is the classic beginner's
-          mistake.
-        </div>
-      </div>
-      <div style={{fontSize:"1.16rem",color:pal.ink2,lineHeight:1.7}}>
-        Keep those two lines. The divisibility tests below, Fermat's little theorem
-        and the encryption at the end of this module are all the same two rules,
-        pointed at different questions.
+    {/* THE SIGN GOES WHERE IT IS FIRST WRITTEN, which is the two rules
+        directly below this, not the test cards further down where this
+        gloss used to sit. A reader met ≡ four times in those rules before
+        anything said how to read it, and a symbol you cannot read is a
+        reason to stop following the argument. */}
+    <div style={{borderRadius:12,padding:"0.8rem 0.95rem",marginBottom:"0.75rem",
+      borderLeft:`5px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}0a`}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.viol, dark),
+        marginBottom:"0.4rem"}}>how to read the ≡ sign</div>
+      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <b style={{color:TXT(pal.viol, dark)}}>a ≡ b (mod m)</b> is read “a and b land on
+        the same hour of the m-clock”: they leave the same remainder when divided by m. So
+        17 ≡ 2 (mod 5), because both leave 2. It is not a new operation, it is a way of
+        saying two numbers agree, the way = says they are equal.
       </div>
     </div>
 
+
+    </>},
+    {cue:"Put a number in and watch every test at once", node:<>
     {/* Input + number anatomy */}
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.warm}45`,
       boxShadow:dark?`0 4px 18px ${pal.warm}18`:`0 3px 12px ${pal.warm}10`}}>
 
@@ -2013,12 +2242,12 @@ function NT_S2({next,dark}){
             if(!isNaN(v)){setNum(v);setRevealed(false)}
           }}
           maxLength={5} inputMode="numeric"
-          style={{width:140,padding:"0.5rem 0.75rem",borderRadius:10,
+          aria-label="A number to factorise"
+          style={{width:140,padding:"0.5rem 0.75rem",borderRadius:12,
             border:`2px solid ${pal.warm}60`,
             background:dark?"rgba(0,0,0,0.3)":"rgba(255,255,255,0.9)",
-            color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",
-            fontWeight:700,outline:"none",textAlign:"center"}}
-          autoFocus
+            color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
+            fontWeight:700,outline:"none",textAlign:"center"}} 
         />
         {/* Primality: prominent */}
         {/* 0 and 1 are neither prime nor composite, and 1 is the reason the
@@ -2029,15 +2258,15 @@ function NT_S2({next,dark}){
             background:unit?(dark?`${pal.sand}22`:`${pal.sand}12`):prime?(dark?`${pal.sage}22`:`${pal.sage}0e`):(dark?"rgba(192,64,48,0.18)":"rgba(192,64,48,0.1)"),
             border:`1.5px solid ${unit?pal.sand:prime?pal.sage+"60":"#c0403060"}`,
             display:"flex",alignItems:"center",gap:"0.5rem"}}>
-          <span style={{fontSize:"1rem"}}>{unit?"·":prime?"⚛":"✗"}</span>
+          <span style={{fontSize:"1.12rem"}}>{unit?"·":prime?"⚛":"✗"}</span>
           <div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
-              color:unit?pal.sandT:prime?pal.sageT:"#c04030",lineHeight:1.25}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              color:TXT(unit?pal.sandT:prime?pal.sageT:"#c04030", dark),lineHeight:1.25}}>
               {unit?"neither":prime?"prime":"composite"}
             </div>
-            {unit&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",
+            {unit&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
               color:pal.ink2,lineHeight:1.2}}>{n===1?"no prime factors at all":"every number divides it"}</div>}
-            {!unit&&!prime&&factorStr&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
+            {!unit&&!prime&&factorStr&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
               color:pal.ink2,lineHeight:1}}>{factorStr}</div>}
           </div>
         </motion.div>
@@ -2051,7 +2280,7 @@ function NT_S2({next,dark}){
             background:dark?`${pal.warm}18`:`${pal.warm}0c`,
             border:`1.5px solid ${pal.warm}40`,
             display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",fontWeight:700,color:pal.warmT}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>
             {d}
           </div>
         ))}
@@ -2063,34 +2292,34 @@ function NT_S2({next,dark}){
       {rules.map(({d,pass,why,rule,mod})=>{
         const col=pass?pal.sage:"#c04030"
         return<motion.div key={d} layout
-          style={{borderRadius:13,overflow:"hidden",
+          style={{borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`,
             boxShadow:pass?`0 3px 14px ${pal.sage}18`:`0 2px 8px #c0403014`}}>
 
           {/* Header: verdict */}
           <div style={{padding:"0.6rem 1rem",
-            background:pass?(dark?`${pal.sage}16`:`${pal.sage}09`):(dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.07)"),
+            background:pass?(dark?`${pal.sage}16`:`${pal.sage}09`):(dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.11)"),
             borderBottom:`1.5px solid ${col}20`,
             display:"flex",alignItems:"center",gap:"0.8rem"}}>
             {/* Verdict badge */}
-            <div style={{width:42,height:42,borderRadius:10,flexShrink:0,
+            <div style={{width:42,height:42,borderRadius:12,flexShrink:0,
               background:col,
               display:"flex",flexDirection:"column",alignItems:"center",
               justifyContent:"center",gap:"0px",
               boxShadow:`0 3px 10px ${col}50`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 fontWeight:700,color:"rgba(255,255,255,0.8)",lineHeight:1}}>÷</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                 fontWeight:700,color:"#fff",lineHeight:1}}>{d}</div>
             </div>
             <div style={{flex:1}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                fontWeight:800,color:col,marginBottom:"0.15rem"}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                fontWeight:800,color:TXT(col, dark),marginBottom:"0.15rem"}}>
                 {pass?"✓":"✗"}{" "}{n} {pass?"is divisible by":"is not divisible by"} {d}
               </div>
               {/* Rule: the theorem, always visible */}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-                fontWeight:700,color:col,opacity:0.8}}>{rule}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                fontWeight:700,color:TXT(col, dark)}}>{rule}</div>
             </div>
           </div>
 
@@ -2098,15 +2327,15 @@ function NT_S2({next,dark}){
           <div style={{padding:"0.7rem 1rem",background:dark?"#0a0806":"#fff",
             display:"flex",flexDirection:"column",gap:"0.35rem"}}>
             {/* The specific calculation for this number */}
-            <div style={{padding:"0.4rem 0.7rem",borderRadius:8,
+            <div style={{padding:"0.4rem 0.7rem",borderRadius:6,
               background:dark?`${col}10`:`${col}07`,
               borderLeft:`3px solid ${col}`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
+              fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,color:pal.ink,lineHeight:1.55}}>
               {why}
             </div>
             {/* The modular reason */}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink2,lineHeight:1.65}}>{mod}</div>
           </div>
         </motion.div>
@@ -2116,9 +2345,9 @@ function NT_S2({next,dark}){
     {/* Why it works: deeper */}
     {!revealed&&<motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
       onClick={()=>setRevealed(true)}
-      style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",
-        background:pal.warm,color:"#fff",cursor:"pointer",marginBottom:"0.85rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+      style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",
+        background:pal.warmF,color:"#fff",cursor:"pointer",marginBottom:"0.85rem",
+        fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
         boxShadow:`0 4px 16px ${pal.warm}50`}}>
       {/* A button label has to say what pressing it DOES. A question names
           the topic and leaves the reader to guess that the answer is behind
@@ -2127,12 +2356,12 @@ function NT_S2({next,dark}){
     </motion.button>}
 
     {revealed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
         border:`2px solid ${pal.warm}45`}}>
       <div style={{padding:"0.7rem 1rem",
         background:dark?`${pal.warm}14`:`${pal.warm}09`,
         borderBottom:`1px solid ${pal.warm}25`,
-        fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:700,
+        fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
         color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
         All of them, at once
       </div>
@@ -2145,25 +2374,27 @@ function NT_S2({next,dark}){
           // that makes all three obvious until last.
           {bold:true,col:pal.warm,
            t:"One number decides every rule on this slide: 10 mod m. The rest is reading that answer out loud."},
-          {t:"Any number N = dₙ×10ⁿ + … + d₁×10 + d₀, so what each place is worth mod m is whatever 10^k is worth mod m."},
+          {t:"Any number N = dₙ×10ⁿ + … + d₁×10 + d₀, so what each place is worth mod m is whatever 10ᵏ is worth mod m."},
           {t:"10 ≡ 1 (mod m)  →  every power of 10 is 1, so N ≡ d₀+d₁+…+dₙ  →  digit sum rule. Works for m=3 and m=9."},
           {t:"10 ≡ 0 (mod m)  →  all higher powers vanish, so N ≡ d₀  →  last digit only. Works for m=2, 5, 10."},
           {t:"10 ≡ −1 (mod m)  →  powers alternate +1/−1, so N ≡ d₀−d₁+d₂−…  →  alternating digit sum. Works for m=11."},
           {bold:true,col:pal.warm,
            t:"So there is nothing here to memorise. Work out 10 mod m and the test falls out on its own."},
         ].map(({bold,t,col},i)=>(
-          <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:10,
+          <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
             background:bold?(dark?`${pal.warm}14`:`${pal.warm}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
             borderLeft:`3px solid ${bold?pal.warm:pal.warm+"35"}`,
             fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
             fontSize:bold?"1.08rem":"1.15rem",fontWeight:bold?700:400,
-            color:bold?(col||pal.warmT):pal.ink,lineHeight:bold?1.6:1.82}}>
+            color:TXT(bold?(col||pal.warmT):pal.ink, dark),lineHeight:bold?1.6:1.82}}>
             {fixExp(t)}
           </div>
         ))}
       </div>
     </motion.div>}
 
+    {/* The MCQ lives inside the second gate: the d = 9 rule and the
+        10 ≡ 1 (mod 9) derivation it rests on are both stated only there. */}
     {/* The prompt and the hint both point at why the rule is allowed to
         exist, which is what the slide has just taught, rather than being a
         bare yes/no line and the rule restated as an instruction. */}
@@ -2176,9 +2407,9 @@ function NT_S2({next,dark}){
         before any arithmetic is attempted; the working belongs in the ExSteps
         below and in the hint. */}
     <MCQ dark={dark} topic="A rule you can now prove" flavour="prove"
-      coachTip="Endings settle 2, 5 and 10, because those numbers divide 10. Nine does not divide 10, so the last digit is silent about it."
+      coachTip="Endings settle 2, 5 and 10, because those divide 10. Nine does not, so the last digit has nothing to say."
       q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.warmT,lineHeight:1.2,marginBottom:"0.4rem",textAlign:"center",
           wordBreak:"break-word"}}>
           918,274,635
@@ -2190,7 +2421,12 @@ function NT_S2({next,dark}){
       options={[
         "Yes, its digit sum comes out a multiple of 9",
         "No, it ends in 5, so only 5 divides it",
-        "Can't tell, the number is too large to check",
+        "Can’t tell, the number is too large to check",
+      ]}
+      wrongNotes={[
+        null,
+        "The last digit settles 2, 5 and 10, and nothing else. The test for 9 runs over every digit, because 10 leaves a remainder of 1 mod 9 and so does every power of it.",
+        "Size is the one thing the test removes. Adding nine digits is less work than any division, and it is a theorem rather than an estimate.",
       ]}
       correct={0}
       explanation={<>
@@ -2199,57 +2435,228 @@ function NT_S2({next,dark}){
           <>And you can now say <i>why</i> rather than just that it works: <strong>10 ≡ 1 (mod 9)</strong>, so every power of ten is ≡ 1 as well.</>,
           <>Congruences multiply, so each digit contributes just itself and the number is congruent to its digit sum. That holds for any number, however large.</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Two tests, no conflict">
-          It is also divisible by 5, since it ends in 5. Divisibility by 9 and by 5 are independent
-          questions, and both answers here happen to be yes.
-        </ExNote>
+        {/* A NOTE THAT ANSWERS A QUESTION NOBODY ASKED. "It is also
+            divisible by 5, and the two are independent" arrived after a
+            CORRECT answer and put a doubt there that was not there before.
+            The reader who actually has that doubt is the one who picked the
+            5 option, and its wrong note already meets them. */}
       </>}
       takeaway={<>A divisibility test is not a trick anybody found. It is what the powers of ten happen to be worth mod that divisor, so knowing 10 mod m is enough to rebuild the test from nothing.</>}
       hint="Ask what 10 is worth mod 9. Then 100, then 1000, and watch them all come out the same. If every place value is worth 1, there is nothing left of the number except its digits."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("That answer claims a number ending in 5 can have no other divisors. 15 ends in 5 and 3 goes into it, so the claim is dead before the big number is touched.")}}}
     />
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      {/* One case per row, each with the rule it produces, rather than two
-          dense flat lines carrying three separate cases. */}
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>
-          There is one number behind all of them: <span style={{color:pal.sageT}}>10 mod m</span>.
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:"0.5rem"}}>
-          {[
-            {c:"10 ≡ 1",r:"digit sum",m:"m = 3, 9"},
-            {c:"10 ≡ 0",r:"last digit only",m:"m = 2, 5, 10"},
-            {c:"10 ≡ −1",r:"alternating sum",m:"m = 11"},
-          ].map(({c,r,m},i)=>(
-            <div key={i} style={{borderRadius:11,padding:"0.6rem 0.8rem",background:pal.card,
-              border:`1.5px solid ${pal.sage}55`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-                color:pal.sageT,lineHeight:1.3}}>{c}</div>
-              <div style={{fontSize:"1.1rem",color:pal.ink,lineHeight:1.5,fontWeight:600}}>{r}</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",color:pal.ink2,
-                marginTop:"0.15rem"}}>{m}</div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* THE SAME FACT, FOR THE FIFTH TIME ON ONE SLIDE. 10 mod m deciding
+          every test is stated in the footer of each of the six test cards,
+          then in the "all of them, at once" panel with these exact three
+          rows, then here with the three rows again, then in the question's
+          own point, then on the badge. The panel above states it at the
+          moment the six tests have just been watched, which is where it
+          belongs; a reader who has since answered a question about it does
+          not need the same three cards dealt a second time. */}
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="mod = arithmetic on remainders · congruences add and multiply, never cancel · 10 mod m decides the test"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="The algorithm nobody replaced →"/>
     </motion.div>}
+    </>},
+    ]}/>
+  </>
+}
+
+// The staging band the other chapters use: full column width, says what is
+// coming, and puts the join at the top of the screen when pressed.
+function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+  const pal = P(dark)
+  return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
+    step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
+}
+
+function NT_S2B({next, dark}) {
+  // TWO CARDS, AND THE SECOND ONE IS THE ANSWER TO THE HEADING. What the
+  // bar buys you, and then the two lines that make the digit test true:
+  // laid down together they read as one long card with a rule in the
+  // middle of it. The reason waits until the reader asks for it.
+  const [why, setWhy] = useState(false)
+  const pal=P(dark)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"thinking",eyebrow:"Coach Pi",
+       text:"The digit test works, and the reason is two lines long. Worth knowing which two."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.viol, dark),marginBottom:"0.3rem"}}>
+      What the ≡ buys you
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.5vw,1.7rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      The digit test works. <span style={{color:pal.violT}}>Here is the two-line reason.</span>
+    </div>
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"0.9rem",
+      border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+        {/* The eyebrow used to read "Why this is a whole chapter and not a
+            notation", which is an argument about the syllabus. A reader
+            halfway through a clock wants to know what the card says, not
+            why it deserves to exist. */}
+        What mod actually lets you do
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:pal.ink,
+        lineHeight:1.3,marginBottom:"0.5rem"}}>
+        Modular arithmetic is ordinary arithmetic, done on{" "}
+        <span style={{color:pal.violT}}>remainders</span>.
+      </div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+        Replacing a number by its remainder is not just a shorthand. You can do it{" "}
+        <b style={{color:pal.violT,fontWeight:800}}>in the middle of a calculation</b>{" "}
+        and the answer still comes out right, because these two rules hold:
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem",
+        marginBottom:"0.85rem"}}>
+        {[
+          {f:"a + c ≡ b + d",b:<>if a ≡ b and c ≡ d (mod m)</>},
+          {f:"a × c ≡ b × d",b:<>if a ≡ b and c ≡ d (mod m)</>},
+        ].map(({f,b},i)=>(
+          <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
+            border:`1.5px solid ${pal.viol}`,textAlign:"center"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+              color:pal.violT,lineHeight:1.35,marginBottom:"0.2rem"}}>{f}</div>
+            <div style={{fontSize:"1.03rem",color:pal.ink2,lineHeight:1.5}}>{b}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+        So you never have to carry big numbers. To find 7¹⁰⁰ mod 13 you reduce after
+        every step and never handle a number above 144, however large the exponent. That one permission turns
+        “impossible to compute” into{" "}
+        <b style={{color:pal.violT,fontWeight:800}}>a few lines</b>.
+      </div>
+      <div style={{borderRadius:12,padding:"0.8rem 0.9rem",marginBottom:"0.85rem",
+        background:pal.card,border:`1.5px dashed ${pal.warm}`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.06em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.25rem"}}>
+          But not division
+        </div>
+        <div style={{minHeight:44,fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+          {/* "Two of the three are free: add and multiply as you like" was
+              the two rule cards directly above, said a third time, inside
+              a card whose heading is already But not division. */}
+          <ExBeats dark={dark} accent={pal.warm} beats={[
+            {k:"The third is where people get hurt", read:<>
+              <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>2×3 ≡ 2×8 (mod 10)</span>,
+              because 6 and 16 both leave 6, yet 3 and 8 are nothing alike mod 10. The 2 cannot
+              be cancelled: dividing has real conditions, and assuming it does not is the classic
+              mistake.</>},
+          ]}/>
+        </div>
+      </div>
+      {/* THIS LINE NAMED TWO THINGS THE READER HAS NOT MET. "Fermat's
+          little theorem and the encryption at the end of this module" is a
+          promise about pages nobody has opened, dropped into the middle of
+          an argument about remainders: at that moment it can only be read as
+          "what is that, and why is it here". The claim worth making is about
+          what is on THIS slide. */}
+      {/* "Keep those two lines. Everything below is those same two rules
+          pointed at a different question" stood here, and the proof two
+          screens down ends "that is the whole proof, and it used nothing but
+          the two rules above". The promise and the receipt say the same
+          thing; the receipt is the one that has been earned. */}
+      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        Keep those two lines.
+      </div>
+    </div>
+
+    <ContinueButton dark={dark} color={pal.violT} done={why}
+      onClick={()=>setWhy(true)} label="The two-line reason the digit test works"/>
+    {why && <>
+    {/* THE HEADING OF THIS SLIDE ASKS WHY THE DIGIT SUM TEST WORKS AND THE
+        CARD UNDER IT PROMISES TWO LINES OF PROOF, and the slide used to hand
+        those lines to whoever pressed a button two beats further on, mixed
+        into the general case for every m. The two rules above are everything
+        the argument needs, so it is paid here, on 3, at the length it was
+        advertised as. The general version stays where it is: it is a
+        different claim, that one number decides every test. */}
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
+      border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
+        {/* The eyebrow used to read "The two lines promised at the top",
+            which is the slide keeping its own accounts out loud. It names
+            the proof now. */}
+        The proof, in two lines
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:pal.ink,
+        lineHeight:1.3,marginBottom:"0.6rem"}}>
+        Why <span style={{color:pal.sageT}}>adding up the digits</span> settles divisibility by 3.
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.75rem"}}>
+        {[
+          {k:"10 ≡ 1 (mod 3)",
+           t:<>Congruences multiply, so 10×10 ≡ 1×1, and <b style={{color:pal.sageT,fontWeight:800}}>every power of ten is ≡ 1</b> as well.</>},
+          {k:"N = dₙ×10ⁿ + … + d₁×10 + d₀",
+           t:<>Every place value is worth 1, so nothing survives except <b style={{color:pal.sageT,fontWeight:800}}>N ≡ dₙ + … + d₁ + d₀</b>, which is the digit sum.</>},
+        ].map(({k,t},i)=>(
+          <div key={i} style={{display:"flex",alignItems:"baseline",gap:"0.7rem",flexWrap:"wrap",
+            padding:"0.6rem 0.85rem",borderRadius:12,background:pal.card,
+            borderLeft:`3px solid ${pal.sage}`}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+              color:pal.sageT,lineHeight:1.5}}>{k}</span>
+            <span style={{flex:"1 1 190px",minWidth:0,fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.6}}>{t}</span>
+          </div>
+        ))}
+      </div>
+      {/* THE COLLAPSE, DRAWN, ON THE NUMBER THE PARAGRAPH BELOW USES.
+          "Every place value is worth 1, so nothing survives except the
+          digit sum" is three columns losing their hundreds and tens in
+          front of you, and this is the one slide in the chapter where a
+          reader can check the claim against a number they can add up in
+          their head. */}
+      <svg viewBox="0 0 330 158" role="img"
+        aria-label="The number 126 split into its three places. The hundreds column, the tens column and the units column each come out as 1 on a 3-clock, so the number itself lands on 1 plus 2 plus 6, which is 9."
+        style={{width:"100%",maxWidth:340,display:"block",margin:"0 auto 0.75rem"}}>
+        {[{cx:70,d:"1",p:"×100"},{cx:165,d:"2",p:"×10"},{cx:260,d:"6",p:"×1"}].map(({cx,d,p})=>(
+          <g key={p}>
+            <rect x={cx-28} y={10} width={56} height={46} rx={10} fill="none"
+              stroke={pal.sage} strokeWidth={2}/>
+            <text x={cx} y={43} textAnchor="middle" fontSize={24} fontWeight={800}
+              fontFamily="'DM Mono',monospace" fill={pal.ink}>{d}</text>
+            <text x={cx} y={76} textAnchor="middle" fontSize={20} fontWeight={700}
+              fontFamily="'DM Mono',monospace" fill={pal.ink2}>{p}</text>
+            <line x1={cx} y1={86} x2={cx} y2={104} stroke={pal.sage} strokeWidth={2}/>
+            <polygon points={`${cx},${110} ${cx-5},${100} ${cx+5},${100}`} fill={pal.sage}/>
+            <text x={cx} y={132} textAnchor="middle" fontSize={20} fontWeight={800}
+              fontFamily="'DM Mono',monospace" fill={TXT(pal.sage, dark)}>≡ 1</text>
+          </g>
+        ))}
+        <text x={165} y={154} textAnchor="middle" fontSize={20} fontWeight={800}
+          fontFamily="'DM Mono',monospace" fill={pal.ink}>126 ≡ 1 + 2 + 6 = 9</text>
+      </svg>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        Congruent numbers are divisible by 3 together or not at all, so 126 and 1+2+6 = 9 are{" "}
+        <b style={{color:pal.sageT,fontWeight:800}}>one question asked twice</b>. That is the
+        whole proof, and it used nothing but the two rules above.
+      </div>
+    </div>
+    </>}
+    <Next dark={dark} onClick={next} label="Now put a number in →"/>
   </>
 }
 
 function NT_S3({next,dark}){
   const tally = useSlideTallies()
   const pal=P(dark)
-  const[a,setA]=useState(48)
-  const[b,setB]=useState(18)
-  const[aIn,setAIn]=useState("48")
-  const[bIn,setBIn]=useState("18")
+  // Not 48 and 18: phase 0 is built on that pair and prints its whole
+  // remainder chain, 48, 18, 12, 6, 0, both in words and as chips, so the
+  // three answers the guessing game asks for were already on the previous
+  // tab. 252 and 105 run 252, 105, 42, 21, 0: four steps, which also
+  // exercises the "took 4 steps" branch below.
+  const[a,setA]=useState(252)
+  const[b,setB]=useState(105)
+  const[aIn,setAIn]=useState("252")
+  const[bIn,setBIn]=useState("105")
   const[phase,setPhase]=useState(0) // 0=insight, 1=algorithm
   const[step,setStep]=useState(-1)
   const[ans,setAns]=useState(null)
@@ -2310,7 +2717,7 @@ function NT_S3({next,dark}){
   // common divisors come from the hard-coded pair the two lists highlight,
   // not from the live (a, b). Taken from the live pair, the slide highlights
   // nothing, lists the common divisors of a different pair and still calls
-  // the answer 6 once the algorithm has been run on something else in tab ②.
+  // the answer 6 once the algorithm has been run on something else in part two.
   const EX_PAIR=[48,18]
   const common=divisors(EX_PAIR[0]).filter(d=>EX_PAIR[1]%d===0)
   const exGcd48_18=common[common.length-1]
@@ -2325,38 +2732,68 @@ function NT_S3({next,dark}){
       return next
     })
   }
-  const matchesSoFar=[...testedDivisors].every(d=>((48%d===0)&&(18%d===0))===((18%d===0)&&(12%d===0)))
+
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
 
   return<>
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"This one is 2,300 years old and nobody has found anything faster. Not for want of trying."}]}/>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <SlideIntro dark={dark} beats={[{mood:"challenge",eyebrow:"Coach Pi",text:"This one is 2,300 years old and nobody has found anything faster. Not for want of trying."}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          The Euclidean algorithm
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.65rem"}}>
         The oldest algorithm anyone still runs.<br/>
-        <span style={{color:pal.warmT}}>Nothing has beaten it in 2,300 years.</span>
+        <span style={{color:pal.warmT}}>Nothing has replaced it in 2,300 years.</span>
       </div>
       {/* The one identity the whole slide rests on is the hero, and the prose
           around it is a single framing sentence. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        {/* The heading above says "the oldest algorithm anyone still runs,
+            nothing has replaced it in 2,300 years", so "and it is still the
+            one everything runs" was the same sentence one line later. */}
+        A remainder is now something you can produce on demand. Euclid built a whole algorithm
+        out of nothing else.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.6rem"}}>
         The greatest common divisor is the biggest number that goes into both. The obvious way to
         find it is to list every divisor of each. Euclid never lists a single one.
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.9rem",fontWeight:800,
-        lineHeight:1.3,marginBottom:"0.85rem",textAlign:"center",wordBreak:"break-word"}}>
-        <span style={{color:pal.ink}}>gcd(</span><span style={{color:pal.warmT}}>a</span>
-        <span style={{color:pal.ink}}>, </span><span style={{color:pal.sageT}}>b</span>
-        <span style={{color:pal.ink}}>) = gcd(</span><span style={{color:pal.sageT}}>b</span>
-        <span style={{color:pal.ink}}>, </span><span style={{color:pal.warmT}}>a</span>
-        <span style={{color:pal.ink}}> mod </span><span style={{color:pal.sageT}}>b</span>
-        <span style={{color:pal.ink}}>)</span>
+      {/* THE IDENTITY IS THE SLIDE, SO IT MAY NOT BREAK WHEREVER IT LIKES.
+          At a flat 2rem it needs about 500px and a phone has 318, so
+          wordBreak cut it into three ragged lines with a lone "b)" at the
+          end. It breaks at the equals sign now, which is the one place a
+          reader would break it, and each half holds its own line. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.3rem,5.6vw,2rem)",
+        fontWeight:800,lineHeight:1.3,marginBottom:"0.85rem",textAlign:"center"}}>
+        <div className="kaus-nowrap-wide">
+          <span style={{color:pal.ink}}>gcd(</span><span style={{color:pal.warmT}}>a</span>
+          <span style={{color:pal.ink}}>, </span><span style={{color:pal.sageT}}>b</span>
+          <span style={{color:pal.ink}}>)</span>
+        </div>
+        <div className="kaus-nowrap-wide">
+          <span style={{color:pal.ink}}>= gcd(</span><span style={{color:pal.sageT}}>b</span>
+          <span style={{color:pal.ink}}>, </span><span style={{color:pal.warmT}}>a</span>
+          <span style={{color:pal.ink}}> mod </span><span style={{color:pal.sageT}}>b</span>
+          <span style={{color:pal.ink}}>)</span>
+        </div>
       </div>
       {/* Why the identity is worth having, given that the previous slide
           already computes gcds from prime factorisations: Euclid never
@@ -2364,89 +2801,79 @@ function NT_S3({next,dark}){
           computer can factor. That gap between easy to gcd and impossible to
           factor is not trivia here, it is the exact gap RSA lives in, two
           slides from now. */}
-      <div style={{borderRadius:16,padding:"1.05rem 1.15rem",marginBottom:"0.85rem",
+      <div className="kaus-cardx" style={{borderRadius:16,padding:"1.05rem 1.15rem",marginBottom:"0.85rem",
         border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,color:pal.ink,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,color:pal.ink,
           lineHeight:1.35,marginBottom:"0.5rem"}}>
           Why bother, when you can just factor both?
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:"0.6rem",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.6rem",
           marginBottom:"0.75rem"}}>
           {[
             {col:pal.warm,h:"Factor first",b:<>Works beautifully on 60 and 48. On two 300-digit numbers it is not slow, it is <b style={{color:pal.warmT,fontWeight:800}}>not possible</b>, and will not be in your lifetime.</>},
-            {col:pal.sage,h:"Euclid",b:<>Never factors anything. It only ever takes remainders, and finishes on those same 300-digit numbers in well under a <b style={{color:pal.sageT,fontWeight:800}}>thousand steps</b>.</>},
+            {col:pal.sage,h:"Euclid",b:<>Never factors anything. It only ever takes remainders, and finishes on those same 300-digit numbers in a <b style={{color:pal.sageT,fontWeight:800}}>few hundred steps</b>, and never in more than about fifteen hundred.</>},
           ].map(({col,h,b},i)=>(
             <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
               border:`1.5px solid ${col}`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-                letterSpacing:"0.06em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{h}</div>
-              <div style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>{h}</div>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
             </div>
           ))}
         </div>
-        <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
           Hold on to that asymmetry. Two questions that sound equally hard,{" "}
           <i>what do these share</i> and <i>what are these made of</i>, turn out to be
           worlds apart in difficulty, and{" "}
-          <b style={{color:pal.viol,fontWeight:800}}>the entire security of the
+          <b style={{color:pal.violT,fontWeight:800}}>the entire security of the
           internet is built in the gap between them</b>.
         </div>
       </div>
     </motion.div>
 
     {/* Phase tabs */}
-    <div ref={tabRef} style={{display:"flex",gap:"0.35rem",marginBottom:"0.85rem"}}>
-      {["① The insight: why it works","② The algorithm: in action"].map((label,i)=>{
-        const on=phase===i
-        return<motion.button key={i} whileHover={on?{}:{y:-2,background:dark?"rgba(255,255,255,0.09)":"rgba(0,0,0,0.06)"}} whileTap={{scale:0.96}}
-          onClick={()=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,
-            cursor:"pointer",textAlign:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:on?700:500,
-            background:on?pal.warm:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
-            color:on?"#fff":pal.ink,border:`1.5px solid ${on?pal.warm:pal.bdr}`,
-            boxShadow:on?`0 3px 12px ${pal.warm}50`:"none",transition:"all 0.15s"}}>
-          {label}
-        </motion.button>
-      })}
-    </div>
+    <PartSwitch dark={dark} innerRef={tabRef} accent={pal.warm} accentF={pal.warmF}
+      at={phase} onPick={i=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+      parts={[{title:"Why it works",sub:"the fact it rests on"},{title:"The algorithm",sub:"run it on your own pair"}]}/>
 
     {/* PHASE 0: The insight */}
     {phase===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
       {/* Step 1: what is a common divisor */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.7rem",
+      <Path stack dark={dark} col={pal.warm} beats={[
+      {node:<>
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.7rem",
         border:`2px solid ${pal.warm}45`,
         boxShadow:dark?`0 4px 16px ${pal.warm}18`:`0 3px 12px ${pal.warm}10`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff8f0,#ffe8cc)",
           borderBottom:`1.5px solid ${pal.warm}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem"}}>
             What is a common divisor?
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Take 48 and 18. List what divides each.
           </div>
         </div>
-        <div style={{padding:"0.85rem 1.1rem",background:dark?"#0e0804":"#fffbf7"}}>
+        <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0e0804":"#fffbf7"}}>
           <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"0.75rem"}}>
             {[[48,pal.warm],[18,pal.sage]].map(([n,col])=>{
               const divs=divisors(n)
               return<div key={n}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
-                  color:col,marginBottom:"0.3rem",textTransform:"uppercase",letterSpacing:"0.06em"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                  color:TXT(col, dark),marginBottom:"0.3rem",textTransform:"uppercase",letterSpacing:"0.06em"}}>
                   divisors of {n}:
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",gap:"0.25rem"}}>
                   {divs.map(d=>{
                     const isCommon=common.includes(d)
-                    return<div key={d} style={{padding:"0.22rem 0.55rem",borderRadius:7,
+                    return<div key={d} style={{padding:"0.22rem 0.55rem",borderRadius:6,
                       background:isCommon?(dark?`${col}25`:`${col}12`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
                       border:`1.5px solid ${isCommon?col+"60":pal.bdr}`,
-                      fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
+                      fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                       fontWeight:isCommon?700:400,
-                      color:isCommon?col:pal.ink2}}>
+                      color:TXT(isCommon?col:pal.ink2, dark)}}>
                       {d}
                     </div>
                   })}
@@ -2454,10 +2881,10 @@ function NT_S3({next,dark}){
               </div>
             })}
           </div>
-          <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+          <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?`${pal.sage}14`:`${pal.sage}09`,
             borderLeft:`3px solid ${pal.sage}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.75}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
             The <strong style={{color:pal.sageT}}>highlighted</strong> numbers divide both 48 and 18.
             Common divisors: {common.join(", ")}.
             The largest of them, <strong style={{color:pal.sageT}}>{exGcd48_18}</strong>, is the GCD.
@@ -2465,16 +2892,18 @@ function NT_S3({next,dark}){
         </div>
       </div>
 
+      </>},
+      {cue:"Check the one fact the whole method rests on", node:<>
       {/* Step 2: verify Euclid's key insight yourself */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.7rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.7rem",
         border:`2px solid ${pal.viol}45`,
         boxShadow:dark?`0 4px 16px ${pal.viol}18`:`0 3px 12px ${pal.viol}10`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?`${pal.viol}16`:`${pal.viol}09`,
           borderBottom:`1.5px solid ${pal.viol}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-            color:pal.viol,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem"}}>
-            Euclid's key insight, tested by you
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:pal.violT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem"}}>
+            Euclid’s key insight, tested by you
           </div>
           {/* This recurrence IS Euclid's algorithm, the object the entire
               slide is built to make believable, so it sits above the body
@@ -2486,25 +2915,26 @@ function NT_S3({next,dark}){
             gcd(<span style={{color:pal.warmT}}>a</span>, <span style={{color:pal.sageT}}>b</span>) = gcd(<span style={{color:pal.sageT}}>b</span>, <span style={{color:pal.warmT}}>a</span> mod <span style={{color:pal.sageT}}>b</span>)
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff",
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.6rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-            48 = 2×18 + 12, so Euclid's move replaces (48, 18) with (18, 12).
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+            48 = 2×18 + 12, so Euclid’s move replaces (48, 18) with (18, 12).
             For each number below, check whether it divides the <strong style={{color:pal.warmT}}>old</strong> pair
             and the <strong style={{color:pal.sageT}}>new</strong> pair, and see if the verdicts ever disagree.
           </div>
           <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
             {Array.from({length:12},(_,i)=>i+1).map(d=>{
               const tested=testedDivisors.has(d)
-              const oldC=(48%d===0)&&(18%d===0), newC=(18%d===0)&&(12%d===0)
-              const agree=oldC===newC
+              // No disagree state: the two predicates agree for every d, by
+              // the very theorem this row exists to demonstrate, so a red
+              // branch here would be a colour nothing can ever paint.
               return<motion.button key={d} whileHover={{scale:1.08,y:-1}} whileTap={{scale:0.92}}
                 onClick={()=>toggleTest(d)}
                 style={{width:38,height:38,borderRadius:9,cursor:"pointer",
-                  border:`1.5px solid ${tested?(agree?pal.viol:"#c04030"):pal.bdr}`,
-                  background:tested?(agree?(dark?`${pal.viol}22`:`${pal.viol}12`):(dark?"rgba(192,64,48,0.18)":"rgba(192,64,48,0.1)")):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"),
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
-                  color:tested?(agree?pal.viol:"#c04030"):pal.ink}}>
+                  border:`1.5px solid ${tested?pal.viol:pal.bdr}`,
+                  background:tested?(dark?`${pal.viol}22`:`${pal.viol}12`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"),
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+                  color:TXT(tested?pal.viol:pal.ink, dark)}}>
                 {d}
               </motion.button>
             })}
@@ -2513,152 +2943,204 @@ function NT_S3({next,dark}){
             {[...testedDivisors].sort((x,y)=>x-y).map(d=>{
               const oldC=(48%d===0)&&(18%d===0), newC=(18%d===0)&&(12%d===0)
               return<div key={d} style={{display:"flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap",
-                padding:"0.4rem 0.7rem",borderRadius:8,
+                padding:"0.4rem 0.7rem",borderRadius:6,
                 background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,color:pal.viol,minWidth:36}}>d={d}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>
-                  divides (48,18)? <strong style={{color:oldC?pal.sageT:"#c04030"}}>{oldC?"yes":"no"}</strong>{"  ·  "}
-                  divides (18,12)? <strong style={{color:newC?pal.sageT:"#c04030"}}>{newC?"yes":"no"}</strong>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,color:pal.violT,minWidth:36}}>d={d}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>
+                  divides (48,18)? <strong style={{color:TXT(oldC?pal.sageT:"#c04030", dark)}}>{oldC?"yes":"no"}</strong>{"  ·  "}
+                  divides (18,12)? <strong style={{color:TXT(newC?pal.sageT:"#c04030", dark)}}>{newC?"yes":"no"}</strong>
                 </span>
               </div>
             })}
           </div>}
           {testedDivisors.size>=5&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-            style={{padding:"0.65rem 0.9rem",borderRadius:10,
+            style={{padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?`${pal.viol}18`:`${pal.viol}0b`,border:`2px solid ${pal.viol}45`,
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.viol,lineHeight:1.65}}>
-            {matchesSoFar?"Every number you tested agrees, both pairs, every time.":"Keep tapping and watch the verdicts line up."}
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.violT,lineHeight:1.65}}>
+            {/* Not a ternary: the two predicates agree on every d the row
+                offers, 1 to 12, so the "keep tapping" branch could never
+                appear and the panel implied it might. The invariant is
+                stated instead. */}
+            Every one of them agrees, and you will not find one that does not: that is the claim,
+            not a coincidence.
             {/* One beat per line: the two directions of the divisibility
                 argument, the conclusion about shared divisors, and the
                 generalisation to any a and b, with the line the whole slide
                 lands on given the weight. */}
             <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginTop:"0.45rem"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:400,
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:400,
                 color:pal.ink,lineHeight:1.72}}>
-                Not a coincidence: since 12 = 48 − 2×18, any d dividing both 48 and 18 must divide
-                their difference too, and (running the same equation the other way) any d dividing
+                Not a coincidence: since 12 = 48 − 2×18, <strong style={{color:pal.sageT}}>any d dividing both 48 and 18 must divide
+                that combination of them too</strong>, and (running the same equation the other way) any d dividing
                 18 and 12 must divide 2×18+12 = 48.
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:400,
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:400,
                 color:pal.ink,lineHeight:1.72}}>
                 (48, 18) and (18, 12) always share exactly the same divisors, so the same GCD.
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                 color:pal.ink,lineHeight:1.65}}>
                 This holds for any a and b: replace (a, b) with (b, a mod b),
-                GCD never changes. That's the entire algorithm.
+                GCD never changes. That’s the entire algorithm.
               </div>
             </div>
           </motion.div>}
         </div>
       </div>
 
+      </>},
+      {cue:"And why it always finishes", node:<>
       {/* Step 3: why it terminates */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`2px solid ${pal.sage}45`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?`${pal.sage}16`:`${pal.sage}09`,
           borderBottom:`1.5px solid ${pal.sage}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem"}}>
             Why it terminates
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             The remainder is always strictly smaller than the divisor.
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff",
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
             When you compute <strong style={{fontFamily:"'DM Mono',monospace"}}>a = q×b + r</strong>,
             the remainder <strong style={{color:pal.warmT}}>r</strong> is by definition less than <strong style={{color:pal.sageT}}>b</strong>,
-            that's what "remainder" means.
+            that’s what <i>remainder</i> means.
             So after each step the second number becomes the old remainder, which was smaller.
           </div>
           {/* Visual sequence */}
           <div style={{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",
-            padding:"0.6rem 0.8rem",borderRadius:10,
+            padding:"0.6rem 0.8rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
             border:`1px solid ${pal.bdr}`}}>
             {[48,18,12,6,0].map((n,i)=>(
               <div key={i} style={{display:"flex",alignItems:"center",gap:"0.4rem"}}>
-                <div style={{padding:"0.28rem 0.65rem",borderRadius:8,
+                <div style={{padding:"0.28rem 0.65rem",borderRadius:6,
                   background:n===0?(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"):
                     i===0?(dark?`${pal.warm}20`:`${pal.warm}0d`):(dark?`${pal.sage}18`:`${pal.sage}0b`),
                   border:`1.5px solid ${n===0?pal.bdr:i===0?pal.warm+"50":pal.sage+"50"}`,
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-                  color:n===0?pal.bdr:i===0?pal.warmT:pal.sageT}}>
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                  // Reaching 0 is the event the whole algorithm is aiming
+                  // at, so the last chip was the one number you could not
+                  // read. It stays neutral against the coloured steps, but
+                  // legible.
+                  color:TXT(n===0?pal.ink2:i===0?pal.warmT:pal.sageT, dark)}}>
                   {n}
                 </div>
-                {i<4&&<span style={{color:pal.bdr,fontSize:"1rem"}}>→</span>}
+                {/* These arrows are not decoration: each one says "this
+                    remainder becomes the next divisor". Drawn in the border
+                    colour the chain read as a loose list of numbers instead
+                    of a process, so they take the secondary ink. */}
+                {i<4&&<span style={{color:pal.ink2,fontSize:"1.12rem"}}>→</span>}
               </div>
             ))}
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",color:pal.ink2,marginLeft:"0.3rem"}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginLeft:"0.3rem"}}>
               strictly decreasing
             </span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
             A sequence of non-negative integers that strictly decreases must reach 0 in finite steps.
             When it reaches 0: <strong style={{fontFamily:"'DM Mono',monospace"}}>gcd(6, 0) = 6</strong>, because 6 divides itself and every number divides 0.
           </div>
-          <div style={{padding:"0.6rem 0.85rem",borderRadius:10,
+          <div style={{padding:"0.6rem 0.85rem",borderRadius:12,
             background:dark?`${pal.sage}14`:`${pal.sage}09`,
             borderLeft:`3px solid ${pal.sage}`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.97rem",fontWeight:700,
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.sageT,lineHeight:1.6}}>
             Always terminates. GCD never changes. Runs in O(log min(a,b)) steps.
             Worst case: consecutive Fibonacci numbers, for example 89 and 55.
+          </div>
+          {/* The speed is the claim the rest of the chapter leans on (300
+              digits in a few hundred steps, "finding d is Euclid run
+              backwards and takes no time at all"), and it was the one thing
+              on this card handed over rather than argued. */}
+          {/* THE ARGUMENT WAS ONE PARAGRAPH CARRYING A CLAIM, TWO CASES AND A
+              CONCLUSION. Nine lines run together, and a reader has to hold
+              both cases in their head while the sentence keeps going. It is
+              four short pieces, so it is four short pieces. */}
+          <div style={{marginTop:"0.6rem",fontFamily:"'Fraunces',serif",fontSize:"1.24rem",
+            color:pal.ink,lineHeight:1.7}}>
+            And it shrinks <b>fast</b>, not merely steadily, which is a different claim and the
+            one that matters. Take two steps at once:
+          </div>
+          <div style={{display:"grid",gap:"0.5rem",marginTop:"0.6rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(240px,100%),1fr))"}}>
+            {[["a mod b ≤ b/2","the smaller number has already halved"],
+              ["a mod b > b/2","the next remainder is b − (a mod b), which is below b/2, so it halves on the step after"]].map(([c,w])=>(
+              <div key={c} style={{borderRadius:12,padding:"0.72rem 0.9rem",
+                border:`2px solid ${pal.sage}55`,
+                background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.16rem",fontWeight:800,
+                  color:TXT(pal.sageT, dark),marginBottom:"0.25rem"}}>{c}</div>
+                <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.6}}>{w}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{marginTop:"0.6rem",fontFamily:"'Fraunces',serif",fontSize:"1.24rem",
+            color:pal.ink,lineHeight:1.7}}>
+            Either way, two steps at most halve the smaller number. So the number of steps goes
+            with the number of <strong>digits</strong>, not with the size, which is why a
+            300-digit pair takes hundreds of steps and not 10³⁰⁰.
           </div>
         </div>
       </div>
 
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-        style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",
-          background:pal.warm,color:"#fff",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+        style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",
+          background:pal.warmF,color:"#fff",cursor:"pointer",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           boxShadow:`0 4px 16px ${pal.warm}50`,marginBottom:"0.85rem"}}>
         now run it on any two numbers →
       </motion.button>
+      </>},
+      ]}/>
     </motion.div>}
 
     {/* PHASE 1: Algorithm in action */}
     {phase===1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.75rem"}}>
-        Throw away the bigger number, keep the smaller, and shove the remainder in behind it.
-        The pair shrinks every step. When the remainder hits 0, stop. That is the whole algorithm.
+        Throw away the bigger number, keep the smaller, and shove the remainder in behind it.{" "}
+        <strong style={{color:pal.warmT}}>The pair shrinks every step</strong>. When the remainder hits 0, stop. That is the algorithm.
       </div>
 
-      {/* Inputs: capped at 4 digits */}
+      {/* Inputs: capped at 4 digits. A grid item defaults to min-width:auto,
+          and an input's intrinsic width is about twenty characters, so
+          without minWidth:0 these two refuse to shrink and push the page
+          760px wide on a phone. */}
       <div style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",gap:"0.5rem",
         alignItems:"center",marginBottom:"0.35rem"}}>
-        <input value={aIn}
+        <input value={aIn} aria-label="The first number"
           onChange={e=>{const raw=e.target.value.replace(/\D/g,"").slice(0,4);setAIn(raw)}}
           onKeyDown={e=>{if(e.key==="Enter")s3Submit()}}
           inputMode="numeric" maxLength={4}
-          style={{padding:"0.7rem",borderRadius:11,border:`2px solid ${pal.warm}50`,
-            background:dark?"#120a04":"#fff",color:pal.ink,
+          style={{padding:"0.7rem",borderRadius:12,border:`2px solid ${pal.warm}50`,
+            background:dark?"#120a04":"#fff",color:pal.ink,minWidth:0,width:"100%",
             fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:700,
             outline:"none",textAlign:"center"}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           color:pal.ink2,textAlign:"center"}}>gcd</div>
-        <input value={bIn}
+        <input value={bIn} aria-label="The second number"
           onChange={e=>{const raw=e.target.value.replace(/\D/g,"").slice(0,4);setBIn(raw)}}
           onKeyDown={e=>{if(e.key==="Enter")s3Submit()}}
           inputMode="numeric" maxLength={4}
-          style={{padding:"0.7rem",borderRadius:11,border:`2px solid ${pal.warm}50`,
-            background:dark?"#120a04":"#fff",color:pal.ink,
+          style={{padding:"0.7rem",borderRadius:12,border:`2px solid ${pal.warm}50`,
+            background:dark?"#120a04":"#fff",color:pal.ink,minWidth:0,width:"100%",
             fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:700,
             outline:"none",textAlign:"center"}}/>
       </div>
       <div style={{display:"flex",justifyContent:"center",marginBottom:"0.35rem"}}>
         <motion.button whileHover={{scale:1.06,y:-1}} whileTap={{scale:0.93}}
           onClick={()=>s3Submit()}
-          style={{padding:"0.5rem 1.4rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.warm,color:"#fff",
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
+          style={{padding:"0.5rem 1.4rem",borderRadius:12,border:"none",cursor:"pointer",
+            background:pal.warmF,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
             boxShadow:`0 3px 12px ${pal.warm}50`}}>
           calculate →
         </motion.button>
@@ -2666,32 +3148,37 @@ function NT_S3({next,dark}){
       {/* Annotations sit at 1.05rem, the floor for anything a learner is
           meant to read. Several of them carry real content rather than
           decoration. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",color:pal.ink2,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,
         textAlign:"center",marginBottom:"0.85rem",fontStyle:"italic"}}>
         try pairs like 48 & 18, 252 & 105, or 89 & 55 (Fibonacci, the worst case)
       </div>
 
       {/* Steps */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.warm}40`}}>
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,
           borderBottom:`1.5px solid ${pal.warm}25`,
           display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,color:pal.warmT}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.warmT}}>
             gcd({a}, {b})
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",color:pal.ink2}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>
             {step<0?"guess to begin":step<steps.length-1?`step ${step+1} of ${steps.length}`:"complete"}
           </div>
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"#0a0806":"#fff"}}>
 
-          {step<0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.ink2,lineHeight:1.75,marginBottom:"0.65rem",fontStyle:"italic"}}>
-            You want the largest number that divides both {a} and {b}. The obvious
-            route is to list every divisor of each and compare. Euclid never lists
-            a single one. He takes remainders, and that is the entire method.
+          {step<0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            color:pal.ink,lineHeight:1.75,marginBottom:"0.65rem",fontStyle:"italic"}}>
+            {/* THE SAME SENTENCE, TWICE ON ONE SLIDE. The paragraph above the
+                playground already says that the obvious route is to list every
+                divisor and that Euclid never lists one, so this lead-in was
+                arguing a point the reader had read a screen earlier. It says
+                the one thing the playground needs instead: which two numbers
+                are in it. */}
+            The two numbers are {a} and {b}, and you want the largest that divides
+            both. Watch what he does instead of looking for it.
           </div>}
 
           <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"0.65rem"}}>
@@ -2709,9 +3196,9 @@ function NT_S3({next,dark}){
                 <div style={{padding:"0.6rem 0.9rem",
                   background:isDone?(dark?`${pal.sage}12`:`${pal.sage}08`):isActive?(dark?`${pal.warm}12`:`${pal.warm}07`):(dark?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.02)"),
                   borderBottom:`1px solid ${isDone?pal.sage:isActive?pal.warm:pal.bdr}25`,
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
-                  color:isDone?pal.sageT:isActive?pal.warmT:pal.ink}}>
-                  {sa} = {q} × {sb} + <span style={{fontSize:"1.25rem",color:isDone?pal.sageT:pal.warmT}}>{r}</span>
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+                  color:TXT(isDone?pal.sageT:isActive?pal.warmT:pal.ink, dark)}}>
+                  {sa} = {q} × {sb} + <span style={{fontSize:"1.2rem",color:TXT(isDone?pal.sageT:pal.warmT, dark)}}>{r}</span>
                 </div>
 
                 {/* What this means */}
@@ -2719,31 +3206,31 @@ function NT_S3({next,dark}){
                   display:"flex",flexDirection:"column",gap:"0.3rem"}}>
 
                   {isDone?<>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                       color:pal.ink,lineHeight:1.78}}>
                       The remainder is <strong style={{color:pal.sageT}}>0</strong>.
                       That means {sb} divides {sa} exactly, so {sb} is a common divisor of both.
                     </div>
-                    <div style={{padding:"0.4rem 0.7rem",borderRadius:8,
+                    <div style={{padding:"0.4rem 0.7rem",borderRadius:6,
                       background:dark?`${pal.sage}14`:`${pal.sage}09`,
                       borderLeft:`3px solid ${pal.sage}`,
-                      fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.72}}>
+                      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
                       And since every step preserved the GCD,{" "}
                       <strong style={{color:pal.sageT}}>{sb}</strong>{" "}
                       is the GCD of the original pair ({a}, {b}).
                     </div>
                   </>:<>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                       color:pal.ink,lineHeight:1.78}}>
-                      {sa} doesn't divide evenly by {sb}, leaving a remainder of{" "}
+                      {sa} doesn’t divide evenly by {sb}, leaving a remainder of{" "}
                       <strong style={{color:pal.warmT}}>{r}</strong>.
                       This means {sb} is <em>not</em> a divisor of {sa}.
                       But any common divisor of ({sa}, {sb}) must also divide {r}.
                     </div>
-                    <div style={{padding:"0.4rem 0.7rem",borderRadius:8,
+                    <div style={{padding:"0.4rem 0.7rem",borderRadius:6,
                       background:dark?`${pal.warm}10`:`${pal.warm}07`,
                       borderLeft:`3px solid ${pal.warm}`,
-                      fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.72}}>
+                      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
                       So gcd({sa}, {sb}) = gcd({sb}, <strong style={{color:pal.warmT}}>{r}</strong>).
                       Same GCD, smaller numbers. New problem: gcd({sb}, {r}).
                     </div>
@@ -2760,9 +3247,9 @@ function NT_S3({next,dark}){
               background:dark?`${pal.sage}18`:`${pal.sage}0c`,
               border:`2px solid ${pal.sage}55`,
               display:"flex",alignItems:"center",gap:"1rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
               fontWeight:700,color:pal.sageT,lineHeight:1,flexShrink:0}}>{gcd}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.75}}>
               <strong style={{color:pal.sageT}}>gcd({a}, {b}) = {gcd}</strong>.{" "}
               Every common divisor of {a} and {b} divides {gcd}.
@@ -2773,8 +3260,8 @@ function NT_S3({next,dark}){
           </motion.div>}
 
           {pendingStep&&<div style={{marginTop:"0.3rem"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.5rem"}}>
-              {pendingStep.a} ÷ {pendingStep.b}, what's the remainder?
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.5rem"}}>
+              {pendingStep.a} ÷ {pendingStep.b}, what’s the remainder?
             </div>
             {pendingOptions?<div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
               {pendingOptions.map(opt=>{
@@ -2783,18 +3270,18 @@ function NT_S3({next,dark}){
                   animate={wrong?{x:[0,-5,5,-5,0]}:{}}
                   whileHover={{scale:1.06,y:-1}} whileTap={{scale:0.93}}
                   onClick={()=>pickStepAnswer(opt,pendingStep.r)}
-                  style={{padding:"0.55rem 1.1rem",borderRadius:10,cursor:"pointer",
+                  style={{padding:"0.55rem 1.1rem",borderRadius:12,cursor:"pointer",
                     border:`1.5px solid ${wrong?"#c04030":pal.warm+"50"}`,
                     background:wrong?"rgba(192,64,48,0.15)":(dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.04)"),
-                    fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
-                    color:wrong?"#c04030":pal.ink}}>
+                    fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+                    color:TXT(wrong?"#c04030":pal.ink, dark)}}>
                   {opt}
                 </motion.button>
               })}
             </div>:<motion.button whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}}
               onClick={()=>pickStepAnswer(pendingStep.r,pendingStep.r)}
-              style={{padding:"0.62rem 1.2rem",borderRadius:10,border:"none",cursor:"pointer",
-                background:pal.warm,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+              style={{padding:"0.62rem 1.2rem",borderRadius:12,border:"none",cursor:"pointer",
+                background:pal.warmF,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
                 boxShadow:`0 3px 12px ${pal.warm}50`}}>
               reveal →
             </motion.button>}
@@ -2802,9 +3289,9 @@ function NT_S3({next,dark}){
 
           <div style={{display:"flex",gap:"0.5rem",marginTop:"0.6rem"}}>
             {step>=0&&<motion.button whileHover={{scale:1.08,rotate:-25,color:pal.warmT,borderColor:pal.warm}} whileTap={{scale:0.95}} onClick={()=>{setStep(-1);setStepGuess(null)}}
-              style={{padding:"0.62rem 0.9rem",borderRadius:10,
+              style={{padding:"0.62rem 0.9rem",borderRadius:12,
                 border:`1.5px solid ${pal.bdr}`,background:"none",cursor:"pointer",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",color:pal.ink2,transition:"color 0.15s,border-color 0.15s"}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,transition:"color 0.15s,border-color 0.15s"}}>
               ↺ restart
             </motion.button>}
           </div>
@@ -2814,10 +3301,14 @@ function NT_S3({next,dark}){
     {/* Flavour `listen`: the termination argument is stated in full in the
         "Why it terminates" card above, so this is checking whether it was
         read as reasoning or skimmed as reassurance. */}
+    {/* The bridge used to name a part by position, say what that part would
+        show, and assume the reader had already worked it. One run against
+        every run is the whole gap the question is about, and neither side of
+        it needs a run to have happened. */}
     <MCQ dark={dark} topic="Why it has to stop" flavour="listen"
-      coachTip="Counting how many steps a process takes and showing it cannot run forever are different claims. Only one of them can be read off a single turn of the loop."
+      coachTip="How many steps it takes, and that it cannot run forever, are two different claims. Only one is visible in a single turn."
       q={<>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.55rem",fontWeight:800,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
           color:pal.warmT,lineHeight:1.35,marginBottom:"0.5rem",textAlign:"center",
           wordBreak:"break-word"}}>
           gcd(a, b) → gcd(b, a mod b) → …
@@ -2828,9 +3319,14 @@ function NT_S3({next,dark}){
         </div>
       </>}
       options={[
-        "Because a mod b < b, so the second number strictly decreases every step and must reach 0",
+        "Because a mod b < b, so the second number strictly decreases",
         "Because GCD is always found within log₂(n) steps regardless",
         "Because Euclid proved it terminates by showing the numbers are bounded",
+      ]}
+      wrongNotes={[
+        null,
+        "How MANY steps it takes is a different claim and needs its own proof. What stops the chain is that one of the two numbers is strictly smaller every round.",
+        "Bounded is not enough on its own: a sequence can stay bounded and never stop. What settles it is three things at once, whole numbers, never negative, strictly smaller each round.",
       ]}
       correct={0}
       explanation={<>
@@ -2842,23 +3338,23 @@ function NT_S3({next,dark}){
       </>}
       takeaway={<>Whole number, never negative, smaller every round. Nothing with all three can run forever, and that single line proves termination for a whole family of algorithms, not just this one.</>}
       hint="Ignore the gcd. Watch the second slot and nothing else. It is a whole number, it is never negative, and every step makes it smaller. How long can something do all three of those at once?"
-      onAnswer={v=>{if(v){setAns(true);}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Bounded is not the same as finishing. A pair of numbers can stay under 100 forever and still cycle round, so a bound alone ends nothing.")}}}
     />
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           Two claims, and the algorithm is nothing but the two of them.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.4rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.4rem"}}>
           <b style={{color:pal.sageT,fontWeight:800}}>It is correct</b> because every
           common divisor of (a,b) is also a common divisor of (b, a mod b), so
           replacing the pair never changes the answer.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           <b style={{color:pal.sageT,fontWeight:800}}>It finishes</b> because a mod b
           is always smaller than b. And it finishes fast: the number of steps grows
           like the number of digits, not like the numbers themselves, which is the
@@ -2867,7 +3363,7 @@ function NT_S3({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="gcd(a,b)=gcd(b,a mod b) · no factoring anywhere · shrinks every step, so it must stop · O(log n)"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Arithmetic on a clock face →"/>
     </motion.div>}
   </>
 }
@@ -2876,6 +3372,9 @@ function NT_S4({next,dark}){
   const pal=P(dark)
   const[phase,setPhase]=useState(0)
   const[gutGuess,setGutGuess]=useState(null)
+  // The gut guess IS this slide's question, and it reported nothing, which
+  // left a SlideVerdict mounted below that could never render.
+  const gutTally=useSlideTallies()
   // Coach Pi's reaction for the "your turn first" guess challenge below, in
   // its own feedback panel separate from the closing MCQ, so it needs its own
   // reaction state. This slide is the one place in the module that mounts TWO
@@ -2892,14 +3391,18 @@ function NT_S4({next,dark}){
   const[base,setBase]=useState(3)
   const[prime,setPrime]=useState(7)
   const[fermatRevealed,setFermatRevealed]=useState(false)
-  const[ans,setAns]=useState(null)
-  const ok=ans
   const tabRef=useRef(null)
   function s4DaySubmit(){const v=parseInt(dayStr.replace(/\D/g,''));if(!isNaN(v)){setDayInput(v)}}
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
   const GUT_OPTIONS=[1,2,4]
+  // A line for each wrong guess. The three steps below are the teaching, and
+  // they are the same three whichever button was pressed: these say what the
+  // pressed one assumed. The powers of 2 come home to 1 every third step, so
+  // where 100 lands in that cycle is the whole question.
+  const GUT_NOTES={1:"1 is where the cycle comes home, and it does that at every third power: 2³, 2⁶, 2⁹. 100 is not a multiple of 3, it is 99 with one more step on top.",
+                   4:"4 is 2², two steps into the cycle. Divide 100 by 3 and the remainder is 1, so it lands one step in rather than two."}
   const GUT_ANSWER=2
 
   const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
@@ -2922,315 +3425,121 @@ function NT_S4({next,dark}){
 
   return<>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"thinking",eyebrow:"Coach Pi",
        text:"Fermat scribbled this one down as a throwaway and never bothered proving it. It is still standing."},
     ]}/>
     {/* HEADER */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        {/* THE SLIDE WAS CALLED "MODULAR ARITHMETIC" AND IT IS NOT WHERE
+            MODULAR ARITHMETIC ARRIVES. The clock, the ≡ sign and the two
+            rules are all on the divisibility slide, two pages back, where
+            the digit proof needed them, and that page says so out loud:
+            "start here, everything else follows". A reader who has been
+            through it and then meets a page headed with the name of the
+            thing they already have reads the chapter as a list of topics
+            rather than a path. This page is what the clock BUYS: powers
+            too big to write, and the theorem that makes them cheap. */}
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          Powers on the clock
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.65rem"}}>
-        You have been doing this since you were six.<br/>
-        <span style={{color:pal.warmT}}>It is called clock arithmetic, and it eats huge numbers alive.</span>
+        Nobody ever computes 2<sup>100</sup>.<br/>
+        <span style={{color:pal.warmT}}>You only need to know where it lands.</span>
       </div>
       {/* The impossible-looking quantity is the hero, and the paragraph
           around it splits into two short lines: what it asks, and why it
           looks impossible. */}
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.4rem",fontWeight:800,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem",textAlign:"center"}}>
         2<sup>100</sup> mod 7
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.8,marginBottom:"0.85rem",textAlign:"center"}}>
-        Thirty-one digits. No calculator you own will show you that number.
-        Its remainder takes three steps, and none of them touch the number itself.
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        The clock gave you remainders and the digit tricks showed they were worth having. This
+        is what they are really for.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.8,marginBottom:"0.85rem",textAlign:"left"}}>
+        Thirty-one digits. No calculator you own will print that number.
+        Its remainder takes three steps, and not one of them touches the number itself.
       </div>
     </motion.div>
 
-    {/* CHALLENGE FIRST: then guided reasoning */}
-    <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.85rem",
-      border:`2px solid ${pal.warm}50`,
-      boxShadow:dark?`0 8px 28px ${pal.warm}22`:`0 5px 18px ${pal.warm}14`}}>
-
-      {/* Challenge header */}
-      <div style={{padding:"0.9rem 1.15rem",
-        background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff8f0,#ffe4c4)",
-        borderBottom:`1.5px solid ${pal.warm}28`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
-          color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
-          Your turn first
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.3,marginBottom:"0.3rem"}}>
-          What is <span style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontSize:"1.7rem"}}>2^100 mod 7</span>?
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.65}}>
-          There is a pattern hiding in the powers of 2.
-        </div>
-      </div>
-
-      <div style={{padding:"0.9rem 1.15rem",background:dark?"#0e0804":"#fffbf7"}}>
-
-        {!gutGuess&&<>
-          {/* Thinking space: not empty, but minimal */}
-          <div style={{marginBottom:"0.75rem",padding:"0.7rem 0.9rem",borderRadius:10,
-            background:dark?"rgba(255,255,255,0.025)":"rgba(0,0,0,0.02)",
-            border:`1px dashed ${pal.bdr}`}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-              lineHeight:1.75}}>
-              Hint: start from the small cases.
-              2^1 mod 7 = 2. 2^2 mod 7 = 4. 2^3 mod 7 = ?
-              Keep going and look for something that repeats.
-              Once you see the cycle, think about where 100 lands in it.
-            </div>
-          </div>
-
-          {/* Answer buttons: prominent, no rush */}
-          <div style={{marginBottom:"0.5rem",fontFamily:"'Fraunces',serif",
-            fontSize:"1.15rem",color:pal.ink}}>
-            When you have an answer:
-          </div>
-          <div style={{display:"flex",gap:"0.5rem"}}>
-            {GUT_OPTIONS.map(opt=>(
-              <motion.button key={opt} whileHover={{scale:1.06,y:-2}} whileTap={{scale:0.93}}
-                onClick={()=>{
-                  setGutGuess(opt);setRevealSteps(0)
-                  setGutReaction(opt===GUT_ANSWER?randomVariant(CORRECT_LINES,sharedCorrectMsgRef):randomVariant(MCQ_WRONG_LINES,sharedWrongMsgRef))
-                }}
-                style={{flex:1,padding:"1.1rem",borderRadius:13,cursor:"pointer",
-                  fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",fontWeight:700,
-                  background:dark?`${pal.warm}14`:`${pal.warm}09`,
-                  color:pal.warmT,border:`2px solid ${pal.warm}40`,
-                  boxShadow:`0 3px 12px ${pal.warm}25`}}>
-                {opt}
-              </motion.button>
-            ))}
-          </div>
-        </>}
-
-        {gutGuess&&<>
-          {/* Verdict: Coach Pi reacts right here, every time, right or wrong.
-              This box is the one spot on screen guaranteed visible the
-              instant the reader picks, because it is the box their own click
-              produced. */}
-          <motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
-            style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.85rem",
-              background:gutGuess===GUT_ANSWER
-                ?(dark?`${pal.sage}18`:`${pal.sage}0c`)
-                :(dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.08)"),
-              border:`2px solid ${gutGuess===GUT_ANSWER?pal.sage:"#c04030"}50`}}>
-            <div style={{marginBottom:"0.6rem"}}>
-              <Coach mood={gutGuess===GUT_ANSWER?"correct":"wrong"} message={gutReaction||(gutGuess===GUT_ANSWER?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-              color:pal.ink,lineHeight:1.75}}>
-              {gutGuess===GUT_ANSWER
-                ?"2^100 mod 7 = 2. Now for why, because knowing it is 2 is the boring half."
-                :"Nobody guesses this one. It is not that kind of question. Here is the tool that makes it easy."}
-            </div>
-          </motion.div>
-
-          {/* Guided reasoning: unlocked after answering */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-            color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
-            The reasoning, in three steps
-          </div>
-          <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.65rem"}}>
-            {[
-              {col:pal.warm,
-               q:"Do powers of 2 form a cycle mod 7?",
-               content:<>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-                   lineHeight:1.82,marginBottom:"0.55rem"}}>
-                   Compute the first few powers of 2, mod 7, one at a time.
-                   To get the next, double the current remainder and reduce mod 7 if needed,
-                   you never need the actual power of 2.
-                 </div>
-                 <div style={{display:"flex",flexWrap:"wrap",gap:"0.28rem",marginBottom:"0.6rem"}}>
-                   {[1,2,3,4,5,6,7].map(e=>{
-                     let r=1;for(let j=0;j<e;j++)r=(r*2)%7
-                     const isOne=r===1
-                     return<div key={e} style={{padding:"0.35rem 0.5rem",borderRadius:8,
-                       background:isOne?(dark?`${pal.warm}22`:`${pal.warm}0e`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"),
-                       border:`1.5px solid ${isOne?pal.warm+"55":pal.bdr}`,textAlign:"center",minWidth:52}}>
-                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",color:pal.ink2,marginBottom:"0.08rem"}}>{"2^"+e}</div>
-                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                         fontWeight:isOne?700:400,color:isOne?pal.warmT:pal.ink}}>{"≡"+r}</div>
-                     </div>
-                   })}
-                 </div>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-                   lineHeight:1.82,marginBottom:"0.45rem"}}>
-                   The sequence is 2, 4, <strong style={{color:pal.warmT}}>1</strong>, 2, 4, <strong style={{color:pal.warmT}}>1</strong>, 2, …
-                   It cycles with period 3, so it is certainly back to 1 at the sixth power.
-                   That last part is Fermat's Little Theorem: the 6 is 7−1, and it is 1 at that
-                   power for <em>every</em> base the 7 does not divide.
-                 </div>
-                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-                   color:pal.warmT,padding:"0.4rem 0.7rem",borderRadius:8,
-                   background:dark?`${pal.warm}14`:`${pal.warm}09`,display:"inline-block"}}>
-                   2^6 ≡ 1 (mod 7)
-                 </div>
-               </>},
-              {col:pal.viol,
-               q:"How does the cycle help with exponent 100?",
-               content:<>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-                   lineHeight:1.82,marginBottom:"0.5rem"}}>
-                   Since 2^6 ≡ 1, raising it to any power gives 1 again.
-                   The strategy: break 100 into a multiple of 6, plus a small remainder.
-                 </div>
-                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-                   color:pal.viol,padding:"0.4rem 0.7rem",borderRadius:8,
-                   background:dark?`${pal.viol}14`:`${pal.viol}09`,marginBottom:"0.5rem",display:"inline-block"}}>
-                   100 = 6 × 16 + 4
-                 </div>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-                   16 complete cycles, each returning to 1. Then 4 leftover steps.
-                   So 2^100 = (2^6)^16 × 2^4 ≡ 1 × 2^4 (mod 7).
-                   Only the small remainder matters.
-                 </div>
-               </>},
-              {col:pal.sage,
-               q:"What is 2^4 mod 7?",
-               content:<>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-                   lineHeight:1.82,marginBottom:"0.5rem"}}>
-                   2^4 = 16. Divide by 7: 16 = 2 × 7 + 2. Remainder is 2.
-                 </div>
-                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-                   color:pal.sageT,padding:"0.4rem 0.7rem",borderRadius:8,
-                   background:dark?`${pal.sage}14`:`${pal.sage}09`,marginBottom:"0.5rem",display:"inline-block"}}>
-                   2^4 ≡ 2 (mod 7)
-                 </div>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82,marginBottom:"0.45rem"}}>
-                   Therefore: 2^100 ≡ 1 × 2 = 2 (mod 7).
-                 </div>
-                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
-                   color:pal.sageT,padding:"0.5rem 0.8rem",borderRadius:10,
-                   background:dark?`${pal.sage}18`:`${pal.sage}0c`,
-                   border:`2px solid ${pal.sage}50`,display:"inline-block"}}>
-                   2^100 ≡ 2 (mod 7) ✓
-                 </div>
-                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-                   lineHeight:1.78,marginTop:"0.55rem"}}>
-                   Three steps, and a 31-digit number is reduced to a single digit,
-                   by understanding the cycle, not by computing it.
-                 </div>
-               </>},
-            ].map(({col,q,content},i)=>{
-              const visible=revealSteps>i
-              const isNext=revealSteps===i
-              return<div key={i}>
-                {isNext&&<motion.button
-                  whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.96}}
-                  onClick={()=>setRevealSteps(s=>s+1)}
-                  style={{width:"100%",padding:"0.7rem 1rem",borderRadius:11,
-                    border:`2px dashed ${col}50`,cursor:"pointer",
-                    background:dark?`${col}0c`:`${col}06`,
-                    display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",
-                    fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                    fontWeight:700,color:col,textAlign:"left"}}>
-                  <span>{q}</span>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",flexShrink:0}}>reveal →</span>
-                </motion.button>}
-                {visible&&<motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}
-                  style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}45`}}>
-                  <div style={{padding:"0.5rem 0.9rem",
-                    background:dark?`${col}16`:`${col}0b`,
-                    borderBottom:`1px solid ${col}25`,
-                    fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:col}}>
-                    {q}
-                  </div>
-                  <div style={{padding:"0.75rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-                    {content}
-                  </div>
-                </motion.div>}
-              </div>
-            })}
-          </div>
-
-          {revealSteps>=3&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-            style={{padding:"0.75rem 0.95rem",borderRadius:11,
-              background:dark?`${pal.warm}12`:`${pal.warm}08`,
-              borderLeft:`4px solid ${pal.warm}`,
-              fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-            The two tools used here,{" "}
-            <strong style={{color:pal.warmT}}>modular arithmetic</strong> and{" "}
-            <strong style={{color:pal.sageT}}>Fermat's theorem</strong>,
-            are what the tabs below unpack properly.
-          </motion.div>}
-        </>}
-      </div>
-    </div>
-    {gutGuess&&<>
     {/* Tabs */}
-    <div ref={tabRef} style={{display:"flex",gap:"0.35rem",marginBottom:"0.85rem"}}>
-      {["① What is mod?","② Why does Fermat work?"].map((label,i)=>{
-        const on=phase===i
-        return<motion.button key={i} whileHover={on?{}:{y:-2,background:dark?"rgba(255,255,255,0.09)":"rgba(0,0,0,0.06)"}} whileTap={{scale:0.96}}
-          onClick={()=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,cursor:"pointer",
-            textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-            fontWeight:on?700:500,
-            background:on?pal.warm:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
-            color:on?"#fff":pal.ink,border:`1.5px solid ${on?pal.warm:pal.bdr}`,
-            boxShadow:on?`0 3px 12px ${pal.warm}50`:"none",transition:"all 0.15s"}}>
-          {label}
-        </motion.button>
-      })}
-    </div>
+    <PartSwitch dark={dark} innerRef={tabRef} accent={pal.warm} accentF={pal.warmF}
+      at={phase} onPick={i=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+      parts={[{title:"The clock, further out",sub:"where counting stops being an option"},{title:"Why Fermat works",sub:"powers coming back to one"}]}/>
 
     {/* TAB 0: What is mod */}
     {phase===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      {/* The clock first, the notation second. A reader who has already
+          watched the days wrap has somewhere to put a ≡ sign. */}
+      <Path stack dark={dark} col={pal.warm} beats={[
+        {node:<>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.88,marginBottom:"0.75rem"}}>
-        You've used modular arithmetic your whole life without knowing the name.
-        Every time you figure out what day of the week something falls on,
-        you're computing mod 7.
+        A week is a clock with seven hours, and you have been reducing mod 7 on it{" "}
+        <b style={{color:pal.sandT,fontWeight:800}}>every time you worked out what day something falls on</b>. Try to break it: ask for
+        a day far enough out that counting is not an option.
       </div>
 
       {/* Weekday playground */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.warm}45`,
         boxShadow:dark?`0 4px 16px ${pal.warm}18`:`0 3px 12px ${pal.warm}10`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,
           borderBottom:`1.5px solid ${pal.warm}25`,
           display:"flex",alignItems:"baseline",gap:"0.5rem",flexWrap:"wrap"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Today is <strong style={{color:pal.warmT}}>Monday</strong>.
             What day is it in
           </div>
-          <input value={dayStr}
+          <input value={dayStr} aria-label="How many days from today"
             onChange={e=>{const raw=e.target.value.replace(/\D/g,'').slice(0,4);setDayStr(raw)}}
             onKeyDown={e=>{if(e.key==="Enter")s4DaySubmit()}}
             inputMode="numeric"
-            style={{width:70,padding:"0.1rem 0.4rem",borderRadius:7,
+            style={{width:70,padding:"0.1rem 0.4rem",borderRadius:6,
               border:`2px solid ${pal.warm}55`,
               background:dark?"rgba(0,0,0,0.3)":"rgba(255,255,255,0.9)",
-              color:pal.warmT,fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
+              color:pal.warmT,fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,outline:"none",textAlign:"center"}}
           />
           <motion.button whileHover={{scale:1.08,y:-1}} whileTap={{scale:0.93}}
             onClick={()=>s4DaySubmit()}
-            style={{padding:"0.3rem 0.9rem",borderRadius:8,border:"none",cursor:"pointer",
-              background:pal.warm,color:"#fff",alignSelf:"center",
-              fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
+            // The only control beside the day input said "→" and nothing
+            // else, so a screen reader announced an unnamed button next to a
+            // number field.
+            aria-label="Work out the day" 
+            style={{padding:"0.3rem 0.9rem",borderRadius:6,border:"none",cursor:"pointer",
+              background:pal.warmF,color:"#fff",alignSelf:"center",
+              fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
               boxShadow:`0 2px 8px ${pal.warm}50`}}>
             →
           </motion.button>
         </div>
-        <div style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
           {/* Clock */}
           <div style={{display:"flex",justifyContent:"center",marginBottom:"0.75rem"}}>
-            <svg viewBox="0 0 220 220" width={200} height={200}>
+            {/* A week has seven places and no eighth, which is the only
+                reason a question about days ahead is a question about
+                remainders at all. The dial says that: seven names round a
+                circle, where you started and where you ended, with nothing
+                in between the two counted. */}
+            <svg role="img" aria-label={`A clock face carrying the seven days of the week round its rim instead of hours. Monday, the starting day, is marked in green, and ${({Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"})[DAYS[resultDay]]}, the day you land on after ${dayInput} ${dayInput===1?"day":"days"}, is marked larger in orange.`}
+              viewBox="0 0 220 220" width={260} height={260}>
               <circle cx={110} cy={110} r={105} fill={dark?"#0e0804":"#fffbf7"}
                 stroke={pal.bdr} strokeWidth={2}/>
               {clockPositions.map(i=>{
@@ -3258,60 +3567,63 @@ function NT_S4({next,dark}){
 
           {/* Reasoning: explains the why not just the answer */}
           <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-              You don't count {dayInput} days one by one.
-              You notice that after every 7 days, you're back to Monday.
-              So the only thing that matters is what's left after you remove all complete weeks.
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+              You don’t count {dayInput} {dayInput===1?"day":"days"} one by one.
+              You notice that after every 7 days, you’re back to Monday.
+              So the only thing that matters is what’s left after you remove all complete weeks.
             </div>
             <div style={{padding:"0.5rem 0.8rem",borderRadius:9,
               background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
               border:`1px solid ${pal.bdr}`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink}}>
-              {dayInput} = {Math.floor(dayInput/7)} weeks + <strong style={{color:pal.warmT}}>{dayInput%7} days</strong>
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink}}>
+              {dayInput} = {Math.floor(dayInput/7)} {Math.floor(dayInput/7)===1?"week":"weeks"} + <strong style={{color:pal.warmT}}>{dayInput%7} {dayInput%7===1?"day":"days"}</strong>
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-              The {Math.floor(dayInput/7)} complete weeks bring you back to Monday.
-              Then you move <strong style={{color:pal.warmT}}>{dayInput%7}</strong> more days,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+              The {Math.floor(dayInput/7)} complete {Math.floor(dayInput/7)===1?"week brings":"weeks bring"} you back to Monday.
+              Then you move <strong style={{color:pal.warmT}}>{dayInput%7}</strong> more {dayInput%7===1?"day":"days"},
               landing on <strong style={{color:pal.warmT}}>{DAYS[resultDay]}</strong>.
             </div>
             <div style={{padding:"0.5rem 0.8rem",borderRadius:9,
               background:dark?`${pal.warm}12`:`${pal.warm}08`,
               borderLeft:`3px solid ${pal.warm}`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,color:pal.warmT}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.warmT}}>
               {dayInput} ≡ {dayInput%7} (mod 7) → <strong>{DAYS[resultDay]}</strong>
             </div>
           </div>
         </div>
       </div>
-
+        </>},
+        {cue:"Now the notation for what you just did", node:<>
       {/* The formal statement: earned, not imposed */}
       <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`1.5px solid ${pal.bdr}`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
           borderBottom:`1px solid ${pal.bdr}`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           The formal definition
         </div>
         <div style={{padding:"0.75rem 1rem",background:dark?"#0a0806":"#fff"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82,marginBottom:"0.5rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82,marginBottom:"0.5rem"}}>
             <strong style={{color:pal.warmT}}>a ≡ b (mod m)</strong>{" "}
             means: a and b leave the same remainder when divided by m.
             Equivalently, m divides (a − b).
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
             The crucial property: arithmetic mod m is consistent.
             If a ≡ b (mod m), then a+c ≡ b+c and a×c ≡ b×c for any c.
-            This is why you can reduce at every step in the 2^100 calculation:
-            you don't need to compute the full number first.
+            This is why you can reduce at every step in the 2¹⁰⁰ calculation:{" "}
+            <strong style={{color:pal.warmT}}>you don’t need to compute the full number first</strong>.
           </div>
         </div>
       </div>
+        </>},
+      ]}/>
       {/* Bridge to Fermat tab */}
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-        style={{width:"100%",padding:"0.85rem 1.1rem",borderRadius:12,cursor:"pointer",
+        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+        className="kaus-cardx" style={{width:"100%",padding:"0.85rem 1.1rem",borderRadius:12,cursor:"pointer",
           background:dark?`${pal.sage}20`:`${pal.sage}10`,
           border:`2px solid ${pal.sage}60`,
           display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",
@@ -3321,98 +3633,112 @@ function NT_S4({next,dark}){
           background:`linear-gradient(90deg,${pal.sage},${pal.sage}80,${pal.sage})`,
           borderRadius:"12px 12px 0 0"}}/>
         <div style={{textAlign:"left"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
+          {/* THE CUE RESTATED THE THEOREM CARD THAT SITS ON THIS SLIDE
+              WHETHER OR NOT ANYONE TAPS, so it was offering something the
+              reader already had. Only the reason is behind the tap, so that
+              is what it names, and it names it without counting parts. */}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem",
             display:"flex",alignItems:"center",gap:"0.4rem"}}>
-            <span style={{fontSize:"1rem"}}>👉</span>
-            <span>tap to continue: tab ②</span>
+            {/* "next up:" IS THE WORDING THIS PROJECT REMOVED FROM EVERY
+                 SLIDE, and it is wrong here twice over: the words promise the
+                 next SLIDE while this gate opens the second tab of the slide
+                 the reader is already on. It names the destination instead. */}
+            <span style={{fontSize:"1.12rem"}}>👉</span>
+            <span>why Fermat works</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
-            But <em>why</em> does 2^6 ≡ 1 (mod 7) always hold?
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+            But <em>why</em> does 2⁶ ≡ 1 (mod 7) always hold?
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.0rem",color:pal.ink2,marginTop:"0.1rem"}}>
-            Fermat proved it for every prime, and for every base that prime does not divide.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",fontWeight:600,color:pal.ink,marginTop:"0.1rem"}}>
+            The statement is already further down this slide. The reason it has to be true is not,
+            and it is one observation about multiplication.
           </div>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:"#fff",flexShrink:0,padding:"0.35rem 0.65rem",borderRadius:8,background:pal.sage,boxShadow:`0 2px 8px ${pal.sage}50`}}>tap →</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:"#fff",flexShrink:0,padding:"0.35rem 0.65rem",borderRadius:6,background:pal.sageF,boxShadow:`0 2px 8px ${pal.sage}50`}}>tap →</div>
       </motion.button>
     </motion.div>}
 
     {/* TAB 1: Why Fermat works */}
     {phase===1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      {/* Stated, verified by hand, explained, then spent. Four things on
+          one screen is a wall; one at a time, the proof is read with the
+          reader's own counterexample still in mind. */}
+      <Path stack dark={dark} col={pal.warm} beats={[
+        {node:<>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.88,marginBottom:"0.75rem"}}>
-        Step 1 leaned on 2^6 ≡ 1 (mod 7). That is Fermat's little theorem, one case of it.
+        Step 1 leaned on 2⁶ ≡ 1 (mod 7). That is Fermat’s little theorem, one case of it.
         He claims it lands the same way for every prime and almost every base.
-        Almost. There is exactly one pair below that refuses. Go find it.
+        Almost. <strong style={{color:pal.warmT}}>There is exactly one pair below that refuses</strong>. Go find it.
       </div>
 
       {/* Interactive verification */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.sage}45`,
         boxShadow:dark?`0 4px 16px ${pal.sage}18`:`0 3px 12px ${pal.sage}10`}}>
         <div style={{padding:"0.7rem 1.1rem",
           background:dark?`${pal.sage}15`:`${pal.sage}09`,
           borderBottom:`1.5px solid ${pal.sage}28`,
           display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.sageT}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sageT}}>
             aᵖ⁻¹ ≡ 1 (mod p)
           </div>
           <div style={{display:"flex",gap:"0.5rem",alignItems:"center",flexWrap:"wrap"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",color:pal.ink2}}>a=</span>
+            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>a=</span>
             {[2,3,4,5,6].map(b=>(
               <motion.button key={b} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>{setBase(b);setFermatRevealed(false)}}
-                style={{width:32,height:32,borderRadius:7,cursor:"pointer",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:base===b?700:400,
-                  background:base===b?pal.warm:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                  color:base===b?"#fff":pal.ink,border:`1.5px solid ${base===b?pal.warm:pal.bdr}`}}>
+                style={{width:44,height:44,borderRadius:9,cursor:"pointer",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:base===b?700:400,
+                  background:base===b?pal.warmF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                  color:TXT(base===b?"#fff":pal.ink, dark),border:`1.5px solid ${base===b?pal.warm:pal.bdr}`}}>
                 {b}
               </motion.button>
             ))}
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",color:pal.ink2,marginLeft:"0.2rem"}}>p=</span>
+            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,marginLeft:"0.2rem"}}>p=</span>
             {[5,7,11,13].map(p=>(
               <motion.button key={p} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>{setPrime(p);setFermatRevealed(false)}}
-                style={{padding:"0.2rem 0.5rem",borderRadius:7,cursor:"pointer",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:prime===p?700:400,
-                  background:prime===p?pal.sage:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                  color:prime===p?"#fff":pal.ink,border:`1.5px solid ${prime===p?pal.sage:pal.bdr}`}}>
+                style={{padding:"0.2rem 0.5rem",borderRadius:6,cursor:"pointer",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:prime===p?700:400,
+                  background:prime===p?pal.sageF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                  color:TXT(prime===p?"#fff":pal.ink, dark),border:`1.5px solid ${prime===p?pal.sage:pal.bdr}`}}>
                 {p}
               </motion.button>
             ))}
           </div>
         </div>
-        <div style={{padding:"0.85rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
+        <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0a0806":"#fff"}}>
           <div style={{display:"flex",flexWrap:"wrap",gap:"0.28rem",marginBottom:"0.6rem"}}>
             {fermatSteps.map(({exp,value})=>{
               const isKey=exp===prime-1
               const isOne=value===1
               const keyCol=fermatHolds?pal.sage:"#c04030"
-              return<div key={exp} style={{padding:"0.38rem 0.45rem",borderRadius:8,
+              return<div key={exp} style={{padding:"0.38rem 0.45rem",borderRadius:6,
                 background:isKey?(dark?`${keyCol}25`:`${keyCol}12`):isOne?(dark?`${pal.warm}16`:`${pal.warm}0a`):(dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)"),
                 border:`1.5px solid ${isKey?keyCol:isOne?pal.warm+"50":pal.bdr}`,
                 textAlign:"center",minWidth:50}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",color:pal.ink2,marginBottom:"0.08rem"}}>{base}^{exp}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,marginBottom:"0.08rem"}}>{base}{sup(exp)}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                   fontWeight:isKey||isOne?700:400,
-                  color:isKey?(fermatHolds?pal.sageT:"#c04030"):isOne?pal.warmT:pal.ink2}}>≡{value}</div>
+                  color:TXT(isKey?(fermatHolds?pal.sageT:"#c04030"):isOne?pal.warmT:pal.ink2, dark)}}>≡{value}</div>
               </div>
             })}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.65,marginBottom:"0.5rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.5rem"}}>
             {fermatHolds
               ?<><span style={{color:pal.warmT,fontWeight:700}}>Orange</span>: value ≡ 1.{" "}
                 <span style={{color:pal.sageT,fontWeight:700}}>Green</span>: the p−1 power = {prime-1}.
                 {" "}Every combination lands on 1 there, except one.</>
-              :<><span style={{color:"#c04030",fontWeight:700}}>Red</span>: the p−1 power = {prime-1}.
+              :<><span style={{color:TXT("#c04030", dark),fontWeight:700}}>Red</span>: the p−1 power = {prime-1}.
                 {" "}Not one value here is ever 1, and none ever will be.</>}
           </div>
           <motion.div key={`${base}-${prime}`} initial={{opacity:0,scale:0.95}} animate={{opacity:1,scale:1}}
-            style={{padding:"0.65rem 0.9rem",borderRadius:10,
-              background:fermatHolds?(dark?`${pal.sage}18`:`${pal.sage}0c`):(dark?"rgba(192,64,48,0.16)":"rgba(192,64,48,0.08)"),
+            style={{padding:"0.65rem 0.9rem",borderRadius:12,
+              background:fermatHolds?(dark?`${pal.sage}18`:`${pal.sage}0c`):(dark?"rgba(192,64,48,0.16)":"rgba(192,64,48,0.11)"),
               border:`2px solid ${fermatHolds?pal.sage+"50":"#c04030"}`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
-              color:fermatHolds?pal.sageT:"#c04030"}}>
-            {base}^{prime-1} ≡ {modPow(base,prime-1,prime)} (mod {prime}) {fermatHolds?"✓":"✗"}
+              fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+              color:TXT(fermatHolds?pal.sageT:"#c04030", dark)}}>
+            {base}{sup(prime-1)} ≡ {modPow(base,prime-1,prime)} (mod {prime}) {fermatHolds?"✓":"✗"}
           </motion.div>
           {/* a=5 with p=5 is reachable from these two button rows, and every
               power of 5 is 0 mod 5, so the hypothesis fails there and the
@@ -3420,22 +3746,23 @@ function NT_S4({next,dark}){
               is the only combination here that breaks, so finding it is worth
               more than being told, and the card says what broke and why. */}
           {!fermatHolds&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-            style={{marginTop:"0.5rem",padding:"0.7rem 0.9rem",borderRadius:10,
+            style={{marginTop:"0.5rem",padding:"0.7rem 0.9rem",borderRadius:12,
               background:dark?`${pal.warm}12`:`${pal.warm}08`,borderLeft:`4px solid ${pal.warm}`,
-              fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
             You found the exception. {base} is a multiple of {prime}, so it is already 0 mod {prime},
             and multiplying 0 by anything leaves it at 0 forever. Fermat needs the prime to <em>not</em> divide
             the base, and this is the one pair on offer here where it does.
           </motion.div>}
         </div>
       </div>
-
+        </>},
+        {cue:"Now the reason it has to be true", node:<>
       {/* Why: the actual reason */}
       {!fermatRevealed&&<motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
         onClick={()=>setFermatRevealed(true)}
-        style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",cursor:"pointer",
-          background:pal.warm,color:"#fff",marginBottom:"0.75rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
+        style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",cursor:"pointer",
+          background:pal.warmF,color:"#fff",marginBottom:"0.75rem",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           boxShadow:`0 4px 16px ${pal.warm}50`}}>
         {/* The label names what pressing the control does, not only the
             topic. */}
@@ -3443,70 +3770,98 @@ function NT_S4({next,dark}){
       </motion.button>}
 
       {fermatRevealed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-        style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+        style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
           border:`2px solid ${pal.warm}45`}}>
         <div style={{padding:"0.65rem 1.1rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,
           borderBottom:`1.5px solid ${pal.warm}25`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
           The reason: multiplying by a only shuffles the deck
         </div>
-        <div style={{padding:"0.85rem 1.1rem",background:dark?"#0a0806":"#fff",
+        <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
             Take the numbers 1, 2, 3, …, p−1 and multiply each by a (mod p).
-            Because p is prime and a is not a multiple of p,
-            you get the same set of numbers back, just in a different order.
+            Because p is prime and a is not a multiple of p,{" "}
+            <strong style={{color:pal.warmT}}>you get the same set of numbers back, just in a different order</strong>.
           </div>
-          <div style={{padding:"0.6rem 0.85rem",borderRadius:10,
+          <div style={{padding:"0.6rem 0.85rem",borderRadius:12,
             background:dark?`${pal.warm}10`:`${pal.warm}07`,
             borderLeft:`3px solid ${pal.warm}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-            Example with a={base}, p={prime}: multiply each of {"{"}{Array.from({length:prime-1},(_,i)=>i+1).join(", ")}{"}"} by {base} mod {prime}:{" "}
-            <strong style={{color:fermatHolds?pal.warmT:"#c04030",fontFamily:"'DM Mono',monospace"}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+            {/* The sentence above promises a reshuffle, so the products have to be
+                printed in the order they actually come out. Sorting them first
+                reprinted the input line verbatim and hid the one thing the reader
+                was asked to look at. */}
+            {/* THE EXPERIMENT, ITS RESULT AND THE READING OF IT WERE ONE
+                PARAGRAPH, eighteen rendered lines on a phone with two long
+                sets of numbers buried in the middle of it. The sets are what
+                the reader is being asked to compare, so each one gets a line
+                to itself and the reading sits under both. The starting set
+                was printed a THIRD time inside that reading, two lines under
+                its own first printing, so the reading now names it instead of
+                reprinting it. */}
+            <div className="kaus-prose">
+              Example with a={base}, p={prime}: multiply each of{" "}
+              <span style={{fontFamily:"'DM Mono',monospace",overflowWrap:"anywhere"}}>
+                {"{"}{Array.from({length:prime-1},(_,i)=>i+1).join(", ")}{"}"}
+              </span>{" "}
+              by {base} mod {prime}.
+            </div>
+            <div style={{marginTop:"0.4rem",fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+              fontWeight:700,overflowWrap:"anywhere",
+              color:TXT(fermatHolds?pal.warmT:"#c04030", dark)}}>
               {"{"}
-              {Array.from({length:prime-1},(_,i)=>(base*(i+1))%prime).sort((x,y)=>x-y).join(", ")}
+              {Array.from({length:prime-1},(_,i)=>(base*(i+1))%prime).join(", ")}
               {"}"}
-            </strong>
-            {fermatHolds
-              ?<>{", "}the same set.</>
-              :<>{", "}which is not the set you started with. Everything collapsed onto 0, because {base} is a
-                 multiple of {prime}. That is precisely the shuffle failing, and it is why the theorem
-                 rules this case out.</>}
+            </div>
+            <div className="kaus-prose" style={{marginTop:"0.5rem",paddingTop:"0.45rem",
+              borderTop:`1px solid ${pal.warm}44`}}>
+              {fermatHolds
+                ?<>Not one number is where it was, and yet put them in order and you are holding
+                   the set you started with again: every number appears exactly once, none twice,
+                   none missing. Multiplying by {base} dealt the same deck out in a new order, and
+                   that is the only property the proof uses.</>
+                :<>Which is not the set you started with. Everything collapsed onto 0, because{" "}
+                   {base} is a multiple of {prime}. That is precisely the shuffle failing, and it
+                   is why the theorem rules this case out.</>}
+            </div>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
             So the product of all numbers 1 through p−1 equals the product of a×1, a×2, …, a×(p−1) mod p.
-            That's a^(p−1) × (p−1)! ≡ (p−1)! (mod p).
+            That’s aᵖ⁻¹ × (p−1)! ≡ (p−1)! (mod p).
             Divide both sides by (p−1)!, which is valid because p is prime,
-            and you get <strong style={{color:pal.warmT}}>a^(p−1) ≡ 1 (mod p)</strong>.
+            and you get <strong style={{color:pal.warmT}}>aᵖ⁻¹ ≡ 1 (mod p)</strong>.
           </div>
           <div style={{padding:"0.55rem 0.8rem",borderRadius:9,
             background:dark?`${pal.sage}12`:`${pal.sage}08`,
             borderLeft:`3px solid ${pal.sage}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.72,fontStyle:"italic"}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72,fontStyle:"italic"}}>
             Every line of that leans on p being prime. Mod a prime, no non-zero number
-            is a dead end: each one has an inverse, so the cancelling is legal. Run the
+            is a dead end: <strong style={{color:pal.sageT}}>each one has an inverse, so the cancelling is legal</strong>. Run the
             same argument mod 12 and it is exactly that step where it falls over.
           </div>
         </div>
       </motion.div>}
-
+        </>},
+        {cue:"And what it is worth on a monster", node:<>
       {/* The payoff: apply to a big number */}
       <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.85rem",
         background:dark?`${pal.warm}10`:`${pal.warm}07`,
         border:`1.5px solid ${pal.warm}35`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
         <strong style={{color:pal.warmT}}>The payoff:</strong>{" "}
         {fermatHolds
-          ?<>to find {base}^{BIG} mod {prime}, Fermat says {base}^{prime-1} ≡ 1.
+          ?<>to find {base}{sup(BIG)} mod {prime}, Fermat says {base}{sup(prime-1)} ≡ 1.
             {" "}{BIG} = {prime-1} × {quotient} + {rem2}.
-            So {base}^{BIG} ≡ (1)^{quotient} × {base}^{rem2} ≡ {modPow(base,rem2,prime)} (mod {prime}).
+            So {base}{sup(BIG)} ≡ 1{sup(quotient)} × {base}{sup(rem2)} ≡ {modPow(base,rem2,prime)} (mod {prime}).
             Change a or p above and the whole calculation updates.</>
-          :<>with a = {base} and p = {prime} there is no cycle to exploit: {base}^{BIG} ≡ <b style={{color:pal.warmT,fontWeight:800}}>0</b> (mod {prime}),
+          :<>with a = {base} and p = {prime} there is no cycle to exploit: {base}{sup(BIG)} ≡ <b style={{color:pal.warmT,fontWeight:800}}>0</b> (mod {prime}),
             as every power of {base} is. Pick a base the {prime} does not divide and the shortcut comes back.</>}
       </div>
+        </>},
+      ]}/>
     </motion.div>}
-    </>}
 
     {/* Fermat's little theorem in general form at readable size, with its
         hypothesis: p prime and a not a multiple of p. The hypothesis is not
@@ -3514,14 +3869,14 @@ function NT_S4({next,dark}){
         and where it goes next, rather than living as a concrete instance
         inside one phase card and a clause in the summary after the
         question. */}
-    <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginTop:"1rem",marginBottom:"0.2rem",
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginTop:"1rem",marginBottom:"0.2rem",
       border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.09em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>
-        Fermat's Little Theorem
+        Fermat’s Little Theorem
       </div>
       <div style={{textAlign:"center",marginBottom:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
           color:pal.warmT,letterSpacing:"-0.02em",lineHeight:1.2}}>
           a<sup>p−1</sup> ≡ 1 (mod p)
         </div>
@@ -3529,27 +3884,26 @@ function NT_S4({next,dark}){
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
         marginBottom:"0.8rem"}}>
         {["p must be prime","a must not be a multiple of p"].map(t=>(
-          <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
+          <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
             color:pal.ink,padding:"0.32rem 0.8rem",borderRadius:999,
             background:pal.card,border:`1.5px solid ${pal.warm}`}}>{t}</span>
         ))}
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
         Neither condition is decoration. Try it with a = 7 and p = 7: every power of 7
         is <b style={{color:pal.warmT,fontWeight:800}}>0</b> mod 7, never 1. And with a
-        composite modulus the exponent p−1 is simply the wrong number. Check both
+        composite modulus the exponent p−1 is the wrong number. Check both
         before you use it.
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
         {[
-          {h:"What it buys you",b:<>Any exponent, however monstrous, collapses to its <b style={{color:pal.warmT,fontWeight:800}}>remainder mod p−1</b>. 3¹⁰⁰⁰ and 3⁴ are the same thing mod 7. The exponent stops mattering, only its remainder does, which is the same lesson as the clock, one level up.</>},
-          {h:"Where it goes next",b:<>This is the theorem that makes encryption possible. Choosing an exponent and then <b style={{color:pal.warmT,fontWeight:800}}>undoing it</b> works precisely because powers cycle back to 1, and that is exactly what the RSA slide will use.</>},
+          {h:"Check it on a monster",b:<>3⁶ ≡ 1 (mod 7), so every sixth power is a lap back to the start. 1000 = 6×166 + 4, so 3¹⁰⁰⁰ is 166 laps and then four more steps: <b style={{color:pal.warmT,fontWeight:800}}>3¹⁰⁰⁰ ≡ 3⁴ ≡ 4 (mod 7)</b>. The exponent never had to be computed, only divided by 6.</>},
         ].map(({h,b},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
             border:`1.5px solid ${pal.warm}66`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.06em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.25rem"}}>{h}</div>
-            <div style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
           </div>
         ))}
       </div>
@@ -3557,7 +3911,7 @@ function NT_S4({next,dark}){
 
     {/* The shared ref pair from the gut-check widget earlier on this slide is
         passed through unchanged. */}
-    {/* Flavour `work`: the slide walks 2^100 mod 7 with Pi doing the talking,
+    {/* Flavour `work`: the slide walks 2¹⁰⁰ mod 7 with Pi doing the talking,
         and this is the identical three moves with the learner driving. */}
     {/* The bridge names the move being repeated. A bridge that comments on
         how much Pi has been talking is throat-clearing and tells the reader
@@ -3568,26 +3922,295 @@ function NT_S4({next,dark}){
         each, announces itself by length before a word is read; the full chain
     {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <SlideVerdict dark={dark}/>
+      <LevelBadge dark={dark} label="aᵖ⁻¹ ≡ 1 (mod p), p prime and p∤a · exponents live mod p−1 · reduce first, compute after"/>
+      <Next dark={dark} onClick={next} label="Spend it on 2¹⁰⁰ →"/>
+    </motion.div>
+  </>
+}
+
+function NT_S4B({next, dark}) {
+  const pal=P(dark)
+  // THE SLIDE THIS CAME OFF BUILT THE CLOCK AND FERMAT; this one is the
+  // question they were for, so it carries only what the question needs.
+  const[gutGuess,setGutGuess]=useState(null)
+  const gutTally=useSlideTallies()
+  const[gutReaction,setGutReaction]=useState("")
+  const sharedCorrectMsgRef=useRef(-1)
+  const sharedWrongMsgRef=useRef(-1)
+  const[revealSteps,setRevealSteps]=useState(0)
+  const GUT_OPTIONS=[1,2,4]
+  const GUT_NOTES={1:"1 is where the cycle comes home, and it does that at every third power: 2³, 2⁶, 2⁹. 100 is not a multiple of 3, it is 99 with one more step on top.",
+                   4:"4 is 2², two steps into the cycle. Divide 100 by 3 and the remainder is 1, so it lands one step in rather than two."}
+  const GUT_ANSWER=2
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"exploring",eyebrow:"Coach Pi",
+       text:"The same idea, used twice, one level up. Thirty-one digits that nobody ever has to write down."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>
+      The payoff
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.5vw,1.7rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      {/* THE HEADING WAS A RECAP AND A REPEAT, in one line. "The clock
+          and Fermat are behind you" tells the reader what the last two
+          slides were, which is the one thing Simone asked never to open a
+          slide with; and "Nobody computes 2¹⁰⁰" is the heading of the
+          slide immediately before this one, word for word but for an
+          "ever". What this slide actually claims is the thing its own
+          first card goes on to argue: the exponent has a clock too, and
+          its modulus is p−1 rather than p. */}
+      The exponent has <span style={{color:pal.warmT}}>a clock of its own.</span>
+    </div>
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           The same idea, twice, at two different levels.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
-          On the clock, the <b style={{color:pal.sageT,fontWeight:800}}>number</b> only
-          mattered through its remainder mod m. Here the{" "}
-          <b style={{color:pal.sageT,fontWeight:800}}>exponent</b> only matters through
-          its remainder mod p−1, and for the same reason: multiplying by a shuffles
-          {" "}{"{"}1,…,p−1{"}"} without losing anything, so the powers must come back
-          around. Learn to spot a cycle and huge numbers stop being frightening.
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          On the clock the <b style={{color:pal.sageT,fontWeight:800}}>number</b> only mattered
+          mod m. Here the <b style={{color:pal.sageT,fontWeight:800}}>exponent</b> only matters
+          mod p−1, for the same reason: multiplying by a shuffles{" "}{"{"}1,…,p−1{"}"} without
+          losing anything, so the powers must come back round. Spot the cycle and huge numbers
+          stop being frightening.
         </div>
       </div>
-      <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="aᵖ⁻¹ ≡ 1 (mod p), p prime and p∤a · exponents live mod p−1 · reduce first, compute after"/>
-      <Next dark={dark} onClick={next}/>
-    </motion.div>
+    {/* ── The slide's closing question ─────────────────────────────── */}
+    {/* The payoff, and the last thing on the slide. This used to sit at the
+        top, gating everything behind a guess at 2^100 mod 7 made before the
+        reader had been shown what mod even was. A question asked before the
+        teaching is not a challenge, it is a door with no handle. Here the
+        clock and Fermat are both behind the reader, so the question is the
+        one thing left that the slide has not done for them. */}
+    <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.85rem",
+      border:`2px solid ${pal.warm}50`,
+      boxShadow:dark?`0 8px 28px ${pal.warm}22`:`0 5px 18px ${pal.warm}14`}}>
+
+      {/* Challenge header */}
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.15rem",
+        background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff8f0,#ffe4c4)",
+        borderBottom:`1.5px solid ${pal.warm}28`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+          color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
+          Now it is yours
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
+          color:pal.ink,lineHeight:1.3,marginBottom:"0.3rem"}}>
+          {/* The exponent tower and the modulus are one expression: at phone
+              width this broke after "2¹⁰⁰", which reads as a different
+              question for the length of one line. */}
+          What is <span style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontSize:"1.7rem",
+            whiteSpace:"nowrap"}}>2¹⁰⁰ mod 7</span>?
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+          A hundred multiplications, or one theorem.
+        </div>
+      </div>
+
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.15rem",background:dark?"#0e0804":"#fffbf7"}}>
+
+        {!gutGuess&&<>
+          {/* Thinking space: not empty, but minimal */}
+          <div style={{marginBottom:"0.75rem",padding:"0.7rem 0.9rem",borderRadius:12,
+            background:dark?"rgba(255,255,255,0.025)":"rgba(0,0,0,0.02)",
+            border:`1px dashed ${pal.bdr}`}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.75}}>
+              The powers of 2 close into a short cycle mod 7, and Fermat says where that
+              closing has to happen at the latest. One hundred steps land somewhere inside
+              it.{" "}
+              <strong style={{color:pal.sageT}}>Work out where, and the thirty-one digits never have to be written</strong>.
+            </div>
+          </div>
+
+          {/* Answer buttons: prominent, no rush */}
+          <div style={{marginBottom:"0.5rem",fontFamily:"'Fraunces',serif",
+            fontSize:"1.2rem",color:pal.ink}}>
+            When you have an answer:
+          </div>
+          <div style={{display:"flex",gap:"0.5rem"}}>
+            {GUT_OPTIONS.map(opt=>(
+              <motion.button key={opt} whileHover={{scale:1.06,y:-2}} whileTap={{scale:0.93}}
+                onClick={()=>{
+                  // `final`: the buttons unmount on the first pick, so this
+                  // attempt cannot be taken again and has to report itself.
+                  if(gutGuess===null)gutTally.mark("gut",opt===GUT_ANSWER,true)
+                  setGutGuess(opt);setRevealSteps(0)
+                  setGutReaction(opt===GUT_ANSWER?randomVariant(CORRECT_LINES,sharedCorrectMsgRef):randomVariant(MCQ_WRONG_LINES,sharedWrongMsgRef))
+                }}
+                style={{flex:1,padding:"1.1rem",borderRadius:12,cursor:"pointer",
+                  fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
+                  background:dark?`${pal.warm}14`:`${pal.warm}09`,
+                  color:pal.warmT,border:`2px solid ${pal.warm}40`,
+                  boxShadow:`0 3px 12px ${pal.warm}25`}}>
+                {opt}
+              </motion.button>
+            ))}
+          </div>
+        </>}
+
+        {gutGuess&&<>
+          {/* Verdict: Coach Pi reacts right here, every time, right or wrong.
+              This box is the one spot on screen guaranteed visible the
+              instant the reader picks, because it is the box their own click
+              produced. */}
+          <motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
+            style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.85rem",
+              background:gutGuess===GUT_ANSWER
+                ?(dark?`${pal.sage}18`:`${pal.sage}0c`)
+                :(dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.11)"),
+              border:`2px solid ${gutGuess===GUT_ANSWER?pal.sage:"#c04030"}50`}}>
+            <div style={{marginBottom:"0.6rem"}}>
+              <Coach mood={gutGuess===GUT_ANSWER?"correct":"wrong"} message={gutReaction||(gutGuess===GUT_ANSWER?"That is it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+              <WrongNote dark={dark}>{gutGuess!==GUT_ANSWER ? GUT_NOTES[gutGuess] : null}</WrongNote>
+            </div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+              color:pal.ink,lineHeight:1.75}}>
+              {gutGuess===GUT_ANSWER
+                ?"2¹⁰⁰ mod 7 = 2. Now for why, because knowing it is 2 is the boring half."
+                :"The cycle is 2, 4, 1, and then it starts over, so everything turns on where 100 lands in a run of three. 100 = 3 × 33 + 1 puts it on the first rung, not the second or the third."}
+            </div>
+          </motion.div>
+
+          {/* Guided reasoning: unlocked after answering */}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
+            The reasoning, in three steps
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.65rem"}}>
+            {[
+              {col:pal.warm,
+               q:"Do powers of 2 form a cycle mod 7?",
+               content:<>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                   lineHeight:1.82,marginBottom:"0.55rem"}}>
+                   Compute the first few powers of 2, mod 7, one at a time.
+                   To get the next, double the current remainder and reduce mod 7 if needed,
+                   you never need the actual power of 2.
+                 </div>
+                 <div style={{display:"flex",flexWrap:"wrap",gap:"0.28rem",marginBottom:"0.6rem"}}>
+                   {[1,2,3,4,5,6,7].map(e=>{
+                     let r=1;for(let j=0;j<e;j++)r=(r*2)%7
+                     const isOne=r===1
+                     return<div key={e} style={{padding:"0.35rem 0.5rem",borderRadius:6,
+                       background:isOne?(dark?`${pal.warm}22`:`${pal.warm}0e`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"),
+                       border:`1.5px solid ${isOne?pal.warm+"55":pal.bdr}`,textAlign:"center",minWidth:52}}>
+                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,marginBottom:"0.08rem"}}>{"2"+sup(e)}</div>
+                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                         fontWeight:isOne?700:400,color:TXT(isOne?pal.warmT:pal.ink, dark)}}>{"≡"+r}</div>
+                     </div>
+                   })}
+                 </div>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                   lineHeight:1.82,marginBottom:"0.45rem"}}>
+                   The sequence is 2, 4, <strong style={{color:pal.warmT}}>1</strong>, 2, 4, <strong style={{color:pal.warmT}}>1</strong>, 2, …
+                   It cycles with period 3, so it is certainly back to 1 at the sixth power.
+                   That last part is Fermat’s Little Theorem: the 6 is 7−1, and it is 1 at that
+                   power for <em>every</em> base the 7 does not divide.
+                 </div>
+                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                   color:pal.warmT,padding:"0.4rem 0.7rem",borderRadius:6,
+                   background:dark?`${pal.warm}14`:`${pal.warm}09`,display:"inline-block"}}>
+                   2⁶ ≡ 1 (mod 7)
+                 </div>
+               </>},
+              {col:pal.viol,
+               q:"How does the cycle help with exponent 100?",
+               content:<>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                   lineHeight:1.82,marginBottom:"0.5rem"}}>
+                   Fermat guarantees 2⁶ ≡ 1, and the powers you just listed do better: they close after 3, since 2³ = 8 ≡ 1 (mod 7). The true cycle length always divides p−1, and here it is half of it. Either number works for the shortcut, because a cycle of 3 repeats every 6 as well.
+                   The strategy: break 100 into a multiple of 6, plus a small remainder.
+                 </div>
+                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                   color:pal.violT,padding:"0.4rem 0.7rem",borderRadius:6,
+                   background:dark?`${pal.viol}14`:`${pal.viol}09`,marginBottom:"0.5rem",display:"inline-block"}}>
+                   100 = 6 × 16 + 4
+                 </div>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+                   16 complete cycles, each returning to 1. Then 4 leftover steps.
+                   So 2¹⁰⁰ = (2⁶)¹⁶ × 2⁴ ≡ 1 × 2⁴ (mod 7).
+                   Only the small remainder matters.
+                 </div>
+               </>},
+              {col:pal.sage,
+               q:"What is 2⁴ mod 7?",
+               content:<>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                   lineHeight:1.82,marginBottom:"0.5rem"}}>
+                   2⁴ = 16. Divide by 7: 16 = 2 × 7 + 2. Remainder is 2.
+                 </div>
+                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                   color:pal.sageT,padding:"0.4rem 0.7rem",borderRadius:6,
+                   background:dark?`${pal.sage}14`:`${pal.sage}09`,marginBottom:"0.5rem",display:"inline-block"}}>
+                   2⁴ ≡ 2 (mod 7)
+                 </div>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82,marginBottom:"0.45rem"}}>
+                   Therefore: 2¹⁰⁰ ≡ 1 × 2 = 2 (mod 7).
+                 </div>
+                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,
+                   color:pal.sageT,padding:"0.5rem 0.8rem",borderRadius:12,
+                   background:dark?`${pal.sage}18`:`${pal.sage}0c`,
+                   border:`2px solid ${pal.sage}50`,display:"inline-block"}}>
+                   2¹⁰⁰ ≡ 2 (mod 7) ✓
+                 </div>
+                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                   lineHeight:1.78,marginTop:"0.55rem"}}>
+                   Three steps, and a 31-digit number is reduced to a single digit,
+                   by understanding the cycle, not by computing it.
+                 </div>
+               </>},
+            ].map(({col,q,content},i)=>{
+              const visible=revealSteps>i
+              const isNext=revealSteps===i
+              return<div key={i}>
+                {isNext&&<motion.button
+                  whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.96}}
+                  onClick={()=>setRevealSteps(s=>s+1)}
+                  style={{width:"100%",padding:"0.7rem 1rem",borderRadius:12,
+                    border:`2px dashed ${col}50`,cursor:"pointer",
+                    background:dark?`${col}0c`:`${col}06`,
+                    display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",
+                    fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                    fontWeight:700,color:TXT(col, dark),textAlign:"left"}}>
+                  <span>{q}</span>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",flexShrink:0}}>reveal →</span>
+                </motion.button>}
+                {visible&&<motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}
+                  style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}45`}}>
+                  <div style={{padding:"0.5rem 0.9rem",
+                    background:dark?`${col}16`:`${col}0b`,
+                    borderBottom:`1px solid ${col}25`,
+                    fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(col, dark)}}>
+                    {q}
+                  </div>
+                  <div style={{padding:"0.75rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
+                    {content}
+                  </div>
+                </motion.div>}
+              </div>
+            })}
+          </div>
+
+          {revealSteps>=3&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+            style={{padding:"0.75rem 0.95rem",borderRadius:12,
+              background:dark?`${pal.warm}12`:`${pal.warm}08`,
+              borderLeft:`4px solid ${pal.warm}`,
+              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+            The two tools used here,{" "}
+            <strong style={{color:pal.warmT}}>modular arithmetic</strong> and{" "}
+            <strong style={{color:pal.sageT}}>Fermat’s theorem</strong>,
+            are the two halves you have just read, and together they are the whole calculation.
+          </motion.div>}
+        </>}
+      </div>
+    </div>
+    <Next dark={dark} onClick={next} label="Count the divisors without listing one →"/>
   </>
 }
 
@@ -3597,7 +4220,6 @@ function NT_S5({next,dark}){
   const[n,setN]=useState(360)
   const[inputVal,setInputVal]=useState("360")
   const[revealed,setRevealed]=useState(false)
-  const[ans,setAns]=useState(null)
   // The count is called before it is shown. Printing τ(n) the instant a
   // number is typed asks the reader only to read an answer off a card, and
   // leaves the (a+1)(b+1) chain below it a picture of a result nobody has
@@ -3608,7 +4230,9 @@ function NT_S5({next,dark}){
   const[tauWrong,setTauWrong]=useState(null)
   const[tauMiss,setTauMiss]=useState(null)
   const later=useTimers()
-  const ok=ans
+  // The called count is the commitment on this slide, so it is what opens
+  // the closing block. `ok` used to be the literal true.
+  const ok=tauCall!==null
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
   function s5Submit(){const v=parseInt(inputVal.replace(/\D/g,''));if(!isNaN(v)&&v>=2){setN(v)}}
@@ -3631,7 +4255,7 @@ function NT_S5({next,dark}){
   const grouped={}
   factors.forEach(f=>{grouped[f]=(grouped[f]||0)+1})
   const PRIME_COLS_S5={2:"#e05828",3:pal.sage,5:"#5870c8",7:"#a858c8",11:pal.warm,13:"#c83858"}
-  const factorStr=Object.entries(grouped).map(([p,e])=>e>1?`${p}^${e}`:p).join(' × ')
+  const factorStr=Object.entries(grouped).map(([p,e])=>e>1?`${p}${sup(e)}`:p).join(' × ')
 
   // Number of divisors = product of (exp+1)
   const numDivisors=Object.values(grouped).reduce((a,e)=>a*(e+1),1)
@@ -3659,7 +4283,10 @@ function NT_S5({next,dark}){
   function callTau(v){
     if(tauCall!==null)return
     tally.mark("tau", v===numDivisors)
-    if(v===numDivisors){playSound("correct");setTauCall(v)}
+    if(v===numDivisors){playSound("correct");setTauCall(v)
+      // The line below already names whichever slip a wrong call was, so Pi
+      // takes the right one and leaves the correcting to the page.
+      coachSay("correct","Called it. Almost everybody adds those numbers the first time they meet this, and you have just overruled the instinct.")}
     else{playSound("wrong");setTauWrong(v);setTauMiss(v);later(()=>setTauWrong(null),420)}
   }
   // A wrong call is the one moment on this slide worth spending a sentence
@@ -3673,13 +4300,23 @@ function NT_S5({next,dark}){
   const allDivisors=Array.from({length:n},(_,i)=>i+1).filter(i=>n%i===0)
 
   return<>
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"A prime factorisation is a spec sheet: read it right and every divisor is already there."}]}/>
+    {/* "read it right and every divisor is already there" was the answer to
+        the challenge in the headline directly under it, handed over before the
+        challenge had been made. */}
+    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"You wrote the answer down on the first slide of this chapter. You have just never read it that way."}]}/>
+    {/* A route, not a page. Typing a number and watching it split is one
+        thing to do, calling the count is a second, and the +1 that makes
+        the formula work is a third. Shown together they are a wall and the
+        reader scans; shown one at a time the count is called with the
+        factorisation still the last thing read. */}
+    <Path stack dark={dark} col={pal.warm} beats={[
+      {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          Counting divisors
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
@@ -3690,25 +4327,55 @@ function NT_S5({next,dark}){
       {/* The divisor count is the object this slide teaches, so it is the
           hero; the closing "enter any number" direction is the pill on the
           input below. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Back to the factorisation you opened the chapter with. It told you what a number is made
+        of. Asked the right way it also tells you <b style={{color:pal.sandT,fontWeight:800}}>how many divisors the number has</b>.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.6rem"}}>
-        A divisor is not something you find, it is something you build: pick how many copies of
+        <strong style={{color:pal.warmT}}>A divisor is not something you find, it is something you build</strong>: pick how many copies of
         each prime to take. Independent picks. That is why the whole list is already in there.
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
-        color:pal.warmT,lineHeight:1.25,marginBottom:"0.5rem",textAlign:"center",
-        wordBreak:"break-word"}}>
-        n = p₁<sup>a</sup> × p₂<sup>b</sup> × …  →  (a+1)(b+1)… divisors
+      {/* One line of 2rem monospace holding the factorisation, an arrow and
+          the count ran to three ragged lines at phone width, and the
+          superscripts landed in the middle of a wrap. The two halves are two
+          lines, with the word that joins them between. */}
+      <div style={{textAlign:"center",marginBottom:"0.55rem"}}>
+        {/* The floor is 1.05rem and not 1.4rem. Both lines are nowrap by
+            design, so the floor is what decides whether they fit: at 320
+            the longer of the two wanted 270 pixels inside 211 and the
+            page scrolled sideways. The vw term still governs from 374 up,
+            where 1.4rem was already the smaller of the two. */}
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.05rem, 6vw, 2rem)",
+          fontWeight:800,color:pal.warmT,lineHeight:1.3,whiteSpace:"nowrap"}}>
+          n = p₁<sup>a</sup> × p₂<sup>b</sup> × …
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:600,
+          color:pal.ink2,lineHeight:1.4,margin:"0.15rem 0"}}>
+          has exactly
+        </div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem, 5.4vw, 2rem)",
+          fontWeight:800,color:pal.warmT,lineHeight:1.3,whiteSpace:"nowrap"}}>
+          (a+1)(b+1)… divisors
+        </div>
       </div>
       <div style={{textAlign:"center",marginBottom:"0.85rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
           letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
             style={{display:"inline-block"}}>↓</motion.span>
-          Type a number, then call its count
+          Type a number and watch it split
         </span>
       </div>
     </motion.div>
@@ -3719,27 +4386,40 @@ function NT_S5({next,dark}){
         onChange={e=>{const raw=e.target.value.replace(/\D/g,"").slice(0,5);setInputVal(raw)}}
         onKeyDown={e=>{if(e.key==="Enter")s5Submit()}}
         maxLength={5} inputMode="numeric"
-        style={{flex:1,padding:"0.7rem 1rem",borderRadius:11,
+        aria-label="An even number to split into two primes"
+        // flex:1 does not stop an input growing past its row: a text field
+        // carries its own default width, and without minWidth:0 the padding
+        // is simply added on top of it.
+        style={{flex:"1 1 0",minWidth:0,padding:"0.7rem 1rem",borderRadius:12,
           border:`2px solid ${pal.warm}50`,background:dark?"#120a04":"#fff",
           color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
-          fontWeight:700,outline:"none",textAlign:"center"}}
-        autoFocus
+          fontWeight:700,outline:"none",textAlign:"center"}} 
       />
+      {/* Enter was the only way to submit, and a numeric phone keypad
+          commonly has no Enter: typing a number then did nothing at all,
+          under a pill reading "type a number, then call its count". */}
+      <motion.button whileHover={{scale:1.06,y:-1}} whileTap={{scale:0.93}} onClick={()=>s5Submit()}
+        style={{padding:"0.7rem 1.2rem",borderRadius:12,border:"none",cursor:"pointer",
+          background:pal.warmF,color:"#fff",fontFamily:"'DM Mono',monospace",
+          fontSize:"1.12rem",fontWeight:700,flexShrink:0,boxShadow:`0 3px 12px ${pal.warm}50`}}>
+        factor it →
+      </motion.button>
     </div>
 
     {/* Factorisation */}
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
       border:`2px solid ${pal.warm}45`}}>
       <div style={{padding:"0.7rem 1.05rem",
         background:dark?`${pal.warm}15`:`${pal.warm}09`,
         borderBottom:`1.5px solid ${pal.warm}25`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.06em"}}>
           Prime factorisation
         </div>
       </div>
       <div style={{padding:"0.9rem 1.05rem",background:dark?"#0a0806":"#fff"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
+        <div className="kaus-nowrap-wide"
+          style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.03rem,5.9vw,1.5rem)",
           fontWeight:700,color:pal.warmT,marginBottom:"0.5rem"}}>
           {n} = {factorStr||"prime"}
         </div>
@@ -3749,44 +4429,47 @@ function NT_S5({next,dark}){
             <div key={p} style={{padding:"0.3rem 0.7rem",borderRadius:9,
               background:dark?`${pal.viol}20`:`${pal.viol}0d`,
               border:`1.5px solid ${pal.viol}40`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-              color:pal.viol}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+              color:pal.violT}}>
               {p}{e>1?<sup>{e}</sup>:""} (prime{e>1?`, exponent ${e}`:""})
             </div>
           ))}
           {factors.length===1&&n>1&&<div style={{padding:"0.3rem 0.7rem",borderRadius:9,
             background:dark?`${pal.warm}20`:`${pal.warm}0d`,
             border:`1.5px solid ${pal.warm}40`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.warmT}}>
-            {n} is prime!
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.warmT}}>
+            {n} is prime
           </div>}
         </div>
       </div>
     </div>
-
+      </>},
+      {cue:"Now call the count, before you see it", hold:tauCall===null,
+       holdNote:"Call the count and the way on opens.", node:<>
     {/* Divisor count */}
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.sage}45`}}>
       <div style={{padding:"0.7rem 1.05rem",
         background:dark?`${pal.sage}15`:`${pal.sage}09`,
         borderBottom:`1.5px solid ${pal.sage}25`,
         display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.06em"}}>
           Number of divisors
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
-          fontWeight:700,color:tauCall===null?pal.ink2:pal.sageT}}>
+        <div className="kaus-nowrap-wide"
+          style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.03rem,4.5vw,1.5rem)",
+          fontWeight:700,color:TXT(tauCall===null?pal.ink2:pal.sageT, dark)}}>
           τ({n}) = {tauCall===null?"?":numDivisors}
         </div>
       </div>
       <div style={{padding:"0.85rem 1.05rem",background:dark?"#0a0806":"#fff"}}>
         {tauCall===null&&<div style={{marginBottom:"0.2rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:700,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
             color:pal.ink,lineHeight:1.5,marginBottom:"0.15rem"}}>
             You have the factorisation. Call the count before you see it.
           </div>
-          <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.65rem"}}>
+          <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.65rem"}}>
             How many divisors does <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{n}</b> have?
           </div>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
@@ -3795,23 +4478,23 @@ function NT_S5({next,dark}){
               return<motion.button key={v} whileHover={{scale:1.07,y:-2}} whileTap={{scale:0.93}}
                 animate={wrong?{x:[0,-6,6,-5,0]}:{}}
                 onClick={()=>callTau(v)}
-                style={{padding:"0.55rem 1.25rem",borderRadius:11,cursor:"pointer",
+                style={{padding:"0.55rem 1.25rem",borderRadius:12,cursor:"pointer",
                   border:`2px solid ${wrong?"#c04030":pal.sage+"60"}`,
                   background:wrong?"rgba(192,64,48,0.15)":(dark?`${pal.sage}16`:`${pal.sage}0a`),
                   fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
-                  color:wrong?"#c04030":pal.sageT}}>
+                  color:TXT(wrong?"#c04030":pal.sageT, dark)}}>
                 {v}
               </motion.button>
             })}
           </div>
           {tauMissLine&&<motion.div key={tauMiss} initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}}
-            style={{marginTop:"0.6rem",padding:"0.6rem 0.85rem",borderRadius:10,
+            style={{marginTop:"0.6rem",padding:"0.6rem 0.85rem",borderRadius:12,
               borderLeft:`4px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`,
-              fontSize:"1.12rem",color:pal.ink,lineHeight:1.65}}>
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
             {tauMissLine}
           </motion.div>}
         </div>}
-        {tauCall!==null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+        {tauCall!==null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
           lineHeight:1.75,marginBottom:"0.7rem"}}>
           {Object.keys(grouped).length>0&&<>
             For each prime factor, choose an exponent from 0 to its max, independently:
@@ -3824,12 +4507,12 @@ function NT_S5({next,dark}){
             count instead of only read as a formula. */}
         {tauCall!==null&&Object.keys(grouped).length>0&&<div style={{display:"flex",flexWrap:"wrap",
           alignItems:"center",gap:"0.5rem",marginBottom:"0.85rem",
-          padding:"0.7rem 0.8rem",borderRadius:11,
+          padding:"0.7rem 0.8rem",borderRadius:12,
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
           border:`1px dashed ${pal.sage}45`}}>
           {Object.entries(grouped).map(([p,e],gi)=>(
             <div key={p} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
-              {gi>0&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
+              {gi>0&&<span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                 color:pal.ink2,fontWeight:700}}>×</span>}
               <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"0.3rem"}}>
                 {/* This row IS the multiplication principle for τ(n): the
@@ -3840,26 +4523,26 @@ function NT_S5({next,dark}){
                   ?<div style={{display:"flex",gap:"0.2rem"}}>
                     {Array.from({length:Number(e)+1},(_,exp)=>(
                       <div key={exp} style={{padding:"0.18rem 0.42rem",borderRadius:6,
-                        background:PRIME_COLS_S5[p]||pal.viol,color:"#fff",
-                        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700}}>
+                        background:PRIME_COLS_S5[p]||pal.violF,color:"#fff",
+                        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700}}>
                         {p}<sup>{exp}</sup>
                       </div>
                     ))}
                   </div>
                   :<div style={{padding:"0.18rem 0.5rem",borderRadius:6,
-                    background:PRIME_COLS_S5[p]||pal.viol,color:"#fff",
-                    fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700}}>
+                    background:PRIME_COLS_S5[p]||pal.violF,color:"#fff",
+                    fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700}}>
                     {p}<sup>0</sup>…{p}<sup>{e}</sup>
                   </div>}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
-                  color:PRIME_COLS_S5[p]||pal.viol}}>{Number(e)+1} choices</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                  color:TXT(PRIME_COLS_S5[p]||pal.viol, dark)}}>{Number(e)+1} choices</div>
               </div>
             </div>
           ))}
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",color:pal.ink2,fontWeight:700}}>=</span>
-          <div style={{padding:"0.25rem 0.6rem",borderRadius:8,
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2,fontWeight:700}}>=</span>
+          <div style={{padding:"0.25rem 0.6rem",borderRadius:6,
             background:dark?`${pal.sage}22`:`${pal.sage}12`,border:`1.5px solid ${pal.sage}`,
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.sageT}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sageT}}>
             {numDivisors} divisors
           </div>
         </div>}
@@ -3868,7 +4551,7 @@ function NT_S5({next,dark}){
           onClick={()=>setRevealed(true)}
           style={{padding:"0.5rem 1rem",borderRadius:9,cursor:"pointer",
             background:dark?`${pal.sage}22`:`${pal.sage}12`,color:pal.sageT,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             border:`1.5px solid ${pal.sage}40`}}>
           show all {numDivisors} divisors →
         </motion.button>}
@@ -3876,10 +4559,10 @@ function NT_S5({next,dark}){
           {allDivisors.map(d=>(
             <motion.div key={d} initial={{scale:0,opacity:0}} animate={{scale:1,opacity:1}}
               transition={{type:"spring",stiffness:200,damping:15}}
-              style={{padding:"0.22rem 0.5rem",borderRadius:7,
+              style={{padding:"0.22rem 0.5rem",borderRadius:6,
                 background:dark?`${pal.sage}15`:`${pal.sage}09`,
                 border:`1px solid ${pal.sage}35`,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 fontWeight:700,color:pal.sageT}}>
               {d}
             </motion.div>
@@ -3887,101 +4570,78 @@ function NT_S5({next,dark}){
         </div>}
       </div>
     </div>
-
+      </>},
+      {cue:"Where the +1 comes from, and what the count is for", node:<>
     {/* Where the +1 comes from, and what the count is FOR. The perfect-square
         result below is the payoff: it follows in two lines from the formula,
         it is genuinely surprising, and it is the kind of thing a school book
         states as a separate fact to remember rather than deriving. Once seen,
         the formula is unforgettable. */}
-    <div style={{borderRadius:16,padding:"1.1rem 1.2rem",marginTop:"1rem",marginBottom:"0.2rem",
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginTop:"1rem",marginBottom:"0.2rem",
       border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,color:pal.ink,
         lineHeight:1.35,marginBottom:"0.4rem"}}>
-        Where does the <span style={{color:pal.viol}}>+1</span> come from?
+        Where does the <span style={{color:pal.violT}}>+1</span> come from?
       </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
-        From the right to use <b style={{color:pal.viol,fontWeight:800}}>none</b> of
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+        From the right to use <b style={{color:pal.violT,fontWeight:800}}>none</b> of
         that prime. An exponent of a gives you a+1 choices, 0 through a, not a, and
         forgetting the zero is the one mistake people make here. It is the
         multiplication principle again: one independent decision per prime.
       </div>
       <div style={{borderTop:`1px solid ${pal.viol}44`,paddingTop:"0.85rem"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-          letterSpacing:"0.06em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.3rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.06em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
           A two line consequence worth knowing
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.35,marginBottom:"0.4rem"}}>
-          A number has an <span style={{color:pal.viol}}>odd</span> number of divisors
+          A number has an <span style={{color:pal.violT}}>odd</span> number of divisors
           exactly when it is a perfect square.
         </div>
-        <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.55rem"}}>
-          Divisors come in pairs: d always partners with n/d. The only way a divisor
-          can fail to have a partner is by being{" "}
-          <b style={{color:pal.viol,fontWeight:800}}>its own partner</b>, which needs
-          d × d = n. So every number has an even count, except squares, which have one
-          leftover in the middle. The formula agrees: (a+1)(b+1)… is odd only when
-          every exponent is even, and that is exactly what a square looks like.
+        <div style={{marginBottom:"0.55rem"}}>
+          <ExBeats dark={dark} accent={pal.viol} beats={[
+            {k:"Divisors come in pairs", read:<>d partners with n/d, and the only way to miss out
+              is to be <b style={{color:pal.violT,fontWeight:800}}>your own partner</b>, which
+              needs d × d = n.</>},
+            {k:"So the count is even", read:<>Except for squares, which keep one in the
+              middle.</>},
+            {k:"And the formula agrees", read:<>(a+1)(b+1)… is odd only when every exponent is
+              even, which is what a square is.</>},
+          ]}/>
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem"}}>
           {[{n:"12",d:"1,2,3,4,6,12",c:"6 divisors, even"},
             {n:"36",d:"1,2,3,4,6,9,12,18,36",c:"9 divisors, odd, and 6×6=36"}].map(({n,d,c},i)=>(
-            <div key={i} style={{flex:"1 1 220px",borderRadius:11,padding:"0.6rem 0.8rem",
+            <div key={i} style={{flex:"1 1 220px",borderRadius:12,padding:"0.6rem 0.8rem",
               background:pal.card,border:`1.5px solid ${i===1?pal.viol:pal.bdr}`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                color:i===1?pal.viol:pal.ink,lineHeight:1.3}}>{n}</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",color:pal.ink2,
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+                color:TXT(i===1?pal.viol:pal.ink, dark),lineHeight:1.3}}>{n}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2,
                 lineHeight:1.45,wordBreak:"break-word"}}>{d}</div>
-              <div style={{fontSize:"1.02rem",color:i===1?pal.viol:pal.ink2,fontWeight:700,
+              <div style={{fontSize:"1.12rem",color:TXT(i===1?pal.viol:pal.ink2, dark),fontWeight:700,
                 marginTop:"0.2rem"}}>{c}</div>
             </div>
           ))}
         </div>
       </div>
     </div>
+      </>},
+    ]}/>
 
-    {/* The hint points at the idea. Writing the formula out hands over the
-        answer. */}
-    {/* Flavour `quick`: three exponents, three little decisions, one product. */}
-    <MCQ dark={dark} topic="Counting by choices" flavour="quick"
-      coachTip="Independent choices multiply; they never add. Adding would give 2³ and 2 × 3 × 5 the same divisor count, yet one has four divisors and the other eight."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
-          n = 2³ × 5² × 7
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
-          How many <b style={{color:pal.warmT}}>divisors</b> does n have?
-        </div>
-      </>}
-      options={[
-        "24, from (3+1)×(2+1)×(1+1) = 4×3×2",
-        "12, adding the exponents 3+2+1 = 6, times 2",
-        "3, one divisor per distinct prime",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFacts dark={dark} accent={pal.warm} items={[
-          {term:"2³", does:"4 options", note:"take exponent 0, 1, 2 or 3"},
-          {term:"5²", does:"3 options", note:"take exponent 0, 1 or 2"},
-          {term:"7", does:"2 options", note:"take exponent 0 or 1"},
-        ]}/>
-        <ExFormula dark={dark} accent={pal.warm} formula="4 × 3 × 2 = 24 divisors"
-          caption={<>The three choices are independent, so they multiply. The count comes out even, which says n is not a perfect square, and you can see why directly: the exponent 3 on the 2 is odd.</>}/>
-      </>}
-      takeaway={<>Building a divisor is a sequence of independent choices, one per prime, so the count is a product and never a sum. The zero exponent is always one of the choices, which is the whole reason for the +1.</>}
-      hint="Building a divisor is deciding how many of each prime to take. Write out every legal decision for the 2 alone, and look hard at where that list starts. Then ask what independent decisions do to a count."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
+    {/* THE CLOSING DRILL IS GONE. One more multiple choice after the
+        slide had already shown the thing, and the reader is three
+        screens from where the idea was. The question now lives in
+        practice, which is where a drill earns its keep. */}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           The factorisation was never just a decomposition.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           It is a <b style={{color:pal.sageT,fontWeight:800}}>complete specification</b>.
           How many divisors, which ones, whether n is a square, what it shares with
           another number: all of it is already sitting in the exponents, and none of
@@ -3990,7 +4650,7 @@ function NT_S5({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="τ(n)=(a+1)(b+1)… · the +1 is the zero exponent · odd divisor count ⟺ perfect square"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Building the gcd out of the pair →"/>
     </motion.div>}
   </>
 }
@@ -4060,14 +4720,20 @@ function NT_S6({next,dark}){
   const huntChips=m<=20
   const landed=new Map(hunt.map(h=>[h.k,h.r]))
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"The gcd is not just a number you find. It is a number you can build out of the two you started with, every single time."}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          Bézout’s identity
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
@@ -4077,56 +4743,70 @@ function NT_S6({next,dark}){
       </div>
       {/* Bézout's identity itself is the hero, with the two coefficients
           coloured the way the worked example colours them. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.6rem"}}>
-        Finding gcd(a, b) you can already do. The part nobody mentioned to me: the gcd can always
-        be <em>built</em> out of a and b, with whole-number coefficients, for any two integers alive.
+        {/* THE CLAIM WAS ON THIS SCREEN FOUR TIMES. Pi says it, the heading
+            says it in words, this sentence said it again, and the formula
+            under it says it in symbols. The sentence keeps the one thing
+            that is only here, the bridge from the gcd the reader can
+            already find, and hands over to the formula. */}
+        Finding gcd(a, b) you can already do. This is the half nobody mentioned to me.
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",fontWeight:800,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         lineHeight:1.25,marginBottom:"0.6rem",textAlign:"center",wordBreak:"break-word"}}>
         <span style={{color:pal.ink}}>gcd(a, b) = </span>
         <span style={{color:pal.warmT}}>a·x</span>
         <span style={{color:pal.ink}}> + </span>
         <span style={{color:pal.sageT}}>b·y</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-        lineHeight:1.75,marginBottom:"0.85rem",textAlign:"center"}}>
-        This one line is the reason RSA exists. Bear with me.
+      {/* THIS LINE USED TO ASK THE READER FOR PATIENCE. "Bear with me",
+          under a sentence that had just called it the reason RSA exists,
+          which is a promise and an apology in the same breath. Taking the
+          apology out was not the repair: if you know the next thing is going
+          to be dull, the job is to find the game inside it, not to warn
+          somebody it is coming.
+          The game was sitting in the formula. ax + by is two jugs. x and y
+          are how many times each one goes in, a minus sign is a jug you tip
+          back out, and the amounts you can be left holding are exactly the
+          multiples of the gcd. The two jugs are 35 and 12 on purpose: those
+          are the numbers the first tab then hunts coefficients for, and the
+          answer it finds, x = −1 and y = 3, reads as fill the small one
+          three times and pour the big one away once. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+        lineHeight:1.75,marginBottom:"0.5rem"}}>
+        Two jugs, one holding 35 litres and one holding 12, and a tap. Fill them and tip them
+        out as often as you like, in any order.{" "}
+        <b style={{color:pal.warmT,fontWeight:800}}>The only amounts you can ever be left
+        holding are the multiples of their gcd.</b>
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
+        lineHeight:1.75,marginBottom:"0.85rem"}}>
+        That is the whole of the formula above: x and y count how many times each jug went in,
+        and a minus sign is a jug you poured back out. Which is also, unreasonably, why RSA
+        exists.
       </div>
     </motion.div>
 
     {/* Phase tabs */}
-    <div ref={tabRef} style={{display:"flex",gap:"0.35rem",marginBottom:"0.85rem"}}>
-      {["① What Bézout says","② The payoff: modular inverses"].map((label,i)=>{
-        const on=phase===i
-        return<motion.button key={i} whileHover={on?{}:{y:-2,background:dark?"rgba(255,255,255,0.09)":"rgba(0,0,0,0.06)"}} whileTap={{scale:0.96}}
-          onClick={()=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,cursor:"pointer",
-            textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-            fontWeight:on?700:500,
-            background:on?pal.warm:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
-            color:on?"#fff":pal.ink,border:`1.5px solid ${on?pal.warm:pal.bdr}`,
-            boxShadow:on?`0 3px 12px ${pal.warm}50`:"none",transition:"all 0.15s"}}>
-          {label}
-        </motion.button>
-      })}
-    </div>
+    <PartSwitch dark={dark} innerRef={tabRef} accent={pal.warm} accentF={pal.warmF}
+      at={phase} onPick={i=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+      parts={[{title:"What Bézout says",sub:"the gcd built from the pair"},{title:"Modular inverses",sub:"what the identity buys"}]}/>
 
     {/* TAB 0: What Bézout says */}
     {phase===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
       {/* The theorem */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.warm}50`,
         boxShadow:dark?`0 4px 16px ${pal.warm}18`:`0 3px 12px ${pal.warm}10`}}>
         <div style={{padding:"0.8rem 1.15rem",
           background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff8f0,#ffe4c4)",
           borderBottom:`1.5px solid ${pal.warm}28`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.09em",marginBottom:"0.25rem"}}>
-            Bézout's Identity
+            Bézout’s Identity
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:pal.warmT}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>
             For any integers a and b, there exist integers x, y such that:
           </div>
           {/* Bézout's identity is the one object this whole slide is about,
@@ -4135,69 +4815,123 @@ function NT_S6({next,dark}){
               on the right. At the same size, font and colour as the sentence
               introducing it, nothing separates the theorem from its
               preamble. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem, 6.5vw, 2.4rem)",
+          <div className="kaus-nowrap-wide"
+            style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem, 5.6vw, 2.4rem)",
             fontWeight:800,letterSpacing:"-0.02em",color:pal.ink,lineHeight:1.25,
             marginTop:"0.45rem",textAlign:"center"}}>
-            <span style={{color:pal.viol}}>a·x + b·y</span> ={" "}
+            <span style={{color:pal.violT}}>a·x + b·y</span> ={" "}
             <span style={{color:pal.warmT}}>gcd(a, b)</span>
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.15rem",background:dark?"#0e0804":"#fffbf7",
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.15rem",background:dark?"#0e0804":"#fffbf7",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-            There is no reason this should be true. Whatever two numbers you pick, their gcd is
-            sitting there as some whole-number combination of them. The coefficients are allowed
-            to be negative, and usually one of them is.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+            There is no reason this should be true, and <strong style={{color:pal.warmT}}>the coefficients are
+            allowed to be negative</strong>, which one of them usually is.
           </div>
           {/* Concrete example */}
-          <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.warm}40`}}>
+          <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.warm}40`}}>
             <div style={{padding:"0.55rem 0.9rem",
               background:dark?`${pal.warm}14`:`${pal.warm}09`,
               borderBottom:`1px solid ${pal.warm}25`,
-              fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.warmT}}>
+              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>
               Concrete example: gcd(35, 12)
             </div>
             <div style={{padding:"0.75rem 0.9rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+              {/* A WORKED CALCULATION WAS WRITTEN OUT AS PROSE. Five
+                  equations ran inside one 78-word sentence, and the whole
+                  point of the method is that you go DOWN and then come back
+                  UP: two directions nobody can see when both sit on the
+                  same line. The two halves are now two halves. */}
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                 lineHeight:1.78,marginBottom:"0.5rem"}}>
-                gcd(35, 12) = 1. Bézout guarantees integers x, y with 35x + 12y = 1.
-                The extended Euclidean algorithm finds them:
+                gcd(35, 12) = 1, so Bézout promises whole numbers x and y with
+                35x + 12y = 1. Here is the hunt for them, on this very pair.
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,
+              <div style={{display:"grid",gap:"0.5rem",marginBottom:"0.55rem",
+                gridTemplateColumns:"repeat(auto-fit, minmax(min(215px, 100%), 1fr))"}}>
+                {[
+                  {dir:"Down the ladder", lines:["35 = 2×12 + 11","12 = 1×11 + 1"],
+                   tail:"the ordinary Euclid, until the remainder is 1"},
+                  {dir:"And back up", lines:["1 = 12 − 11","  = 12 − (35 − 2×12)","  = 3×12 − 35"],
+                   tail:"every remainder swapped for the line that made it"},
+                ].map(({dir,lines,tail})=>(
+                  <div key={dir} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
+                    border:`1.5px solid ${pal.warm}33`,borderLeft:`4px solid ${pal.warm}`,
+                    background:dark?`${pal.warm}0c`:`${pal.warm}07`}}>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                      letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,
+                      marginBottom:"0.3rem"}}>{dir}</div>
+                    {lines.map(l=>(
+                      // A LINE OF ARITHMETIC THAT HAS TO BE SCROLLED SIDEWAYS
+                      // IS A LINE NOBODY READS. Measured at 390: the longest
+                      // of these, "= 12 - (35 - 2x12)", is 220px of type in a
+                      // 184px box, so a third of the back-substitution sat off
+                      // the right edge behind an overflow nobody is told
+                      // about. The lines must stay on one line (they are a
+                      // worked calculation and wrapping one mid-expression is
+                      // worse), so the type gives way instead, down to what
+                      // fits on the narrowest screen this app is built for and
+                      // back to full size the moment there is room.
+                      <div key={l} style={{fontFamily:"'DM Mono',monospace",
+                        fontSize:"clamp(0.94rem, 3.6vw, 1.14rem)",
+                        fontWeight:700,color:pal.ink,lineHeight:1.6,whiteSpace:"pre",
+                        overflowX:"auto"}}>{l}</div>
+                    ))}
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,
+                      lineHeight:1.6,marginTop:"0.3rem"}}>{tail}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                lineHeight:1.78,marginBottom:"0.5rem"}}>
+                That second column is what “Euclid backwards” means:{" "}
+                <strong style={{color:pal.warmT,fontWeight:800}}>each remainder is replaced by
+                the line that produced it</strong>, until only 35 and 12 are left standing.
+              </div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
                 color:pal.warmT,marginBottom:"0.3rem"}}>
-                35·({ex.x}) + 12·({ex.y}) = {EX_A*ex.x + EX_B*ex.y}
+                35·({neg(ex.x)}) + 12·({neg(ex.y)}) = {neg(EX_A*ex.x + EX_B*ex.y)}
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:"0.25rem",marginTop:"0.3rem"}}>
                 {[
-                  `35 × ${ex.x} = ${35*ex.x}`,
-                  `12 × ${ex.y} = ${12*ex.y}`,
-                  `sum: ${35*ex.x} + ${12*ex.y} = ${35*ex.x+12*ex.y} = gcd(35,12) ✓`,
+                  neg(`35 × ${ex.x} = ${35*ex.x}`),
+                  neg(`12 × ${ex.y} = ${12*ex.y}`),
+                  neg(`sum: ${35*ex.x} + ${12*ex.y} = ${35*ex.x+12*ex.y} = gcd(35,12) ✓`),
                 ].map((line,i)=>(
                   // The arithmetic that checks Bézout on a concrete pair sits
                   // at the body size, not under it: it is the step that
                   // closes the example, and smaller type makes it read as a
                   // footnote to the sentence promising it.
                   <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:i===2?"1.25rem":"1.15rem",
-                    color:i===2?pal.warmT:pal.ink2,fontWeight:i===2?800:500,
+                    color:TXT(i===2?pal.warmT:pal.ink2, dark),fontWeight:i===2?800:500,
                     padding:"0.2rem 0"}}>{line}</div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Why it works: the key idea */}
+          {/* THE HEADLINE'S OWN CLAIM WAS BEHIND THIS BUTTON. The slide is
+              headed "the smallest positive thing you can hit is their gcd,
+              always", and the card the reader sees states only the weaker
+              existence form; the smallest-positive line is the last of the
+              three below, which used to be hidden until this was pressed.
+              The button stays as a way of choosing when to read the
+              argument, and marks itself spent, but the argument is no
+              longer the thing being withheld: see the gate below, which
+              opens on `true`. */}
           {!revealed&&<motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
             onClick={()=>setRevealed(true)}
-            style={{padding:"0.6rem 1rem",borderRadius:10,border:"none",cursor:"pointer",
-              background:pal.warm,color:"#fff",alignSelf:"flex-start",
-              fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
+            style={{padding:"0.6rem 1rem",borderRadius:12,border:"none",cursor:"pointer",
+              background:pal.warmF,color:"#fff",alignSelf:"flex-start",
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               boxShadow:`0 3px 12px ${pal.warm}50`}}>
             {/* The label names the act of pressing it, not the topic behind
                 it. */}
             Show why a solution always exists →
           </motion.button>}
 
-          {revealed&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+          {<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
             style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
             {[
               {bold:true,col:pal.viol,
@@ -4208,16 +4942,17 @@ function NT_S6({next,dark}){
               // of gcd(12,18)=6 and does not divide 18. The half stated here
               // is the one the reader needs and the one the other two lines
               // rest on.
-              {t:"Why? The gcd divides a and it divides b, so it divides ax + by whatever x and y are. Every value a combination can take is therefore a multiple of it. Running Euclid's algorithm backwards and collecting the steps produces an x and a y that hit the gcd exactly."},
+              {t:<>Why? The gcd divides a and it divides b, so it divides ax + by whatever x and y are. Every value a combination can take is therefore a multiple of it. Running Euclid’s algorithm backwards and collecting the steps{" "}
+                <strong style={{color:TXT(pal.viol, dark),fontWeight:800}}>produces an x and a y that hit the gcd exactly</strong>.</>},
               {bold:true,col:pal.viol,
-               t:"So the smallest positive value ax + by can reach is precisely gcd(a, b). That's Bézout."},
+               t:"So the smallest positive value ax + by can reach is precisely gcd(a, b). That’s Bézout."},
             ].map(({bold,t,col},i)=>(
-              <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:10,
+              <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
                 background:bold?(dark?`${pal.viol}14`:`${pal.viol}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
                 borderLeft:`3px solid ${bold?pal.viol:pal.viol+"35"}`,
                 fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
-                fontSize:"1.18rem",fontWeight:bold?700:400,
-                color:bold?(col||pal.viol):pal.ink,lineHeight:1.82}}>
+                fontSize:"1.3rem",fontWeight:bold?700:400,
+                color:TXT(bold?(col||pal.viol):pal.ink, dark),lineHeight:1.82}}>
                 {fixExp(t)}
               </div>
             ))}
@@ -4227,8 +4962,8 @@ function NT_S6({next,dark}){
 
       {/* Bridge */}
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-        style={{width:"100%",padding:"0.85rem 1.1rem",borderRadius:12,cursor:"pointer",
+        onClick={()=>{setPhase(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+        className="kaus-cardx" style={{width:"100%",padding:"0.85rem 1.1rem",borderRadius:12,cursor:"pointer",
           background:dark?`${pal.sage}20`:`${pal.sage}10`,
           border:`2px solid ${pal.sage}60`,marginBottom:"0.85rem",
           display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",
@@ -4239,74 +4974,89 @@ function NT_S6({next,dark}){
           background:`linear-gradient(90deg,${pal.sage},${pal.sage}80,${pal.sage})`,
           borderRadius:"12px 12px 0 0"}}/>
         <div style={{textAlign:"left"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
+          {/* The cue names the idea waiting behind the tap, not the position
+              of the beat that holds it. "Part two" is true of whichever beat
+              happens to sit second and tells the reader nothing about what
+              is in it. */}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem",
             display:"flex",alignItems:"center",gap:"0.4rem"}}>
-            <span style={{fontSize:"1rem"}}>👉</span>
-            <span>tap to continue: tab ②</span>
+            {/* Same two faults as the gate on slide 3: "next up" promises the
+                 next slide when this opens a tab of this one, and the line
+                 under it repeated the eyebrow. "Something extraordinary" was a
+                 promise of wonder standing where the fact fits. */}
+            <span style={{fontSize:"1.12rem"}}>👉</span>
+            <span>modular inverses</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
-            When gcd(a, m) = 1, Bézout gives you something extraordinary.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+            When gcd(a, m) = 1, Bézout hands back division.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.0rem",color:pal.ink2,marginTop:"0.1rem"}}>
-            The modular inverse, and why it makes RSA possible.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",color:pal.ink2,marginTop:"0.1rem"}}>
+            The same step that produces an RSA private key.
           </div>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:"#fff",flexShrink:0,padding:"0.35rem 0.65rem",borderRadius:8,background:pal.sage,boxShadow:`0 2px 8px ${pal.sage}50`}}>tap →</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:"#fff",flexShrink:0,padding:"0.35rem 0.65rem",borderRadius:6,background:pal.sageF,boxShadow:`0 2px 8px ${pal.sage}50`}}>tap →</div>
       </motion.button>
     </motion.div>}
 
     {/* TAB 1: Modular inverses */}
     {phase===1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
+      {/* A route through part two. Stated, then done by hand, then placed:
+          three things, and all three on one screen is a wall the reader
+          scans instead of reads. The middle beat holds until an inverse
+          has actually been found, because the two beats either side of it
+          only mean anything once it has. */}
+      <Path stack dark={dark} col={pal.warm} beats={[
+        {node:<>
       {/* Step 1: the logical leap from Bézout */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.warm}45`,
         boxShadow:dark?`0 4px 16px ${pal.warm}18`:`0 3px 12px ${pal.warm}10`}}>
         <div style={{padding:"0.75rem 1.15rem",
           background:dark?"linear-gradient(135deg,#1a0a02,#2e1508)":"linear-gradient(135deg,#fff8f0,#ffe4c4)",
           borderBottom:`1.5px solid ${pal.warm}28`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.09em",marginBottom:"0.2rem"}}>
             From Bézout to modular inverses
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Make gcd(a, m) = 1 and you get division back.
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.15rem",background:dark?"#0e0804":"#fffbf7",
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.15rem",background:dark?"#0e0804":"#fffbf7",
           display:"flex",flexDirection:"column",gap:"0.6rem"}}>
 
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
             Bézout says: there exist integers x, y with{" "}
             <strong style={{color:pal.warmT}}>ax + my = 1</strong>.
           </div>
 
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
             Now take both sides mod m.
-            The term <strong style={{color:pal.viol}}>my</strong> is a multiple of m,
-            so <strong style={{color:pal.viol}}>my ≡ 0 (mod m)</strong>.
+            The term <strong style={{color:pal.violT}}>my</strong> is a multiple of m,
+            so <strong style={{color:pal.violT}}>my ≡ 0 (mod m)</strong>.
             It vanishes.
           </div>
 
-          <div style={{padding:"0.6rem 0.9rem",borderRadius:10,
+          <div style={{padding:"0.6rem 0.9rem",borderRadius:12,
             background:dark?`${pal.warm}12`:`${pal.warm}08`,
             borderLeft:`4px solid ${pal.warm}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,color:pal.warmT,marginBottom:"0.2rem"}}>
               ax ≡ 1 (mod m)
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.75}}>
               That x is the <strong style={{color:pal.warmT}}>modular inverse</strong> of a mod m.
               Written <strong style={{color:pal.warmT}}>a⁻¹ (mod m)</strong>.
               It plays the same role as 1/a in regular arithmetic,
-              multiplying by it "undoes" multiplication by a.
+              multiplying by it “undoes” multiplication by a.
             </div>
           </div>
 
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-            This only exists when gcd(a, m) = 1. If a and m share a factor, then ax and m are
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+            <strong style={{color:pal.sageT}}>This only exists when gcd(a, m) = 1</strong>. If a and m share a factor, then ax and m are
             both multiples of it, so whatever ax leaves behind mod m is a multiple of it as
             well, and 1 is not. The panel below lets you try to break that.
           </div>
@@ -4314,83 +5064,84 @@ function NT_S6({next,dark}){
       </div>
 
       {/* RSA connection */}
-      <div style={{padding:"0.85rem 1.1rem",borderRadius:13,marginBottom:"0.8rem",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?`${pal.warm}10`:`${pal.warm}07`,
-        border:`2px solid ${pal.warm}40`,borderLeft:`5px solid ${pal.warm}`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
+        borderTop: `2px solid ${pal.warm}40`, borderRight: `2px solid ${pal.warm}40`, borderBottom: `2px solid ${pal.warm}40`,borderLeft:`5px solid ${pal.warm}`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.4rem"}}>
           Why this matters: RSA
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
           In RSA, the private key d must satisfy{" "}
-          <strong style={{color:pal.warmT}}>e·d ≡ 1 (mod φ(n))</strong>.
-          That's exactly the modular inverse of e mod φ(n).
-          Bézout finds it in milliseconds.
-          Without this, RSA doesn't work.
-          This is number theory from 300 BC running inside your browser's HTTPS.
+          <strong style={{color:pal.warmT}}>e·d ≡ 1 (mod φ(n))</strong>, which is exactly the
+          modular inverse of e mod φ(n). Number theory from 300 BC, running inside your browser’s
+          HTTPS.
         </div>
       </div>
-
+        </>},
+        {cue:"Now find one by hand", hold:found===null,
+         holdNote:"Find the inverse and the way on opens.", node:<>
       {/* Interactive playground */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.sage}50`,
         boxShadow:dark?`0 4px 16px ${pal.sage}18`:`0 3px 12px ${pal.sage}10`}}>
         <div style={{padding:"0.7rem 1.15rem",
           background:dark?`${pal.sage}18`:`${pal.sage}0c`,
           borderBottom:`1.5px solid ${pal.sage}28`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.1rem",fontWeight:700,color:pal.ink}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
           Find the inverse of{" "}
-          <input value={aIn}
+          <input value={aIn} aria-label="The number to invert"
             onChange={e=>{const raw=e.target.value.replace(/\D/g,'').slice(0,3);setAIn(raw)}}
             onKeyDown={e=>{if(e.key==="Enter")s6Submit()}}
             inputMode="numeric" maxLength={3}
-            style={{width:54,padding:"0.15rem 0.4rem",borderRadius:7,
+            style={{width:54,padding:"0.15rem 0.4rem",borderRadius:6,
               border:`2px solid ${pal.sage}60`,
               background:dark?"rgba(0,0,0,0.35)":"rgba(255,255,255,0.9)",
-              color:pal.sageT,fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
+              color:pal.sageT,fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,outline:"none",textAlign:"center",display:"inline-block",
               verticalAlign:"middle"}}
           />
           {" "}mod{" "}
-          <input value={mIn}
+          <input value={mIn} aria-label="The modulus"
             onChange={e=>{const raw=e.target.value.replace(/\D/g,'').slice(0,3);setMIn(raw)}}
             onKeyDown={e=>{if(e.key==="Enter")s6Submit()}}
             inputMode="numeric" maxLength={3}
-            style={{width:54,padding:"0.15rem 0.4rem",borderRadius:7,
+            style={{width:54,padding:"0.15rem 0.4rem",borderRadius:6,
               border:`2px solid ${pal.sage}60`,
               background:dark?"rgba(0,0,0,0.35)":"rgba(255,255,255,0.9)",
-              color:pal.sageT,fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
+              color:pal.sageT,fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
               fontWeight:700,outline:"none",textAlign:"center",display:"inline-block",
               verticalAlign:"middle"}}
           />
           <motion.button whileHover={{scale:1.08,y:-1}} whileTap={{scale:0.93}}
             onClick={()=>s6Submit()}
-            style={{padding:"0.3rem 0.9rem",borderRadius:8,border:"none",cursor:"pointer",
-              background:pal.sage,color:"#fff",display:"inline-block",verticalAlign:"middle",
+            style={{padding:"0.3rem 0.9rem",borderRadius:6,border:"none",cursor:"pointer",
+              background:pal.sageF,color:"#fff",display:"inline-block",verticalAlign:"middle",
               marginLeft:"0.4rem",
-              fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
+              fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
               boxShadow:`0 2px 8px ${pal.sage}50`}}>
             →
           </motion.button>
         </div>
 
-        <div style={{padding:"0.9rem 1.15rem",background:dark?"#0a0806":"#fff",
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.15rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.55rem"}}>
 
           {/* Step 1: gcd check */}
           <div style={{display:"flex",alignItems:"flex-start",gap:"0.6rem"}}>
-            <div style={{width:32,height:32,borderRadius:8,flexShrink:0,marginTop:"0.05rem",
-              background:coprime?pal.sage:"#c04030",
+            <div style={{width:32,height:32,borderRadius:6,flexShrink:0,marginTop:"0.05rem",
+              background:coprime?pal.sageF:"#c04030",
               display:"flex",alignItems:"center",justifyContent:"center",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:"#fff"}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff"}}>
               1
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
               Is gcd({a}, {m}) = 1?{" "}
               {coprime
                 ?<strong style={{color:pal.sageT}}>Yes, they are coprime, so an inverse is out there.</strong>
-                :<><strong style={{color:"#c04030"}}>No: gcd({a},{m}) = {g_am.g}.</strong>{" "}
-                  Bézout says nothing here. Hunt anyway, and watch where the products land.</>}
+                :<><strong style={{color:TXT("#c04030", dark)}}>No: gcd({a},{m}) = {g_am.g}.</strong>{" "}
+                  Bézout still applies, it just gets you down to {g_am.g} and no further, never
+                  to 1. Hunt anyway, and watch where the products land.</>}
             </div>
           </div>
 
@@ -4398,11 +5149,11 @@ function NT_S6({next,dark}){
               that works has actually been produced. */}
           {found===null&&<div style={{borderRadius:12,padding:"0.85rem 1rem",
             border:`2px solid ${pal.viol}55`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:700,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
               color:pal.ink,lineHeight:1.5,marginBottom:"0.2rem"}}>
               Find a k with {a}·k ≡ 1 (mod {m}).
             </div>
-            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.7rem"}}>
+            <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.7rem"}}>
               {huntChips?"Tap one. The product and where it lands are printed underneath.":`Type a k between 1 and ${m-1} and check it.`}
             </div>
             {huntChips
@@ -4417,14 +5168,14 @@ function NT_S6({next,dark}){
                       boxShadow:done?"none":`0 2px 9px ${pal.viol}45`,
                       background:done?(dark?`${pal.warm}1c`:`${pal.warm}10`):pal.viol,
                       display:"flex",flexDirection:"column",alignItems:"center",lineHeight:1.1}}>
-                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                      color:done?pal.warmT:"#fff"}}>{k}</span>
+                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+                      color:TXT(done?pal.warmT:"#fff", dark)}}>{k}</span>
                     {/* The line above tells the reader to watch where the
                         products land, so where they land is set at the
                         live-value floor and given weight, with the chip
                         widened so it still fits. */}
-                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:800,
-                      color:done?pal.warmT:"transparent"}}>→{done?landed.get(k):"0"}</span>
+                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                      color:TXT(done?pal.warmT:"transparent", dark)}}>→{done?landed.get(k):"0"}</span>
                   </motion.button>
                 })}
               </div>
@@ -4433,28 +5184,28 @@ function NT_S6({next,dark}){
                   onChange={e=>setKIn(e.target.value.replace(/\D/g,"").slice(0,3))}
                   onKeyDown={e=>{if(e.key==="Enter")tryK(kIn)}}
                   inputMode="numeric" placeholder="k"
-                  style={{width:90,padding:"0.45rem 0.6rem",borderRadius:10,
+                  style={{width:90,padding:"0.45rem 0.6rem",borderRadius:12,
                     border:`2px solid ${pal.viol}60`,background:dark?"#0d0616":"#fff",
                     color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
                     fontWeight:700,outline:"none",textAlign:"center"}}/>
                 <motion.button whileHover={{scale:1.05,y:-1}} whileTap={{scale:0.95}} onClick={()=>tryK(kIn)}
-                  style={{padding:"0.5rem 1.1rem",borderRadius:10,border:"none",cursor:"pointer",
-                    background:pal.viol,color:"#fff",fontFamily:"'DM Mono',monospace",
-                    fontSize:"1.05rem",fontWeight:700,boxShadow:`0 3px 12px ${pal.viol}50`}}>
+                  style={{padding:"0.5rem 1.1rem",borderRadius:12,border:"none",cursor:"pointer",
+                    background:pal.violF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                    fontSize:"1.12rem",fontWeight:700,boxShadow:`0 3px 12px ${pal.viol}50`}}>
                   test it
                 </motion.button>
               </div>}
             {hunt.length>0&&<div style={{marginTop:"0.7rem",display:"flex",flexDirection:"column",gap:"0.2rem"}}>
               {hunt.slice(-4).map(h=>(
-                <div key={h.k} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2}}>
+                <div key={h.k} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
                   {a} × {h.k} = {h.prod} = {Math.floor(h.prod/m)}×{m} + <b style={{color:pal.warmT,fontWeight:800}}>{h.r}</b>
                 </div>
               ))}
             </div>}
-            {hunt.length>=3&&<div style={{marginTop:"0.65rem",padding:"0.6rem 0.85rem",borderRadius:10,
+            {hunt.length>=3&&<div style={{marginTop:"0.65rem",padding:"0.6rem 0.85rem",borderRadius:12,
               borderLeft:`4px solid ${coprime?pal.sage:"#c04030"}`,
               background:coprime?(dark?`${pal.sage}14`:`${pal.sage}09`):"rgba(192,64,48,0.12)",
-              fontSize:"1.12rem",color:pal.ink,lineHeight:1.65}}>
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
               {coprime
                 ?<>Notice that no two of those landings are the same. Multiplying by {a} shuffles
                   the residues rather than collapsing them, so as k runs from 1 to {m-1} every
@@ -4462,7 +5213,7 @@ function NT_S6({next,dark}){
                   <b style={{color:pal.sageT,fontWeight:800}}>1 is one of them</b>.</>
                 :<>Every landing so far is a multiple of {g_am.g}, and it always will be: {a} and {m} are
                   both multiples of {g_am.g}, so {a}k − (a whole number of {m}s) cannot escape them.
-                  1 is not a multiple of {g_am.g}, so <b style={{color:"#c04030",fontWeight:800}}>no k
+                  1 is not a multiple of {g_am.g}, so <b style={{color:TXT("#c04030", dark),fontWeight:800}}>no k
                   will ever work</b>. That is the theorem, met from the wrong side.</>}
             </div>}
           </div>}
@@ -4470,7 +5221,7 @@ function NT_S6({next,dark}){
           {found!==null&&<>
             <div style={{padding:"0.75rem 1rem",borderRadius:12,
               border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`,
-              fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
               You found it by hand in {hunt.length} {hunt.length===1?"try":"tries"}. With a 2048-bit
               modulus that hunt never finishes, so here is the route that does not search at all.
             </div>
@@ -4479,13 +5230,13 @@ function NT_S6({next,dark}){
           {found!==null&&coprime&&inv!==null&&<>
             {/* Step 2: Bézout */}
             <div style={{display:"flex",alignItems:"flex-start",gap:"0.6rem"}}>
-              <div style={{width:32,height:32,borderRadius:8,flexShrink:0,marginTop:"0.05rem",
-                background:pal.warm,
+              <div style={{width:32,height:32,borderRadius:6,flexShrink:0,marginTop:"0.05rem",
+                background:pal.warmF,
                 display:"flex",alignItems:"center",justifyContent:"center",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:"#fff"}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff"}}>
                 2
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
                 Bézout finds x, y with{" "}
                 <strong style={{fontFamily:"'DM Mono',monospace"}}>{a}·x + {m}·y = 1</strong>.
                 {" "}Extended Euclidean gives x = <strong style={{color:pal.warmT}}>{g_am.x}</strong>.
@@ -4494,15 +5245,15 @@ function NT_S6({next,dark}){
 
             {/* Step 3: Reduce */}
             <div style={{display:"flex",alignItems:"flex-start",gap:"0.6rem"}}>
-              <div style={{width:32,height:32,borderRadius:8,flexShrink:0,marginTop:"0.05rem",
-                background:pal.viol,
+              <div style={{width:32,height:32,borderRadius:6,flexShrink:0,marginTop:"0.05rem",
+                background:pal.violF,
                 display:"flex",alignItems:"center",justifyContent:"center",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:"#fff"}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff"}}>
                 3
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
                 Reduce mod {m} to get a result in [0, {m-1}]:{" "}
-                {g_am.x} mod {m} = <strong style={{color:pal.viol}}>{inv}</strong>.
+                {g_am.x} mod {m} = <strong style={{color:pal.violT}}>{inv}</strong>.
               </div>
             </div>
 
@@ -4511,24 +5262,24 @@ function NT_S6({next,dark}){
               background:dark?`${pal.sage}18`:`${pal.sage}0c`,
               border:`2px solid ${pal.sage}55`,
               display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
                 fontWeight:700,color:pal.sageT,lineHeight:1,flexShrink:0}}>
                 {inv}
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.75}}>
                 <strong style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>
                   {a}⁻¹ ≡ {inv} (mod {m})
                 </strong>
                 <br/>
                 <div style={{display:"flex",flexDirection:"column",gap:"0.2rem",marginTop:"0.35rem"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",color:pal.ink2}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2}}>
                     {a} × {inv} = {a*inv}
                   </div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",color:pal.ink2}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2}}>
                     {a*inv} = {Math.floor(a*inv/m)} × {m} + <strong style={{color:pal.sageT}}>{verify}</strong>
                   </div>
-                  {verify===1&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+                  {verify===1&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                     fontWeight:700,color:pal.sageT}}>
                     {a} × {inv} ≡ 1 (mod {m}) ✓
                   </div>}
@@ -4538,7 +5289,8 @@ function NT_S6({next,dark}){
           </>}
         </div>
       </div>
-
+        </>},
+        {cue:"Two places this turns up", node:<>
       {/* Three uses */}
       <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.85rem"}}>
         {[
@@ -4546,46 +5298,86 @@ function NT_S6({next,dark}){
            t:`Multiply by a⁻¹ instead. If ax ≡ b (mod m), then x ≡ a⁻¹·b (mod m).`},
           {col:pal.viol,bold:"Solving congruences:",
            t:`Any equation ax ≡ b (mod m) with gcd(a,m)=1 has exactly one solution mod m.`},
-          {col:pal.sage,bold:"RSA private key:",
-           t:`d = e⁻¹ (mod φ(n)). Extended Euclid finds it. Without d there is no decryption.`},
         ].map(({col,bold,t},i)=>(
-          <div key={i} style={{padding:"0.65rem 0.9rem",borderRadius:10,
+          <div key={i} style={{padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?`${col}0e`:`${col}07`,
             borderLeft:`3px solid ${col}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-            <strong style={{color:col,fontFamily:"'DM Mono',monospace",fontSize:"1rem"}}>{bold}</strong>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+            <strong style={{color:TXT(col, dark),fontFamily:"'DM Mono',monospace",fontSize:"1.12rem"}}>{bold}</strong>
             {" "}{fixExp(t)}
           </div>
         ))}
       </div>
+        </>},
+      ]}/>
     </motion.div>}
-    {/* The modular arithmetic slide warns that you may add and multiply but
-        may NOT cancel, and leaves that as a dead end. This is the answer to
-        it, which turns two slides into one argument. The condition gcd(a,m)=1
-        is stated as a condition, with the original failing example resolved
-        by it. */}
-    <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginTop:"1rem",marginBottom:"0.2rem",
+    {/* THE WAY ON LEFT WITH THE BLOCK AND NOBODY NOTICED. Bézout and the
+        modular inverse were cut onto a slide of their own, and the <Next>
+        that closed this slide went with them: a reader who got here could
+        not go on, and the build, scopecheck, rendercheck and allslides all
+        passed, because none of them presses anything. ux/escape.mjs does,
+        on every slide of every chapter, and this is what it is for. */}
+    <Next dark={dark} onClick={next} label="And the thing you were not allowed to do →"/>
+  </>
+}
+
+// ── NT_S7, part one, first card: the factoring lab ─────────────────────────
+// The reader drives the same instrument twice. One tap multiplies 61 × 53;
+// the trial divider then has to be walked, by single taps or by button, until
+// it lands on 53, and its counter says 52 divisions to undo 1 multiplication.
+// That ratio is the first thing they own. They then commit to a count of
+// divisions for a 340-digit n (the honest inference is √n, which halves the
+// digits, and the wrong answers are the two ways of confusing a number's
+// length with its size), and only then does the same divider run on a real
+// 1128-bit semiprime. It really divides, it really counts, and it stops with
+// tens of millions done against 6.0 × 10¹⁶⁹ still to try, of whose 170 digits
+// the first 160-odd have not moved. The years figure is computed from the
+// division rate that device just measured, not from a stored number.
+// Asserting the asymmetry before the reader has done anything leaves the four
+// cards below it resting on a belief; the naming lines come after, and say
+function NT_S6B({next, dark}) {
+  const pal=P(dark)
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+  const[ans,setAns]=useState(null)
+  const ok=ans
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"exploring",eyebrow:"Coach Pi",
+       text:"Division was the one thing you were not allowed to do in here. Bézout hands it back, with the price written on it."},
+    ]}/>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sage, dark),marginBottom:"0.3rem"}}>
+      The thing you were not allowed to do
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.5vw,1.7rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      Bézout hands a pair back. <span style={{color:pal.sageT}}>It also hands back division.</span>
+    </div>
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginTop:"1rem",marginBottom:"0.2rem",
       border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
         Remember the thing you were not allowed to do
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
         lineHeight:1.3,marginBottom:"0.5rem"}}>
-        This is <span style={{color:pal.viol}}>division</span>, given back to you,
+        This is <span style={{color:pal.violT}}>division</span>, given back to you,
         with the price written on it.
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
         Earlier you could add and multiply remainders freely but not cancel, and{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>2×3 ≡ 2×8 (mod 10)</span>{" "}
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>2×3 ≡ 2×8 (mod 10)</span>{" "}
         with 3 ≢ 8 showed why. Bézout says exactly when the cancelling is legal:
       </div>
-      <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.75rem",
-        fontWeight:800,color:pal.viol,lineHeight:1.3,padding:"0.6rem 0.7rem",borderRadius:12,
+      <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.12rem,4.6vw,1.7rem)",
+        fontWeight:800,color:pal.violT,lineHeight:1.35,padding:"0.6rem 0.7rem",borderRadius:12,
         background:pal.card,border:`1.5px solid ${pal.viol}`,marginBottom:"0.75rem"}}>
-        a has an inverse mod m ⟺ gcd(a, m) = 1
+        <div className="kaus-nowrap-wide">a has an inverse mod m</div>
+        <div className="kaus-nowrap-wide">⟺ gcd(a, m) = 1</div>
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:"0.6rem",
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.6rem",
         marginBottom:"0.8rem"}}>
         {[
           {col:pal.warm,h:"Why 2 failed mod 10",b:<>gcd(2, 10) = <b style={{color:pal.warmT,fontWeight:800}}>2</b>, not 1. So 2 has no inverse mod 10, and no amount of cleverness will let you cancel it. The rule was not being fussy.</>},
@@ -4593,17 +5385,21 @@ function NT_S6({next,dark}){
         ].map(({col,h,b},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
             border:`1.5px solid ${col}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{h}</div>
-            <div style={{fontSize:"1.08rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>{h}</div>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{b}</div>
           </div>
         ))}
       </div>
-      <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
-        And notice how the inverse is found: by{" "}
-        <b style={{color:pal.viol,fontWeight:800}}>running Euclid backwards</b>, which
-        costs almost nothing. No searching, no factoring. That is why the next slide
-        can hand out a public key and still compute a private one in milliseconds.
+      {/* THIS LINE NAMED A SLIDE BY POSITION AND THEN SPENT THAT SLIDE'S
+          PAYOFF, which is the one thing a reader should arrive at it not
+          knowing. The cost of an inverse is this slide's own result, so that
+          is what the line is allowed to say. */}
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        And it costs almost nothing: no searching, no factoring. Euclid run forwards gives the
+        gcd, the same run read backwards gives the inverse, and both finish in{" "}
+        <strong style={{color:pal.warmT,fontWeight:800}}>the same handful of steps even on
+        numbers hundreds of digits long</strong>.
       </div>
     </div>
 
@@ -4619,18 +5415,25 @@ function NT_S6({next,dark}){
         second sentence, and between three options it is most of the
         answer. */}
     <MCQ dark={dark} topic="Checking a Bézout pair" flavour="prove"
-      coachTip="Bézout is an existence claim, and an existence claim is settled by one pair that works. Finding that pair is Euclid's job. Recognising one is yours."
+      coachTip="One pair that works settles it. Finding the pair is Euclid’s job; recognising one is yours."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.warmT,lineHeight:1.25,marginBottom:"0.4rem",textAlign:"center"}}>
           14x + 9y = 1
         </div>
         <div style={{textAlign:"center",marginBottom:"0.5rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-            letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:pal.warm,
-            padding:"0.3rem 0.85rem",borderRadius:999}}>gcd(14, 9) = 1, so solutions exist</span>
+          {/* Same construction, same 34 characters: one line on a phone
+              only if the size follows the width. */}
+          {/* THE BADGE ANSWERED PART OF THE QUESTION AND MISSPELLED A
+              FUNCTION DOING IT. "gcd(14, 9) = 1, so solutions exist" ruled
+              out the third option before it was read, leaving a two-way
+              guess, and textTransform turned gcd into GCD. Bézout has just
+              been stated; the reader can apply it. */}
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.8rem, 3.1vw, 1rem)",fontWeight:800,
+            letterSpacing:"0.05em",color:"#fff",background:pal.warmF,
+            padding:"0.3rem 0.85rem",borderRadius:999,display:"inline-block"}}>14x + 9y = 1</span>
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
           Which pair of <b style={{color:pal.warmT}}>integers</b> actually works?
         </div>
       </>}
@@ -4639,58 +5442,43 @@ function NT_S6({next,dark}){
         "x = 1, y = 1",
         "No solution exists, since neither 14 nor 9 divides 1",
       ]}
+      wrongNotes={[
+        null,
+        "Put it back in: 14 + 9 is 23. Two positive coefficients can never bring two positive numbers down to 1, which is why one of them has to go negative.",
+        "Neither of them has to divide 1. Bézout asks only that the gcd divides the right-hand side, and gcd(14, 9) is 1, which divides 1 exactly.",
+      ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.warm} formula="14×2 + 9×(−3) = 28 − 27 = 1"
           caption={<>So x=2, y=−3 works, and the extended Euclidean algorithm is what finds pairs like this systematically instead of by trial.</>}/>
-        <ExNote dark={dark} accent={pal.warm} label="Why y is negative">
-          Bézout coefficients often are. The identity asks for integers, not positive ones, and with
-          two positive numbers one coefficient nearly always has to be negative to land on something
-          as small as 1.
-        </ExNote>
       </>}
-      takeaway={<>Bézout guarantees a solution the moment gcd(a,b) divides the right-hand side, and it never promises the coefficients will be positive. Expecting positive numbers is why this looks impossible at first glance.</>}
+      takeaway={<>Bézout guarantees a solution the moment gcd(a,b) divides the right-hand side, and never promises the coefficients will be positive: with two positive numbers one of them nearly always has to be negative to land on something as small as 1.</>}
       hint="Nothing here needs deriving. Take each line at face value, push its x and its y through 14x + 9y, and write down what comes out. Judge afterwards."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("x = 1, y = 1 gives 14 + 9 = 23, and you did not need a theorem to see that. There is exactly one other pair on the list, so one more sum settles it.")}}}
     />
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
           The gcd was never only a number.
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           Euclid hands you gcd(a,b), and run in reverse the same steps hand you the{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>x and y that build it</b>. When
           that gcd is 1, those coefficients are a modular inverse, which is division
-          in a world that had none, and that inverse is precisely the private key on
-          the next slide.
+          handed back to a world that had none of it.
         </div>
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="ax+by=gcd(a,b) always solvable · inverse exists ⟺ gcd(a,m)=1 · Euclid backwards gives it · RSA private key"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="A lock anyone can shut →"/>
     </motion.div>}
   </>
 }
 
-// ── NT_S7 tab ①, card ① : the factoring lab ─────────────────────────────────
-// The reader drives the same instrument twice. One tap multiplies 61 × 53;
-// the trial divider then has to be walked, by single taps or by button, until
-// it lands on 53, and its counter says 52 divisions to undo 1 multiplication.
-// That ratio is the first thing they own. They then commit to a count of
-// divisions for a 340-digit n (the honest inference is √n, which halves the
-// digits, and the wrong answers are the two ways of confusing a number's
-// length with its size), and only then does the same divider run on a real
-// 1128-bit semiprime. It really divides, it really counts, and it stops with
-// tens of millions done against 6.0 × 10¹⁶⁹ still to try, of whose 170 digits
-// the first 160-odd have not moved. The years figure is computed from the
-// division rate that device just measured, not from a stored number.
-// Asserting the asymmetry before the reader has done anything leaves the four
-// cards below it resting on a belief; the naming lines come after, and say
 // only what happened.
 const S7_Z=BigInt(0),S7_1=BigInt(1),S7_2=BigInt(2)
 function s7Isqrt(v){
@@ -4722,10 +5510,10 @@ function S7Stat({dark,label,children,accent}){
   const pal=P(dark)
   return<div style={{flex:1,minWidth:118,borderRadius:9,padding:"0.35rem 0.6rem",
     background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",border:`1px solid ${pal.bdr}`}}>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.72rem",fontWeight:700,
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
       color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.06em"}}>{label}</div>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.18rem",fontWeight:700,
-      color:accent,lineHeight:1.35,wordBreak:"break-word"}}>{children}</div>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,
+      color:TXT(accent, dark),lineHeight:1.35,wordBreak:"break-word"}}>{children}</div>
   </div>
 }
 
@@ -4792,40 +5580,40 @@ function S7Divider({dark,n,root,accent,budgetMs,stepper,showRem,label,onFound,on
 
   const rem=found!==null?null:root-v.k+S7_1
   const remS=rem===null?null:s7Sci(rem,4)
-  return<div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${accent}45`}}>
+  return<div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${accent}45`}}>
     <div style={{padding:"0.45rem 0.75rem",background:dark?`${accent}18`:`${accent}0c`,
       borderBottom:`1px solid ${accent}28`,
-      fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,color:accent}}>
+      fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:TXT(accent, dark)}}>
       {label}
     </div>
     <div style={{padding:"0.6rem 0.75rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
       display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-      {showRem&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2}}>
+      {showRem&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
         {found!==null
-          ?<span style={{fontSize:"1.25rem",fontWeight:800,color:accent}}>
+          ?<span style={{fontSize:"1.2rem",fontWeight:800,color:TXT(accent, dark)}}>
             {n.toString()} = {found.toString()} × {(n/found).toString()}
           </span>
-          :<>k = <b style={{color:pal.ink,fontSize:"1.2rem"}}>{v.k.toString()}</b>
+          :<>k = <b style={{color:pal.ink,fontSize:"1.3rem"}}>{v.k.toString()}</b>
             {" · "}{n.toString()} mod {v.k.toString()} ={" "}
             <b style={{color:pal.ink}}>{(n%v.k).toString()}</b>, not 0</>}
       </div>}
       <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
-        <S7Stat dark={dark} label="divisions done" accent={accent}>{v.done.toLocaleString()}</S7Stat>
+        <S7Stat dark={dark} label="divisions done" accent={accent}>{v.done.toLocaleString("en-GB")}</S7Stat>
         <S7Stat dark={dark} label="still to try" accent={found!==null?pal.ink2:pal.ink}>
           {found!==null?"·":remS.plain!==undefined?remS.plain:<>{remS.mant} × 10<sup>{remS.exp}</sup></>}
         </S7Stat>
       </div>
       {found===null&&<div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
         {stepper&&<motion.button whileHover={running?{}:{scale:1.04,y:-1}} whileTap={{scale:0.95}} onClick={one}
-          style={{padding:"0.45rem 0.85rem",borderRadius:10,cursor:running?"default":"pointer",
-            border:`2px solid ${accent}70`,background:"transparent",color:accent,
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,opacity:running?0.4:1}}>
+          style={{padding:"0.45rem 0.85rem",borderRadius:12,cursor:running?"default":"pointer",
+            border:`2px solid ${accent}70`,background:"transparent",color:TXT(accent, dark),
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,opacity:running?0.4:1}}>
           one division
         </motion.button>}
         <motion.button whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}} onClick={running?stop:run}
-          style={{padding:"0.45rem 1rem",borderRadius:10,cursor:"pointer",border:"none",
-            background:accent,color:"#fff",fontFamily:"'DM Mono',monospace",
-            fontSize:"1rem",fontWeight:700,boxShadow:`0 3px 12px ${accent}50`}}>
+          style={{padding:"0.45rem 1rem",borderRadius:12,cursor:"pointer",border:"none",
+            background:SURF(accent, dark),color:"#fff",fontFamily:"'DM Mono',monospace",
+            fontSize:"1.12rem",fontWeight:700,boxShadow:`0 3px 12px ${accent}50`}}>
           {running?"stop it":halted?"keep going":"run it"}
         </motion.button>
       </div>}
@@ -4879,7 +5667,7 @@ function S7FactorLab({dark}){
 
   return<div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
 
-    {small===null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+    {small===null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
       Two primes, 61 and 53. Send them one way, then try to walk back.
     </div>}
 
@@ -4887,25 +5675,25 @@ function S7FactorLab({dark}){
         so the moment the divider lands on 53 is actually seen; it collapses
         into the summary strip below once the 340-digit run starts. */}
     {!locked&&<div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
-      <div style={{flex:1,minWidth:150,borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.sage}45`}}>
+      <div style={{flex:1,minWidth:150,borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.sage}45`}}>
         <div style={{padding:"0.45rem 0.75rem",background:dark?`${pal.sage}18`:`${pal.sage}0c`,
           borderBottom:`1px solid ${pal.sage}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,color:pal.sageT}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.sageT}}>
           forwards
         </div>
         <div style={{padding:"0.6rem 0.75rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",color:pal.ink,marginBottom:"0.45rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink,marginBottom:"0.45rem"}}>
             61 × 53 = {mul?<b style={{color:pal.sageT,fontSize:"1.4rem"}}>3233</b>:"?"}
           </div>
           {mul
-            ?<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.sageT,fontWeight:700}}>
+            ?<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sageT,fontWeight:700}}>
               1 multiplication
             </div>
             :<motion.button whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}}
               onClick={()=>{playSound("correct");setMul(true)}}
-              style={{padding:"0.45rem 1rem",borderRadius:10,cursor:"pointer",border:"none",
-                background:pal.sage,color:"#fff",fontFamily:"'DM Mono',monospace",
-                fontSize:"1rem",fontWeight:700,boxShadow:`0 3px 12px ${pal.sage}50`}}>
+              style={{padding:"0.45rem 1rem",borderRadius:12,cursor:"pointer",border:"none",
+                background:pal.sageF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                fontSize:"1.12rem",fontWeight:700,boxShadow:`0 3px 12px ${pal.sage}50`}}>
               multiply
             </motion.button>}
         </div>
@@ -4916,21 +5704,21 @@ function S7FactorLab({dark}){
       </div>}
     </div>}
 
-    {mul&&small===null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-      Coming back, you are told only that 3233 is two primes multiplied. There is no
-      shortcut to reach for, so the divider tries every candidate in turn: tap it a
+    {mul&&small===null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+      Coming back, you are told only that 3233 is two primes multiplied. <strong style={{color:pal.warmT}}>There is no
+      shortcut to reach for</strong>, so the divider tries every candidate in turn: tap it a
       division at a time, or set it running.
     </div>}
 
-    {small!==null&&<div style={{padding:"0.6rem 0.85rem",borderRadius:10,
+    {small!==null&&<div style={{padding:"0.6rem 0.85rem",borderRadius:12,
       border:`2px solid ${pal.warm}55`,background:dark?`${pal.warm}12`:`${pal.warm}08`,
-      fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,lineHeight:1.75}}>
-      One multiplication out. <strong style={{color:RED}}>{small.done} divisions</strong> back,
+      fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+      One multiplication out. <strong style={{color:TXT(RED, dark)}}>{small.done} divisions</strong> back,
       one for every candidate up to 53. The two directions are the same journey and they
       did not cost the same.
     </div>}
 
-    {small!==null&&!locked&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+    {small!==null&&!locked&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
       color:pal.ink,lineHeight:1.85}}>
       That count is no accident: the search cannot need more than √n candidates, and
       √3233 ≈ 56.
@@ -4938,12 +5726,12 @@ function S7FactorLab({dark}){
 
     {small!==null&&!locked&&<div style={{borderRadius:12,padding:"0.85rem 1rem",
       border:`2px solid ${pal.viol}55`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",fontWeight:700,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
         color:pal.ink,lineHeight:1.55,marginBottom:"0.15rem"}}>
         Next n: a 183-digit prime times a 157-digit one, 340 digits in all.
         How many divisions before the same divider lands on a factor?
       </div>
-      <div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>
         Pick one, then commit. The divider settles it.
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
@@ -4951,14 +5739,14 @@ function S7FactorLab({dark}){
           const on=pick===i
           return<motion.button key={i} whileHover={on?{}:{x:3}} whileTap={{scale:0.98}}
             onClick={()=>setPick(i)}
-            style={{textAlign:"left",padding:"0.55rem 0.8rem",borderRadius:10,cursor:"pointer",
+            style={{textAlign:"left",padding:"0.55rem 0.8rem",borderRadius:12,cursor:"pointer",
               border:`2px solid ${on?hues[i]:pal.bdr}`,
               background:on?(dark?`${hues[i]}22`:`${hues[i]}12`):(dark?"rgba(255,255,255,0.03)":"#fff"),
-              fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,
+              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.5,
               display:"flex",alignItems:"center",gap:"0.6rem"}}>
             <span style={{width:22,height:22,borderRadius:6,flexShrink:0,background:on?hues[i]:"transparent",
               border:`2px solid ${hues[i]}`,color:"#fff",fontFamily:"'DM Mono',monospace",
-              fontSize:"0.8rem",fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"}}>
+              fontSize:"0.93rem",fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"}}>
               {"ABC"[i]}
             </span>
             {t}
@@ -4967,19 +5755,19 @@ function S7FactorLab({dark}){
       </div>
       <motion.button whileHover={pick===null?{}:{scale:1.02,y:-1}} whileTap={{scale:0.97}}
         onClick={()=>{if(pick!==null){playSound(pick===RIGHT?"correct":"wrong");setLocked(true)}}}
-        style={{width:"100%",marginTop:"0.6rem",padding:"0.6rem",borderRadius:10,
+        style={{width:"100%",marginTop:"0.6rem",padding:"0.6rem",borderRadius:12,
           cursor:pick===null?"default":"pointer",border:"none",
-          background:pick===null?(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)"):pal.viol,
-          color:pick===null?pal.ink2:"#fff",fontFamily:"'DM Mono',monospace",
-          fontSize:"1.02rem",fontWeight:700}}>
+          background:pick===null?(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)"):pal.violF,
+          color:TXT(pick===null?pal.ink2:"#fff", dark),fontFamily:"'DM Mono',monospace",
+          fontSize:"1.12rem",fontWeight:700}}>
         Commit to it
       </motion.button>
     </div>}
 
-    {locked&&<div style={{padding:"0.6rem 0.85rem",borderRadius:10,
+    {locked&&<div style={{padding:"0.6rem 0.85rem",borderRadius:12,
       borderLeft:`4px solid ${pick===RIGHT?pal.sage:RED}`,
-      background:pick===RIGHT?(dark?`${pal.sage}14`:`${pal.sage}09`):(dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.08)"),
-      fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
+      background:pick===RIGHT?(dark?`${pal.sage}14`:`${pal.sage}09`):(dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.11)"),
+      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
       {pick===RIGHT
         ?<>Yes. The work is √n, and a square root halves the digit count: 340 digits in,
           <strong> 170 digits of divisions</strong> to do.</>
@@ -4991,27 +5779,27 @@ function S7FactorLab({dark}){
     </div>}
 
     {locked&&<div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
-      <div style={{flex:1,minWidth:150,borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.sage}45`}}>
+      <div style={{flex:1,minWidth:150,borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.sage}45`}}>
         <div style={{padding:"0.45rem 0.75rem",background:dark?`${pal.sage}18`:`${pal.sage}0c`,
           borderBottom:`1px solid ${pal.sage}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,color:pal.sageT}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.sageT}}>
           forwards · (2<sup>607</sup>−1) × (2<sup>521</sup>−1)
         </div>
         <div style={{padding:"0.6rem 0.75rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
           {bigMul
             ?<>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:pal.ink,
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink,
                 wordBreak:"break-all",lineHeight:1.45,marginBottom:"0.3rem"}}>
                 {bigMul.head}…{bigMul.tail}
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.sageT,fontWeight:700}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sageT,fontWeight:700}}>
                 {bigMul.digits} digits · 1 multiplication · {bigMul.us.toFixed(1)} µs
               </div>
             </>
             :<motion.button whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}} onClick={doBigMul}
-              style={{padding:"0.45rem 1rem",borderRadius:10,cursor:"pointer",border:"none",
-                background:pal.sage,color:"#fff",fontFamily:"'DM Mono',monospace",
-                fontSize:"1rem",fontWeight:700,boxShadow:`0 3px 12px ${pal.sage}50`}}>
+              style={{padding:"0.45rem 1rem",borderRadius:12,cursor:"pointer",border:"none",
+                background:pal.sageF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                fontSize:"1.12rem",fontWeight:700,boxShadow:`0 3px 12px ${pal.sage}50`}}>
               multiply
             </motion.button>}
         </div>
@@ -5022,15 +5810,15 @@ function S7FactorLab({dark}){
       </div>
     </div>}
 
-    {locked&&bigHalt&&!verdict&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
-      color:pal.ink2,lineHeight:1.7}}>
+    {locked&&bigHalt&&!verdict&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+      color:pal.ink,lineHeight:1.7}}>
       Give it a couple of seconds before you stop it.
     </div>}
 
     {verdict&&<div style={{padding:"0.75rem 1rem",borderRadius:12,
-      border:`2px solid ${RED}`,background:dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.06)",
-      fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,lineHeight:1.78}}>
-      Your device did <strong>{Math.round(verdict.rate).toLocaleString()} divisions a second</strong>,
+      border:`2px solid ${RED}`,background:dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.11)",
+      fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>
+      Your device did <strong>{Math.round(verdict.rate).toLocaleString("en-GB")} divisions a second</strong>,
       and it got nowhere. Of the {verdict.total} digits in the count still to try,
       the first <strong>{verdict.same}</strong> have not changed since you started.
       At that rate the rest takes {verdict.yMant} × 10<sup>{verdict.yExp}</sup> years,
@@ -5039,10 +5827,10 @@ function S7FactorLab({dark}){
 
     {verdict&&<div style={{padding:"0.55rem 0.85rem",borderRadius:9,
       background:dark?`${pal.warm}12`:`${pal.warm}08`,borderLeft:`4px solid ${pal.warm}`,
-      fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
       <strong style={{color:pal.warmT}}>n = p × q is public. p and q are secret.</strong>{" "}
       You published one multiplication and kept the two primes. The gap you just measured
-      between those two directions is the whole of what stands between a stranger and your bank.
+      between those two directions is all that stands between a stranger and your bank.
       Real RSA sizes both primes equally, so the search cannot get lucky on a small factor.
     </div>}
   </div>
@@ -5056,6 +5844,7 @@ function NT_S7({next,dark}){
   const[q,setQ]=useState(53)
   const[msg,setMsg]=useState(42)
   const[msgIn,setMsgIn]=useState("42")
+  const[msgErr,setMsgErr]=useState(null)
   const[showWhy,setShowWhy]=useState(false)
   const[ans,setAns]=useState(null)
   const ok=ans
@@ -5072,7 +5861,13 @@ function NT_S7({next,dark}){
   // M = 1 is a degenerate message (its ciphertext is 1 and every exponent
   // returns it), which would make the exponent hunt below meaningless, so the
   // floor is 2.
-  function s7MsgSubmit(){const v=parseInt(msgIn.replace(/\D/g,''));if(!isNaN(v)&&v>=2&&v<n){setMsg(v)}}
+  // A message with M² ≡ 1 (mod n) is a fixed point of every odd exponent,
+  // so all three of the exponents on offer hand it straight back and the
+  // hunt below has no right answer to find. There are four such M for any
+  // n = pq, and n−1 is one of them, which the prompt used to invite.
+  function s7MsgSubmit(){const v=parseInt(msgIn.replace(/\D/g,''));
+    if(!isNaN(v)&&v>=2&&v<n&&modPow(v,2,n)!==1){setMsg(v);setMsgErr(null)}
+    else if(!isNaN(v)&&v>=2&&v<n){setMsgErr(v)}}
   const tabRef=useRef(null)
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
@@ -5088,7 +5883,11 @@ function NT_S7({next,dark}){
   const decrypted=d&&encrypted!==null?modPow(encrypted,d,n):null
   // The three exponents on offer, all of them already printed further up the
   // tab, so nothing here asks the reader to invent a number.
-  const undoOpts=d?[{k:e,tag:"e = "+e},{k:d,tag:"d = "+d},{k:phi-d,tag:"φ(n) − d = "+(phi-d)}]:[]
+  // Bare numbers, not "d = 2753": the tab above prints d under a heading
+  // reading PRIVATE KEY with "only you use d to decrypt", so a tagged list
+  // was answerable by matching the letter and the two near misses never got
+  // tried.
+  const undoOpts=d?[{k:e,tag:String(e)},{k:d,tag:String(d)},{k:phi-d,tag:String(phi-d)}]:[]
   function pickUndo(k){
     if(undo!==null||encrypted===null)return
     const out=modPow(encrypted,k,n)
@@ -5102,27 +5901,51 @@ function NT_S7({next,dark}){
   }
 
 
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"Primes, gcd, Bézout, inverses. Every one of them was quietly building this lock the whole time."}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          Public key cryptography
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.65rem"}}>
+        {/* THE SECOND LINE WAS THE THIRD TELLING. Pi opens the slide with
+            "primes, gcd, Bézout, inverses, every one of them was quietly
+            building this lock", and the hand-off under this heading names
+            Bézout again, so "built entirely out of things you already know"
+            arrived between two sentences that had just said it. The line it
+            carries now is the one the question at the foot of the slide
+            turns on: everything here is published except two primes. */}
         A lock anyone can shut and nobody can open.<br/>
-        <span style={{color:pal.warmT}}>Built entirely out of things you already know.</span>
+        <span style={{color:pal.warmT}}>Its design is published, down to the last line.</span>
       </div>
       {/* The opener carries the scene only. A centred hero strip announcing
           that multiplying is instant, factoring is impossible and that
           asymmetry IS the security settles the claim before the reader has
           touched anything, and leaves card ① demonstrating nothing. The claim
           is the output of the lab in card ① instead. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Bézout handed you a modular inverse: a number that undoes a multiplication on a clock
+        face. Here is the lock it was built to open.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.85rem"}}>
         That little padlock in the address bar is this, running. Your card number, your messages,
         your passwords, all sitting behind two prime numbers you will never see.
@@ -5130,37 +5953,27 @@ function NT_S7({next,dark}){
     </motion.div>
 
     {/* Tabs */}
-    <div ref={tabRef} style={{display:"flex",gap:"0.35rem",marginBottom:"0.85rem"}}>
-      {["① How it works, step by step","② See it in action"].map((label,i)=>{
-        const on=tab===i
-        return<motion.button key={i} whileHover={on?{}:{y:-2,background:dark?"rgba(255,255,255,0.09)":"rgba(0,0,0,0.06)"}} whileTap={{scale:0.96}}
-          onClick={()=>{setTab(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,
-            cursor:"pointer",textAlign:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:on?700:500,
-            background:on?pal.warm:(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
-            color:on?"#fff":pal.ink,border:`1.5px solid ${on?pal.warm:pal.bdr}`,
-            boxShadow:on?`0 3px 12px ${pal.warm}50`:"none",transition:"all 0.15s"}}>
-          {label}
-        </motion.button>
-      })}
-    </div>
+    <PartSwitch dark={dark} innerRef={tabRef} accent={pal.viol} accentF={pal.violF}
+      at={tab} onPick={i=>{setTab(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+      parts={[{title:"How it works",sub:"the lock, step by step"},{title:"See it in action",sub:"a message sent through it"}]}/>
 
     {/* TAB 0: Interactive step discovery */}
     {tab===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
       {/* Step 1: the asymmetry, produced rather than announced */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.6rem",
+      <Path stack dark={dark} col={pal.viol} beats={[
+      {node:<>
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
         border:`2px solid ${pal.warm}45`,
         boxShadow:dark?`0 3px 12px ${pal.warm}18`:`0 2px 8px ${pal.warm}10`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.warm}16`:`${pal.warm}0b`,
           borderBottom:`1.5px solid ${pal.warm}28`,
           display:"flex",alignItems:"center",gap:"0.7rem"}}>
-          <div style={{width:36,height:36,borderRadius:9,background:pal.warm,flexShrink:0,
+          <div style={{width:36,height:36,borderRadius:9,background:pal.warmF,flexShrink:0,
             display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:"#fff",
             boxShadow:`0 2px 8px ${pal.warm}50`}}>①</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Try to come back
           </div>
         </div>
@@ -5177,23 +5990,25 @@ function NT_S7({next,dark}){
         </div>
       </div>
 
+      </>},
+      {cue:"Now count what the lock is built on", node:<>
       {/* Step 2: φ(n): let them see what it counts */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.6rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
         border:`2px solid ${pal.viol}45`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.viol}16`:`${pal.viol}0b`,
           borderBottom:`1.5px solid ${pal.viol}28`,
           display:"flex",alignItems:"center",gap:"0.7rem"}}>
-          <div style={{width:36,height:36,borderRadius:9,background:pal.viol,flexShrink:0,
+          <div style={{width:36,height:36,borderRadius:9,background:pal.violF,flexShrink:0,
             display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:"#fff",
             boxShadow:`0 2px 8px ${pal.viol}50`}}>②</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             φ(n), the hidden count
           </div>
         </div>
         <div style={{padding:"0.9rem 1rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
             Among the numbers 1, 2, …, n, how many share no factor above 1 with n?
             For small n=12, you can count them directly:
           </div>
@@ -5202,24 +6017,28 @@ function NT_S7({next,dark}){
             {Array.from({length:12},(_,i)=>i+1).map(k=>{
               const g=((a,b)=>{while(b){[a,b]=[b,a%b]}return a})(k,12)
               const cop=g===1
-              return<div key={k} style={{width:38,height:38,borderRadius:8,
+              return<div key={k} style={{width:38,height:38,borderRadius:6,
                 display:"flex",alignItems:"center",justifyContent:"center",
                 background:cop?(dark?`${pal.viol}25`:`${pal.viol}12`):(dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
                 border:`2px solid ${cop?pal.viol+"55":pal.bdr}`,
-                fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:cop?700:400,
-                color:cop?pal.viol:pal.ink2}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:cop?700:400,
+                color:TXT(cop?pal.viol:pal.ink2, dark)}}>
                 {k}
               </div>
             })}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,lineHeight:1.75}}>
-            <span style={{color:pal.viol,fontWeight:700}}>Purple</span>: coprime to 12.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            <span style={{color:pal.violT,fontWeight:700}}>Purple</span>: coprime to 12.
             Count: 1,5,7,11 → φ(12) = 4.
-            For n = p×q with distinct primes: <strong style={{fontFamily:"'DM Mono',monospace",color:pal.viol}}>φ(n) = (p−1)(q−1)</strong>.
-            This is the number that rules the key relationship.
+            For n = p×q with distinct primes, count what to throw away instead: among 1…pq the
+            only numbers sharing a factor with n are the q multiples of p and the p multiples of q,
+            and n itself got counted in both. So φ(n) = pq − p − q + 1 ={" "}
+            <strong style={{fontFamily:"'DM Mono',monospace",color:pal.violT}}>(p−1)(q−1)</strong>.
+            This is the number that rules the key relationship, and it is why knowing n without
+            knowing p and q is not enough.
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink2,
-            padding:"0.35rem 0.75rem",borderRadius:8,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,
+            padding:"0.35rem 0.75rem",borderRadius:6,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
             border:`1px solid ${pal.bdr}`}}>
             φ(3233) = (61−1)(53−1) = 60 × 52 = 3120
@@ -5227,14 +6046,16 @@ function NT_S7({next,dark}){
           <div style={{padding:"0.5rem 0.8rem",borderRadius:9,
             background:dark?`${pal.viol}10`:`${pal.viol}07`,
             borderLeft:`3px solid ${pal.viol}60`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.65}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65}}>
             Keep φ(n) secret. Whoever has it can work out d, and whoever has d has everything.
           </div>
         </div>
       </div>
 
+      </>},
+      {cue:"Build the lock and the key", node:<>
       {/* Step 3+4: e and d together: the lock and key */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.6rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
         border:`2px solid ${pal.sage}45`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`,
           borderBottom:`1.5px solid ${pal.sage}28`,
@@ -5242,50 +6063,50 @@ function NT_S7({next,dark}){
           <div style={{display:"flex",gap:"0.4rem"}}>
             {["③","④"].map((n,i)=>(
               <div key={i} style={{width:36,height:36,borderRadius:9,
-                background:i===0?pal.sage:"#c04030",flexShrink:0,
+                background:i===0?pal.sageF:"#c04030",flexShrink:0,
                 display:"flex",alignItems:"center",justifyContent:"center",
-                fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:"#fff",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:"#fff",
                 boxShadow:`0 2px 8px ${i===0?pal.sage:"#c04030"}50`}}>{n}</div>
             ))}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             e and d: the lock and the key
           </div>
         </div>
         <div style={{padding:"0.9rem 1rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
             Choose e coprime to φ(n). Then find d such that e·d ≡ 1 (mod φ(n)).
             They are modular inverses: what one does, the other undoes.
           </div>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
-            <div style={{flex:1,minWidth:140,borderRadius:10,overflow:"hidden",
+            <div style={{flex:1,minWidth:140,borderRadius:12,overflow:"hidden",
               border:`1.5px solid ${pal.sage}45`}}>
               <div style={{padding:"0.45rem 0.75rem",background:dark?`${pal.sage}14`:`${pal.sage}09`,
                 borderBottom:`1px solid ${pal.sage}25`,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:pal.sageT}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.sageT}}>
                 e · PUBLIC key
               </div>
               <div style={{padding:"0.6rem 0.75rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:700,
                   color:pal.sageT,marginBottom:"0.2rem"}}>17</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
                   Share with the world.<br/>Anyone uses (e, n) to encrypt.
                 </div>
               </div>
             </div>
-            <div style={{flex:1,minWidth:140,borderRadius:10,overflow:"hidden",
+            <div style={{flex:1,minWidth:140,borderRadius:12,overflow:"hidden",
               border:`1.5px solid #c0403045`}}>
               <div style={{padding:"0.45rem 0.75rem",
-                background:dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.07)",
+                background:dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.11)",
                 borderBottom:`1px solid rgba(192,64,48,0.2)`,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:"#c04030"}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:TXT("#c04030", dark)}}>
                 d · PRIVATE key
               </div>
               <div style={{padding:"0.6rem 0.75rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:700,
-                  color:"#c04030",marginBottom:"0.2rem"}}>2753</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
+                  color:TXT("#c04030", dark),marginBottom:"0.2rem"}}>2753</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
                   Keep secret.<br/>Only you use d to decrypt.
                 </div>
               </div>
@@ -5294,13 +6115,13 @@ function NT_S7({next,dark}){
           {/* This line is the check that e and d really are inverses, the
               claim the two key cards above rest on, so it is not set below
               the body floor in the quietest box on the slide. */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-            color:pal.ink,padding:"0.5rem 0.8rem",borderRadius:8,lineHeight:1.6,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+            color:pal.ink,padding:"0.5rem 0.8rem",borderRadius:6,lineHeight:1.6,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
             border:`1px solid ${pal.bdr}`}}>
             17 × 2753 = 46801 = 15 × 3120 + 1{"  "}→{"  "}ed ≡ 1 (mod φ(n)) ✓
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
             Finding d is just Euclid run backwards, which takes no time at all. But it needs
             φ(n), and φ(n) needs p and q. That chain is the entire thing holding the lock shut.
           </div>
@@ -5308,16 +6129,16 @@ function NT_S7({next,dark}){
       </div>
 
       {/* Step 5: encrypt/decrypt formula with intuition */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.6rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
         border:`2px solid ${pal.warm}45`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.warm}16`:`${pal.warm}0b`,
           borderBottom:`1.5px solid ${pal.warm}28`,
           display:"flex",alignItems:"center",gap:"0.7rem"}}>
-          <div style={{width:36,height:36,borderRadius:9,background:pal.warm,flexShrink:0,
+          <div style={{width:36,height:36,borderRadius:9,background:pal.warmF,flexShrink:0,
             display:"flex",alignItems:"center",justifyContent:"center",
-            fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:"#fff",
             boxShadow:`0 2px 8px ${pal.warm}50`}}>⑤</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Encrypt and decrypt: the formulas
           </div>
         </div>
@@ -5328,15 +6149,19 @@ function NT_S7({next,dark}){
               {label:"Encrypt",sub:"anyone with public key",formula:"C = Mᵉ (mod n)",col:pal.viol},
               {label:"Decrypt",sub:"only holder of private key",formula:"M = Cᵈ (mod n)",col:pal.sage},
             ].map(({label,sub,formula,col})=>(
-              <div key={label} style={{flex:1,minWidth:140,borderRadius:10,overflow:"hidden",
+              <div key={label} style={{flex:1,minWidth:140,borderRadius:12,overflow:"hidden",
                 border:`1.5px solid ${col}45`}}>
                 <div style={{padding:"0.45rem 0.75rem",background:dark?`${col}14`:`${col}09`,
                   borderBottom:`1px solid ${col}25`,
-                  display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:col}}>
+                  /* space-between with no gap: at phone width both children
+                     fill the row, the free space goes to zero and the two
+                     read as one word, "Encryptanyone with public key". */
+                  display:"flex",justifyContent:"space-between",alignItems:"baseline",
+                  gap:"0.5rem",flexWrap:"wrap"}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:TXT(col, dark)}}>
                     {label}
                   </div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",color:pal.ink2,fontStyle:"italic"}}>
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,fontStyle:"italic"}}>
                     {sub}
                   </div>
                 </div>
@@ -5348,7 +6173,7 @@ function NT_S7({next,dark}){
                     lands on. */}
                 <div style={{padding:"0.7rem 0.75rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
                   fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem, 5.6vw, 1.85rem)",
-                  fontWeight:800,letterSpacing:"-0.015em",lineHeight:1.25,color:col,textAlign:"center"}}>
+                  fontWeight:800,letterSpacing:"-0.015em",lineHeight:1.25,color:TXT(col, dark),textAlign:"center"}}>
                   {formula}
                 </div>
               </div>
@@ -5356,11 +6181,11 @@ function NT_S7({next,dark}){
           </div>
           {/* This says only what the two formulas are TO each other, which is
               what a reader needs at this point in the tab. The M^(ed) = M
-              argument is already walked by the reveal in tab ② and by the
+              argument is already walked by the reveal in part two and by the
               violet panel at the foot of the slide, one on live numbers and
               one as the general idea; a third copy on one slide adds
               nothing. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
             Notice the two formulas are the same operation with a different exponent.
             Encrypting and decrypting are not opposite procedures; they are one procedure
             run twice, and <strong style={{color:pal.sageT}}>e·d ≡ 1 (mod φ(n))</strong> is
@@ -5369,13 +6194,15 @@ function NT_S7({next,dark}){
         </div>
       </div>
 
+      </>},
+      {cue:"And why none of it can be undone", node:<>
       {/* Security summary: visual chain */}
-      <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.85rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`2px solid ${pal.warm}45`}}>
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,
           borderBottom:`1px solid ${pal.warm}25`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           The security chain: why it holds
         </div>
@@ -5394,15 +6221,15 @@ function NT_S7({next,dark}){
               <div key={i} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
                 {i>0&&<div style={{width:1,height:14,background:pal.bdr,marginLeft:9,flexShrink:0}}/>}
                 <div style={{display:"flex",alignItems:"center",gap:"0.5rem",width:"100%"}}>
-                  <div style={{width:18,height:18,borderRadius:4,background:col,flexShrink:0}}/>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,lineHeight:1.6}}>
+                  <div style={{width:18,height:18,borderRadius:2,background:col,flexShrink:0}}/>
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
                     {fixExp(t)}
                   </div>
                 </div>
               </div>
             ))}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             fontStyle:"italic",lineHeight:1.65}}>
             {/* Saying that no polynomial-time classical algorithm is known to
                 exist states the open question as if it were settled the other
@@ -5416,8 +6243,8 @@ function NT_S7({next,dark}){
 
       {/* Bridge */}
       <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
-        onClick={()=>{setTab(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
-        style={{width:"100%",padding:"0.85rem 1.1rem",borderRadius:12,cursor:"pointer",
+        onClick={()=>{setTab(1);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
+        className="kaus-cardx" style={{width:"100%",padding:"0.85rem 1.1rem",borderRadius:12,cursor:"pointer",
           background:dark?`${pal.sage}20`:`${pal.sage}10`,
           border:`2px solid ${pal.sage}60`,marginBottom:"0.85rem",
           display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.5rem",
@@ -5427,44 +6254,52 @@ function NT_S7({next,dark}){
           background:`linear-gradient(90deg,${pal.sage},${pal.sage}80,${pal.sage})`,
           borderRadius:"12px 12px 0 0"}}/>
         <div style={{textAlign:"left"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.2rem",
             display:"flex",alignItems:"center",gap:"0.4rem"}}>
-            <span style={{fontSize:"1rem"}}>👉</span>
-            <span>tap to continue: tab ②</span>
+            <span style={{fontSize:"1.12rem"}}>👉</span>
+            <span>on to part two: see it in action</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Now run the actual encryption and decryption.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.0rem",color:pal.ink2,marginTop:"0.1rem"}}>
-            Pick primes, choose a message, watch the math work.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",color:pal.ink2,marginTop:"0.1rem"}}>
+            Pick primes, choose a message, watch the maths work.
           </div>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-          color:"#fff",flexShrink:0,padding:"0.35rem 0.65rem",borderRadius:8,
-          background:pal.sage,boxShadow:`0 2px 8px ${pal.sage}50`}}>tap →</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+          color:"#fff",flexShrink:0,padding:"0.35rem 0.65rem",borderRadius:6,
+          background:pal.sageF,boxShadow:`0 2px 8px ${pal.sage}50`}}>tap →</div>
       </motion.button>
+      </>},
+      ]}/>
     </motion.div>}
     {/* TAB 1: RSA in action */}
     {tab===1&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
 
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      {/* Keys, then a message locked with them, then the same message
+          coming back. Three stages of one machine, and a reader shown all
+          three at once reads none of them: the encrypt step only means
+          anything with the key still the last thing on screen. */}
+      <Path stack dark={dark} col={pal.viol} beats={[
+        {node:<>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"0.8rem"}}>
-        The math below is identical to real RSA, just with smaller primes so the numbers stay readable.
+        The maths below is identical to real RSA, just with smaller primes so the numbers stay readable.
         Pick p, q and a message. Every value is computed live.
       </div>
 
       {/* Step 1: Key generation */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.65rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.65rem",
         border:`2px solid ${pal.warm}45`}}>
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,
           borderBottom:`1.5px solid ${pal.warm}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.15rem"}}>
             Key generation
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Choose your two primes
           </div>
         </div>
@@ -5473,8 +6308,8 @@ function NT_S7({next,dark}){
             {[{label:"p",val:p,opts:[61,67,71,79],set:setP,col:pal.warm},
               {label:"q",val:q,opts:[53,59,73,83],set:setQ,col:pal.viol}].map(({label,val,opts,set,col})=>(
               <div key={label}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
-                  color:col,marginBottom:"0.3rem",textTransform:"uppercase",letterSpacing:"0.06em"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                  color:TXT(col, dark),marginBottom:"0.3rem",textTransform:"uppercase",letterSpacing:"0.06em"}}>
                   {label} (prime):
                 </div>
                 <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
@@ -5483,9 +6318,13 @@ function NT_S7({next,dark}){
                       whileHover={val===o?{}:{scale:1.08,y:-1,borderColor:col}}
                       whileTap={{scale:0.93}} onClick={()=>set(o)}
                       style={{padding:"0.35rem 0.75rem",borderRadius:9,cursor:"pointer",
-                        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:val===o?700:400,
-                        background:val===o?col:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                        color:val===o?"#fff":pal.ink,border:`1.5px solid ${val===o?col:pal.bdr}`,
+                        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:val===o?700:400,
+                        // The chosen chip is a surface carrying white type,
+                        // and the warm accent is 4.07:1 under it. whiteOn
+                        // walks the fill down until the white clears; the
+                        // border keeps the hue as it was drawn.
+                        background:val===o?whiteOn(col):(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                        color:TXT(val===o?"#fff":pal.ink, dark),border:`1.5px solid ${val===o?col:pal.bdr}`,
                         boxShadow:val===o?`0 2px 10px ${col}55`:"none",transition:"box-shadow 0.15s"}}>
                       {o}
                     </motion.button>
@@ -5501,57 +6340,90 @@ function NT_S7({next,dark}){
             style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
             {[
               {label:"n = p × q",sub:"public modulus",val:`${p} × ${q} = ${n}`,col:pal.warm},
-              {label:"φ(n) = (p−1)(q−1)",sub:"Euler's totient, kept secret",val:`${p-1} × ${q-1} = ${phi}`,col:pal.viol},
+              {label:"φ(n) = (p−1)(q−1)",sub:"Euler’s totient, kept secret",val:`${p-1} × ${q-1} = ${phi}`,col:pal.viol},
               {label:"e = 17",sub:"public exponent, gcd(17, "+phi+") = 1",val:`public key: (17, ${n})`,col:pal.sage},
               {label:`d = ${d||"…"}`,sub:"private exponent, the modular inverse of e",val:`17 × ${d} mod ${phi} = ${d?(17*d)%phi:"…"}`,col:"#c04030"},
             ].map(({label,sub,val,col},i)=>(
               <motion.div key={label}
                 initial={{opacity:0,x:-6}} animate={{opacity:1,x:0}} transition={{delay:i*0.05,duration:0.3}}
-                style={{borderRadius:10,overflow:"hidden",
+                style={{borderRadius:12,overflow:"hidden",
                 border:`1.5px solid ${col}35`,boxShadow:`0 2px 10px ${col}18`}}>
                 <div style={{padding:"0.45rem 0.8rem",
                   background:dark?`${col}12`:`${col}08`,
                   borderBottom:`1px solid ${col}20`,
                   display:"flex",justifyContent:"space-between",alignItems:"baseline",
                   flexWrap:"wrap",gap:"0.3rem"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-                    fontWeight:700,color:col}}>{label}</div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                    fontWeight:700,color:TXT(col, dark)}}>{label}</div>
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
                     color:pal.ink2,fontStyle:"italic"}}>{sub}</div>
                 </div>
                 <div style={{padding:"0.4rem 0.8rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
-                  fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                   fontWeight:700,color:pal.ink}}>
                   {val}
                 </div>
               </motion.div>
             ))}
           </motion.div>
+          {/* φ ARRIVES AS A FORMULA WITH A GREEK NAME AND NO REASON, AND IT
+              IS THE ONE QUANTITY THE WHOLE SECURITY ARGUMENT TURNS ON. The
+              card above prints φ(n) = (p−1)(q−1) as a step, and three screens
+              later the attacker's chain stops precisely because reaching φ
+              needs p and q. A reader who cannot see why φ is that product has
+              to take the central claim of the slide on trust. It costs four
+              lines of inclusion-exclusion, which Combinatorics has already
+              given them, and it makes "φ needs p and q" something they can
+              see rather than something they are told.
+              _TEACHING_STANDARD rule 13. */}
+          <div style={{marginTop:"0.7rem",borderRadius:12,padding:"0.75rem 0.9rem",
+            border:`1.5px dashed ${pal.viol}66`,
+            background:dark?`${pal.viol}10`:`${pal.viol}06`,
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+            <b style={{color:pal.violT}}>That second line is the one number this whole lock
+            depends on</b>, so here is where it comes from. φ(n) counts how many numbers from 1 to
+            n share no factor with n. Count the ones that do instead, and it is a plain
+            inclusion-exclusion of the kind Combinatorics ran on two overlapping groups:
+            <div style={{marginTop:"0.45rem",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+              lineHeight:1.8,color:pal.ink}}>
+              multiples of p: q of them<br/>
+              multiples of q: p of them<br/>
+              counted twice: pq itself, 1 of them<br/>
+              φ = pq − q − p + 1 = (p−1)(q−1)
+            </div>
+            <div style={{marginTop:"0.45rem"}}>
+              Nothing there needed a theorem, and notice what it did need:{" "}
+              <b style={{color:pal.violT}}>p and q, separately.</b> Hand somebody n = {n} alone
+              and that calculation has nothing to run on, which is exactly where the attacker
+              gets stuck a few screens from here.
+            </div>
+          </div>
         </div>
       </div>
-
+        </>},
+        {cue:"Now lock a message with that key", node:<>
       {/* Step 2: Message + encrypt */}
-      <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.65rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.65rem",
         border:`2px solid ${pal.viol}45`}}>
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.viol}14`:`${pal.viol}09`,
           borderBottom:`1.5px solid ${pal.viol}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-            color:pal.viol,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.15rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:pal.violT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.15rem"}}>
             Encryption
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
             Choose a message M (any whole number from 2 to {n-1})
           </div>
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"#0a0806":"#fff"}}>
           <div style={{display:"flex",alignItems:"center",gap:"0.75rem",marginBottom:"0.75rem",flexWrap:"wrap"}}>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
-                color:pal.viol,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:"0.3rem"}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:pal.violT,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:"0.3rem"}}>
                 M (your message):
               </div>
-              <input value={msgIn}
+              <input value={msgIn} aria-label="M, your message, as a number"
                 onChange={e=>{const raw=e.target.value.replace(/\D/g,"").slice(0,4);setMsgIn(raw)}}
                 onKeyDown={e=>{if(e.key==="Enter")s7MsgSubmit()}}
                 style={{width:90,padding:"0.4rem 0.6rem",borderRadius:9,
@@ -5562,28 +6434,37 @@ function NT_S7({next,dark}){
               <motion.button whileHover={{scale:1.08,y:-1}} whileTap={{scale:0.93}}
                 onClick={()=>s7MsgSubmit()}
                 style={{padding:"0.4rem 1rem",borderRadius:9,border:"none",cursor:"pointer",
-                  background:pal.viol,color:"#fff",
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",fontWeight:700,
+                  background:pal.violF,color:"#fff",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
                   boxShadow:`0 2px 8px ${pal.viol}50`}}>
                 →
               </motion.button>
             </div>
           </div>
 
+          {msgErr!==null&&<div style={{marginBottom:"0.75rem",padding:"0.6rem 0.85rem",borderRadius:12,
+            background:dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.1)",
+            border:"1.5px solid rgba(192,64,48,0.45)",
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+            {msgErr} squares to 1 mod {n}, so encrypting it hands it straight back and every
+            exponent below would “recover” it. There are four such numbers for any n = pq, and
+            n−1 is one of them. Pick a different M and the three exponents come apart.
+          </div>}
+
           {encrypted!==null&&<>
             {/* Encryption formula and result */}
-            <div style={{borderRadius:10,overflow:"hidden",border:`1.5px solid ${pal.viol}40`,marginBottom:"0.5rem"}}>
+            <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.viol}40`,marginBottom:"0.5rem"}}>
               <div style={{padding:"0.45rem 0.8rem",
                 background:dark?`${pal.viol}12`:`${pal.viol}08`,
                 borderBottom:`1px solid ${pal.viol}20`,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.viol,fontWeight:700}}>
-                C = M^e mod n = {msg}^17 mod {n}
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.violT,fontWeight:700}}>
+                C = Mᵉ mod n = {msg}¹⁷ mod {n}
               </div>
               <div style={{padding:"0.6rem 0.8rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
                 display:"flex",alignItems:"center",gap:"0.75rem"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-                  fontWeight:700,color:pal.viol,lineHeight:1}}>{encrypted}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink2,lineHeight:1.65}}>
+                  fontWeight:700,color:pal.violT,lineHeight:1}}>{encrypted}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
                   Ciphertext C. This is what gets transmitted.<br/>
                   Anyone can compute this, since they have e and n.
                 </div>
@@ -5592,25 +6473,26 @@ function NT_S7({next,dark}){
           </>}
         </div>
       </div>
-
+        </>},
+        {cue:"And take the lock off again", node:<>
       {/* Step 3: Decrypt */}
-      {encrypted!==null&&d&&<div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.65rem",
+      {encrypted!==null&&d&&<div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.65rem",
         border:`2px solid ${pal.sage}50`}}>
         <div style={{padding:"0.65rem 1rem",
           background:dark?`${pal.sage}16`:`${pal.sage}0b`,
           borderBottom:`1.5px solid ${pal.sage}28`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.15rem"}}>
             Decryption
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
-            {undo===null?<>One of the three exponents below turns C back into M. Which one?</>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+            {undo===null?<>Three numbers, all of them printed further up this tab. Only one of them finishes the lap. Which?</>
               :<>Applying the private key d = {d}, which only the recipient can do</>}
           </div>
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"#0a0806":"#fff"}}>
           {undo===null&&<div style={{marginBottom:"0.2rem"}}>
-            <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,marginBottom:"0.7rem"}}>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.7rem"}}>
               All three are printed further up this tab. Tap one and it is genuinely
               run: the panel shows C<sup>k</sup> mod {n} for whichever you choose.
             </div>
@@ -5620,37 +6502,37 @@ function NT_S7({next,dark}){
                 return<motion.button key={k} whileHover={miss?{}:{scale:1.05,y:-2}} whileTap={{scale:0.94}}
                   animate={undoShake===k?{x:[0,-6,6,-5,0]}:{}}
                   onClick={()=>pickUndo(k)}
-                  style={{padding:"0.55rem 0.95rem",borderRadius:11,cursor:miss?"default":"pointer",
+                  style={{padding:"0.55rem 0.95rem",borderRadius:12,cursor:miss?"default":"pointer",
                     border:`2px solid ${miss?"#c04030":pal.sage+"60"}`,textAlign:"left",
                     background:miss?"rgba(192,64,48,0.13)":(dark?`${pal.sage}16`:`${pal.sage}0a`)}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-                    color:miss?"#c04030":pal.sageT}}>{tag}</div>
-                  {miss&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-                    color:"#c04030",marginTop:"0.15rem"}}>→ {miss.out}</div>}
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+                    color:TXT(miss?"#c04030":pal.sageT, dark)}}>{tag}</div>
+                  {miss&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    color:TXT("#c04030", dark),marginTop:"0.15rem"}}>→ {miss.out}</div>}
                 </motion.button>
               })}
             </div>
-            {undoTries.length>0&&<div style={{marginTop:"0.65rem",padding:"0.6rem 0.85rem",borderRadius:10,
+            {undoTries.length>0&&<div style={{marginTop:"0.65rem",padding:"0.6rem 0.85rem",borderRadius:12,
               borderLeft:`4px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`,
-              fontSize:"1.12rem",color:pal.ink,lineHeight:1.65}}>
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
               That exponent lands C somewhere else below {n}. Every exponent does something to C;
               only the one that finishes the lap brings the message back.
             </div>}
           </div>}
-          {undo!==null&&<div style={{borderRadius:10,overflow:"hidden",border:`1.5px solid ${pal.sage}40`,marginBottom:"0.6rem"}}>
+          {undo!==null&&<div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.sage}40`,marginBottom:"0.6rem"}}>
             <div style={{padding:"0.45rem 0.8rem",
               background:dark?`${pal.sage}12`:`${pal.sage}08`,
               borderBottom:`1px solid ${pal.sage}20`,
-              fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.sageT,fontWeight:700}}>
-              M = C^d mod n = {encrypted}^{d} mod {n}
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700}}>
+              M = Cᵈ mod n = {encrypted}{sup(d)} mod {n}
             </div>
             <div style={{padding:"0.6rem 0.8rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
               display:"flex",alignItems:"center",gap:"0.75rem"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-                fontWeight:700,color:decrypted===msg?pal.sageT:"#c04030",lineHeight:1}}>
+                fontWeight:700,color:TXT(decrypted===msg?pal.sageT:"#c04030", dark),lineHeight:1}}>
                 {decrypted}
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.7}}>
                 {decrypted===msg
                   ?<><strong style={{color:pal.sageT}}>✓ Recovered perfectly.</strong>{" "}
@@ -5664,8 +6546,8 @@ function NT_S7({next,dark}){
           {undo!==null&&!showWhy&&<motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
             onClick={()=>setShowWhy(true)}
             style={{padding:"0.55rem 1rem",borderRadius:9,border:"none",cursor:"pointer",
-              background:pal.warm,color:"#fff",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,
+              background:pal.warmF,color:"#fff",
+              fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               boxShadow:`0 3px 12px ${pal.warm}50`}}>
             {/* Same as the other reveal controls on this module: the label
                 names the act, not the topic. */}
@@ -5683,21 +6565,23 @@ function NT_S7({next,dark}){
             {[
               {bold:true,col:pal.warm,t:`e·d = 17 × ${d} = ${e*d}, and ${e*d} = ${(e*d-1)/phi} × ${phi} + 1. So e·d is one more than ${(e*d-1)/phi} whole φ(n)'s.`},
               {t:`Raising ${msg} to that power therefore means ${(e*d-1)/phi} complete laps of length ${phi}, and then one single step.`},
-              {bold:true,col:pal.sage,t:`Euler: M^${phi} ≡ 1 (mod ${n}) for any M sharing no factor with ${n}. The laps are invisible.`},
+              {bold:true,col:pal.sage,t:`Euler: M${sup(phi)} ≡ 1 (mod ${n}) for any M sharing no factor with ${n}. The laps are invisible.`},
               {t:`Only the single step survives, which is why ${encrypted} came back as ${msg}. The one thing Euler asks of M is gcd(M, n) = 1, and the only messages that fail it are multiples of p or of q: stumbling on one would mean you had already factored n.`},
             ].map(({bold,t,col},i)=>(
-              <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:10,
+              <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
                 background:bold?(dark?`${col}14`:`${col}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
                 borderLeft:`3px solid ${bold?col:pal.bdr}`,
                 fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
-                fontSize:"1.16rem",fontWeight:bold?700:400,
-                color:bold?(col||pal.warmT):pal.ink,lineHeight:bold?1.6:1.82}}>
+                fontSize:"1.3rem",fontWeight:bold?700:400,
+                color:TXT(bold?(col||pal.warmT):pal.ink, dark),lineHeight:bold?1.6:1.82}}>
                 {fixExp(t)}
               </div>
             ))}
           </motion.div>}
         </div>
       </div>}
+        </>},
+      ]}/>
     </motion.div>}
 
     {/* WHY encrypting and then decrypting hands the message back, stated here
@@ -5707,61 +6591,6 @@ function NT_S7({next,dark}){
         met on the Fermat slide, with the prime replaced by anything. The
         whole module converges here, so the convergence is spelled out rather
         than implied. */}
-    <div style={{borderRadius:16,padding:"1.15rem 1.25rem",marginTop:"1rem",marginBottom:"0.2rem",
-      border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.viol,marginBottom:"0.3rem"}}>
-        Why the message comes back at all
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.3,marginBottom:"0.55rem"}}>
-        You already know this theorem. It is{" "}
-        <span style={{color:pal.viol}}>Fermat</span>, with the prime taken away.
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:"0.6rem",
-        marginBottom:"0.85rem"}}>
-        {[
-          {col:pal.warm,h:"Fermat, p prime",f:"a^(p−1) ≡ 1 (mod p)",b:<>The powers of a cycle back to 1 after p−1 steps.</>},
-          {col:pal.viol,h:"Euler, any n",f:"a^φ(n) ≡ 1 (mod n)",b:<>They still cycle back to 1, just after φ(n) steps instead. Both need gcd(a, n) = 1.</>},
-        ].map(({col,h,f,b},i)=>(
-          <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
-            border:`1.5px solid ${col}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{h}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.22rem",fontWeight:800,
-              color:col,lineHeight:1.35,marginBottom:"0.25rem"}}>{f}</div>
-            <div style={{fontSize:"1.06rem",color:pal.ink,lineHeight:1.55}}>{b}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
-        Now watch the round trip. You chose d so that{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.viol}}>e·d ≡ 1 (mod φ(n))</span>,
-        which means e·d is <b style={{color:pal.viol,fontWeight:800}}>one more than a
-        whole number of φ(n)'s</b>. So raising the message to the power e and then to
-        the power d raises it to a whole number of full cycles, plus one:
-      </div>
-      <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.5rem",
-        justifyContent:"center",marginBottom:"0.8rem"}}>
-        {["M^(ed)","= M × (M^φ(n))^k","= M × 1^k","= M"].map((t,i)=>(
-          <span key={i} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
-            {i>0&&<span style={{color:pal.ink2,fontSize:"1.1rem"}}>→</span>}
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,
-              color:i===3?pal.viol:pal.ink,padding:"0.35rem 0.7rem",borderRadius:9,
-              background:pal.card,border:`1.5px solid ${i===3?pal.viol:pal.bdr}`}}>{t}</span>
-          </span>
-        ))}
-      </div>
-      <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7}}>
-        The full cycles are invisible, exactly as full laps were invisible on the
-        clock several slides ago. Encryption does not hide the message by scrambling
-        it; it walks the message most of the way around a cycle, and the private key
-        is the number of steps that{" "}
-        <b style={{color:pal.viol,fontWeight:800}}>completes the lap</b>. Only someone
-        who knows φ(n) knows how long the lap is, and only someone who can factor n
-        knows φ(n).
-      </div>
-    </div>
 
     {/* The hint names the first link of the chain. Telling the reader to
         think is not a hint. */}
@@ -5771,53 +6600,62 @@ function NT_S7({next,dark}){
     {/* A tip says what kind of decision is coming; it does not narrow the
         field. Opening with "two of these describe a secret" counts the
         options and rules two of the three out before they have been read. */}
+    {/* Nobody has to have pressed the multiply box above, so the bridge
+        cannot talk about a key the reader built. The claim holds for any RSA
+        key, which is also the only version of it the question uses. */}
     <MCQ dark={dark} topic="Following the chain back" flavour="listen"
-      coachTip="RSA publishes its algorithm, its modulus and its public exponent, so its security is a claim about what one computation costs, not about anything hidden."
+      coachTip="Everything about RSA is published. So its security is a claim about what one computation costs, not about a secret."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
           marginBottom:"0.55rem"}}>
+          {/* LABEL ABOVE VALUE, not beside it. A 1.1rem label next to a
+              1.85rem mono value inside an inline-flex pill broke both over
+              two lines at phone width and left the two pills different
+              widths and indents. */}
           {[{t:"the attacker has",v:"e and n",c:pal.sage},{t:"the attacker wants",v:"d",c:pal.warm}].map(({t,v,c})=>(
-            <span key={t} style={{display:"inline-flex",alignItems:"baseline",gap:"0.45rem",
-              padding:"0.35rem 0.8rem",borderRadius:999,background:pal.card,
+            <span key={t} style={{flex:"1 1 150px",minWidth:0,textAlign:"center",
+              padding:"0.45rem 0.8rem",borderRadius:12,background:pal.card,
               border:`1.5px solid ${c}`}}>
-              <span style={{fontSize:"1rem",color:pal.ink2}}>{t}</span>
-              <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:c,fontWeight:800}}>{v}</b>
+              <span style={{display:"block",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.3}}>{t}</span>
+              <b style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
+                color:TXT(c, dark),fontWeight:800,lineHeight:1.25}}>{v}</b>
             </span>
           ))}
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
           Everything in RSA is public except p and q. So why can the attacker{" "}
           <b style={{color:pal.warmT}}>not</b> just compute d?
         </div>
       </>}
       options={[
-        "To find d, you need φ(n). To compute φ(n) = (p−1)(q−1), you need p and q. But factoring n into p×q is computationally infeasible for large n.",
+        "To find d you need φ(n), and φ(n) needs p and q, which means factoring n",
         "d is encrypted using a separate key that only the recipient has.",
         "The value of e is chosen to make d impossible to compute without a quantum computer.",
       ]}
+      wrongNotes={[
+        null,
+        "Nothing about d is ever sent, so there is no second key protecting it. The question is why d cannot be worked out from what IS published.",
+        "e is chosen for convenience, not for hardness, and a quantum computer is a threat precisely because it WOULD factor n. The wall today is the factoring itself.",
+      ]}
       correct={0}
       explanation={<>
-        <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>To compute d you first need <strong>φ(n)</strong>.</>,
-          <>To compute φ(n) = (p−1)(q−1) you first need <strong>p and q</strong>.</>,
-          <>n = p×q is published, and nobody knows how to walk that multiplication backwards at this size: no polynomial-time classical algorithm for factoring is known. Short of somebody finding one, the chain stops dead at that link.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="What the security does NOT rest on">
-          Nothing is hidden, no step is secret, and the attacker has the same algorithms you do. The
-          only asymmetry in the entire system is that multiplying is easy and factoring is not.
+        <ExNote dark={dark} accent={pal.warm} label="Where the chain stops">
+          n = p×q is published, and the step from n back to p and q is the one nobody knows
+          how to walk. Every link above it falls the moment that one does, and nothing else in
+          the system is hidden at all.
         </ExNote>
       </>}
-      takeaway={<>RSA's security is not secrecy about the method, it is a one-way street in the arithmetic itself. Every step is published, and one of them simply cannot be walked backwards in any reasonable time.</>}
-      hint="Start at d and walk backwards, asking what each step needs before it can happen. d is an inverse mod something. What is that something, and what would you have to know about n to get hold of it? Keep walking until you reach the step nobody knows how to do."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      takeaway={<>RSA’s security is not secrecy about the method, it is a one-way street in the arithmetic itself. Every step is published, and one of them simply cannot be walked backwards in any reasonable time.</>}
+      hint="Start at d and walk backwards. d is an inverse mod something: what is that something, and what would you need to know about n to get hold of it? Keep walking until you reach the step nobody knows how to do."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The separate-key answer invents a second secret, and RSA has exactly one: p and q. If d were guarded by another key, that key would need guarding too, and it would never end.")}}}
     />
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* One row per stage, so the pipeline reads as a pipeline rather than
           as three dense flat lines carrying the module's culminating
           result. */}
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>
@@ -5828,18 +6666,21 @@ function NT_S7({next,dark}){
             {f:"n = p × q",b:"two secret primes, multiplied. Easy forwards, hopeless backwards."},
             {f:"φ(n) = (p−1)(q−1)",b:"the lap length, computable only if you know p and q."},
             {f:"e·d ≡ 1 (mod φ(n))",b:"d is the modular inverse, found by running Euclid backwards."},
-            {f:"C = Mᵉ mod n,  M = Cᵈ mod n",b:"encrypt, then complete the lap and the message returns."},
+            // One line, 300px of unbreakable monospace in a 240px card, which
+            // pushed the whole page sideways on a 320 phone. It is two
+            // statements, so it is set as two lines.
+            {f:<>C = Mᵉ mod n,<br/>M = Cᵈ mod n</>,b:"encrypt, then complete the lap and the message returns."},
           ].map(({f,b},i)=>(
             <div key={i} style={{display:"flex",gap:"0.7rem",alignItems:"baseline",flexWrap:"wrap",
-              padding:"0.5rem 0.75rem",borderRadius:10,background:pal.card,
+              padding:"0.5rem 0.75rem",borderRadius:12,background:pal.card,
               border:`1.5px solid ${pal.sage}44`}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
                 color:pal.sageT,flexShrink:0}}>{f}</span>
-              <span style={{fontSize:"1.06rem",color:pal.ink,lineHeight:1.5}}>{b}</span>
+              <span style={{fontSize:"1.03rem",color:pal.ink,lineHeight:1.5}}>{b}</span>
             </div>
           ))}
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           Not one piece of this was invented for computers. Euclid is from 300 BC,
           Fermat from 1640, Euler from 1763, and the only modern contribution was
           noticing that{" "}
@@ -5849,18 +6690,180 @@ function NT_S7({next,dark}){
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="n=pq · φ(n)=(p−1)(q−1) · Euler generalises Fermat · d=e⁻¹ mod φ(n) · security = factoring is hard"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Why the message comes back →"/>
     </motion.div>}
+  </>
+}
+
+function NT_S7B({next, dark}) {
+  const pal=P(dark)
+  // THE SAME KEY THE SLIDE BEFORE BUILT. p and q are its two primes, and
+  // this slide only reads the three numbers that follow from them: it has
+  // no control of its own, so they are constants here rather than state.
+  const p=61, q=53
+  const n=p*q
+  const phi=(p-1)*(q-1)
+  const e=17
+  function modInverse(e,phi){for(let d=1;d<phi;d++)if((e*d)%phi===1)return d;return null}
+  const d=modInverse(e,phi)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"thinking",eyebrow:"Coach Pi",
+       text:"You sent a number round the loop and it came home. Nothing obliged it to, so let us find out what did."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.viol, dark),marginBottom:"0.3rem"}}>
+      Why it works
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.5vw,1.7rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      You sent a message round the loop. <span style={{color:pal.violT}}>Nothing says it had to come back.</span>
+    </div>
+    <div className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginTop:"1rem",marginBottom:"0.2rem",
+      border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+        Why the message comes back at all
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
+        lineHeight:1.3,marginBottom:"0.55rem"}}>
+        You already know this theorem. It is{" "}
+        <span style={{color:pal.violT}}>Fermat</span>, with the prime taken away.
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.6rem",
+        marginBottom:"0.85rem"}}>
+        {[
+          // ONE EXPONENT NOTATION ACROSS THE PAIR. φ(n) has no superscript
+          // glyph, so the Euler card has to write its exponent with a caret,
+          // which is the module's way out when an exponent has no superscript
+          // to be set in. The Fermat card beside it was setting aᵖ⁻¹ in real
+          // superscripts, so two cards meant to be read as one pair of
+          // statements looked like two different conventions.
+          {col:pal.warm,h:"Fermat, p prime",f:"a^(p−1) ≡ 1 (mod p)",b:<>The powers of a cycle back to 1 after p−1 steps.</>},
+          {col:pal.viol,h:"Euler, any n",f:"a^φ(n) ≡ 1 (mod n)",b:<>They still cycle back to 1, just after φ(n) steps instead. Both need gcd(a, n) = 1.</>},
+        ].map(({col,h,f,b},i)=>(
+          <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
+            border:`1.5px solid ${col}`}}>
+            {/* NO UPPERCASE: this kicker reads "Fermat, p prime" directly
+                above a^(p−1) ≡ 1 (mod p), and the transform turned that p
+                into a P, which is a different symbol. */}
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.08em",color:TXT(col, dark),marginBottom:"0.25rem"}}>{h}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              color:TXT(col, dark),lineHeight:1.35,marginBottom:"0.25rem"}}>{f}</div>
+            <div style={{fontSize:"1.03rem",color:pal.ink,lineHeight:1.55}}>{b}</div>
+          </div>
+        ))}
+      </div>
+      {/* Euler is what the whole round trip below rests on, and it used to
+          arrive as "Fermat with the prime taken away". It is the same proof
+          slide 4 spells out, two lines further on. */}
+      {/* A PROOF SET AS A PROOF. This was 112 words in one block, which on a
+          phone is eighteen lines with nothing marking where one move ends.
+          It is four moves, and the file already has the component that
+          shows four moves. Not a word of the argument has been dropped. */}
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.35rem"}}>
+        And the second is the same proof as the first.
+      </div>
+      <ExSteps dark={dark} accent={pal.viol} steps={[
+        <>On the clock you multiplied every one of 1…p−1 by a and <b style={{color:pal.sandT,fontWeight:800}}>got the same set back, reordered</b>.</>,
+        <>Here a multiplies the <b style={{color:pal.violT,fontWeight:800}}>φ(n)</b> numbers below n that share no factor with n.</>,
+        <>With gcd(a, n) = 1 that multiplication is reversible mod n, so <b style={{color:pal.sandT,fontWeight:800}}>nothing collides and nothing leaves the set</b>.</>,
+        <>Multiply the set together before and after: same number, with φ(n) copies of a left over. Cancel the set and{" "}
+          <b style={{color:pal.violT,fontWeight:800,whiteSpace:"nowrap"}}>a<sup>φ(n)</sup> ≡ 1</b> remains.</>,
+      ]}/>
+      <div style={{height:"0.75rem"}}/>
+      {/* Written about d rather than about the reader. "You chose d" is a
+          claim about something a reader who has touched nothing has not
+          done, and the condition on d is what the round trip needs, not
+          who entered it. The possessive takes the curly apostrophe the rest
+          of the prose uses. */}
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
+        Now the round trip. d is the one number picked to satisfy{" "}
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.violT}}>e·d ≡ 1 (mod φ(n))</span>,
+        so e·d is <b style={{color:pal.violT,fontWeight:800}}>one more than a whole number of
+        φ(n)’s</b>. Power e then power d means whole cycles, plus one:
+      </div>
+      {/* A CENTRED WRAPPING ROW MADE A STAIRCASE OF A DERIVATION. The four
+          steps landed on three lines with three different left edges, and
+          they wrote their exponents with carets while the Fermat card
+          directly above uses real superscripts. One left-aligned column,
+          the = signs under each other, superscripts throughout. */}
+      <div style={{display:"grid",gap:"0.3rem",justifyContent:"start",marginBottom:"0.8rem"}}>
+        {[["M", <>ᵉᵈ</>, null],
+          ["=", null, <>M × (M<sup>φ(n)</sup>)<sup>k</sup></>],
+          ["=", null, <>M × 1<sup>k</sup></>],
+          ["=", null, <>M</>]].map(([lead,sup,rhs],i)=>(
+          <div key={i} style={{display:"flex",alignItems:"baseline",gap:"0.5rem",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
+            color:TXT(i===3?pal.viol:pal.ink, dark)}}>
+            <span style={{width:"1.2rem",textAlign:"right",flexShrink:0,color:pal.ink2}}>{lead}</span>
+            <span>{sup}{rhs}</span>
+          </div>
+        ))}
+      </div>
+      {/* THE LAP, DRAWN. The paragraph under this says encryption walks
+          the message most of the way round a cycle and the private key is
+          the number of steps that completes the lap, which is a picture of
+          one circle and two arcs. Every other line on this slide is
+          algebra, so this is the one place the reader can see what the
+          algebra has been doing. */}
+      <svg viewBox="0 0 330 160" role="img"
+        aria-label="A ring with the message at the top. A long arc, nearly the whole way round, is the public exponent e. The short arc left over, back to the message, is the private exponent d. Together they make a whole number of laps, and a lap leaves you where you started."
+        style={{width:"100%",maxWidth:340,display:"block",margin:"0 auto 0.7rem"}}>
+        <circle cx="165" cy="86" r="56" fill="none" stroke={pal.bdr} strokeWidth="2"/>
+        {/* e: from the top, clockwise, three hundred degrees of it. The
+            end point is the circle at 210 degrees, which is where a
+            300-degree clockwise walk from the top lands. */}
+        <path d="M 165 30 A 56 56 0 1 1 116.5 58" fill="none"
+          stroke={pal.viol} strokeWidth="5" strokeLinecap="round"/>
+        {/* d: the sixty degrees that close the lap */}
+        <path d="M 116.5 58 A 56 56 0 0 1 165 30" fill="none"
+          stroke={pal.warm} strokeWidth="5" strokeLinecap="round"/>
+        <circle cx="165" cy="30" r="7" fill={pal.ink}/>
+        <text x="165" y="18" textAnchor="middle" fontSize="20" fontWeight="700"
+          fontFamily="'DM Mono',monospace" fill={pal.ink}>M</text>
+        {/* MEASURED AGAIN AT 320, which is narrower than the phone that
+            note was written against: this box is 330 units wide and the
+            card gives it 196 there, so 17 and 18 render at 10.1 and 10.7,
+            under the project's 11.5 floor for text inside a figure. 20
+            lands every label in this drawing on 11.9. */}
+        <text x="262" y="110" textAnchor="middle" fontSize="20" fontWeight="800"
+          fontFamily="'DM Mono',monospace" fill={TXT(pal.viol, dark)}>power e</text>
+        <text x="68" y="34" textAnchor="middle" fontSize="20" fontWeight="800"
+          fontFamily="'DM Mono',monospace" fill={TXT(pal.warm, dark)}>power d</text>
+        <line x1="92" y1="40" x2="124" y2="52" stroke={pal.warm} strokeWidth="1.5"/>
+      </svg>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        Full cycles are invisible, like full laps on the clock. Encryption does not scramble
+        the message, it walks it most of the way round a cycle, and the private key is the
+        number of steps that <b style={{color:pal.violT,fontWeight:800}}>completes the lap</b>.
+        {/* "Only φ(n) tells you the lap length, and only factoring n gives
+            you φ(n)" used to close this paragraph, which is word for word
+            the correct option of the question below it. */}
+      </div>
+    </div>
+    <Next dark={dark} onClick={next} label="Two questions nobody has closed →"/>
   </>
 }
 
 function NT_S8({next,dark}){
   const pal=P(dark)
   const[revealed,setRevealed]=useState({})
+  // The remainder pick on the Euclid card is this slide's first commitment;
+  // it used to be a reveal button that captured nothing.
+  const[euclidPick,setEuclidPick]=useState(null)
+  const euclidTally=useSlideTallies()
+  const later=useTimers()
   const[goldbachN,setGoldbachN]=useState(28)
   const[goldbachStr,setGoldbachStr]=useState("28")
   const[riemannK,setRiemannK]=useState(8)
   const[ans,setAns]=useState(null)
+  // The closing question, and Pi with it, waits for the route to finish.
+  // Rendered alongside the route it sat on screen, talking, while the
+  // reader was still two cards away from the material it asks about.
+  const[routeDone,setRouteDone]=useState(false)
   const ok=ans
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
@@ -5877,17 +6880,23 @@ function NT_S8({next,dark}){
   function zetaPartial(s,terms){let sum=0;for(let k=1;k<=terms;k++)sum+=1/Math.pow(k,s);return sum}
   const allRevealed=["euclid","goldbach","riemann"].every(k=>revealed[k])
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
        text:"Started as pure curiosity about primes. Ended up guarding the entire internet."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.7rem"}}>
+      <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.warm,flexShrink:0}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          Number Theory
+          What is still open
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
@@ -5895,7 +6904,18 @@ function NT_S8({next,dark}){
         One question closed in 300 BC.<br/>
         <span style={{color:pal.warmT}}>Two a child could ask that nobody has closed since.</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every slide so far has ended with an answer. This one does not, twice over.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.7rem"}}>
         Gauss called this the queen of mathematics. The oldest part of the subject, and still the
         part that refuses to explain itself.
@@ -5905,54 +6925,65 @@ function NT_S8({next,dark}){
           // A span that ticks with the calendar is stated as the year it
           // starts from, which stays right without anyone remembering to come
           // back to it.
-          {tag:"PROVED 2,300 YEARS AGO", col:pal.warm, body:"and still breathtaking"},
-          {tag:"OPEN SINCE 1742", col:pal.sage, body:"simple enough for a child to state"},
+          // "AND STILL BREATHTAKING" SAID NOTHING. Its two neighbours each
+          // report a fact about the problem; this one reported an opinion
+          // about it, which is the one thing a label on a card cannot earn.
+          {tag:"PROVED 2,300 YEARS AGO", col:pal.warm, body:"in half a page, and never improved on"},
+          {tag:"OPEN SINCE 1742", col:pal.sage, body:"and nobody has closed it"},
           {tag:"WORTH A MILLION DOLLARS", col:pal.viol, body:"still open"},
         ].map(({tag,col,body},i)=>(
           <motion.div key={tag} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:i*0.09,type:"spring",stiffness:280}}
             style={{display:"flex",alignItems:"baseline",gap:"0.6rem",flexWrap:"wrap",
-              borderRadius:11,padding:"0.6rem 0.85rem",
+              borderRadius:12,padding:"0.6rem 0.85rem",
               border:`1.5px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-              letterSpacing:"0.07em",color:col}}>{tag}</span>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink2}}>{body}</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              letterSpacing:"0.07em",color:TXT(col, dark)}}>{tag}</span>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>{body}</span>
           </motion.div>
         ))}
       </div>
     </motion.div>
 
+    {/* Three open questions, one at a time. All three are kept, which is
+        what the slide is for: the point is that two of them are still
+        open. What they do not need is to arrive stacked. */}
+    <Path stack dark={dark} col={pal.warm} onDone={()=>setRouteDone(true)} beats={[
+      {node:<>
     {/* CARD 1: Euclid */}
-    <motion.div layout style={{borderRadius:18,overflow:"hidden",marginBottom:"0.75rem",
+    <motion.div layout style={{borderRadius:16,overflow:"hidden",marginBottom:"0.75rem",
       border:`2px solid ${revealed.euclid?pal.warm+"70":pal.warm+"28"}`,
       boxShadow:revealed.euclid?(dark?`0 12px 40px ${pal.warm}30`:`0 8px 28px ${pal.warm}18`):(dark?`0 4px 16px ${pal.warm}10`:`0 2px 8px ${pal.warm}08`),
       transition:"all 0.4s"}}>
-      <div style={{padding:"1rem 1.15rem",
+      <div className="kaus-cardx" style={{padding:"1rem 1.15rem",
         background:dark?"linear-gradient(135deg,#1a0a02 0%,#2e1508 60%,#1a0a02 100%)":"linear-gradient(135deg,#fff8f0 0%,#ffe4c4 60%,#fff8f0 100%)"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.85rem",marginBottom:"0.65rem"}}>
-          <div style={{width:52,height:52,borderRadius:14,
-            background:`linear-gradient(135deg,${pal.warm},${pal.warm}cc)`,
+          <div style={{width:52,height:52,borderRadius:12,
+            background:`linear-gradient(135deg,${pal.warmF},${pal.warmF}cc)`,
             display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,
-            fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:700,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:700,color:"#fff",
             boxShadow:`0 4px 16px ${pal.warm}60`}}>∞</div>
           <div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.15}}>Infinitely Many Primes</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.15}}>Infinitely Many Primes</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
               color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.09em",marginTop:"0.15rem"}}>
               Euclid · 300 BC · proof by contradiction</div>
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-          Do primes ever run out? Euclid answered this 2,300 years ago
-          with a proof so elegant it still appears in every mathematics course today.
-          It fits in three sentences.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+          {/* The badge above this line already reads EUCLID · 300 BC, and the
+              chip at the top of the slide already reads PROVED 2,300 YEARS
+              AGO. Saying it a third time in the opening sentence costs the
+              reader a line and tells them nothing. */}
+          Do primes ever run out? The answer fits in three sentences, and it is still in every
+          mathematics course today.
         </div>
       </div>
-      <div style={{padding:"0.85rem 1.15rem",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.15rem",
         background:dark?`${pal.warm}10`:`${pal.warm}07`,
         borderTop:`1.5px solid ${pal.warm}28`,
         borderBottom:revealed.euclid?`1.5px solid ${pal.warm}28`:"none"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82,marginBottom:"0.5rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82,marginBottom:"0.5rem"}}>
           <strong style={{color:pal.warmT}}>Suppose</strong> there are only finitely many primes:
           p₁, p₂, …, pₙ. Now build a new number:
         </div>
@@ -5960,41 +6991,85 @@ function NT_S8({next,dark}){
             than the size of the prose either side of it, and the "+ 1" that
             does all the work carries its own colour, the same warm the
             contradiction lines below wear. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem, 6vw, 2.2rem)",
+        {/* THE "+ 1" DROPPED ONTO A LINE OF ITS OWN at phone width, which
+            is the one part of this formula the whole proof turns on. The
+            lower clamp comes down and the line is held together. */}
+        <div className="kaus-nowrap-wide"
+          style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(0.95rem, 5.4vw, 2.2rem)",
           fontWeight:800,letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.3,
-          padding:"0.6rem 1rem",borderRadius:12,textAlign:"center",
+          padding:"0.6rem 0.7rem",borderRadius:12,textAlign:"center",
           background:dark?`${pal.warm}16`:`${pal.warm}0c`,border:`1.5px solid ${pal.warm}45`,
           marginBottom:"0.5rem"}}>
           N = p₁ × p₂ × … × pₙ <span style={{color:pal.warmT}}>+ 1</span>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-          What can you say about N?
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+          Divide N by p₁. What is the remainder?
         </div>
       </div>
-      {!revealed.euclid&&<motion.button whileHover={{scale:1.02}} whileTap={{scale:0.97}}
-        onClick={()=>setRevealed(r=>({...r,euclid:true}))}
-        style={{width:"100%",padding:"0.9rem",border:"none",cursor:"pointer",
-          background:dark?`${pal.warm}18`:`${pal.warm}10`,
-          display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem",transition:"background 0.2s"}}>
-        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.warmT}}>
-          Can you see the contradiction? → reveal the proof
-        </span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.warmT}}>↓</span>
-      </motion.button>}
+      {/* This remainder IS the proof, so the card takes a pick on it rather
+          than offering a reveal button that captures nothing. The walkthrough
+          below then opens as the explanation of the reader's own answer. */}
+      {/* THE OPTIONS AND THE READER'S OWN PICK USED TO VANISH ON REVEAL.
+          The three answers are the proof in miniature, so the walkthrough
+          that follows is read against them: they stay, locked, with the
+          pick marked. */}
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff",
+        display:"flex",flexDirection:"column",gap:"0.45rem"}}>
+        {[["1","1"],["0","0"],["dep","it depends which primes are on the list"]].map(([k,label])=>(
+          <motion.button key={k} whileHover={euclidPick?{}:{x:3}} whileTap={{scale:0.98}}
+            onClick={()=>{if(euclidPick)return
+              setEuclidPick(k); euclidTally.mark("euclid",k==="1",true)
+              playSound(k==="1"?"correct":"wrong")
+              if(k==="1")later(()=>setRevealed(r=>({...r,euclid:true})),900)}}
+            style={{textAlign:"left",padding:"0.6rem 0.9rem",borderRadius:12,
+              cursor:euclidPick?"default":"pointer",
+              border:`2px solid ${euclidPick===k?(k==="1"?pal.sage:"#c04030"):`${pal.warm}55`}`,
+              background:euclidPick===k?(k==="1"?(dark?`${pal.sage}22`:`${pal.sage}12`):(dark?"rgba(192,64,48,0.18)":"rgba(192,64,48,0.1)")):"transparent",
+              opacity:euclidPick&&euclidPick!==k?0.45:1,
+              color:TXT(euclidPick===k?(k==="1"?pal.sageT:"#c04030"):pal.warmT, dark),
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,lineHeight:1.45}}>
+            {label}
+          </motion.button>
+        ))}
+        {euclidPick&&euclidPick!=="1"&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+          color:pal.ink,lineHeight:1.7,marginTop:"0.2rem"}}>
+          No. p₁ divides the product p₁ × p₂ × … × pₙ exactly, and N is that product with 1 added,
+          so the division leaves <strong style={{color:pal.warmT}}>1</strong> over. The same
+          argument works for p₂, for p₃, for every prime on the list, whatever the list is. That
+          remainder is the entire proof.
+          {!revealed.euclid&&<motion.button whileHover={{scale:1.02}} whileTap={{scale:0.97}}
+            onClick={()=>setRevealed(r=>({...r,euclid:true}))}
+            style={{display:"block",width:"100%",marginTop:"0.6rem",padding:"0.6rem",borderRadius:12,
+              border:"none",cursor:"pointer",background:dark?`${pal.warm}18`:`${pal.warm}10`,
+              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>
+            See where that leads ↓
+          </motion.button>}
+        </div>}
+      </div>
       {revealed.euclid&&<motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}
-        style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff"}}>
+        className="kaus-cardx" style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff"}}>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.65rem"}}>
           {[
             {col:pal.warm,bold:true,t:"N leaves remainder 1 when divided by any pᵢ, so none of them divide N."},
-            {col:pal.ink,bold:false,t:"But every integer > 1 has a prime factor. So N has a prime factor, and it can't be any pᵢ."},
+            {col:pal.ink,bold:false,t:"But every integer > 1 has a prime factor. So N has a prime factor, and it can’t be any pᵢ."},
             {col:pal.warm,bold:true,t:"Contradiction. There is a prime not on the supposedly complete list."},
             {col:pal.ink,bold:false,t:"Therefore no finite list can contain all primes. ∴ Infinitely many primes. QED."},
+            // THE SHAPE OF THE ARGUMENT, NAMED WHERE THE READER HAS JUST
+            // RUN IT. Mathematical Proofs is chapter 19 and this is
+            // chapter 15, so for most readers these four lines are the
+            // first proof by contradiction they have ever followed. The
+            // badge above the card says the words "proof by contradiction"
+            // and nothing anywhere said what the move is, which leaves the
+            // one genuinely new idea on the slide unnamed: you are allowed
+            // to prove something by supposing the opposite and following
+            // it until it breaks.
+            {col:pal.ink,bold:false,t:"And look at the shape of that: nothing above proved the claim directly. It supposed the opposite, followed it honestly, and arrived somewhere impossible, which leaves the opposite with nowhere to stand. That move has a name, proof by contradiction, and it gets a chapter of its own later."},
           ].map(({col,bold,t},i)=>(
-            <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:10,
+            <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
               background:bold?(dark?`${pal.warm}14`:`${pal.warm}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
               borderLeft:`3px solid ${bold?pal.warm:pal.bdr}`,
               fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
-              fontSize:"1.16rem",fontWeight:bold?700:400,color:bold?col:pal.ink,lineHeight:bold?1.6:1.82}}>
+              fontSize:"1.3rem",fontWeight:bold?700:400,color:TXT(bold?col:pal.ink, dark),lineHeight:bold?1.6:1.82}}>
               {fixExp(t)}
             </div>
           ))}
@@ -6006,7 +7081,7 @@ function NT_S8({next,dark}){
             which is exactly what the proof claims. Stated entirely in
             symbols, the contradiction has no referent on screen. */}
         <div style={{marginBottom:"0.7rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.45rem"}}>
             Watch it escape, every time
           </div>
@@ -6019,33 +7094,28 @@ function NT_S8({next,dark}){
             <motion.div key={list} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
               transition={{delay:i*0.09,type:"spring",stiffness:280}}
               style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",
-                padding:"0.5rem 0.75rem",borderRadius:10,marginBottom:"0.35rem",
+                padding:"0.5rem 0.75rem",borderRadius:12,marginBottom:"0.35rem",
                 border:`1.5px solid ${i===3?pal.warm:pal.bdr}`,
                 background:i===3?(dark?`${pal.warm}14`:`${pal.warm}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)")}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink2}}>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
                 {list} + 1 =
               </span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",fontWeight:800,color:pal.ink}}>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:pal.ink}}>
                 {n}
               </span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",color:pal.ink2}}>→</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",fontWeight:800,color:pal.warmT}}>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>→</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:pal.warmT}}>
                 {esc}
               </span>
-              <span style={{fontSize:"1rem",color:pal.ink2,lineHeight:1.4}}>{note}</span>
+              <span style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>{note}</span>
             </motion.div>
           ))}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-            lineHeight:1.7,marginTop:"0.4rem"}}>
-            Every run produces a prime the list did not contain, which is why no finite
-            list can ever be complete.
-          </div>
         </div>
-        <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+        <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
           background:dark?`${pal.warm}0e`:`${pal.warm}07`,border:`1px solid ${pal.warm}30`,
           display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
-          <span style={{color:pal.warmT,fontSize:"1.1rem",flexShrink:0}}>✦</span>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
+          <span style={{color:pal.warmT,fontSize:"1.2rem",flexShrink:0}}>✦</span>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
             Twenty-three centuries old, and it uses nothing you did not already have
             at the start of this module. One idea, and it has never needed a second one.
           </div>
@@ -6053,23 +7123,25 @@ function NT_S8({next,dark}){
       </motion.div>}
     </motion.div>
 
+      </>},
+      {cue:"The second question, open since 1742", node:<>
     {/* CARD 2: Goldbach */}
-    <motion.div layout style={{borderRadius:18,overflow:"hidden",marginBottom:"0.75rem",
+    <motion.div layout style={{borderRadius:16,overflow:"hidden",marginBottom:"0.75rem",
       border:`2px solid ${revealed.goldbach?pal.viol+"70":pal.viol+"28"}`,
       boxShadow:revealed.goldbach?(dark?`0 12px 40px ${pal.viol}28`:`0 8px 28px ${pal.viol}16`):(dark?`0 4px 16px ${pal.viol}10`:`0 2px 8px ${pal.viol}08`),
       transition:"all 0.4s"}}>
-      <div style={{padding:"1rem 1.15rem",
+      <div className="kaus-cardx" style={{padding:"1rem 1.15rem",
         background:dark?"linear-gradient(135deg,#0e0616 0%,#1e0a2e 60%,#0e0616 100%)":"linear-gradient(135deg,#faf5ff 0%,#ead5ff 60%,#faf5ff 100%)"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.85rem",marginBottom:"0.65rem"}}>
-          <div style={{width:52,height:52,borderRadius:14,
-            background:`linear-gradient(135deg,${pal.viol},${pal.viol}bb)`,
+          <div style={{width:52,height:52,borderRadius:12,
+            background:`linear-gradient(135deg,${pal.violF},${pal.violF}bb)`,
             display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,
-            fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:700,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:700,color:"#fff",
             boxShadow:`0 4px 16px ${pal.viol}60`}}>?</div>
           <div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.15}}>Goldbach's Conjecture</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-              color:pal.viol,textTransform:"uppercase",letterSpacing:"0.09em",marginTop:"0.15rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.15}}>Goldbach’s Conjecture</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+              color:pal.violT,textTransform:"uppercase",letterSpacing:"0.09em",marginTop:"0.15rem"}}>
               1742 · unproven · still open</div>
           </div>
         </div>
@@ -6078,21 +7150,21 @@ function NT_S8({next,dark}){
             italic fragment inside a paragraph that also holds the date, the
             reply and three centuries of failure, it is four beats at one size
             with the mathematics the smallest-feeling part of it. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7}}>
           In 1742, Goldbach wrote to Euler:
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem, 5.2vw, 1.85rem)",
           fontWeight:800,letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.35,
           margin:"0.4rem 0 0.45rem"}}>
-          Every <span style={{color:pal.viol}}>even integer</span> greater than 2 is the{" "}
-          <span style={{color:pal.viol}}>sum of two primes</span>.
+          Every <span style={{color:pal.violT}}>even integer</span> greater than 2 is the{" "}
+          <span style={{color:pal.violT}}>sum of two primes</span>.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-          Euler replied he believed it but couldn't prove it.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+          Euler replied he believed it but couldn’t prove it.
           Neither could anyone else, in the best part of three centuries since.
         </div>
       </div>
-      <div style={{padding:"0.85rem 1.15rem",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.15rem",
         background:dark?`${pal.viol}10`:`${pal.viol}07`,
         borderTop:`1.5px solid ${pal.viol}28`,
         borderBottom:revealed.goldbach?`1.5px solid ${pal.viol}28`:"none"}}>
@@ -6100,12 +7172,12 @@ function NT_S8({next,dark}){
             which would state the conjecture as settled fact two paragraphs
             above the card explaining that nobody has proved it. What is
             actually true is the more unsettling sentence anyway. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78,marginBottom:"0.6rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78,marginBottom:"0.6rem"}}>
           Try any even number. Nobody in nearly three centuries has found one that
           refuses to split into two primes.
         </div>
         <div style={{display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.6rem",flexWrap:"wrap"}}>
-          <input value={goldbachStr}
+          <input value={goldbachStr} aria-label="An even number to split into two primes"
             onChange={e=>{const raw=e.target.value.replace(/\D/g,'').slice(0,4);setGoldbachStr(raw)}}
             onKeyDown={e=>{if(e.key==="Enter")s8GbSubmit()}}
             inputMode="numeric" maxLength={4}
@@ -6119,15 +7191,15 @@ function NT_S8({next,dark}){
               being a bare arrow that names no action at all. */}
           <motion.button whileHover={{scale:1.08,y:-1}} whileTap={{scale:0.93}}
             onClick={()=>s8GbSubmit()}
-            style={{padding:"0.45rem 1rem",borderRadius:9,border:"none",cursor:"pointer",
-              background:pal.viol,color:"#fff",
-              fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
+            style={{minHeight:44,padding:"0.45rem 1rem",borderRadius:9,border:"none",cursor:"pointer",
+              background:pal.violF,color:"#fff",
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               boxShadow:`0 2px 8px ${pal.viol}50`}}>split it →</motion.button>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:gbBad?pal.warmT:pal.ink2,fontWeight:gbBad?700:400}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            color:TXT(gbBad?pal.warmT:pal.ink2, dark),fontWeight:gbBad?700:400}}>
             {gbBad
               ?(gbTyped%2!==0?"odd numbers are not in the claim":"start at 4")
-              :"even, 4–9998"}
+              :"even, 4 to 9998"}
           </div>
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem",marginBottom:"0.5rem"}}>
@@ -6135,15 +7207,15 @@ function NT_S8({next,dark}){
               produced, the one thing they are meant to watch appear, so they
               are not set below the surrounding body text. */}
           {gbPairs.map(([a,b],i)=>(
-            <div key={i} style={{padding:"0.3rem 0.65rem",borderRadius:8,
+            <div key={i} style={{padding:"0.3rem 0.65rem",borderRadius:6,
               background:dark?`${pal.viol}18`:`${pal.viol}0c`,
               border:`1.5px solid ${pal.viol}40`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,color:pal.viol}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:pal.violT}}>
               {a} + {b}
             </div>
           ))}
         </div>
-        {gbPairs.length>0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.65}}>
+        {gbPairs.length>0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
           {goldbachN} = {gbPairs.length} way{gbPairs.length!==1?"s":""} to write as sum of two primes.
         </div>}
       </div>
@@ -6152,13 +7224,13 @@ function NT_S8({next,dark}){
         style={{width:"100%",padding:"0.9rem",border:"none",cursor:"pointer",
           background:dark?`${pal.viol}18`:`${pal.viol}10`,
           display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem",transition:"background 0.2s"}}>
-        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.viol}}>
-          Why hasn't anyone proved this? → reveal
+        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.violT}}>
+          Why hasn’t anyone proved this? → reveal
         </span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.viol}}>↓</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:pal.violT}}>↓</span>
       </motion.button>}
       {revealed.goldbach&&<motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}
-        style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff"}}>
+        className="kaus-cardx" style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff"}}>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.65rem"}}>
           {[
             {col:pal.viol,bold:true,t:"Verified up to 4×10¹⁸. Every even number checked. Not one exception found."},
@@ -6166,20 +7238,20 @@ function NT_S8({next,dark}){
             {col:pal.viol,bold:true,t:"The difficulty: primes become rarer as numbers grow, but sums of two primes still always hit every even number. No one knows why."},
             {col:pal.ink,bold:false,t:"It remains one of the oldest unsolved problems in all of mathematics. No prize offered, just eternal glory."},
           ].map(({col,bold,t},i)=>(
-            <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:10,
+            <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
               background:bold?(dark?`${pal.viol}14`:`${pal.viol}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
               borderLeft:`3px solid ${bold?pal.viol:pal.bdr}`,
               fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
-              fontSize:"1.16rem",fontWeight:bold?700:400,color:bold?col:pal.ink,lineHeight:bold?1.6:1.82}}>
+              fontSize:"1.3rem",fontWeight:bold?700:400,color:TXT(bold?col:pal.ink, dark),lineHeight:bold?1.6:1.82}}>
               {fixExp(t)}
             </div>
           ))}
         </div>
-        <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+        <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
           background:dark?`${pal.viol}0e`:`${pal.viol}07`,border:`1px solid ${pal.viol}30`,
           display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
-          <span style={{color:pal.viol,fontSize:"1.1rem",flexShrink:0}}>✦</span>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
+          <span style={{color:pal.violT,fontSize:"1.2rem",flexShrink:0}}>✦</span>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
             Simple enough to explain to a child.
             Hard enough to defeat every mathematician who has tried since 1742.
           </div>
@@ -6187,45 +7259,50 @@ function NT_S8({next,dark}){
       </motion.div>}
     </motion.div>
 
+      </>},
+      {cue:"The third question, with a million dollars on it", node:<>
     {/* CARD 3: Riemann */}
-    <motion.div layout style={{borderRadius:18,overflow:"hidden",marginBottom:"0.85rem",
+    <motion.div layout style={{borderRadius:16,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${revealed.riemann?pal.sage+"70":pal.sage+"28"}`,
       boxShadow:revealed.riemann?(dark?`0 12px 40px ${pal.sage}28`:`0 8px 28px ${pal.sage}16`):(dark?`0 4px 16px ${pal.sage}10`:`0 2px 8px ${pal.sage}08`),
       transition:"all 0.4s"}}>
-      <div style={{padding:"1rem 1.15rem",
+      <div className="kaus-cardx" style={{padding:"1rem 1.15rem",
         background:dark?"linear-gradient(135deg,#040e0a 0%,#0a2218 60%,#040e0a 100%)":"linear-gradient(135deg,#f2faf6 0%,#c8ead8 60%,#f2faf6 100%)"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.85rem",marginBottom:"0.65rem"}}>
-          <div style={{width:52,height:52,borderRadius:14,
-            background:`linear-gradient(135deg,${pal.sage},${pal.sage}bb)`,
+          <div style={{width:52,height:52,borderRadius:12,
+            background:`linear-gradient(135deg,${pal.sageF},${pal.sageF}bb)`,
             display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,
-            fontFamily:"'DM Mono',monospace",fontSize:"1.6rem",fontWeight:700,color:"#fff",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:700,color:"#fff",
             boxShadow:`0 4px 16px ${pal.sage}60`}}>ζ</div>
           <div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.15}}>The Riemann Hypothesis</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.15}}>The Riemann Hypothesis</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
               color:pal.sageT,textTransform:"uppercase",letterSpacing:"0.09em",marginTop:"0.15rem"}}>
               1859 · $1,000,000 prize · unproven</div>
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-          A million dollars is on the table and has been since 2000. The question itself has been
-          open since 1859. To see why anyone cares, start somewhere much simpler:
-          how are the primes scattered among the integers?
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+          {/* The badge above says 1859 · $1,000,000 PRIZE · UNPROVEN, and the
+              chip at the top of the slide says WORTH A MILLION DOLLARS. The
+              sentence that used to open here repeated both and delayed the
+              only thing it had to offer, which is why anyone cares. */}
+          To see why anyone cares, start somewhere much simpler:{" "}
+          <strong style={{color:pal.sageT}}>how are the primes scattered among the integers?</strong>
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.15rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.15rem",
         background:dark?`${pal.sage}10`:`${pal.sage}07`,
         borderTop:`1.5px solid ${pal.sage}28`,
         borderBottom:revealed.riemann?`1.5px solid ${pal.sage}28`:"none",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-          Riemann studied a function called <strong style={{color:pal.sageT}}>ζ(s)</strong>, the Greek letter zeta, pronounced "dzeta".
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+          Riemann studied a function called <strong style={{color:pal.sageT}}>ζ(s)</strong>, the Greek letter zeta, pronounced “dzeta”.
           For any number s, it sums an infinite series of fractions:
         </div>
-        <div style={{borderRadius:10,overflow:"hidden",border:`1.5px solid ${pal.sage}40`}}>
+        <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.sage}40`}}>
           <div style={{padding:"0.5rem 0.85rem",
             background:dark?`${pal.sage}14`:`${pal.sage}09`,borderBottom:`1px solid ${pal.sage}25`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,color:pal.sageT}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.sageT}}>
             The zeta function: what it is
           </div>
           <div style={{padding:"0.65rem 0.85rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
@@ -6236,32 +7313,35 @@ function NT_S8({next,dark}){
               fontWeight:800,letterSpacing:"-0.01em",color:pal.ink,lineHeight:1.35,marginBottom:"0.45rem"}}>
               <span style={{color:pal.sageT}}>ζ(s)</span> = 1/1ˢ + 1/2ˢ + 1/3ˢ + 1/4ˢ + …
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.75}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
               Each term is 1 divided by an integer raised to the power s.
               For s = 2: the terms are 1, 1/4, 1/9, 1/16, …
-              This sum converges: it approaches a fixed value.
-              Euler proved ζ(2) = π²/6 ≈ 1.6449 exactly.
+              This sum converges: it approaches a fixed value.{" "}
+              <strong style={{color:pal.warmT}}>Euler proved ζ(2) = π²/6 ≈ 1.6449 exactly</strong>.
             </div>
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
           Watch it converge. Each bar is one term, and they shrink fast.
           More terms → closer to the true value:
         </div>
         <div style={{display:"flex",gap:"0.4rem",alignItems:"center",flexWrap:"wrap"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>Terms:</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>Terms:</div>
           {[4,8,16,32].map(k=>(
             <motion.button key={k} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setRiemannK(k)}
-              style={{padding:"0.3rem 0.7rem",borderRadius:8,cursor:"pointer",
-                fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:riemannK===k?700:400,
-                background:riemannK===k?pal.sage:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                color:riemannK===k?"#fff":pal.ink,
+              style={{padding:"0.3rem 0.7rem",borderRadius:6,cursor:"pointer",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:riemannK===k?700:400,
+                background:riemannK===k?pal.sageF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                color:TXT(riemannK===k?"#fff":pal.ink, dark),
                 border:`1.5px solid ${riemannK===k?pal.sage:pal.bdr}`}}>{k}</motion.button>
           ))}
         </div>
         <div style={{display:"flex",alignItems:"flex-end",gap:"2px",height:52}}>
           {Array.from({length:riemannK},(_,i)=>{
-            const h=Math.max(3,Math.round((1/Math.pow(i+1,2))*48))
+            // No 3px floor and no rounding: at 48/(i+1)² the fourth bar is
+            // already 3, so a floor of 3 made every bar from the fourth on
+            // identical and the Terms buttons appeared to do nothing.
+            const h=Math.max(0.6,(1/Math.pow(i+1,2))*48)
             return<div key={i} style={{flex:1,minWidth:3,height:h,borderRadius:"2px 2px 0 0",
               background:pal.sage,opacity:0.35+0.65*(1-i/riemannK)}}/>
           })}
@@ -6271,20 +7351,20 @@ function NT_S8({next,dark}){
               reads as a value and pops on each change, the house move for a
               live number. As the smallest line in the block, the convergence
               the reader is told to watch happens almost invisibly. */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,color:pal.sageT}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>
             ζ(2) ≈ <motion.span key={riemannK} initial={{scale:1.18}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
               style={{display:"inline-block"}}>{zetaPartial(2,riemannK).toFixed(5)}</motion.span>{" "}
-            after {riemannK} terms
+            after {riemannK} {riemannK===1?"term":"terms"}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>
             True value: π²/6 = 1.64493…{"  "}|{"  "}
             Error: {Math.abs(Math.PI*Math.PI/6 - zetaPartial(2,riemannK)).toFixed(5)}
           </div>
         </div>
         <div style={{padding:"0.55rem 0.85rem",borderRadius:9,
           background:dark?`${pal.sage}12`:`${pal.sage}08`,borderLeft:`3px solid ${pal.sage}`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.78}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
           Riemann extended ζ(s) to work with <em>complex numbers</em> s = a + bi.
           He discovered that ζ hits zero at certain complex values of s.
           He conjectured something specific about <em>where</em> those zeros are.
@@ -6295,39 +7375,39 @@ function NT_S8({next,dark}){
         style={{width:"100%",padding:"0.9rem",border:"none",cursor:"pointer",
           background:dark?`${pal.sage}18`:`${pal.sage}10`,
           display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem",transition:"background 0.2s"}}>
-        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.sageT}}>
+        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.sageT}}>
           What exactly did Riemann conjecture? → reveal
         </span>
-        <span style={{fontSize:"1.2rem",color:pal.sageT}}>↓</span>
+        <span style={{fontSize:"1.3rem",color:pal.sageT}}>↓</span>
       </motion.button>}
       {revealed.riemann&&<motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}
-        style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff",
+        className="kaus-cardx" style={{padding:"0.85rem 1.15rem",background:dark?"#0a0806":"#fff",
           display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-          A complex number has two parts: a <strong style={{color:pal.warmT}}>real part</strong> and an <strong style={{color:pal.viol}}>imaginary part</strong>.
-          For example, s = <strong style={{color:pal.warmT}}>½</strong> + <strong style={{color:pal.viol}}>14i</strong>
-          has real part ½ and imaginary part 14.
-          Riemann's zeros are complex values of s where ζ(s) = 0.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+          A complex number has two parts: a <strong style={{color:pal.warmT}}>real part</strong> and an <strong style={{color:pal.violT}}>imaginary part</strong>.
+          For example, s = <strong style={{color:pal.warmT}}>1/2</strong> + <strong style={{color:pal.violT}}>14i</strong>{" "}
+          has real part 1/2 and imaginary part 14.
+          Riemann’s zeros are complex values of s where ζ(s) = 0.
         </div>
-        <div style={{borderRadius:11,overflow:"hidden",border:`2px solid ${pal.sage}50`}}>
+        <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.sage}50`}}>
           <div style={{padding:"0.5rem 0.9rem",
             background:dark?`${pal.sage}18`:`${pal.sage}0c`,borderBottom:`1px solid ${pal.sage}28`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:pal.sageT}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.sageT}}>
             The conjecture
           </div>
           <div style={{padding:"0.7rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
             {/* This sentence is the Riemann Hypothesis, the thing the entire
                 card has been building to and the reason the reveal button
-                exists, so it is at hero size, with the ½ that IS the
+                exists, so it is at hero size, with the 1/2 that IS the
                 conjecture in the sage the critical line and the readouts
                 already wear. */}
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem, 5.2vw, 1.85rem)",
               fontWeight:800,letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
               All non-trivial zeros of ζ(s) have real part ={" "}
-              <span style={{color:pal.sageT}}>½</span>
+              <span style={{color:pal.sageT}}>1/2</span>
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.78}}>
-              In other words: every zero lies on the vertical line where the real part is exactly ½.
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+              Every non-trivial zero lies on the vertical line where the real part is exactly 1/2. The trivial ones, at −2, −4, −6 and so on, are known and are not what the conjecture is about.
               This line is called the <strong style={{color:pal.sageT}}>critical line</strong>.
               If all zeros are on it, prime distribution is as regular as it can possibly be.
             </div>
@@ -6340,22 +7420,22 @@ function NT_S8({next,dark}){
             Both lines say something stronger by saying something true. */}
         {[
           {col:pal.sage,bold:true,t:"13 trillion zeros have been computed. Every one on the critical line. Not one exception."},
-          {col:pal.ink,bold:false,t:"But 13 trillion examples is not a proof. Mathematics requires certainty, not evidence."},
-          {col:pal.sage,bold:true,t:"Thousands of published theorems open with the words \"assume the Riemann Hypothesis\". The field builds on it and it has never been proved."},
+          {col:pal.ink,bold:false,t:"Still the same gap Goldbach has: checking is not proving."},
+          {col:pal.sage,bold:true,t:"Thousands of published theorems open with the words \u201cassume the Riemann Hypothesis\u201d. The field builds on it and it has never been proved."},
         ].map(({col,bold,t},i)=>(
-          <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:10,
+          <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
             background:bold?(dark?`${pal.sage}14`:`${pal.sage}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
             borderLeft:`3px solid ${bold?pal.sage:pal.bdr}`,
             fontFamily:bold?"'DM Mono',monospace":"'Fraunces',serif",
-            fontSize:"1.16rem",fontWeight:bold?700:400,color:bold?col:pal.ink,lineHeight:bold?1.6:1.82}}>
+            fontSize:"1.3rem",fontWeight:bold?700:400,color:TXT(bold?col:pal.ink, dark),lineHeight:bold?1.6:1.82}}>
             {fixExp(t)}
           </div>
         ))}
-        <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+        <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
           background:dark?`${pal.sage}0e`:`${pal.sage}07`,border:`1px solid ${pal.sage}30`,
           display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
-          <span style={{color:pal.sageT,fontSize:"1.1rem",flexShrink:0}}>✦</span>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
+          <span style={{color:pal.sageT,fontSize:"1.2rem",flexShrink:0}}>✦</span>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>
             Prove it: a million dollars and immortality.
             Disprove it with a single exception, and a library of theorems that
             assumed it falls down with it.
@@ -6365,16 +7445,18 @@ function NT_S8({next,dark}){
     </motion.div>
 
     {allRevealed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-      style={{padding:"0.9rem 1rem",borderRadius:13,marginBottom:"0.9rem",
+      style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
         background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
         border:`1px solid ${pal.bdr}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.82,textAlign:"center"}}>
       2,300 years of pure curiosity.<br/>
       <strong style={{color:pal.warmT}}>Now it encrypts every message on the internet.</strong><br/>
-      <span style={{color:pal.ink2,fontSize:"1.08rem"}}>And some of its deepest questions remain completely open.</span>
+      <span style={{color:pal.ink2,fontSize:"1.2rem"}}>And some of its deepest questions remain completely open.</span>
     </motion.div>}
 
+      </>},
+    ]}/>
     {/* The +1 is the entire trick, so the hint points straight at it rather
         than asking two rhetorical questions without naming the move, and the
         prompt is a full stem rather than a dangling verb. */}
@@ -6383,31 +7465,44 @@ function NT_S8({next,dark}){
     {/* The tip frames the decision instead of narrowing the field. Opening
         with "two of these answers measure something" counts the options and
         disposes of two of them. */}
-    <MCQ dark={dark} topic="Euclid's move" flavour="last"
-      coachTip="Everything this needs is a few blocks above you. What is asked is what that construction was FOR, which is not the same as what it does."
+    {routeDone&&<MCQ dark={dark} topic="Euclid’s move" flavour="last"
+      coachTip="N was not built to be prime. It was built so that dividing it by any prime on the list leaves 1 over, and that remainder is where the argument is won."
       q={<>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.35,marginBottom:"0.5rem",textAlign:"center",
-          wordBreak:"break-word"}}>
+        {/* Euclid's number is the question, so it does not arrive in three
+            pieces: at a flat 2rem it needs 455px against 211 of card. */}
+        <div className="kaus-nowrap-wide"
+          style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.88rem,3.4vw,2rem)",
+          fontWeight:800,color:pal.warmT,lineHeight:1.35,marginBottom:"0.5rem",
+          textAlign:"center"}}>
           N = p₁ × p₂ × … × pₙ + 1
         </div>
-        <div style={{fontSize:"1.28rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
           How does this one number prove there are{" "}
           <b style={{color:pal.warmT}}>infinitely many</b> primes?
         </div>
       </>}
       options={[
-        "Assuming finitely many primes, constructing N = product + 1, which has a prime factor outside the list, a contradiction",
+        "Assuming finitely many primes, then building N = product + 1",
         "Showing the n-th prime is always smaller than 2ⁿ, so the sequence is infinite",
         "Proving the gaps between primes grow without bound, so there must be infinitely many",
       ]}
+      wrongNotes={[
+        null,
+        "That bounds how fast primes arrive, which already takes for granted that they keep arriving. It assumes what it is meant to prove.",
+        "Gaps between primes do grow without bound, and that would be true of a finite list as well. It says nothing about whether the list ends.",
+      ]}
       correct={0}
       explanation={<>
-        <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>Divide N = p₁×…×pₙ + 1 by any pᵢ on the list and the remainder is <strong>1</strong>. So no pᵢ divides N.</>,
-          <>But N has a prime factor, because every integer above 1 does. That is the Fundamental Theorem from the very first slide of this module.</>,
-          <>That prime factor is not on the list, and the list was supposed to be all of them. Contradiction.</>,
-        ]}/>
+        {/* The card at the top of this slide already walked the three steps.
+            Repeating them here, two thousand pixels later, spends the
+            reader's attention on something they have read. What the
+            explanation owes them instead is the one thing the walkthrough
+            cannot say: what the construction was FOR. */}
+        <ExNote dark={dark} accent={pal.warm} label="What the +1 was for">
+          Not to make N prime. It was there to guarantee N leaves{" "}
+          <strong>remainder 1</strong> against every prime on the list, which is what puts N’s
+          own prime factor outside the list and breaks it.
+        </ExNote>
         <ExNote dark={dark} accent={pal.warm} label="What the proof never claims">
           That N itself is prime. 2×3×5×7×11×13 + 1 = <strong>30031</strong> = 59 × 509, which is
           not prime at all, and the argument does not flinch. It never wanted N to be prime. It only
@@ -6416,8 +7511,8 @@ function NT_S8({next,dark}){
       </>}
       takeaway={<>To prove a list cannot be complete, build something the list provably fails to explain. You never have to produce the missing item itself, only show that one is forced to exist.</>}
       hint="Divide N by any prime on the supposedly complete list and look at the remainder. Then remember what the first slide of this module said every integer above 1 has to have. The list is in trouble."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The other two options are real facts about primes, and neither of them is what this N was built for. Ask what the +1 is doing there, given that the product by itself divides by every prime on the list.")}}}
+    />}
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* The dates are the point, so they are arranged to make it: one row
@@ -6425,50 +7520,44 @@ function NT_S8({next,dark}){
           settled. The distance between asking a question and answering it is
           the honest shape of this subject, and the last thing worth carrying
           out of the module. */}
-      <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>
           Questions a child can ask, that nobody can answer.
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.75rem"}}>
           {[
             {y:"300 BC",t:"Infinitely many primes",s:"settled",col:pal.sage},
-            {y:"1742",t:"Goldbach's conjecture",s:"still open",col:pal.warm},
+            {y:"1742",t:"Goldbach’s conjecture",s:"still open",col:pal.warm},
             {y:"1859",t:"The Riemann Hypothesis",s:"still open",col:pal.warm},
           ].map(({y,t,s,col},i)=>(
             <div key={i} style={{display:"flex",gap:"0.75rem",alignItems:"baseline",flexWrap:"wrap",
-              padding:"0.5rem 0.75rem",borderRadius:10,background:pal.card,
+              padding:"0.5rem 0.75rem",borderRadius:12,background:pal.card,
               border:`1.5px solid ${col}55`}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
                 color:pal.ink2,minWidth:"4.5rem",flexShrink:0}}>{y}</span>
-              <span style={{fontSize:"1.12rem",color:pal.ink,fontWeight:600,flex:1}}>{t}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-                letterSpacing:"0.05em",textTransform:"uppercase",color:col}}>{s}</span>
+              <span style={{fontSize:"1.2rem",color:pal.ink,fontWeight:600,flex:1}}>{t}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                letterSpacing:"0.05em",textTransform:"uppercase",color:TXT(col, dark)}}>{s}</span>
             </div>
           ))}
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           Everything you built here came out of that first line, and it was all{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>one idea repeated</b>: stop
           looking at numbers and look at their remainders and their factors instead.
           The divisibility tests, Euclid, Fermat, Bézout and the encryption on your
-          bank's website are that single change of viewpoint, pushed harder each time.
+          bank’s website are that single change of viewpoint, pushed harder each time.
         </div>
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="infinitely many primes, by contradiction · Goldbach and Riemann still open · think in remainders and factors"/>
-      <Next dark={dark} onClick={next} label="Go to practice →"/>
+      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
     </motion.div>}
   </>
 }
-
-
-
-
-
-
 
 export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoToPractice,startSlide,onSlideChange}){
   // Re-entering the chapter starts the slide tallies from nothing.
@@ -6480,6 +7569,35 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
   // own landing page, because being sent somewhere and then asked where you
   // want to go is not a deep link.
   const[view,setView]=useState(mode==="practice"?"practice":(sent?"learn":"landing"))
+
+  // ── Entering Learn has to put the page back at the top ──────────────────
+  // Swapping the view does not touch the scroll position, and the landing
+  // page is long enough to scroll: the written intro, the two cards and
+  // their descriptions. A reader who had scrolled down to read the Learn
+  // card and then pressed it landed partway into the first slide, with the
+  // start of it above the fold and no sign that anything had been missed.
+  //
+  // Keyed on `view` rather than bolted onto the button, because the three
+  // call sites across the modules are written three different ways and a
+  // fix attached to one shape silently misses the others. The 80ms delay
+  // lets the new view mount and lay out first, so the scroll lands against
+  // the real document height rather than the old one.
+  useEffect(() => {
+    if (view !== "learn") return
+    const t = setTimeout(() => {
+      try { window.scrollTo({ top: 0, behavior: "instant" }) }
+      catch { window.scrollTo(0, 0) }
+      try { document.documentElement.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+      try { document.body.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+    }, 80)
+    return () => clearTimeout(t)
+  }, [view])
+
+  // Any change of view is a new page for the reader, and a new page
+  // starts at the top of itself. Landing to slides, slides to practice
+  // and back again all change the page without changing the slide, so
+  // nothing else in the app was resetting the scroll for them.
+  useEffect(()=>{ scrollPageToTop() },[view])
   const[slide,setSlide]=useState(startSlide||0)
   // `visited` tracks every slide index reached in this Learn session, and the
   // render below keeps each of those mounted forever afterwards (just hidden
@@ -6499,7 +7617,16 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
   // session, pointing at an index the render guard below counts as unvisited,
   // and the page comes back empty with only the header on it.
   useEffect(()=>{ setVisited(v=>v.has(slide)?v:new Set(v).add(slide)) },[slide])
-  const SLIDES=[NT_S1,NT_S2,NT_S3,NT_S4,NT_S5,NT_S6,NT_S7,NT_S8]
+  const SLIDES=[NT_S1,NT_S2,NT_S2B,NT_S3,NT_S4,NT_S4B,NT_S5,NT_S6,NT_S6B,NT_S7,NT_S7B,NT_S8]
+  // A SAVED RESUME POSITION CAN OUTLIVE THE CHAPTER IT POINTS INTO. The
+  // index and the chapter's length are both written to localStorage when the
+  // reader leaves, and neither is revalidated when they come back; every
+  // slide added or removed since then makes the stored pair a little more
+  // wrong. Left alone, an index past the end matches no slide in the render
+  // below, so the chapter paints as an empty page under a counter reading
+  // "10 / 9", with nothing on it and no way forward.
+  useEffect(()=>{ if(slide > SLIDES.length-1) setSlide(Math.max(0, SLIDES.length-1)) },
+    [slide, SLIDES.length])
   useEffect(()=>{ if(view==="landing"||view==="practice")return; onSlideChange?.(slide, SLIDES.length) },[slide, view])
 
   // Each slide carries its own local SlideIntro: Coach Pi speaks one short
@@ -6513,30 +7640,33 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
   },[])
 
   function goNext(){
-    if(slide===SLIDES.length-1){onGoToPractice?.();onComplete?.();return}
+    // THE LAST NEXT ENDS THE CHAPTER, IT DOES NOT SKIP PAST IT. This
+    // used to call onGoToPractice as well, which threw the reader into
+    // sixteen questions the instant the last slide was done and walked
+    // straight over the closing screen Module.jsx now shows. Seven of
+    // the twenty-two chapters did that and fifteen did not, so the end
+    // of a chapter depended on which chapter it was. The questions are
+    // one press away on the screen that follows.
+    if(slide===SLIDES.length-1){onComplete?.();return}
     stopSpeaking()
     const next=Math.min(slide+1,SLIDES.length-1)
     setSlide(next)
     setVisited(v=>v.has(next)?v:new Set(v).add(next))
-    setTimeout(()=>{
-      window.scrollTo({top:0,behavior:"smooth"})
-      document.documentElement.scrollTo({top:0,behavior:"smooth"})
-      document.body.scrollTo({top:0,behavior:"smooth"})
-    },80)
+    scrollPageToTop()
   }
 
   if(view==="landing")return(
     <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
       style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}>
 
-      <div style={{display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap",
-        marginBottom:"1.3rem",paddingTop:"0.6rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",fontWeight:500}}>
+      <div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:500}}>
           <span style={{color:pal.warmT}}>a</span><span style={{color:pal.ink}}> ≡ </span>
           <span style={{color:pal.sageT}}>b</span><span style={{color:pal.ink}}> (mod </span>
           <span style={{color:pal.sandT}}>n</span><span style={{color:pal.ink}}>)</span>
         </div>
-        <svg width="90" height="90" viewBox="0 0 90 90" style={{flexShrink:0,opacity:0.65}}>
+        {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at 0.6 opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every one of the twenty-one chapters has the same one, so none of them is announced. */}
+        <svg aria-hidden="true" focusable="false" width="90" height="90" viewBox="0 0 90 90" style={{flexShrink:0,opacity:0.65}}>
           <motion.circle cx="45" cy="45" r="34" fill="none" stroke={pal.warm} strokeWidth={3}
             initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}}
             transition={{duration:1.2,ease:"easeInOut",delay:0.2}}/>
@@ -6547,61 +7677,27 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
         </svg>
       </div>
 
-      <h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:700,
-        color:pal.ink,marginBottom:"0.6rem",lineHeight:1.15}}>
-        The queen of mathematics.
-      </h1>
-      <p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.85,marginBottom:"0.6rem",maxWidth:560}}>
-        People spent two thousand years on these numbers because they were interesting, with no
-        use in mind whatsoever. Then banking happened. Primes guard your money, Euclid's
-        2,300-year-old algorithm is still the fastest known way to find a GCD, and Fermat's theorem
-        is what makes RSA run. Pure curiosity, accidentally load-bearing.
-      </p>
-      <p style={{fontSize:"0.95rem",color:pal.ink2,lineHeight:1.7,marginBottom:"1.6rem",maxWidth:560,fontStyle:"italic"}}>
+      <ChapterTitle dark={darkMode} pal={pal}
+        title={<>The queen of mathematics.</>}
+        blurb={<>People spent two thousand years on these numbers because they were interesting, with no
+        use in mind whatsoever. Then banking happened. Primes guard your money, Euclid’s
+        2,300-year-old algorithm is still the one everybody reaches for, and Fermat’s theorem
+        is what makes RSA run. <strong style={{color:pal.warmT}}>Pure curiosity, accidentally load-bearing</strong>.</>}/>
+      <p style={{fontSize:"1.03rem",color:pal.ink2,lineHeight:1.7,marginBottom:"1.6rem",maxWidth:560,fontStyle:"italic"}}>
         Goldbach: every even number above 2 is two primes added together. Stated in 1742. Nobody
-        has proved it. Go on, try to find one that isn't.
+        has proved it. Go on, try to find one that isn’t.
       </p>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.6rem",marginBottom:"2rem"}}>
-        {[
-          {icon:"🔐",label:"Cryptography (RSA)"},
-          {icon:"💳",label:"Card checksum digits"},
-          {icon:"🎲",label:"Random number generators"},
-          {icon:"🌀",label:"Fibonacci in nature"},
-        ].map((app,i)=>(
-          <motion.div key={app.label}
-            initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5+i*0.08}}
-            style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderRadius:12,
-              padding:"0.7rem 0.4rem",textAlign:"center"}}>
-            <div style={{fontSize:"1.4rem",marginBottom:"0.25rem"}}>{app.icon}</div>
-            <div style={{fontSize:"0.8rem",color:pal.ink2,lineHeight:1.3}}>{app.label}</div>
-          </motion.div>
-        ))}
-      </div>
 
-      {/* The one strip on this screen that knows who is arriving. */}
-      <ChapterVoice n={15} dark={darkMode} style={{marginBottom:"1.8rem"}}
-        first={<>Whole numbers look like the easy ones right up until you ask one a question. This chapter is <b style={{color:pal.ink}}>what happens when you try to divide them</b>, and how long some of the answers took to arrive.</>}/>
+<ChapterDoors n={15} dark={darkMode} pal={pal}
+        /* The clock comes before the gcd in here, and it has to: Euclid’s
+           algorithm is built out of remainders, which is what the clock
+           hands over. */
+        learnDesc={"What a prime really is, and then what gets built on it: clock arithmetic, GCD, Fermat, Bézout, RSA, and the questions nobody has answered yet."}
+        practiceDesc={"Lose the third and the run ends where you stand."}
+        onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"1rem"}}>
-        {[
-          {key:"learn",emoji:"📖",label:"Learn",accent:pal.warm,
-           desc:"Primes, GCD, clock arithmetic, Fermat, RSA, and the questions nobody has answered yet."},
-          {key:"practice",emoji:"⚡",label:"Practice",accent:pal.sage,
-           desc:"Sixteen questions, three hearts. Lose the third and the run ends where you stand."},
-        ].map(({key,emoji,label,desc,accent})=>(
-          <motion.button key={key} whileHover={{y:-3,boxShadow:`0 12px 32px ${accent}33`}} whileTap={{scale:0.97}}
-            onClick={()=>{if(key==="learn"){setView("learn")}else onGoToPractice?.()}}
-            style={{background:pal.card,border:`2px solid ${pal.bdr}`,
-              borderTop:`4px solid ${accent}`,borderRadius:16,padding:"1.5rem 1.2rem",
-              cursor:"pointer",textAlign:"left"}}>
-            <div style={{fontSize:"1.9rem",marginBottom:"0.5rem"}}>{emoji}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-              color:pal.ink,marginBottom:"0.4rem"}}>{label}</div>
-            <div style={{fontSize:"1.03rem",color:pal.ink2,lineHeight:1.6}}>{desc}</div>
-          </motion.button>
-        ))}
-      </div>
+      
     </motion.div>
   )
 
@@ -6611,11 +7707,7 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
     stopSpeaking();piSilence()
     if(slide>0){
       setSlide(s=>Math.max(s-1,0))
-      setTimeout(()=>{
-        window.scrollTo({top:0,behavior:"smooth"})
-        document.documentElement.scrollTo({top:0,behavior:"smooth"})
-        document.body.scrollTo({top:0,behavior:"smooth"})
-      },80)
+      scrollPageToTop()
     }else{
       setView("landing")
     }
@@ -6625,17 +7717,20 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
       <div style={{display:"flex",alignItems:"center",gap:"1rem",marginBottom:"1rem"}}>
         <motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}35`}} whileTap={{scale:0.96}}
           onClick={goPrevOrExit}
-          style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:10,
-            padding:"0.5rem 1.05rem",color:pal.warmT,fontSize:"0.88rem",fontWeight:600,
+          style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,
+            padding:"0.5rem 1.05rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,
             fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",
             textTransform:"uppercase",cursor:"pointer",minHeight:40,
             display:"flex",alignItems:"center",gap:"0.4rem",
             boxShadow:`0 2px 8px ${pal.warm}18`}}>
           <span aria-hidden="true">←</span> Previous
         </motion.button>
-        <div style={{flex:1,height:1,background:`linear-gradient(90deg,transparent,${pal.bdr},transparent)`}}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",color:pal.ink2,flexShrink:0}}>
-          {slide+1} / {SLIDES.length}
+        <div style={{flex:1,minWidth:0}}/>
+        <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,
+          fontFamily:"'DM Mono',monospace"}}>
+          <span style={{fontSize:"1.2rem",fontWeight:800,color:pal.warmT,
+            letterSpacing:"-0.01em"}}>{slide+1}</span>
+          <span style={{fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>/ {SLIDES.length}</span>
         </div>
       </div>
       {/* Every slide the reader has ever reached stays mounted here
@@ -6658,10 +7753,11 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
                 initial={{opacity:0,y:24,scale:0.98}}
                 animate={{opacity:1,y:0,scale:1}}
                 transition={{duration:0.32,ease:[0.25,0.46,0.45,0.94]}}
-                style={{background:pal.card,border:`1px solid ${pal.bdr}`,
-                  borderTop:`3px solid ${pal.warm}`,borderRadius:18,
-                  padding:"2.2rem 2.4rem",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
+                className="kaus-slidepad" style={{background:pal.card,borderRight: `1px solid ${pal.bdr}`, borderBottom: `1px solid ${pal.bdr}`, borderLeft: `1px solid ${pal.bdr}`,
+                  borderTop:`3px solid ${pal.warm}`,borderRadius:16,
+                  padding:"2.2rem clamp(1.15rem, 4.8vw, 2.4rem)",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
                 <SlideScope id={"m15s"+i}><S next={goNext} dark={darkMode}/></SlideScope>
+                <SlideAside n={15} i={i} dark={darkMode} />
               </motion.div>
             </div>
           )

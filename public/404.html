@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Not here · Kaus</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- ── WHAT A STATIC HOST SHOWS FOR A PATH THAT IS NOT A FILE ──────────
+         The application is a hash router, so every address it owns is the
+         front door plus a fragment and no host has to be told anything. The
+         one gap is a path: /chapter/limit, a trailing word somebody typed, a
+         link that aged. GitHub Pages, Netlify, Cloudflare Pages and Vercel
+         all serve /404.html for those, and without this file that is the
+         host's own grey page with somebody else's wording on it.
+         No script and no redirect: a reader who typed something that does
+         not exist should be told so and handed one link, not bounced. -->
+    <style>
+      html, body { background: #f9f6f0; margin: 0 }
+      main { max-width: 34rem; margin: 0 auto; padding: 5rem 1.25rem;
+        font-family: Georgia, 'Times New Roman', serif; color: #1a1814;
+        line-height: 1.6 }
+      h1 { font-size: 2rem; margin: 0 0 0.5rem; letter-spacing: -0.02em }
+      p { font-size: 1.1rem; color: #4a4540; margin: 0 0 1.2rem }
+      a { color: #a24c1c; font-weight: 700 }
+      .mark { display: block; margin-bottom: 1.6rem }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #f9f6f0 }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg class="mark" viewBox="0 0 26 23" width="44" height="39" aria-hidden="true">
+        <circle cx="13" cy="4.6" r="3.5" fill="#c8602a"/>
+        <circle cx="4.6" cy="18.4" r="3.5" fill="#c8602a"/>
+        <circle cx="21.4" cy="18.4" r="3.5" fill="#c8602a"/>
+      </svg>
+      <h1>There is nothing at this address</h1>
+      <p>
+        Kaus has twenty-two chapters and a page for each of them, and whatever
+        was asked for here is not one. Nothing is broken: this is the site
+        saying so rather than the server.
+      </p>
+      <p><a href="/">Take me to the front door</a></p>
+    </main>
+  </body>
+</html>

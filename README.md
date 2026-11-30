@@ -21,7 +21,7 @@ the bar only ever goes up.
 Kaus keeps two models side by side, and they answer different questions.
 
 **`useSkillRating.js`, how good are you at this.** A real Elo rating per skill
-across 193 tagged skills. Questions carry a difficulty, difficulties carry a
+across 178 tagged skills. Questions carry a difficulty, difficulties carry a
 rating, and the expected score is the ordinary logistic. New skills move on a
 large K and settle onto a small one; the rounding remainder is carried rather
 than thrown away; ratings decay toward a resting value after a week of silence,
@@ -29,7 +29,7 @@ with a floor. It goes down, and it says how much it trusts itself: a number
 built on three answers is labelled as such instead of being printed with the
 confidence of one built on thirty.
 
-**`useMisconceptions.js`, what do you currently believe that is not true.** 204
+**`useMisconceptions.js`, what do you currently believe that is not true.** 369
 named misconceptions, each written as a sentence in the learner's own voice:
 not "weak at sign analysis" but "you think the solution of x² − 4 > 0 lies
 between the roots". A score cannot be argued with. A sentence can.
@@ -45,11 +45,11 @@ rules stop it, and they are the actual design of the thing:
 
 **Only an act creates a belief.** The only event that can raise a belief is
 choosing an option that encodes it. Not being slow, not opening a hint, not
-missing the question next door. All 345 practice questions carry a belief map,
-and 620 of their 806 wrong options are tagged with the belief that produces
-them. The rest are deliberately untagged: misreading which root a question asked
-for is a slip, not a belief, and inventing one out of it would make the map say
-things the evidence never showed. A model that fills itself from weak signals
+missing the question next door. All 542 practice questions carry a belief map,
+and 1201 of their 1201 wrong options are tagged with the idea that produces
+it, drawn from a catalogue of 369 named ideas. The tag is the only thing the
+model reads: nothing else about an answer, and nothing about how it was
+arrived at, can create a belief. A model that fills itself from weak signals
 ends up telling you that you believe things you never showed any sign of
 believing, and then it cannot be trusted about the things you do.
 
@@ -108,7 +108,7 @@ needs at least one clear that came from actually answering. A wrong diagnosis
 creates nothing at all.
 
 On any question whose options are all plain numbers, or all one number wearing
-the same unit, and that is 174 of the 345, you can **cover the options and type
+the same unit, and that is 193 of the 542, you can **cover the options and type
 instead**. What you type is matched
 back to the options, so a typed wrong answer that happens to be one of the traps
 is graded exactly as picking that trap would be, belief and all, and a typed
@@ -178,6 +178,36 @@ turn a reminder into a small exam.
   competitor can copy, and the reason is not cleverness: opening it requires
   knowing which belief is yours, and that is the belief map.
 
+- **A staircase you can take to a hundred.** The opening page used to tell
+  before it showed. Now the first screen asks for the sum of 1 to 7, draws it as
+  a staircase, and lets you drop a second staircase in upside down: two
+  staircases make a rectangle, a rectangle has an area, and Gauss arrives as
+  something the reader did rather than something they were handed.
+- **A claim you can test before you believe it.** The opening essay ends by
+  asserting that this app goes and gets the cause of a wrong answer. Directly
+  under that sentence is one real question out of the practice bank, and
+  whichever answer you press, the page names the idea behind it. Two of its
+  three wrong answers carry the same idea, which is the whole argument in one
+  interaction: the answer is the symptom.
+- **A reason to come back that was already in the model.** A belief cannot
+  retire today however well you answer: it needs three clears, on three
+  different days, with one of them seventy-two hours after the last hit. So the
+  home page says which of your cases cannot close before Thursday, and why.
+  There is no streak, no notification and no account.
+- **A card of what you believe.** The belief map draws itself as a poster, in
+  the page, on a canvas, and you can save it, share it or copy the words. It
+  carries the sentences and no score. Nothing is uploaded: the card goes
+  nowhere until you send it.
+- **An address for every chapter.** A hash router, so the site still works
+  dropped on any static host, with a URL for each of the 22 chapters, the map
+  and the opening essay, and a back button that goes back one screen instead of
+  leaving.
+- **A quotes panel that does not exist yet.** `voices.js` ships empty and
+  `VoicesPanel.jsx` renders nothing while it is. A quote goes in only when
+  somebody sent one through the feedback box and ticked the line that allows
+  it, and it is printed unedited. There are no invented testimonials and no
+  usage numbers anywhere on the site.
+
 - **Pi**, a coach who speaks out loud, reacts to what you actually did, and is
   allowed to be blunt about a mistake you have made three times.
 - **The mind figure**, a 22-spoke shape on the skills page where every chapter
@@ -192,13 +222,154 @@ turn a reminder into a small exam.
 ```
 npm install
 npm run dev      # http://localhost:5173
-npm run build
+npm run build    # vite, then the chapter pages, then the reference check
 ```
 
 No API keys, no server, no account. Progress lives in `localStorage`, under
 `mathtutor_*` (ratings, achievements, chapter progress, beliefs, seen questions)
 and `delta*` (the world, the kept ideas, the first-run screens, the voice
 setting).
+
+### The tools
+
+A handful of scripts in `tools/`, none of which run at page load and all of
+which can be read in a sitting.
+
+```
+node tools/sync-counts.mjs           # recount the bank, rewrite everything that quotes it
+node tools/sync-counts.mjs --check   # say whether anything is stale (the build runs this)
+node tools/prerender.mjs             # one real HTML file per chapter, after a build
+node tools/linkcheck.mjs             # every file the built pages ask for, asked for by name
+node tools/lazycheck.mjs             # look for a screen that reads a chapter file too early
+node tools/collector.mjs             # a destination for the counters, see below
+node tools/collector.mjs --report    # the funnel, out of what it collected
+```
+
+`npm run build` is three steps, and the second and third are the two above:
+vite builds the application, `prerender` writes the chapter pages, the
+sitemap and the `Sitemap:` line in `robots.txt`, and `linkcheck` refuses to
+finish if any page names a file that is not in `dist`. `npm run build:app`
+is the first step alone, which is the right thing while developing and the
+wrong thing to upload.
+
+`sync-counts` owns five generated files and three sentences: `siteCounts.js`
+(the numbers the interface prints), `poolIndex.js` (what the question picker
+selects against), `beliefSpine.js` (every belief's skill and chapter),
+`showcaseBelief.js` (the one belief the home page works through for a reader
+who has none of their own), the meta description in `index.html`, the counts
+in this README, and `tools/og.html`, which is the page the social card is
+rendered from at 1200x630. **The build fails on a stale count**, because the
+card said 352 questions for weeks while the bank held 368.
+
+`lazycheck` is the standing guard on the one mistake the per-chapter split
+invited. The question bank and the belief sentences arrive after the screen
+that wants them has already drawn once, so a screen can report on something it
+has not got, and the report is confident and wrong: a reader with four open
+causes was told that nothing of theirs was on file, the home page's worked
+example was missing from every first visit, and pressing the door to the
+repair file threw into the error page. All three had a shape in the source,
+and this reads the source for those shapes. It is not run by the build, since
+it is a heuristic rather than a proof.
+
+`split-pool.mjs` and `split-beliefs.mjs` are the one-time cuts that put the
+question bank and the belief catalogue into one file per chapter. They are
+kept because they document how the split was made, not because they need
+running again: edit the chapters in `src/components/pool/` and
+`src/components/beliefs/` and run `sync-counts` after.
+
+### Measurement
+
+Off. `src/components/measure.js` sends nothing anywhere unless a destination
+is given at build time, and a build from a fresh clone has none:
+
+```
+VITE_MEASURE_URL=http://127.0.0.1:8787/collect npm run build   # with tools/collector.mjs running
+```
+
+Nine counters, listed in that file and shown to the reader in the record card
+when measurement is on: the opening seen and touched, the home reached, a
+chapter opened and read through, a run begun and finished, a session built
+from what is due, a copy of the record taken. A chapter number and a four-word
+band are the only values that travel. No identifier is created, so two visits
+by the same person are two unrelated rows. Do Not Track, Global Privacy
+Control and the reader's own switch all stop it.
+
+## Putting it live
+
+One decision, and it is the domain. Everything that cannot be right without
+it is wired to a single string, `SITE_FALLBACK` at the top of
+`vite.config.js`. Fill it in once and every build is correct, whoever runs
+it and on whatever shell:
+
+```js
+const SITE_FALLBACK = 'https://your.domain'
+```
+
+A one-off build can pass it in the environment instead, which is the same
+value by another route:
+
+```
+bash          SITE_URL=https://your.domain npm run build
+PowerShell    $env:SITE_URL="https://your.domain"; npm run build
+cmd.exe       set SITE_URL=https://your.domain && npm run build
+```
+
+That build writes `og:image` and `twitter:image` as absolute URLs, which is
+what most scrapers need before they will show a preview card at all, adds
+`og:url` and a canonical link, writes `dist/sitemap.xml`, and appends the
+`Sitemap:` line to `dist/robots.txt`. Build without it and all four are left
+exactly as they are in the source, because a preview card or a sitemap
+pointing at the wrong host is worse than none.
+
+### A page per chapter
+
+`routes.js` says the router exists so that somebody can send a friend to a
+chapter. The hash gave the address; it could not give the name or the
+picture, because a fragment never reaches a server and no scraper runs
+JavaScript, so every chapter anybody pasted anywhere showed the site's own
+card and the site had one address to index rather than twenty-three.
+
+`tools/prerender.mjs`, the second step of the build, writes a real file at
+`dist/chapter/<slug>/` for each of the twenty-two chapters. Each one carries
+that chapter's `<title>`, description, preview card, canonical link and a
+`<noscript>` body that says what the chapter is. The numbers in the
+description are counted out of the bank, not written by hand: *Limits on
+Kaus: 16 practice questions, and 16 named misconceptions behind the wrong
+answers.*
+
+A person opening one of those links runs a single line in the head, which
+rewrites the address to the hash form and hands the path back to the front
+door before the bundle is parsed. One copy of the application still runs, at
+one address, and `siteRoot()` keeps naming the front door rather than
+whichever chapter the reader arrived at. `replaceState` rather than a
+redirect: a redirect costs a second round trip on a phone and leaves a page
+in the back history whose only job is to leave again.
+
+The preview IMAGE is still the site's one card on every chapter page. Twenty-
+two cards would mean twenty-two renders of `tools/og.html`, which is a
+separate piece of work and a separate decision.
+
+The output in `dist/` is static files. Any static host serves them, no
+rewrite rule required: the router is a hash router for exactly that reason.
+It does assume the site sits at the root of its host. A project page served
+from a sub-path would need vite's `base`, the manifest's `start_url` and the
+absolute icon paths in `index.html` moved together.
+
+The build refuses to produce anything when two files in one folder have
+names a case-insensitive disk cannot tell apart once the extension is
+dropped. That is a bug Linux cannot see: `Voices.jsx` beside `voices.js`
+passed every test here and broke every page load on Windows, because
+`import Voices from "./Voices"` tries `.js` before `.jsx` and a
+case-insensitive disk answers that `Voices.js` exists. It used to be a thing
+to remember to run, which is a thing not run on the build that matters.
+`python3 tools/casecheck.py` is still here and still takes a directory,
+which is what to reach for while moving files around.
+
+Nothing counts visitors today: no analytics, no cookies, no third-party
+script, and the only network call the app makes is the feedback form when
+somebody presses send. `index.html` carries the order to try if a count is
+ever wanted, starting with the host's own edge logs, which need no script on
+the page at all.
 
 ---
 

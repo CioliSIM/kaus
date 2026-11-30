@@ -44,9 +44,38 @@ export default function WayOut({ backLabel = null, onBack = null, dark = false }
   const [clear, setClear] = useState(true)
 
   useEffect(() => {
-    // One screen and a bit: far enough that the page's own pill has gone, near
-    // enough that it is there the moment the reader has actually left it.
-    const read = () => setShow(window.scrollY > 560)
+    // ── WHEN IT IS THERE, AND WHY IT IS NOT THERE WHILE YOU READ ──────────
+    // It used to be on screen for the whole of every long page, and on a
+    // phone the reading column is the full width of the window, so a 48px
+    // disc pinned to the bottom left sits on the START of a line of prose:
+    // the one place the eye comes back to. Reported as exactly that, a pill
+    // covering a word while reading.
+    //
+    // There is no gutter to move it into on a phone, so the answer is not
+    // where it sits but when. Scrolling DOWN is reading, and a reader who is
+    // reading has not asked for the way out: the pill is gone. Scrolling UP
+    // is looking for something, which on a long page is usually the way
+    // back, so it comes straight in. And at the foot of the page it stays
+    // put whichever way the last flick went, because the whole reason this
+    // exists is the reader who got to the end and would otherwise have to
+    // scroll the lot back up to leave.
+    //
+    // Six pixels of slack before a direction counts, so the small bounce at
+    // the end of a flick does not read as a change of mind.
+    let last = typeof window !== "undefined" ? window.scrollY : 0
+    let up = false
+    const read = () => {
+      const y = window.scrollY
+      if (y - last > 6) { up = false; last = y }
+      else if (last - y > 6) { up = true; last = y }
+      else if (Math.abs(y - last) > 6) { last = y }
+      const doc = document.documentElement
+      const atFoot = y + window.innerHeight > doc.scrollHeight - 90
+      // One screen and a bit: far enough that the page's own pill has gone,
+      // near enough that it is there the moment the reader has actually
+      // left it.
+      setShow(y > 560 && (up || atFoot))
+    }
     read()
     window.addEventListener("scroll", read, { passive: true })
     window.addEventListener("resize", read)
@@ -171,7 +200,7 @@ export default function WayOut({ backLabel = null, onBack = null, dark = false }
                 whileTap={reduce ? {} : { scale: 0.94 }}
                 style={{ cursor: "pointer", minHeight: 48, width: solo ? 48 : 46,
                          display: "grid", placeItems: "center", background: "none",
-                         border: "none", color: warmT,
+                         borderTop: "none", borderRight: "none", borderBottom: "none", color: warmT,
                          borderLeft: solo ? "none" : `1.5px solid ${warm}44` }}>
                 <span aria-hidden="true" style={{ fontSize: "1.2rem", lineHeight: 1,
                                                   fontWeight: 700 }}>&uarr;</span>

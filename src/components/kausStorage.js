@@ -24,3 +24,11 @@ export function carryOver(oldKey, newKey) {
   } catch { /* private mode or blocked storage: the caller falls back */ }
   return newKey
 }
+
+// ── THE OPENING-ESSAY FLAG IS GONE FROM HERE TOO.
+// caseSeen() and markCaseSeen() lived here so that App.jsx could decide
+// which screen to open without loading the essay the flag was about. There
+// is no essay and no second screen: everybody lands on the home. The key
+// itself (kaus_case_v1) is left in whatever browsers already hold it,
+// because deleting a key nobody reads buys nothing and writing migration
+// code for it buys less.

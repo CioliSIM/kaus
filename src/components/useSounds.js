@@ -3,17 +3,7 @@
 // `getCtx` returns null until it is running and every sound is a no-op
 // before the first click.
 
-let _ctx = null
-
-function getCtx() {
-  if (!_ctx) {
-    try { _ctx = new (window.AudioContext || window.webkitAudioContext)() }
-    catch { return null }
-  }
-  if (_ctx.state === "suspended") { _ctx.resume().catch(()=>{}) }
-  if (_ctx.state !== "running") return null
-  return _ctx
-}
+import { runningAudioCtx as getCtx } from "./audio"
 
 function note(c, freq, start, dur, vol=0.15, type="sine", attack=0.04) {
   try {
@@ -54,7 +44,15 @@ export function useSounds() {
     // Full fanfare for completion
     levelUp: () => {
       const c = getCtx(); if (!c) return
-      const t = c.currentTime
+      // THE SEMICOLON IS LOAD-BEARING. Without it the next line, which
+      // starts with "[", is read as an index into c.currentTime: the whole
+      // fanfare became `undefined.forEach` and threw every single time it
+      // was asked for. The one caller wraps it in a try/catch and warns to
+      // the console, so the end of a practice run has been silent since
+      // this was written and nothing on screen ever said so. Found by
+      // calling all eight sounds and counting the oscillators each one
+      // started: this was the only one that started none.
+      const t = c.currentTime;
       // Triumphant ascending run
       [[392,0],[494,0.1],[523,0.2],[659,0.3],[784,0.4],[1047,0.55]].forEach(([f,d]) => {
         note(c, f, t+d, 0.35, 0.18)

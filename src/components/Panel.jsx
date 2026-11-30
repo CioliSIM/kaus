@@ -1,4 +1,5 @@
 import { textSafe } from "./PlayCard"
+import { whiteOn } from "./textSafe"
 
 // ── Panel ────────────────────────────────────────────────────────────────────
 // The block every page built on top of the chapters is made of.
@@ -21,7 +22,7 @@ export default function Panel({ label, col, mark, right, card, dark, flush = fal
   const t = textSafe(col, dark)
   return (
     <div style={{ marginBottom: flush ? 0 : "1.5rem", borderRadius: 18, overflow: "hidden",
-                  border: `1.5px solid ${col}3a`, borderLeft: `5px solid ${col}`,
+                  borderTop: `1.5px solid ${col}3a`, borderRight: `1.5px solid ${col}3a`, borderBottom: `1.5px solid ${col}3a`, borderLeft: `5px solid ${col}`,
                   background: dark ? `linear-gradient(152deg, ${col}20, ${card} 56%)`
                                    : `linear-gradient(152deg, ${col}16, ${card} 56%)`,
                   boxShadow: dark ? "none" : `0 6px 20px ${col}14`, ...style }}>
@@ -29,7 +30,12 @@ export default function Panel({ label, col, mark, right, card, dark, flush = fal
                     padding: "0.85rem 1.2rem 0" }}>
         {mark != null && (
           <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8,
-            flexShrink: 0, background: col, color: "#fff", display: "grid",
+            // The mark chip is a SURFACE CARRYING WHITE TYPE, and the
+            // accents in this project are a few tenths too light for that:
+            // white on the warm is 4.07:1 and on the sand 3.33:1. whiteOn
+            // walks the fill down until white clears the bar and leaves a
+            // fill that already passes exactly where it was.
+            flexShrink: 0, background: whiteOn(col), color: "#fff", display: "grid",
             placeItems: "center", ...MONO, fontSize: "0.86rem", fontWeight: 800 }}>
             {mark}
           </span>

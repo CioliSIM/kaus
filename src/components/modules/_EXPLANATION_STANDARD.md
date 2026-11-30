@@ -323,3 +323,121 @@ marking at all.
 A solid 5px left bar and a tint, not a dashed box on four sides. One accent edge
 reads as an aside; a dashed rectangle reads as a second card competing with the
 explanation it is attached to.
+
+---
+
+## PART 6 — Round 150 (2026-10-08): the explanation reads like a person
+
+Simone read one reveal in full and named three things at once:
+
+> "intanto perchè il grigio? ci sono 5000 colori migliori... questa a me sembra
+> più una tabella di tutte le cose che servivano notare per risolvere
+> l'esercizio piuttosto che una spiegazione logica e guidata... non voglio un
+> how it works che mi schematizza le cose da tenere in conto, ma un reale genio
+> della matematica che mi spiega le prime cose che dovevo andare a guardare,
+> cosa dovevo notare e come affrontare problemi simili in futuro."
+
+And, about the sentence above it:
+
+> "se mi vuoi esprimere il point... me lo devi esprimere molto più bello e
+> chiaro di così... e con una card più evidente, così me lo fai capire e mi ci
+> dai importanza ai miei occhi."
+
+He is right on all of it, and none of it was a content problem: the mathematics
+in the bank was already a chain of consequence. It was the shape the pieces were
+poured into.
+
+### 1. A reading is one sentence. `does` and `note` are gone.
+
+`ExFacts` took `{ term, does, note }` and drew three fragments in three sizes on
+one row. Read aloud, that is a database record:
+
+> Product +6. Rules out mixed signs. The pair has to match.
+
+The shape is now `{ term, read }`, where `read` is a clause that **continues
+grammatically from the term** and ends in a full stop:
+
+```jsx
+{ term:"Product +6", read:"rules out one of each sign, so the pair has to match." }
+```
+
+> **Product +6** rules out one of each sign, so the pair has to match.
+
+The term keeps its place inside the sentence that gives it its meaning, marked
+with the monospace-plus-underline treatment rather than lifted out into a
+heading. All **370** readings in the project, 253 in the practice bank and 117
+across the 22 chapters, were rewritten in one pass; there is no fallback for the
+old shape in either renderer, so an item without a `read` is a bug in the
+question, not a shape to draw around. `color` is unchanged and still marks the
+odd one out.
+
+The layout is a list, not a grid of cards: one dot, one term, one sentence,
+wrapping naturally. A grid forced every reading to be about the same length,
+which is a constraint on the mathematics coming from the furniture.
+
+### 2. Each piece says what kind of thing it is, and none of them is grey
+
+A single `📐 HOW IT FOLLOWS` header over everything made observations, a
+derivation and a warning read as one undifferentiated table. Each piece now
+arrives under its own named beat, on a rail in its own colour:
+
+| piece | beat | colour | what it is |
+|---|---|---|---|
+| `facts` | 🔍 **What to notice** | blue `#2f6d96` / `#6fa8cf` | what you read off the problem before any work starts |
+| `steps` | 📐 **How it follows** | sage | the argument |
+| `formula` | ∴ **What it reduces to** | sand | the one expression it comes down to |
+| `note` | its own label | warm | the trap |
+| `championMove` | 🥋 **Next time** | plum | what to do when this turns up again |
+
+Blue is new and it exists because the first beat needed a name and a hue of its
+own: it is the answer to *"le prime cose che dovevo andare a guardare"*. Grey is
+gone. An item with no `color` used to fall back to `#4a4540`, which meant the
+common case, a reading that is not the odd one out, was drawn in the one hue in
+the palette that means nothing. It takes the beat's own accent now.
+
+`The champion move` is called **Next time**, because that is its job: the only
+part of a worked answer worth anything away from the question it came from.
+
+### 3. The order is the order the question declared
+
+`HowBlock` always drew facts before steps, whatever the data said. A question
+whose readings are the two branches a derivation splits into ("k = 6 gives…",
+"k = −6 gives…") therefore printed its branches before the derivation that
+produced them, which is the argument backwards. Object keys preserve insertion
+order in JS, so the data already knew: the renderer walks `Object.keys(how)`.
+
+**Write `how` in the order the reasoning actually runs.**
+
+### 4. THE POINT is a card
+
+It was a faintly tinted box with a 0.92rem label, at the same weight as the
+beats under it, so the one line worth keeping looked like a fourth section. It
+is now its own surface: a filled banner carrying the **∴** that is Kaus's own
+mark, a 1.5px sand border, a soft shadow, and the sentence at
+`clamp(1.3rem,5vw,1.62rem)` Fraunces 700, which nothing else on the panel comes
+near.
+
+### 5. The reveal is modal
+
+The panel used to float over a live page: the question and its options stayed
+clickable behind it, the wheel still scrolled them, and a tab key walked
+straight into them. Simone:
+
+> "perchè le spiegazioni del coach compaiono con schede sopra la slide... per lo
+> meno lascia le slides solo come sottofondo, non consentire all'utente ancora
+> di cliccare dentro le slides sotto e di muovere lo schermo."
+
+`CoachBanner` now dims and blurs the page behind it, locks `overflow` on both
+`html` and `body` plus `touch-action` on body for iOS, marks `#root` `inert` so
+pointer, keyboard and assistive tech all stop at the panel, and moves focus to
+Continue. The backdrop absorbs clicks and does **not** dismiss: the reveal is a
+step in the session and Continue is how it ends. Every one of those is restored
+on unmount, and the `inert` attribute is only removed by the mount that set it.
+
+### 6. The practice kit and the chapter kit are the same object now
+
+`CoachMessage.jsx` was still drawing `ExSteps` as numbered boxes, the shape Part
+5 §3 retired for the chapters in Round 57. A reveal in practice and a reveal in
+a chapter are built the same way: one accent rail, a hollow dot per line, a
+filled dot on the last, and weight on the last line because that is where the
+answer lands.

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { getAllSkills } from "./useSkillRating"
 import { IMPOSSIBLE_PLAYS, getPlayStatus } from "./impossiblePlaysData"
+import { skillLabel } from "./skillLabel"
 
 // ── textSafe ─────────────────────────────────────────────────────────────────
 // Measured on the live page against each word's real composited
@@ -23,26 +24,41 @@ import { IMPOSSIBLE_PLAYS, getPlayStatus } from "./impossiblePlaysData"
 // when it already does.
 export function textSafe(hex, dark) {
   if (typeof hex !== "string" || !/^#[0-9a-fA-F]{6}$/.test(hex)) return hex
-  const bg = dark ? [26, 23, 20] : [255, 253, 248]
+  // The reference is the DARKEST light surface and the LIGHTEST dark one,
+  // because that is where the text has the least contrast to work with.
+  // In light mode that is the page itself, #f9f6f0, and in dark mode the
+  // card, #1a1714.
+  //
+  // It used to be #fffdf8 in light mode, a colour no surface in this app
+  // actually uses and lighter than all of them. Everything measured a few
+  // points too well against it, and the early return below then handed
+  // back the raw accent for anything that scraped 4.5 there: Applied blue
+  // reads 4.54 against #fffdf8 and 4.28 against the page it is actually
+  // printed on, so it was returned untouched and failed on every chapter
+  // card in that discipline.
+  const bg = dark ? [26, 23, 20] : [249, 246, 240]
   const ch = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
   const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
   const L = c => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
   const ratio = c => { const a = L(c), b = L(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) }
   let c = ch(hex)
-  if (ratio(c) >= 4.5) return hex
-  // The target is 4.75:1 so the result clears 4.5:1 against the page
-  // (#faf7f0) as well, which is a touch darker than the card.
+  // THE EARLY RETURN WAS THE LEAK. A hue that scrapes 4.5 against the bare
+  // page was handed back untouched, and almost nothing in this app is
+  // printed on the bare page: these colours are read on a wash of
+  // themselves inside a card of their own hue. Clay measures 5.05 on the
+  // page and 4.24 on its own belief card; the tier green 5.1 and 4.08 on a
+  // tile. Both were returned unchanged and both failed where they are
+  // actually read. The gate now asks for headroom rather than for the bare
+  // minimum, and the loop aims past it for the same reason. Measured after
+  // the change: every accent label on the four skills views clears 4.5 on
+  // the surface it is on, with the probe compositing the gradients.
+  if (ratio(c) >= 5.5) return hex
   for (let i = 0; i < 24; i++) {
     c = dark ? c.map(v => Math.min(255, Math.round(v + (255 - v) * 0.08)))
              : c.map(v => Math.round(v * 0.94))
-    if (ratio(c) >= 4.75) break
+    if (ratio(c) >= 5.5) break
   }
   return "#" + c.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")
-}
-
-function skillLabel(id) {
-  if (!id) return ""
-  return id.split("-").map(w => w[0].toUpperCase()+w.slice(1)).join(" ")
 }
 
 // Pick the single most relevant play to show right now: prefer one that is
@@ -155,13 +171,13 @@ export function ImpossiblePlayCard({ darkMode, onOpen, onTrainIt }) {
 // lift and press scale keyed off `index` so the grid staggers in.
 //
 // Every prop is computed by the caller (`mod`, `index`, `isDone`,
-// `isCurrent`, `pctScore`, `pctColor`, `titleColor`), so this is layout
+// `isCurrent`, `pctScore`, `titleColor`), so this is layout
 // only and owns no data flow; `onOpen` is the caller's own callback.
 // `motif` takes the already-rendered node, so this file needs no copy of
 // the 22 hand-drawn diagrams, which stay next to the module list they are
 // keyed off.
 export function ModuleCard({
-  mod, index = 0, isDone, isCurrent, pctScore, pctColor, titleColor,
+  mod, index = 0, isDone, isCurrent, pctScore, titleColor,
   onOpen, ink, ink2, bdr, card, darkMode, motif,
 }) {
   const accent = mod?.color || "#c8602a"
@@ -175,6 +191,27 @@ export function ModuleCard({
       whileHover={{ y:-9, scale:1.022, rotate:tilt, boxShadow:`0 22px 48px ${accent}4d` }}
       whileTap={{ scale:0.97, y:-4 }}
       onClick={onOpen}
+      /* THE MOST IMPORTANT CONTROL IN THE APP WAS A DIV. Opening a chapter
+         is the one thing the gallery is for, and the card carried a click
+         handler and nothing else: no role, so a screen reader announced a
+         group of text; no key handler, so Enter and Space did nothing; and
+         nothing in the accessibility tree said which chapter it was or how
+         far in the reader already is. It is a button now, in everything but
+         the tag, and the label says the three things the card itself shows. */
+      role="button"
+      tabIndex={0}
+      aria-label={[
+        mod?.name || "Chapter",
+        mod?.cat ? `${mod.cat} chapter ${mod?.n ?? ""}`.trim() : null,
+        isDone ? "learn finished" : isCurrent ? "in progress" : null,
+        typeof pctScore === "number" ? `scored ${pctScore} per cent` : null,
+      ].filter(Boolean).join(". ") + "."}
+      onKeyDown={e => {
+        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+          e.preventDefault()
+          onOpen?.()
+        }
+      }}
       style={{ background:card, border:`1.5px solid ${accent}3d`, borderRadius:20,
                cursor:"pointer", overflow:"hidden", position:"relative" }}>
 
@@ -212,10 +249,16 @@ export function ModuleCard({
             Up next
           </motion.div>
         )}
-        {/* The mastery figure. Hidden once a chapter is mastered, because
-            the tick badge and the Mastered chip already say so and a 100%
-            beside both is pure redundancy. */}
-        {pctScore !== null && !isDone && (
+        {/* THE PRACTICE FIGURE, AND IT IS NO LONGER HIDDEN ON A FINISHED
+            CHAPTER. It was, on the grounds that the badge beside it already
+            said the chapter was mastered and a 100% next to that is
+            redundant. The premise was false: the badge is set by finishing
+            LEARN, which records no answer at all, so a chapter could carry
+            it with a 40% practice score or with no practice score at all,
+            and the one number that could have said so was the one being
+            hidden. Both facts show now, because they are two different
+            facts: what you have read, and how you did when asked. */}
+        {pctScore !== null && (
           <div style={{ position:"absolute", top:10, left:12, zIndex:1,
                         fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
                         color:"#fff", background:"rgba(0,0,0,0.30)",
@@ -225,23 +268,38 @@ export function ModuleCard({
           </div>
         )}
 
-        {/* The mastered badge is a pill on the same geometry as the other
-            two badges, so the band reads as one row of chips; a circle
-            would be the only one on a card whose every other element is a
-            pill or a rounded square. It is solid warm white with the
-            module's colour inside rather than the dark translucent overlay
-            that "Up next" uses, because finishing a chapter and being told
-            to start one are opposite things. On a saturated band it is the
-            one thing in the grid that looks awarded rather than stuck on. */}
+        {/* The badge is a pill on the same geometry as the other two, so
+            the band reads as one row of chips; a circle would be the only
+            one on a card whose every other element is a pill or a rounded
+            square. It is solid warm white with the module's colour inside
+            rather than the dark translucent overlay that "Up next" uses,
+            because finishing a chapter and being told to start one are
+            opposite things.
+
+            IT USED TO SAY "MASTERED" AND NOTHING HAD BEEN MASTERED.
+            The flag behind it is `learnCompleted`, which is set by reaching
+            the end of the Learn slides. No question is answered there and
+            no rating moves, by design: Learn is the warm-up and only
+            Practice counts, which this project says in its own words two
+            screens up. So a reader who read five chapters and answered
+            nothing was handed five mastery badges by an app whose whole
+            argument is that a badge you were handed once is worth nothing.
+            It says what actually happened. */}
         {isDone && (
           <div style={{ position:"absolute", top:10, right:12, zIndex:2,
                         display:"inline-flex", alignItems:"center", gap:"0.3rem",
                         fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
                         letterSpacing:"0.06em", textTransform:"uppercase",
-                        color:accent, background:"#fffdf8",
+                        // Measured on the finished chapters: the raw accent
+                        // at 12.5px bold on this near-white pill is 4.0:1,
+                        // and small text needs 4.5. textSafe leaves an accent
+                        // that already clears alone and deepens the ones that
+                        // do not, so the chip is the same colour object and
+                        // the words are readable on every chapter.
+                        color:textSafe(accent, darkMode), background:"#fffdf8",
                         padding:"0.2rem 0.6rem", borderRadius:20,
                         boxShadow:"0 3px 10px rgba(0,0,0,0.22)" }}>
-            ✓ Mastered
+            ✓ Learned
           </div>
         )}
       </div>
@@ -257,7 +315,20 @@ export function ModuleCard({
                      fontSize:"1.4rem", lineHeight:1, marginTop:"0.12rem" }}>
             {mod.icon}
           </motion.span>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.95rem", fontWeight:800,
+          {/* THE NAME SHRINKS BEFORE IT BREAKS, because it cannot break.
+              At 1.95rem flat, the tile gives this box 157px on a 320px
+              phone and "Combinatorics" is one unbreakable word 190px
+              wide: it painted 11px past the tile, which has overflow
+              hidden, and the home page showed a chapter called
+              Combinatoric. Nothing in the project could see it, because
+              the word overflows its own box and the box itself is inside
+              the window; ux/offclip.mjs measures painted glyphs against
+              the nearest clipping ancestor now, and that is how it was
+              found. 1.55rem is the longest name in the app at 151 of the
+              157 there are, and the clamp is back at full size by 434px,
+              which is every phone wider than the narrowest one. */}
+          <div style={{ fontFamily:"'Fraunces',serif",
+                        fontSize:"clamp(1.55rem, 7.2vw, 1.95rem)", fontWeight:800,
                         letterSpacing:"-0.018em", color:titleColor, lineHeight:1.1,
                         minWidth:0 }}>
             {mod.name}
@@ -273,7 +344,12 @@ export function ModuleCard({
             decorated rather than divided; the soft tint is what actually
             separates the hook from the title. */}
         <div className="mod-hook"
-          style={{ "--hookAccent":textSafe(accent, darkMode), fontSize:"1.06rem", color:ink, lineHeight:1.58,
+          // BALANCED. Measured at 360, 390 and 430: a dozen of the
+          // twenty-two hooks broke with a single short word alone on the
+          // last line ("and", "so", "zero"), and the hook is the one
+          // sentence that has to make somebody press the card.
+          style={{ "--hookAccent":textSafe(accent, darkMode), textWrap:"balance",
+            fontSize:"1.06rem", color:ink, lineHeight:1.58,
                    marginTop:"0.75rem", marginBottom:"0.85rem", padding:"0.7rem 0.9rem",
                    borderRadius:13, background:`${accent}0f` }}>
           <style>{`.mod-hook strong { color: var(--hookAccent); font-weight: 700; }`}</style>
@@ -297,21 +373,17 @@ export function ModuleCard({
             the progress hairline. */}
       </div>
 
-      {/* The progress bar is a hairline on the card's own bottom edge
-          rather than a widget inside the body. It is absolutely positioned
-          so it costs no height at all, the rounded corners clip it so it
-          follows the card's shape, and across the grid it reads as one
-          continuous answer to how far through the chapters a reader has
-          got, which a widget boxed inside each card never gives. */}
-      {pctScore !== null && (
-        <div style={{ position:"absolute", left:0, right:0, bottom:0, height:5,
-                      background:bdr }}>
-          <motion.div initial={{ width:0 }} animate={{ width:`${pctScore}%` }}
-            transition={{ duration:0.9, ease:"easeOut", delay:0.15 + index * 0.02 }}
-            style={{ height:"100%",
-                     background:`linear-gradient(90deg, ${pctColor}99, ${pctColor})` }}/>
-        </div>
-      )}
+      {/* THE HAIRLINE ALONG THE BOTTOM EDGE IS GONE.
+          It drew the practice score as a bar across the foot of the card,
+          and the card already prints that same score as a number in a
+          chip, with a "learned" badge beside it when the chapter is
+          finished. Simone, looking at a card reading 100% and ✓ Learned
+          with a green bar under it: I do not know why it is there and I do
+          not like it, take it off. He is right on both counts. A bar with
+          no scale and no label beside the number it duplicates is not a
+          reading, it is decoration that looks like a reading, and on a
+          finished chapter it is a full-width block of colour saying what
+          the tick above it has just said. */}
     </motion.div>
   )
 }
@@ -371,7 +443,7 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
             <div style={{ fontSize:"2.4rem", marginBottom:"1rem" }}>🔒</div>
             <p style={{ fontSize:"0.95rem", color:ink2, lineHeight:1.7, marginBottom:"1.2rem" }}>
               This play needs <strong style={{color:ink}}>{skillLabel(play.requiredSkill)}</strong> at a higher level:
-              you're {status.pointsNeeded} rating points away. Go train it in Practice, then come back.
+              you’re {status.pointsNeeded} rating points away. Go train it in Practice, then come back.
               This exact problem will be waiting.
             </p>
             <button onClick={() => { onClose(); onTrainIt?.(play.moduleN) }}
@@ -394,8 +466,9 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
                     <div style={{ display:"flex", gap:"0.6rem", marginBottom:"0.8rem" }}>
                       <input value={answer} onChange={e=>{setAnswer(e.target.value); setResult(null)}}
                         onKeyDown={e => e.key==="Enter" && checkAnswer()}
-                        placeholder="Your answer…"
-                        style={{ flex:1, padding:"0.7rem 1rem", borderRadius:8,
+                        placeholder="Type your answer"
+                        aria-label="Type your answer"
+                        style={{ flex:"1 1 0",minWidth:0, padding:"0.7rem 1rem", borderRadius:8,
                                  border:`1.5px solid ${result===false?warm:result===true?sage:bdr}`,
                                  background:card, color:ink, fontSize:"0.97rem",
                                  fontFamily:"'DM Mono',monospace", outline:"none" }}/>
@@ -408,7 +481,7 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
                   )}
                   {result === false && (
                     <div style={{ fontSize:"0.85rem", color:warm, marginBottom:"0.8rem" }}>
-                      Not quite. Want a hint, or see how it's actually done?
+                      Not quite. Want a hint, or see how it’s actually done?
                     </div>
                   )}
                   <div style={{ display:"flex", gap:"0.8rem" }}>
@@ -453,7 +526,7 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
                 <motion.div key="solution" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
                   {result === true && (
                     <div style={{ fontSize:"0.9rem", color:sage, fontWeight:700, marginBottom:"0.8rem" }}>
-                      You got it. Here's the move, confirmed.
+                      You got it. Here’s the move, confirmed.
                     </div>
                   )}
                   <div style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start",

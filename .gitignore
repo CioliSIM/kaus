@@ -23,6 +23,26 @@ dist-ssr
 *.sln
 *.sw?
 
+# What the reference collector writes while it is running. The events are
+# not personal and not interesting to anybody but whoever ran it, and a log
+# of your own clicking is not part of the project.
+tools/events.jsonl
+
+# The two halves of the files the splitters cut up, kept beside them for
+# reference after a one-time split.
+tools/split-pool.head.txt
+tools/split-pool.tail.txt
+tools/split-beliefs.header.txt
+tools/split-beliefs.tail.txt
+
 # Working material, not part of the project
 KAUS_POSITION.md
 src/components/Claude outputs/
+
+# Numbered copies of source files that the sync tool left behind on the
+# working machine, together with editor temporary files. Nothing imports
+# them and the build never reads them, so they stay out of the repository.
+*-[0-9].jsx
+*-[0-9].js
+*-[0-9].md
+*.tmp

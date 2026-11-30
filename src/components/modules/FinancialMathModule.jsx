@@ -1,14 +1,29 @@
 import React,{ useState, useEffect, useRef, createContext, useContext } from "react"
+import Path from "../SlidePath"
+import { scrollPageToTop } from "../pageTop"
 import{motion,AnimatePresence}from"framer-motion"
-import{piPresence,piSilence}from"../CoachOverlay"
+import{coachSay,piPresence,piSilence}from"../CoachOverlay"
 import{stopSpeaking,CoachRead}from"../Coach"
 import Coach from"../Coach"
-import ChapterVoice from "../ChapterVoice"
 import AskBlock from "../AskBlock"
-import{CoachGuide}from"../CoachCompanion"
+import { litText, whiteOn, axisLabel, figHalo } from "../textSafe"
+import { noteRep } from "../trainingLog"
+import{CoachGuide,useCoachCompanion,CoachTakeover}from"../CoachCompanion"
+import { Seam, neg, useFigK, figPx } from "../slideKit"
+import { ChapterTitle, ChapterDoors } from "../ChapterLanding"
+import SlideAside from "../SlideAside"
+import { sharedAudioCtx } from "../audio"
 
 //  Palette 
 const P=(dark)=>({
+  // sand AND sandT, WHICH THIS PALETTE NEVER HAD. The quiet "thread" card
+  // that opens a slide from what the last one left behind, and the default
+  // accent of this module's own note helper, both ask for `pal.sand`: it
+  // came with the device when the device was copied from the modules that
+  // do have it. Every one of those sites resolved to undefined, so the
+  // cards lost their left edge and their tint and rendered as plain text.
+  // These are the same two values the rest of the project uses.
+  sand: dark?"#b89848":"#a8893e", sandT: dark?"#b89848":"#786024",
   ink:  dark?"#eceae4":"#0e0f12",
   ink2: dark?"#8a8880":"#52535a",
   bg2:  dark?"#12141a":"#f4f2ee",
@@ -19,11 +34,69 @@ const P=(dark)=>({
   gold: dark?"#d4a820":"#b88c10",   // value / return
   red:  dark?"#d44030":"#b82010",   // risk / loss
   teal: dark?"#30a090":"#1a7060",   // accent
+
+  // Text-safe partners. The raw hues above are fills, borders and glows;
+  // used as TEXT several of them measured under 4.5:1, so these are the
+  // same hues taken to at least 5:1 against white and against the dark
+  // card. Only type changes colour, never a surface.
+  goldT: dark ? "#d4a820" : "#86650b",
+  blueT: dark ? "#4e89df" : "#1a4a9e",
+  tealT: dark ? "#30a090" : "#1a7060",
+  redT: dark ? "#f64a38" : "#b82010",
+
+  // The hue as a FILLED SURFACE: a third job beside the fill-and-glow hue and
+  // its text-safe partner. A chip or a button that carries white type is a
+  // surface, and the dark theme's hues are lifted precisely so they can be
+  // read AS text against a dark page, which is what makes them too light to
+  // be read ON. One value serves both themes here, because a filled button
+  // is its own surface and has no reason to change with the page behind it.
+  // Each is dark enough to hold white at 90% opacity, the faintest the app
+  // ever sets it, so a dimmed label on a filled header stays readable too.
+  goldF: "#88670c",
+  redF: "#b82010",
+  blueF: "#1a4a9e",
+  tealF: "#1a7060",
 })
 
+// An accent handed back as the colour it has to be when used as TEXT. The raw
+// hues are fills, borders and glows; several of them measured under 4.5:1 as
+// type, so every label that takes a slide's accent goes through here. Only
+// type changes; no surface does.
+const _TXT = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["gold", "blue", "teal", "red"]) if (p[k] && p[k + "T"]) m[dk ? "d" : "l"][p[k]] = p[k + "T"] }
+  return m })()
+// An accent handed back as the colour it has to be when used as TEXT, for the
+// surface it is read on. The raw hues are fills, borders and glows; several
+// of them measure under 4.5:1 as type, and which ones depends on the theme:
+// sage reads at 7.25 on the cream page and 2.28 on the dark card. A hue whose
+// literal is written the same in both themes cannot be answered by a map
+// keyed on the hue at all, so those come from the shared table. Leaving
+// `dark` out still answers for the light surface, which is what every call
+// site meant before the dark surface was measured.
+const TXT = (c, dark) => litText(c, dark) || (dark ? _TXT.d : _TXT.l)[c] || _TXT.l[c] || c
+
+// Type on a panel that is DARK IN BOTH THEMES. The bank-statement header,
+// the balance plate and the ticker tape are navy whatever the page does, so
+// their labels must not be routed through TXT: that maps a hue for the page,
+// and on the light page it hands back the darkened reading, which is the one
+// colour these panels cannot carry. Gold came back at 3.47:1 and the pale
+// blue at 3.12:1 on #0e1420 for exactly that reason. These are the two hues
+// read AS text against navy, fixed, so the panel keeps its own contrast.
+const ON_NAVY = { dim: "#8aa0c8", gold: "#d4a820" }
+
 //  Helpers 
-function eur(n){return"€"+n.toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:0})}
+// The copy is written in English and spells its own figures with commas:
+// €14,889, €134,856. Formatting the computed ones in it-IT put a dot in the
+// same place, so "€525.000" sat beside "€200,000" on a finance slide, where
+// a dot reads as a decimal point and turns half a million into five hundred.
+function eur(n){return"€"+n.toLocaleString("en-GB",{minimumFractionDigits:0,maximumFractionDigits:0})}
 const SUP_MAP={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9"}
+// The same table the other way round, for an exponent built at runtime: a
+// value the reader drags must print as a real superscript, like the ones
+// typed into the prose beside it.
+const TO_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻","−":"⁻","n":"ⁿ","k":"ᵏ","t":"ᵗ"}
+const sup=(v)=>String(v).split("").map(c=>TO_SUP[c]||c).join("")
 function fixExp(text){if(typeof text!=="string")return text;return text.split(/([⁰¹²³⁴⁵⁶⁷⁸⁹]{2,})/g).map((p,i)=>/^[⁰¹²³⁴⁵⁶⁷⁸⁹]{2,}$/.test(p)?<sup key={i}>{p.split("").map(c=>SUP_MAP[c]).join("")}</sup>:p)}
 
 // Browsers cap how many live AudioContexts one page may hold (Chrome around
@@ -32,71 +105,104 @@ function fixExp(text){if(typeof text!=="string")return text;return text.split(/(
 // module goes silent with nothing in the console. One context is created on
 // first use and reused; it is resumed on each use because a context built
 // before the first user gesture starts suspended.
-let _audioCtx=null
-function audioCtx(){
-  if(!_audioCtx){
-    const AC=window.AudioContext||window.webkitAudioContext
-    if(!AC)return null
-    _audioCtx=new AC()
-  }
-  if(_audioCtx.state==="suspended"){try{_audioCtx.resume()}catch{}}
-  return _audioCtx
-}
+// The context is shared with every other sound in the app. See audio.js:
+// each file solving the cap on its own is what put the application past it.
+function audioCtx() { return sharedAudioCtx() }
 function playSound(t){try{const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);if(t==="correct"){o.frequency.value=523;g.gain.setValueAtTime(0.18,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.4)}else{o.frequency.value=200;g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25)};o.start();o.stop(c.currentTime+0.5);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}}}catch(e){}}
 
 // A setTimeout that keeps no handle goes on firing after the component that
 // scheduled it has gone, into a dead tree, holding its whole closure alive,
 // and the module unmounts on navigation. `later` is the same call with the
 // handle kept and cleared on unmount.
-function useTimers(){
-  const handles=useRef([])
-  useEffect(()=>()=>{handles.current.forEach(clearTimeout);handles.current=[]},[])
-  return(fn,ms)=>{
-    const h=setTimeout(()=>{
-      handles.current=handles.current.filter(x=>x!==h)
-      fn()
-    },ms)
-    handles.current.push(h)
-    return h
-  }
-}
+// `useTimers` lived here, a deferred-call helper whose only remaining caller
+// was the one-shot scroll in goNext. That scroll is scrollPageToTop now, so
+// the helper had no callers left.
 
 // Anti-repeat picker for coach lines that fire from repeatable per-question
 // interactions. Pass a ref (useRef(-1)) local to the one call-site so the
 // exact same line never lands twice in a row for that spot.
-function randomVariant(arr,ref){
-  if(!arr||arr.length===0)return""
-  if(arr.length===1)return arr[0]
-  let idx=Math.floor(Math.random()*arr.length)
-  if(idx===ref.current)idx=(idx+1)%arr.length
-  ref.current=idx
-  return arr[idx]
+// A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
+// This used to draw an index at random and refuse only the one immediately
+// before it, remembered in a ref owned by the call site. Most call sites own
+// their own ref and a question is answered once, so the guard almost never
+// had anything to compare against: across a chapter the draws were
+// independent, and with six lines in a pool two questions in a row landing on
+// the same sentence is a one in six event. It happened, and a coach who says
+// the same sentence twice running stops sounding like anybody.
+// Each pool is now dealt from a shuffled bag held for the whole chapter, so
+// every line is used once before any line is used twice, and a fresh bag
+// never opens with the line the last one closed on. The ref is still written
+// for any caller that reads it.
+const _variantBags = new Map()
+function randomVariant(arr, ref) {
+  if (!arr || arr.length === 0) return ""
+  if (arr.length === 1) return arr[0]
+  let bag = _variantBags.get(arr)
+  if (!bag || bag.left.length === 0) {
+    const left = arr.slice()
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = left[i]; left[i] = left[j]; left[j] = t
+    }
+    const last = bag ? bag.last : null
+    if (left[0] === last && left.length > 1) { const t = left[0]; left[0] = left[1]; left[1] = t }
+    bag = { left, last }
+    _variantBags.set(arr, bag)
+  }
+  const out = bag.left.shift()
+  bag.last = out
+  if (ref) ref.current = arr.indexOf(out)
+  return out
 }
 
 // Pi's reaction pools for the MCQ feedback box: warm, varied, never a scold
 // on a wrong pick. One short sentence each, so the coach says the smallest
 // true thing and nothing else.
+//
+// THE SAME RULE AS THE WRONG POOL BELOW: a shared line may celebrate, it may
+// name something true about the subject, it may never say what the reader
+// just did. This pool is drawn from at random on every correct pick in the
+// module, so it has no idea which question it landed on. Six lines here used
+// to describe one: "the pitch and the structure were saying different
+// things" is a sentence about scams, spoken after a question on correlation;
+// "you asked over what period" is a sentence about rates, spoken after a
+// question on an option's payoff; "the same formula with a different name on
+// the box" is a sentence about the chapter, spoken as though it were a
+// reading of the answer. Each was flattering and, most of the time, false.
+// What a question did is the job of its own per-question note.
 const CORRECT_LINES=[
-  "That's the one. Compounding never waits for intuition to catch up.",
-  "Yes. And the arithmetic that does it looks embarrassingly boring.",
-  "Right. The exponent is where all the drama lives.",
-  "Exactly. Same formula, different costume, every time.",
-  "Yes, and the number is bigger than it has any right to be.",
-  "That's it. Banks have been running that line for centuries.",
-  "Correct. The pitch and the arithmetic disagree, and the arithmetic wins.",
-  "Yes. A euro now and a euro later are different animals.",
+  "That’s the one. Nothing in this subject is obvious, so take the win.",
+  "Yes. And the arithmetic that got you there looks embarrassingly boring from the outside.",
+  "Right. You worked it rather than recognised it, which is the only way through this chapter.",
+  "Correct. Keep the reasoning and not the number: the number changes with every product.",
+  "Yes, and people pay real money for not knowing that.",
+  "That’s it. Somebody, somewhere, is still selling the other answer.",
   "Right, and I still find that slightly unreasonable.",
   "That one took me a fortnight to believe. It is true anyway.",
+  "Correct. In this subject the careful answer and the comfortable one are almost never the same.",
+  "Yes. Most of finance is this: one honest calculation, done before signing.",
+  "Good. Half of financial mathematics is refusing to round in the direction you would like.",
+  "Got it. Keep doing exactly that whenever somebody quotes you a rate.",
 ]
+// A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
+// every wrong pick in the module, so no line in it can know which question it
+// landed on. Lines that asserted what the reader had just done were therefore
+// bluffing on most of the questions they reached, and a line that asserted how
+// many options the card held was false wherever a question has fewer. A line
+// may ask, or name something worth checking; the sentence that says what
+// actually went wrong is the per-question note, written for its own question,
+// and it is the only thing allowed to diagnose.
 const MCQ_WRONG_LINES=[
-  "No. The obvious answer and the true one part ways right here.",
-  "Not that one. Look again at what's sitting in the exponent.",
-  "Wrong, but it's the wrong everyone tries first.",
-  "Close, and close is a different number.",
-  "Not it. Which rate belongs to which period?",
-  "No. Something in there is compounding while you look away.",
-  "Off. Go back a step and watch where the years get in.",
-  "Nope. Straight-line thinking, and money does not move in straight lines.",
+  "No. The obvious answer and the true one part company right here, and in this subject they do it constantly.",
+  "Not it. Look again at which quantity the question is about: money now, money later, or the rate between the two.",
+  "Wrong, and nothing in this chapter is obvious, which is exactly why somebody is always selling it to you.",
+  "Not that. Work it rather than recognise it. This subject is full of answers that look right and cost money.",
+  "No. Which rate belongs to which period. That one question is most of financial mathematics.",
+  "Not it. Ask what is compounding here, and over how many periods. Compounding never waits for intuition to catch up.",
+  "No. Name what is changing and what is being held fixed, and the formula stops being a formula.",
+  "Not that. Money does not move in straight lines, so check whether anything here was treated as though it did.",
+  "No. Is that rate per year or per period. The two differ by exactly the size of this question.",
+  "Close. Run it for one period by hand first, where the arithmetic is small enough to argue with.",
 ]
 
 // A challenge declares what KIND of moment it is, a quick check, a trap, a
@@ -127,14 +233,14 @@ function ChallengeHead({dark,accent,topic,flavour="work"}){
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
         flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-          <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+          <span aria-hidden="true" style={{fontSize:"1.12rem",display:"inline-block",
             lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark)}}>{FLAV.label}</span>
         </div>
         {topic&&(
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-            letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(col, dark),
             background:"transparent",border:`1px solid ${col}55`,
             padding:"0.18rem 0.55rem",borderRadius:20}}>{topic}</span>
         )}
@@ -148,15 +254,21 @@ function ChallengeHead({dark,accent,topic,flavour="work"}){
   )
 }
 
-// Pi hands over from the lesson to the test, ABOVE the question, because it
-// is about what you have just read rather than about a question you have not
-// reached yet.
-function CoachBridge({dark,bridge,answered}){
+// THE SET-UP IS THE FIRST LINE OF THE QUESTION, NOT A SPEECH ABOVE IT.
+// This was a bubble with an avatar, then a bare line with an avatar and a
+// speaker button, sitting above the challenge banner, with the question in
+// its own card underneath: one question drawn as three separate things.
+// Simone, about several slides: "voglio che la compatti alla domanda e che la
+// scrivi come la stessa, cosi organizzi anche meglio lo spazio."
+// It now renders exactly like AskBlock's own set-up line, directly above the
+// ask inside the same card, so the two read as one block. Pi still reads the
+// question aloud from the card's own controls.
+function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge)return null
+  const pal=P(dark)
   return(
-    <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
-    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
+      color:pal.ink,lineHeight:1.5,marginBottom:"0.1rem"}}>{bridge}</div>
   )
 }
 
@@ -169,8 +281,8 @@ function DoPill({dark,color,cue="↔",children,center=true}){
   return(
     <div style={{display:"flex",justifyContent:center?"center":"flex-start",marginBottom:"0.8rem"}}>
       <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-        letterSpacing:"0.08em",textTransform:"uppercase",color:col,
+        fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+        letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark),
         background:dark?`${col}22`:`${col}12`,border:`1.5px solid ${col}`,
         borderRadius:20,padding:"0.42rem 1rem"}}>
         <motion.span animate={cue==="↕"?{y:[0,4,0]}:{x:[0,4,0]}}
@@ -194,11 +306,11 @@ function SlideEyebrow({dark,eyebrow,children,accent,size,center}){
   return(
     <>
       {eyebrow&&(
-        <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.62rem",
+        <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"0.62rem",
           justifyContent:center?"center":"flex-start"}}>
           <div style={{width:20,height:3,borderRadius:2,background:col,flexShrink:0}}/>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-            color:col,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            color:TXT(col, dark),textTransform:"uppercase",letterSpacing:"0.15em"}}>
             {eyebrow}
           </div>
         </div>
@@ -229,22 +341,32 @@ function SlideIntro({dark,beats}){
   // merely scrolled past still has one, and that is the distinction this test
   // needs.
   const onScreen=()=>{const el=anchorRef.current;return !!el&&el.offsetParent!==null}
-  useEffect(()=>{
-    let fired=false
-    function trigger(){
-      if(fired||!onScreen())return   // a different slide: stay armed
-      fired=true
-      setOpen(true)
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
+  // ARRIVING IS THE TRIGGER, NOT TOUCHING.
+  //
+  // This used to arm a listener and wait for the reader's first tap, which
+  // on a slide people read before they touch anything means Pi introducing
+  // the slide when the slide is already behind them. The line belongs at
+  // the top, so it goes out as soon as this slide is the one on screen.
+  //
+  // It still cannot simply fire on mount: every visited slide stays mounted
+  // and hidden, so a slide that mounts behind the current one would speak
+  // from off screen and fight for the voice. The poll below asks the one
+  // question that tells them apart, and keeps asking, so coming back with
+  // Previous also gets its line. The short delay lets the slide's entrance
+  // settle, so the guide does not land on a card still sliding in.
+  useEffect(() => {
+    let taken = false
+    let openTimer = null
+    function take() {
+      if (taken || !onScreen()) return
+      taken = true
+      clearInterval(poll)
+      openTimer = setTimeout(() => setOpen(true), 260)
     }
-    window.addEventListener("pointerdown",trigger)
-    window.addEventListener("scroll",trigger,true)
-    return()=>{
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
-    }
-  },[])
+    const poll = setInterval(take, 200)
+    take()
+    return () => { clearInterval(poll); if (openTimer) clearTimeout(openTimer) }
+  }, [])
   // Moving on while this intro is still talking hides the slide but keeps
   // this component mounted, so the guide would hold the voice channel and
   // fight the next slide's intro for it. Close it instead.
@@ -261,12 +383,20 @@ function SlideIntro({dark,beats}){
 
 //  Shared UI 
 function Badge({dark,label}){const pal=P(dark);return(
-  <div style={{background:dark?"rgba(26,74,158,0.15)":"rgba(26,74,158,0.07)",border:`1.5px solid ${pal.blue}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",color:pal.blue,fontWeight:700,textAlign:"center",letterSpacing:"0.04em"}}>{label}</div>
+  <div style={{background:dark?"rgba(26,74,158,0.15)":"rgba(26,74,158,0.11)",border:`1.5px solid ${pal.blue}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.blueT,fontWeight:700,textAlign:"center",letterSpacing:"0.04em"}}>{label}</div>
 )}
 
+// The staging band the other modules use: full column width, says what is
+// coming, and puts the join at the top of the screen when pressed.
+function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+  const pal = P(dark)
+  return <Seam dark={dark} accent={color || pal.blue} done={done} onClick={onClick}
+    step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
+}
+
 function Next({dark,onClick,label}){const pal=P(dark);return(
-  <motion.button whileHover={{y:-2,boxShadow:`0 8px 24px ${pal.blue}44`}} whileTap={{scale:0.97}} onClick={onClick}
-    style={{width:"100%",padding:"0.9rem",background:pal.blue,border:"none",borderRadius:12,color:"#fff",fontSize:"1.15rem",fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",boxShadow:`0 6px 20px ${pal.blue}44`,letterSpacing:"0.04em"}}>
+  <motion.button data-kaus-next="" data-hold="" whileHover={{y:-2,boxShadow:`0 8px 24px ${pal.blue}44`}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }}
+    style={{width:"100%",padding:"0.9rem",background:pal.blueF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.2rem",fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",boxShadow:`0 6px 20px ${pal.blue}44`,letterSpacing:"0.04em"}}>
     {label||"Continue →"}
   </motion.button>
 )}
@@ -278,7 +408,21 @@ function Next({dark,onClick,label}){const pal=P(dark);return(
 // look like it is already giving the answer away before a pick.
 const OPT_HUES=(dark)=>dark
   ? ["#d4703a","#5b8fb9","#b89848","#8f6bb0"]
+
   : ["#c8602a","#3f7296","#a8893e","#75579b"]
+
+
+// The same four identities, deepened just enough to be legible AS TEXT on
+// their own 12% tint. Measured across 195 slides: the raw hues give 3.27,
+// 4.11, 2.74 and 4.61 against that tint, so three of the four option letters
+// sat under the bar and the gold one was badly under. Fills, borders and
+// glows keep the raw hues, so no option changes colour; only its letter does.
+// The option letter sits in a chip washed with its own hue at 12%, not on the
+// card, so these are measured against that chip and not against the page.
+// Three of the dark four were a tenth or two short of 4.5 there.
+const OPT_HUES_T = (dark) => dark
+  ? ["#d67744","#6093bc","#b89848","#a27dc4"]
+  : ["#a24e22","#3b6a8c","#7b642d","#75579b"]
 
 // ── EXPLANATION KIT ───────────────────────────────────
 // One paragraph gives every explanation the same shape however different its
@@ -295,24 +439,37 @@ const OPT_HUES=(dark)=>dark
 //   ExSteps    an argument that has to be walked in order
 //   ExFormula  the one expression the whole thing reduces to
 //   ExNote     the aside, the trap, the "watch out"
-export function ExFacts({dark,items=[],accent}){
-  const pal=P(dark)
-  const col=accent||pal.gold
-  return<div style={{display:"grid",gap:"0.6rem",marginTop:"0.2rem",
-    gridTemplateColumns:`repeat(auto-fit,minmax(${items.length>2?150:200}px,1fr))`}}>
-    {items.map((it,i)=>{
-      const c=it.color||col
-      return<motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-        transition={{delay:0.1+i*0.11,type:"spring",stiffness:300,damping:24}}
-        style={{borderRadius:14,padding:"0.75rem 0.85rem 0.85rem",
-          border:`1.5px solid ${c}4d`,background:dark?`${c}14`:`${c}0d`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-          color:c,lineHeight:1.1,marginBottom:"0.3rem"}}>{fixExp(it.term)}</div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,fontWeight:700,lineHeight:1.35}}>{fixExp(it.does)}</div>
-        {it.note&&<div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.25rem"}}>{fixExp(it.note)}</div>}
-      </motion.div>
-    })}
-  </div>
+export function ExFacts({ dark, items = [], accent }) {
+  const pal = P(dark)
+  // This module's palette has no `sand`: the default used to be undefined.
+  const col = accent || pal.gold
+  // One reading per line, each a sentence that begins at its own term.
+  // This was a grid of cards holding a term, a verb phrase and a trailing
+  // grey fragment in three different sizes, which read as a summary table
+  // of everything that mattered rather than as somebody noticing
+  // something. `read` carries the whole clause now, so the term stays
+  // inside the sentence that gives it its meaning instead of being lifted
+  // out of it into a heading.
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"0.62rem", marginTop:"0.3rem" }}>
+      {items.map((it,i)=>{
+        const c = it.color || col
+        return (
+          <motion.div key={i} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+            transition={{delay:0.1+i*0.09,duration:0.3}}
+            style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start" }}>
+            <span aria-hidden="true" style={{ width:7, height:7, borderRadius:"50%",
+              background:c, flexShrink:0, marginTop:"0.64rem" }}/>
+            <span style={{ flex:1, minWidth:0, fontSize:"1.3rem", color:pal.ink, lineHeight:1.6 }}>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontWeight:800, color:TXT(c, dark),
+                borderBottom:`2.5px solid ${c}61`, padding:"0 0.06em 0.06em" }}>{it.term}</span>{" "}
+              {it.read}
+            </span>
+          </motion.div>
+        )
+      })}
+    </div>
+  )
 }
 
 export function ExSteps({dark,steps=[],accent}){
@@ -349,29 +506,74 @@ export function ExFormula({dark,formula,caption,accent}){
   const col=accent||pal.gold
   return<motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
     transition={{delay:0.18,type:"spring",stiffness:280,damping:22}}
-    style={{marginTop:"0.75rem",borderRadius:14,overflow:"hidden",border:`1.5px solid ${col}59`}}>
+    style={{marginTop:"0.75rem",borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}59`}}>
     <div style={{background:dark?`${col}20`:`${col}12`,padding:"0.85rem 1rem",textAlign:"center"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,
-        color:col,lineHeight:1.2,letterSpacing:"0.01em"}}>{fixExp(formula)}</div>
+      {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
+        color:TXT(col, dark),lineHeight:1.2,letterSpacing:"0.01em"}}>{fixExp(formula)}</div>
     </div>
-    {caption&&<div style={{padding:"0.8rem 1rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,
+    {caption&&<div style={{padding:"0.8rem 1rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,
       background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.55)"}}>{caption}</div>}
   </motion.div>
 }
 
-export function ExNote({dark,children,accent,label="Watch out"}){
+export // THE WARNING GLYPH USED TO STAND BESIDE THE TEXT, NOT ABOVE IT.
+// A 1.3rem emoji plus its 0.7rem gutter is about 31px, and this note is
+// usually three or four cards deep by the time it renders, so the body came
+// out at 117px on a phone: ten characters a line, which is a column of word
+// fragments rather than a paragraph. Three modules already set the mark as an
+// absolute bar with the label on its own row; this is that shape, so every
+// note in the project now reads the same and the text gets the full width.
+// BEATS WITH THEIR OWN NAMES.
+//
+// ExSteps draws a chain where the ORDER is the point. Some notes are not a
+// chain: they are two or three separate things said about one idea, and
+// numbering them implies a sequence that is not there. Those used to be one
+// paragraph with <br/><br/> in it, which is a block pretending to be three,
+// and measured on a phone it printed as thirty-eight lines with no landing
+// place in them.
+//
+// So: each beat carries a short name in mono above it, and a hairline
+// separates it from the next. The names are the argument in four words each.
+// A reader who only reads the names has still read the shape of the note,
+// which is the thing a paragraph can never offer.
+function ExBeats({dark,accent,beats=[]}){
+  const pal=P(dark)
+  const col=accent||pal.sand
+  return <div style={{marginTop:"0.15rem"}}>
+    {beats.filter(b=>b&&b.read).map((b,i)=>(
+      <div key={i} style={{minWidth:0,marginTop:i?"0.62rem":0,paddingTop:i?"0.58rem":0,
+        borderTop:i?`1px solid ${col}2e`:"none"}}>
+        {b.k&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),
+          marginBottom:"0.28rem"}}>{b.k}</div>}
+        <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.62}}>{b.read}</div>
+      </div>
+    ))}
+  </div>
+}
+
+function ExNote({dark,children,accent,label="Watch out"}){
   const pal=P(dark)
   const col=accent||pal.gold
-  return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
-    style={{marginTop:"0.85rem",display:"flex",gap:"0.7rem",alignItems:"flex-start",
-      borderRadius:12,padding:"0.8rem 1rem",borderLeft:`5px solid ${col}`,
-      background:dark?`${col}16`:`${col}0c`}}>
-    <span style={{fontSize:"1.2rem",lineHeight:1.4,flexShrink:0}}>⚠️</span>
-    <div style={{minWidth:0}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{label}</div>
-      <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
+  return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
+    className="kaus-notex" style={{marginTop:"0.85rem",position:"relative",overflow:"hidden",
+      borderRadius:12,padding:"0.78rem 1rem 0.88rem 1.15rem",
+      border:`1px solid ${col}33`,
+      background:dark?`${col}16`:`${col}0d`}}>
+    <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,width:5,
+      background:col}}/>
+    <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.3rem"}}>
+      <span aria-hidden="true" style={{fontSize:"1.03rem",lineHeight:1,flexShrink:0}}>⚠️</span>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink,marginBottom:0}}>{label}</div>
     </div>
+    <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
   </motion.div>
 }
 
@@ -380,19 +582,27 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
     {!s?<motion.button whileHover={{scale:1.05,y:-2}} whileTap={{scale:0.96}} onClick={()=>{set(true);playSound("tick")}}
       animate={{boxShadow:[`0 0 0 0 ${col}00`,`0 0 0 7px ${col}22`,`0 0 0 0 ${col}00`]}}
       transition={{boxShadow:{duration:2.4,repeat:Infinity,ease:"easeInOut"}}}
-      style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",border:`1.5px solid ${col}`,borderRadius:12,padding:"0.6rem 1.15rem",fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:col,fontWeight:700,letterSpacing:"0.04em"}}>
+      style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",border:`1.5px solid ${col}`,borderRadius:12,padding:"0.6rem 1.15rem",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink,fontWeight:700,letterSpacing:"0.04em"}}>
       <motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
-        style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
+        style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
       <span>Need a hint?</span>
     </motion.button>
     :<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
       transition={{type:"spring",stiffness:300,damping:20}}>
-      <div style={{borderRadius:14,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
-        <div style={{background:`linear-gradient(120deg, ${col}, ${col}bb)`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
+      <div style={{borderRadius:12,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
+        <div style={{background:dark
+              ? `linear-gradient(120deg, ${col}, ${col}bb)`
+              // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
+              // page is LIGHTER than the accent, so the white "HINT" ran
+              // over a washed-out tail and measured 4.07:1, and 3.33:1 on
+              // the palest accent. Two solid stops, each walked down by
+              // whiteOn until white clears the bar, keep the run and lose
+              // the hole in it.
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
           <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
             transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
-            style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
         </div>
         {/* The hint body is the payload, not the button: it is set at
             1.23rem, a string hint arrives one sentence at a time with a
@@ -401,7 +611,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
             treatment the explanation panel uses, so a formula or a rate
             inside a hint reads as one. `fixExp` runs on every fragment,
             so superscripts keep working and no call site has to change. */}
-        <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
+        <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",borderRight: `1.5px solid ${col}`, borderBottom: `1.5px solid ${col}`, borderLeft: `1.5px solid ${col}`,borderTop:"none"}}>
           <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi delivers the hint directly, and each sentence is its own
               beat, so a two-sentence hint reads as two moves that can be
@@ -424,7 +634,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
             const parts=(Array.isArray(hint)
               ? hint
               : typeof hint==="string"
-              ? hint.split(/(?<=[.!?])\s+/).filter(Boolean)
+              ? hint.replace(/([.!?])\s+/g,"$1\u0000").split("\u0000").filter(Boolean)
               : [hint])
             const many=parts.length>1
             const LINE="2.07rem"   // 1.23rem type at 1.68 line-height
@@ -460,7 +670,7 @@ function Hint({hint,dark,accent}){const pal=P(dark);const[s,set]=useState(false)
                               boxShadow:lastOne?`0 0 0 3.5px ${col}2e`:"none"}}/>
                           </span>
                         )}
-                        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.23rem",color:pal.ink,
+                        <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                           lineHeight:1.68,display:"block",flex:1,minWidth:0}}>{fixExp(part)}</span>
                       </motion.div>
                     )
@@ -497,6 +707,18 @@ function record(id, meta){
   if (meta && meta.firstTry) t.first += 1
   if (meta && meta.usedHint) t.hints += 1
   t.tries += (meta && meta.tries) || 1
+  // ── AND THE REP LEAVES THE CHAPTER ───────────────────────────────────────
+  // Everything above this line has been running in all twenty-two chapters
+  // for rounds and the number went nowhere: SlideVerdict, the one thing that
+  // ever read SLIDE_TALLY, was neutered to `return null`, so every check a
+  // reader answered inside a slide was counted and thrown away when they left
+  // the chapter. The work was being done and not written down.
+  //
+  // One line, in the one function every check in this chapter already funnels
+  // through, so no question and no slide has to know the diary exists.
+  // trainingLog keeps counts and nothing else: not which question, not which
+  // answer, not which chapter.
+  try { noteRep({ firstTry: !!(meta && meta.firstTry) && !(meta && meta.usedHint) }) } catch {}
   fireTally()
 }
 function SlideScope({ id, children }){
@@ -510,12 +732,15 @@ function useSlideTally(explicit){
   const id = explicit || ctx
   const tries = useRef(0), hinted = useRef(false), done = useRef(false)
   const onHint = () => { hinted.current = true }
-  const mark = (ok) => {
+  // `final` marks a call that cannot be taken again. A one-shot commit has
+  // to report what happened, because the correct answer it would otherwise
+  // wait for can never arrive.
+  const mark = (ok, final) => {
     if (done.current) return
     tries.current += 1
-    if (ok){
+    if (ok || final){
       done.current = true
-      record(id, { firstTry: tries.current === 1, usedHint: hinted.current, tries: tries.current })
+      record(id, { firstTry: ok && tries.current === 1, usedHint: hinted.current, tries: tries.current })
     }
   }
   return { id, onHint, mark }
@@ -523,139 +748,49 @@ function useSlideTally(explicit){
 // Reads its own slide's tally and says one true thing about it. Every branch
 // is a fact about what just happened; none of them is praise for its own
 // sake.
-function SlideVerdict({ dark, accent, id }){
-  const ctx = useContext(SlideCtx)
-  const key = id || ctx
-  const cur = SLIDE_TALLY[key]
-  const n = cur ? cur.n : 0
-  const [, bump] = useState(0)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const f = () => bump(x => x + 1)
-    TALLY_SUBS.add(f)
-    return () => { TALLY_SUBS.delete(f) }
-  }, [])
-  useEffect(() => {
-    if (!n){ setShown(false); return }
-    const r = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(r)
-  }, [n])
-  const pal = P(dark)
-  if (!cur || n === 0) return null
-  const ks = String(key)
-  // A stable pick, not a random one: the same slide always says the same
-  // thing, but two slides in a row never say it the same way.
-  let h = 0
-  for (let i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) % 9973
-  const one = (arr) => arr[h % arr.length]
-  const ring = [pal.blue, pal.teal, pal.gold].filter(Boolean)
-  const col = accent || ring[h % (ring.length || 1)] || pal.ink2
-  const first = cur.first, hints = cur.hints
-  const missed = n - first
-  const s = hints === 1 ? "" : "s"
-  let mood = "idle", line = null
-  if (n === 1 && first && !hints){
-    mood = "correct"
-    line = one([
-      <>First go, hint untouched. Nothing here was new to you.</>,
-      <>One question, one answer, no hint. You already had this one.</>,
-      <>Straight through. Remember which slides cost you nothing, those are the ones to sprint.</>,
-    ])
-  } else if (n === 1 && first){
-    mood = "correct"
-    line = one([
-      <>Right first time, with the hint open. Asking what a question means is not the same as not
-        knowing the answer.</>,
-      <>The hint told you what was being asked. The answer was still yours.</>,
-    ])
-  } else if (n === 1 && hints){
-    mood = "thinking"
-    line = one([
-      <>Hint open and it still took {cur.tries === 2 ? "a second go" : cur.tries + " goes"}. Good.
-        The hint was not the missing piece, so now you know which step was.</>,
-      <>Read the hint, still wrong first time. So the gap was never the wording, it was the step
-        underneath, and you just walked straight into it.</>,
-    ])
-  } else if (n === 1){
-    mood = "thinking"
-    line = one([
-      <>You came back to it. That's the part that counts: an answer you get after being wrong is the
-        only one you can be sure is yours.</>,
-      <>More than one go, so this is the version of the slide you will still have next week. The
-        easy ones fade.</>,
-    ])
-  } else if (missed === 0 && hints === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, no hints. This slide had nothing to teach you, which is worth knowing
-        before you spend an afternoon on the next one.</>,
-      <><b style={{ color: col }}>{n}</b> for {n}, no hints. Nothing new here, so move quicker
-        through this part than you were planning to.</>,
-      <>All {n} straight in, hints untouched. Take the free pass and spend it on the slide that
-        fights back.</>,
-    ])
-  } else if (missed === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, {hints} hint{s} opened. Opening a hint is asking a question, and asking
-        is the entire activity here.</>,
-      <>{n} out of {n}, {hints} hint{s} read on the way, and{" "}
-        {hints === 1 ? "it cost you nothing" : "not one of them cost you an attempt"}. A hint opened
-        before you answer is a question, not a failure.</>,
-    ])
-  } else if (first === 0){
-    mood = "thinking"
-    line = one([
-      <>Not one of those {n} landed first time, and nothing has gone wrong. You now know exactly
-        which step you do not have. Most people read for an hour and come away with less.</>,
-      <>{n} questions, {cur.tries} attempts, none of them clean. That's the slide where the thing
-        you were missing finally showed itself.</>,
-    ])
-  } else {
-    mood = "thinking"
-    line = one([
-      <><b style={{ color: col }}>{first}</b> of {n} first time. {missed === 1
-        ? <>The one you came back to will still be here next week. Look at it again before you
-            move.</>
-        : <>The {missed} you came back to will still be here next week. Those are the ones to look
-            at again.</>}</>,
-      <><b style={{ color: col }}>{first}</b> went straight in, {missed} did not. The {missed === 1
-        ? "one that fought back is the only part" : "ones that fought back are the only part"} of
-        this slide worth re-reading.</>,
-    ])
-  }
-  return (
-    <div style={{ display:"flex", alignItems:"flex-start", gap:"0.85rem", flexWrap:"wrap",
-      margin:"1.1rem 0 0.2rem", padding:"0.9rem 1.05rem", borderRadius:15,
-      border:`1.5px solid ${col}55`, background: dark ? `${col}12` : `${col}0a`,
-      opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)",
-      transition:"opacity 0.45s ease, transform 0.45s ease" }}>
-      <div style={{ flexShrink:0, marginTop:"-0.2rem" }}>
-        <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark}/>
-      </div>
-      <div style={{ flex:"1 1 230px", minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", fontWeight:800,
-          letterSpacing:"0.16em", textTransform:"uppercase", color:col, marginBottom:"0.25rem" }}>
-          how that went
-        </div>
-        <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.65 }}>{line}</div>
-      </div>
-    </div>
-  )
+function SlideVerdict(){
+  // DRAWS NOTHING, DELIBERATELY. This card used to sit at the foot of
+  // every slide and remark on how the reader had done on it. Simone:
+  // "perche sono futili". It also broke this project's own rule that Pi
+  // teaches rather than comments, and it was spending the last word of
+  // all 196 slides doing it. It was first neutered to `return null` with
+  // the body left unreachable below; the body is now gone from all
+  // sixteen chapters that carried a copy. The tally machinery above is
+  // still live, because the slides still record their answers.
+  return null
 }
-
-
-
-
-// Every question goes through here, so the slide it sits on knows how it
-// went. The card itself is untouched: this only watches.
 function MCQ(props){
   const tally = useSlideTally(props.slide)
   const outer = props.onAnswer
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+// WHERE IT WENT. A wrong pick used to be answered only by the coach's short
+// line and by material about the question itself, so the same words came back
+// whichever wrong option the reader chose. This band carries the sentence
+// written for THAT option, and it never names the answer: the card stays open.
+function WrongNote({ dark, children }) {
+  const pal = P(dark)
+  if (!children) return null
+  return (
+    <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+      style={{marginTop:"0.2rem", marginBottom:"0.75rem", position:"relative",
+        borderRadius:12, overflow:"hidden",
+        background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)",
+        border:"1.5px solid rgba(163,45,45,0.35)",
+        padding:"0.7rem 0.95rem 0.75rem 1.15rem"}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,
+        width:5,background:"#A32D2D"}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
+        overflowWrap:"anywhere"}}>{children}</div>
+    </motion.div>
+  )
+}
+
+function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const col=accent||pal.gold
   const[wrong,setWrong]=useState(new Set())
@@ -702,8 +837,8 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   // a responsive grid with one hue per letter, dealt in one at a time. See
   // _EXPLANATION_STANDARD.md.
   return(
-    <div style={{position:"relative",overflow:"hidden",borderRadius:20,
-      border:`2px solid ${col}4d`,padding:"1.25rem 1.35rem 1.35rem",marginTop:"1.2rem",
+    <div className="kaus-challenge" style={{position:"relative",overflow:"hidden",borderRadius:20,
+      border:`2px solid ${col}4d`,padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",marginTop:"1.2rem",
       background:dark?`linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
         :`linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
       boxShadow:dark?`0 10px 34px ${col}22`:`0 10px 30px ${col}1a`}}>
@@ -718,10 +853,9 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           this module do not wear nine identical headers. Pi's hand-over
           from the lesson sits above it, where the thing it talks about
           still is. */}
-      <CoachBridge dark={dark} bridge={bridge} answered={lastPick!==null}/>
       <ChallengeHead dark={dark} accent={col} topic={topic} flavour={flavour}/>
 
-      <div style={{position:"relative",borderRadius:15,padding:"0.95rem 1.1rem",
+      <div className="kaus-cardx" style={{position:"relative",borderRadius:16,padding:"0.95rem 1.1rem",
         border:`1.5px solid ${col}45`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
         marginBottom:"1rem"}}>
         {/* Pi sits inside this card rather than above it. A read placed
@@ -729,46 +863,47 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             reached yet; the question lands first and the read of it
             follows, as a quiet line in a block of its own rather than a
             second talking portrait. */}
-        <AskBlock node={fixExp(q)} col={col} dark={dark}/>
+        <AskBlock lead={(lastPick!==null)?null:(bridge)} node={fixExp(q)} col={col} dark={dark}/>
         {/* `coachTip` is destructured above and rendered here: Pi's read
             of the question, under the ask. */}
         <CoachRead tip={coachTip} answered={lastPick!==null} dark={dark} col={col} id="fin-mcq"/>
       </div>
       {hint&&<div style={{position:"relative"}}><Hint hint={hint} dark={dark} accent={col}/></div>}
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.74rem",fontWeight:800,
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
           {lastPick===null?`Pick one of ${options.length}`:solved?"Solved":"Try another"}
         </span>
         <span style={{flex:1,height:1,background:pal.bdr}}/>
       </div>
       <div style={{position:"relative",display:"grid",gap:"0.65rem",
-        gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))"}}>
+        gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))"}}>
         {shuffled.map((orig,i)=>{
           const hue=OPT_HUES(dark)[i%4]
+          const hueT=OPT_HUES_T(dark)[i%4]
           const isW=wrong.has(i),isC=i===nc,show=solved||isW
           const markCorrect=show&&isC,markWrong=isW
           const shaking=isW&&lastPick===i
-          const dimmed=(solved&&!isC)||(lastPick!==null&&!solved&&!isW)
+          const dimmed=solved&&!isC   // Dim only once the question is solved. Fading the alternatives after a wrong pick makes them look disabled exactly when the reader should be trying another one.
           let bg=dark?"rgba(255,255,255,0.03)":"#fff",brd=`${hue}55`,txt=pal.ink,fw=600,sh="none"
-          if(markCorrect){bg=dark?"rgba(26,74,158,0.22)":"rgba(26,74,158,0.09)";brd=pal.blue;txt=pal.blue;fw=800;sh="0 6px 20px rgba(26,74,158,0.26)"}
-          else if(markWrong){bg=dark?"rgba(200,56,32,0.2)":"rgba(200,56,32,0.08)";brd="#c83820";txt="#c83820";sh="0 6px 20px rgba(200,56,32,0.2)"}
+          if(markCorrect){bg=dark?"rgba(26,74,158,0.22)":"rgba(26,74,158,0.11)";brd=pal.blue;txt=pal.blue;fw=800;sh="0 6px 20px rgba(26,74,158,0.26)"}
+          else if(markWrong){bg=dark?"rgba(200,56,32,0.2)":"rgba(200,56,32,0.11)";brd="#c83820";txt="#c83820";sh="0 6px 20px rgba(200,56,32,0.2)"}
           return<motion.button key={i}
             initial={{opacity:0,y:14,scale:0.97}}
             animate={shaking?{opacity:1,y:0,scale:1,x:[0,-7,7,-5,5,0]}:{opacity:dimmed?0.55:1,y:0,scale:1,x:0}}
             transition={shaking?{x:{duration:0.42}}:{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
             whileHover={solved||isW?{}:{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}}
             whileTap={{scale:solved||isW?1:0.975}} onClick={()=>pick(i)}
-            style={{textAlign:"left",padding:"0.95rem 1.05rem",borderRadius:15,
-              border:`2px solid ${brd}`,background:bg,color:txt,fontWeight:fw,
-              fontSize:"1.16rem",lineHeight:1.4,cursor:solved||isW?"default":"pointer",
+            style={{textAlign:"left",padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,
+              border:`2px solid ${brd}`,background:bg,color:TXT(txt, dark),fontWeight:fw,
+              fontSize:"1.3rem",lineHeight:1.4,cursor:solved||isW?"default":"pointer",
               fontFamily:"'Fraunces',serif",
               display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",boxShadow:sh}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",width:36,height:36,flexShrink:0,
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",width:"clamp(30px, 8.4vw, 36px)",height:"clamp(30px, 8.4vw, 36px)",flexShrink:0,
               fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",borderRadius:12,
-              background:markCorrect?pal.blue:markWrong?"#c83820":`${hue}1f`,
+              background:markCorrect?pal.blueF:markWrong?"#c83820":`${hue}1f`,
               border:`1.5px solid ${markCorrect?pal.blue:markWrong?"#c83820":`${hue}80`}`,
-              color:(markCorrect||markWrong)?"#fff":hue}}>
+              color:TXT((markCorrect||markWrong)?"#fff":hueT, dark)}}>
               {markCorrect?"✓":markWrong?"✗":String.fromCharCode(65+i)}
             </span>
             <span style={{minWidth:0}}>{fixExp(options[orig])}</span>
@@ -781,12 +916,18 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
           every pick, right or wrong; once the correct option is picked
           the card stops accepting picks, so that panel stays. */}
       {lastPick!==null&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-        style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,
-          background:solved?(dark?"rgba(26,74,158,0.12)":"rgba(26,74,158,0.07)"):(dark?"rgba(200,56,32,0.14)":"rgba(200,56,32,0.08)"),
+        className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
+          background:solved?(dark?"rgba(26,74,158,0.12)":"rgba(26,74,158,0.11)"):(dark?"rgba(200,56,32,0.14)":"rgba(200,56,32,0.11)"),
           border:`2px solid ${solved?pal.blue:"#c83820"}`,
           boxShadow:solved?"0 6px 22px rgba(26,74,158,0.18)":"0 6px 22px rgba(200,56,32,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That's it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That’s it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          {/* `lastPick` is the position ON SCREEN after the deal, so it is
+              mapped back through the order before indexing a source-ordered
+              list. */}
+          {!solved && <WrongNote dark={dark}>
+            {(wrongNotes && lastPick!==null && wrongNotes[shuffled[lastPick]]) || wrongNote}
+          </WrongNote>}
         </div>
         {/* A labeled "why" header separates this block from the reaction
             above it, and the scoped `.mcq-explain` rule gives every
@@ -805,25 +946,35 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         <div className="mcq-explain">
           <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {solved&&takeaway&&(
-            <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
-              style={{marginBottom:"0.9rem",padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
+            <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+              transition={{delay:0.3,duration:0.4,ease:"easeOut"}}
+              style={{marginBottom:"0.9rem",borderRadius:16,overflow:"hidden",
                 border:`2px solid ${pal.gold}`,
-                background:dark?`${pal.gold}1e`:`${pal.gold}12`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-                letterSpacing:"0.13em",textTransform:"uppercase",color:pal.gold,marginBottom:"0.4rem"}}>
-                The point
+                background:dark?`${pal.gold}1e`:`${pal.gold}10`,
+                boxShadow:dark?`0 10px 30px ${pal.gold}26`:`0 8px 24px ${pal.gold}1f`}}>
+              <div style={{background:pal.goldF||pal.gold,padding:"0.62rem 1.1rem",
+                display:"flex",alignItems:"center",gap:"0.6rem"}}>
+                <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
+                  letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+                  the one thing to keep
+                </div>
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
-                fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-                {fixExp(takeaway)}
+              <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
+                <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
+                  fontSize:"clamp(1.42rem,5vw,1.68rem)",
+                  fontWeight:700,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.01em",
+                  overflowWrap:"anywhere"}}>
+                  {fixExp(takeaway)}
+                </div>
               </div>
             </motion.div>
           )}
           <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.6rem"}}>
-            <span style={{fontSize:"1.05rem"}}>{solved?"📐":"↺"}</span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
+            <span style={{fontSize:"1.12rem"}}>{solved?"📐":"↺"}</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",
-              color:solved?pal.blue:"#c83820"}}>{solved?"How it follows":"Not that one"}</span>
+              color:TXT(solved?pal.blue:"#c83820", dark)}}>{solved?"How it follows":"Not that one"}</span>
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,fontFamily:"'Fraunces',serif"}}>
             {solved?fixExp(explanation):"Nothing is locked. Pick again."}
@@ -843,8 +994,16 @@ function QF_Intro({next,dark}){
   // counting up the way a dashboard total would, instead of sitting still
   // inside a static chart.
   const TARGET=149745
+  // The statement is the answer to a question the slide never asked, so it
+  // waits for one. `landed` also gives the SlideVerdict at the foot of the
+  // slide something to read, which it never had.
+  const[landed,setLanded]=useState(null)
+  const introTally=useSlideTally()
   const[balance,setBalance]=useState(10000)
+  // The count-up is the reveal, so it waits for the call. Run on mount it
+  // printed the keyed answer, at hero size, directly above the question.
   useEffect(()=>{
+    if(!landed) return
     const start=performance.now(), dur=2600, from=10000
     let raf
     function tick(now){
@@ -855,13 +1014,13 @@ function QF_Intro({next,dark}){
     }
     raf=requestAnimationFrame(tick)
     return ()=>cancelAnimationFrame(raf)
-  },[])
+  },[landed])
 
   // Real-world grounding, scrolling past like a market ticker tape rather
   // than sitting in a row of icon cards.
   const TICKER=[
     {sym:"IDX",text:"Index fund, 40yr hold",chg:"+7.0%",up:true},
-    {sym:"MTG",text:"30-year mortgage payoff",chg:"amortized",up:false},
+    {sym:"MTG",text:"30-year mortgage payoff",chg:"amortised",up:false},
     {sym:"BND",text:"Government bond pricing",chg:"discounted",up:false},
     {sym:"OPT",text:"Options, priced to the cent",chg:"+/-",up:true},
     {sym:"PEN",text:"Retirement account growth",chg:"+7.0%",up:true},
@@ -875,6 +1034,7 @@ function QF_Intro({next,dark}){
     {label:"Term",value:"40 years",note:null},
     {label:"vs. a savings account at 1%/yr",value:"€14,889",note:"faded",dim:true},
     {label:"Net difference, same €10,000",value:"€134,856",note:"gold",gold:true},
+    {label:"Assumption",value:"7% nominal, held flat",note:"not a forecast"},
   ]
 
   return(
@@ -888,63 +1048,101 @@ function QF_Intro({next,dark}){
       {/* Eyebrow and hero statement, the same enlarged treatment as every
           other slide in the module, one notch bigger again because this
           is the module's opening statement. */}
-      <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Quantitative Finance" size="2.05rem">
-        The mathematics that moves markets, prices risk, and{" "}
-        <span style={{color:pal.blue}}>builds wealth.</span>
+      <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Quantitative Finance" size="clamp(1.62rem,6.7vw,2.05rem)">
+        You put €10,000 away and never touch it again.{" "}
+        <span style={{color:pal.blueT}}>Forty years later, how much is there?</span>
       </SlideEyebrow>
 
       {/* THE STATEMENT, a bank-statement and dashboard panel. The hero is
           a live-ticking balance, and the core concept arrives as itemized
           rows on the statement, not as a separate callout card. */}
       <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.15}}
-        style={{borderRadius:14,overflow:"hidden",marginBottom:"1rem",
+        style={{borderRadius:12,overflow:"hidden",marginBottom:"1rem",
           border:`1.5px solid ${pal.bdr}`,
           boxShadow:dark?"0 6px 26px rgba(0,0,0,0.35)":"0 6px 26px rgba(0,0,0,0.08)"}}>
 
         {/* Statement header */}
         <div style={{padding:"0.6rem 1rem",background:dark?"#0c0e16":"#0e1420",
           display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",color:"#8aa0c8",
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:ON_NAVY.dim,
             letterSpacing:"0.12em",textTransform:"uppercase"}}>Growth Statement</span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",color:"#8aa0c8"}}>40-YR PROJECTION</span>
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:ON_NAVY.dim}}>40-YR PROJECTION</span>
         </div>
 
         {/* Live-ticking balance */}
         <div style={{padding:"1.1rem 1rem 0.8rem",textAlign:"center",
           background:dark?"#0c0e16":"#0e1420"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",color:"#8aa0c8",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:ON_NAVY.dim,
             letterSpacing:"0.08em",marginBottom:"0.3rem"}}>CURRENT BALANCE</div>
           {/* This balance is the hero of the opening slide, so it is set
               at 2.45rem, and the growth reading beside it is a live value
               meant to be watched climbing, so it gets real size too
               rather than reading as a footnote. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.45rem",fontWeight:800,color:"#fff",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.82rem,7.6vw,2.45rem)",fontWeight:800,color:"#fff",
             lineHeight:1.15,letterSpacing:"-0.02em"}}>
             {eur(balance)}
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,color:pal.gold,marginTop:"0.25rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:ON_NAVY.gold,marginTop:"0.25rem"}}>
             ▲ +{Math.round((balance/10000-1)*1000)/10}% since year 0
           </div>
         </div>
 
-        {/* Ticker tape: real-world grounding, scrolling past. */}
-        <div style={{overflow:"hidden",borderTop:`1px solid ${pal.blue}33`,borderBottom:`1px solid ${pal.blue}33`,
+        {/* Ticker tape: real-world grounding, scrolling past.
+            `data-kaus-ticker` is for the probes. A marquee is a strip of
+            text deliberately wider than its window, continuously moving
+            through it, so at every instant part of it is outside the box
+            and part is off the screen: ux/slideclip.mjs reported six CUT
+            and six OFF-SCREEN here, all of them the thing working. The
+            attribute says so in the DOM, the way `data-kaus-next` says
+            which button is the way on, rather than leaving a probe to
+            guess from a transform it cannot see. */}
+        <div data-kaus-ticker="true"
+          style={{overflow:"hidden",borderTop:`1px solid ${pal.blue}33`,borderBottom:`1px solid ${pal.blue}33`,
           background:dark?"#0a0c12":"#0a101c",padding:"0.5rem 0"}}>
           <motion.div animate={{x:["0%","-50%"]}} transition={{duration:16,ease:"linear",repeat:Infinity}}
             style={{display:"flex",gap:"1.6rem",width:"max-content"}}>
             {[...TICKER,...TICKER].map((t,i)=>(
               <div key={i} style={{display:"flex",alignItems:"center",gap:"0.5rem",flexShrink:0}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,color:"#fff"}}>{t.sym}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"0.95rem",color:"#8aa0c8"}}>{t.text}</span>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-                  color:t.up?pal.gold:"#8aa0c8"}}>{t.up?"▲":"·"} {t.chg}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:"#fff"}}>{t.sym}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",color:ON_NAVY.dim}}>{t.text}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                  color:t.up?ON_NAVY.gold:ON_NAVY.dim}}>{t.up?"▲":"·"} {t.chg}</span>
               </div>
             ))}
           </motion.div>
         </div>
 
-        {/* Itemized lines: the core concept, delivered as statement rows. */}
-        <div style={{background:dark?"#0f1119":"#fff",padding:"0.3rem 1rem 0.5rem"}}>
+        {/* Itemized lines: the core concept, delivered as statement rows,
+            and held back until the reader has named a number of their own.
+            Printed on arrival they are the whole claim of the module
+            handed over before a single question. */}
+        {!landed&&<div style={{background:dark?"#0f1119":"#fff",padding:"0.9rem 1rem 1rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+            lineHeight:1.75,marginBottom:"0.6rem"}}>
+            Before the statement prints, one number from you. It earns{" "}
+            <strong style={{color:pal.blueT}}>7% a year</strong>, nothing goes in and nothing
+            comes out. Where does it land?
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
+            {[["a","€38,000, roughly four times the start"],
+              ["b","€75,000, roughly seven and a half times"],
+              ["c","€150,000, roughly fifteen times"]].map(([k,label])=>(
+              <motion.button key={k} whileHover={{x:3}} whileTap={{scale:0.98}}
+                onClick={()=>{setLanded(k); introTally.mark(k==="c", true)
+                  playSound(k==="c"?"correct":"wrong")
+                  coachSay(k==="c"?"correct":"wrong", k==="c"
+                    ? "Fifteen times over, not four. Money that compounds does not add up, it piles up."
+                    : "It goes further than that, and by a long way. Interest earning interest is the whole difference, and this chapter is about the size of it.")}}
+                style={{textAlign:"left",padding:"0.6rem 0.9rem",borderRadius:12,cursor:"pointer",
+                  border:`2px solid ${pal.blue}55`,background:"transparent",
+                  color:TXT(pal.blue, dark),fontFamily:"'DM Mono',monospace",
+                  fontSize:"1.12rem",fontWeight:700,lineHeight:1.45}}>
+                {label}
+              </motion.button>
+            ))}
+          </div>
+        </div>}
+        {landed&&<div style={{background:dark?"#0f1119":"#fff",padding:"0.3rem 1rem 0.5rem"}}>
           {LINES.map((l,i)=>(
             <motion.div key={l.label} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:0.5+i*0.12}}
               style={{display:"flex",justifyContent:"space-between",gap:"0.8rem",
@@ -955,24 +1153,31 @@ function QF_Intro({next,dark}){
                   statement, taken up to hero scale so the gap reads
                   before the labels do. */}
               <span style={{fontFamily:"'Fraunces',serif",fontSize:l.gold?"1.18rem":"1.15rem",
-                color:l.gold?pal.ink:pal.ink2,fontStyle:l.dim?"italic":"normal",fontWeight:l.gold?700:400,
+                color:TXT(l.gold?pal.ink:pal.ink2, dark),fontStyle:l.dim?"italic":"normal",fontWeight:l.gold?700:400,
                 lineHeight:1.4}}>{l.label}</span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:l.gold?"1.5rem":"1.15rem",fontWeight:800,
-                color:l.gold?pal.gold:l.dim?pal.ink2:pal.ink,whiteSpace:"nowrap"}}>{l.value}</span>
+                color:TXT(l.gold?pal.gold:l.dim?pal.ink2:pal.ink, dark),whiteSpace:"nowrap"}}>{l.value}</span>
             </motion.div>
           ))}
-        </div>
+        </div>}
       </motion.div>
 
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.85,marginBottom:"1.3rem"}}>
-        Same €10,000. Same 40 years. The whole gap comes from <strong style={{color:pal.blue}}>one equation</strong>{" "}
-        applied without flinching: the equation this module opens with, plus the eight ideas modern finance stacks on
-        top of it. Nothing needed beforehand. Every idea here gets built from scratch.
+        {/* WHAT THE TAIL OF THIS SENTENCE USED TO DO. It said "plus the eight
+            ideas modern finance stacks on top of it. Nothing needed
+            beforehand. Every idea here gets built from scratch", which is a
+            count of the chapter's slides and a reassurance about its
+            prerequisites, handed to somebody who is looking at a €120,000
+            gap and wants to know where it came from. The gap is the only
+            question on this screen, so the sentence ends on it. */}
+        Same €10,000. Same 40 years. The whole gap comes from <strong style={{color:pal.blueT}}>one equation</strong>{" "}
+        applied without flinching, and nobody in this picture did anything clever. One of the two
+        accounts was simply left somewhere that multiplies.
       </div>
 
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Start: Time Value of Money →"/>
+      <Next dark={dark} onClick={next} label="Two euros that only look alike →"/>
     </motion.div>
     </>
   )
@@ -993,7 +1198,13 @@ function QF_S1({next,dark}){
   const[years,setYears]=useState(5)
   const[pred,setPred]=useState(null)
   const[ran,setRan]=useState(false)
-  const[ans,setAns]=useState(null)
+  // The two forced calls on this slide are its questions, and neither
+  // reported anything, which left a SlideVerdict below that could never
+  // render.
+  // Two independent questions, so two counters: one instance shares a single
+  // `done` flag and would score the pair as one.
+  const choiceTally=useSlideTally()
+  const predTally=useSlideTally()
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
@@ -1016,7 +1227,7 @@ function QF_S1({next,dark}){
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Time Value of Money">
         Would you rather have<br/>
-        <span style={{color:pal.blue}}>€1,000 today or €1,000 in a year?</span>
+        <span style={{color:pal.blueT}}>€1,000 today or €1,000 in a year?</span>
       </SlideEyebrow>
       {/* Two dense paragraphs carrying five beats between them become one
           lead line and one card per beat, with nothing cut. */}
@@ -1024,7 +1235,7 @@ function QF_S1({next,dark}){
         lineHeight:1.6,marginBottom:"0.7rem"}}>
         Almost everyone says today. Almost nobody can say precisely why.
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.9rem"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.6rem",marginBottom:"0.9rem"}}>
         {[
           {col:pal.gold,head:"Not impatience",
            body:<>Money in your hand can be invested, and investment earns a return.</>},
@@ -1033,47 +1244,64 @@ function QF_S1({next,dark}){
         ].map(({col,head,body})=>(
           <div key={head} style={{borderRadius:12,padding:"0.8rem 0.95rem",
             border:`2px solid ${col}`,background:dark?`${col}14`:`${col}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-              letterSpacing:"0.09em",textTransform:"uppercase",color:col,marginBottom:"0.3rem"}}>{head}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.3rem"}}>{head}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
           </div>
         ))}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"1rem"}}>
         That money has a time dimension is the single axiom under every interest rate,
         every mortgage, every bond price and every investment decision ever made.
       </div>
     </motion.div>
 
+    {/* THE SLIDE'S TWO FORMULAS WERE BEHIND THIS CHOICE. {!choice} /
+        {choice} hid the PV/FV/r/t legend, the compounding card, the
+        discounting card and both worked lines, which is everything the
+        slide teaches, and the question deleted itself on top of that. The
+        question stays, with the pick marked; what follows it still waits
+        for it, as it should. */}
     {/* The decision */}
-    {!choice&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+    {<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`2px solid ${pal.blue}45`,
         boxShadow:dark?`0 6px 24px ${pal.blue}18`:`0 4px 16px ${pal.blue}0e`}}>
-      <div style={{padding:"0.85rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
           Someone offers you a choice: €1,000 today, or €1,400 in five years.
           You can invest at 7% per year. Which do you take?
         </div>
       </div>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?"#0e1018":"#fafcff",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",gap:"0.5rem"}}>
         {/* Only the coloured edge is wanted here, so `border` is declared
             once in the style object below. A second `border` key is dead
             weight that reads as a deliberate reset. */}
+        {/* THE MONEY ON ONE LINE, THE WHEN ON THE NEXT, ON PURPOSE. Both
+            labels used to be a single monospace string, and in a half-column
+            on a phone "€1,000 today" ran to two lines and "€1,400 in 5 years"
+            to three, each breaking wherever the width happened to run out:
+            one button two lines tall, the other three, on the one choice the
+            slide asks the reader to make. The split is now deliberate and the
+            same in both, so the two amounts sit on the same line as each
+            other and the two timings underneath them, which is the comparison
+            the question is actually about. */}
         {[
-          {id:"now",label:"€1,000 today",col:pal.gold},
-          {id:"later",label:"€1,400 in 5 years",col:pal.blue},
-        ].map(({id,label,col})=>(
+          {id:"now",amount:"€1,000",when:"today",col:pal.gold},
+          {id:"later",amount:"€1,400",when:"in 5 years",col:pal.blue},
+        ].map(({id,amount,when,col})=>(
           <motion.button key={id} whileHover={{scale:1.04,y:-2}} whileTap={{scale:0.96}}
-            onClick={()=>setChoice(id)}
-            style={{flex:1,padding:"0.9rem",borderRadius:12,cursor:"pointer",
+            onClick={()=>{if(choice===null)choiceTally.mark(id==="now", true);setChoice(id)}}
+            style={{flex:1,padding:"0.9rem 0.6rem",borderRadius:12,cursor:"pointer",
               background:dark?`${col}14`:`${col}09`,border:`2px solid ${col}45`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,
-              color:col,marginBottom:"0.15rem"}}>{label}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+              whiteSpace:"nowrap",color:TXT(col, dark),lineHeight:1.2}}>{amount}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+              whiteSpace:"nowrap",color:pal.ink2,marginTop:"0.12rem"}}>{when}</div>
           </motion.button>
         ))}
       </div>
@@ -1082,7 +1310,7 @@ function QF_S1({next,dark}){
     {choice&&<>
     {/* Verdict */}
     <motion.div initial={{opacity:0,scale:0.97}} animate={{opacity:1,scale:1}}
-      style={{borderRadius:13,overflow:"hidden",marginBottom:"0.75rem",
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.blue}50`}}>
       <div style={{padding:"0.75rem 1.1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
@@ -1091,25 +1319,25 @@ function QF_S1({next,dark}){
             to the slide's opening question, so it leads at heading size
             instead of being the smallest text in its own card. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.blue,marginBottom:"0.3rem",lineHeight:1.35}}>
+          color:pal.blueT,marginBottom:"0.3rem",lineHeight:1.35}}>
           {choice==="now"?"✓ Correct. Take the €1,000 today.":"€1,000 today is actually the better deal."}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
           At 7%, €1,000 invested today grows to{" "}
-          <strong style={{color:pal.blue}}>€1,403</strong> in five years, more than
+          <strong style={{color:pal.blueT}}>€1,403</strong> in five years, more than
           the €1,400 offer. The question is always: what is the alternative worth <em>today</em>?
         </div>
       </div>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?"#0e1018":"#fafcff",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",flexDirection:"column",gap:"0.45rem"}}>
 
         {/* Notation legend first */}
-        <div style={{borderRadius:11,overflow:"hidden",marginBottom:"0.5rem",
+        <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.5rem",
           border:`1.5px solid ${pal.bdr}`}}>
           <div style={{padding:"0.45rem 0.9rem",
             background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
             borderBottom:`1px solid ${pal.bdr}`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.08em"}}>
             Notation
           </div>
@@ -1122,9 +1350,9 @@ function QF_S1({next,dark}){
               {s:"t", col:pal.red,  d:"time: number of years"},
             ].map(({s,col,d})=>(
               <div key={s} style={{display:"flex",alignItems:"center",gap:"0.65rem"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-                  color:col,width:24,flexShrink:0}}>{s}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink}}>{d}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                  color:TXT(col, dark),width:24,flexShrink:0}}>{s}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>{d}</span>
               </div>
             ))}
           </div>
@@ -1135,62 +1363,62 @@ function QF_S1({next,dark}){
         <div style={{display:"flex",flexDirection:"column",gap:"0.55rem"}}>
 
           {/* Compounding */}
-          <div style={{borderRadius:13,overflow:"hidden",border:`2px solid ${pal.blue}50`}}>
+          <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.blue}50`}}>
             <div style={{padding:"0.6rem 1rem",
               background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
               borderBottom:`1.5px solid ${pal.blue}30`,
               display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>Compounding</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"0.96rem",color:pal.ink2,fontStyle:"italic"}}>Today → Future</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>Compounding</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",color:pal.ink2,fontStyle:"italic"}}>Today → Future</div>
             </div>
             <div style={{padding:"0.85rem 1rem",background:dark?"#0e1018":"#fff",
               display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
                 You have money now. You want to know what it becomes after{" "}
-                <strong style={{color:pal.red}}>t</strong> years of growth at rate{" "}
-                <strong style={{color:pal.teal}}>r</strong>.
+                <strong style={{color:pal.redT}}>t</strong> years of growth at rate{" "}
+                <strong style={{color:pal.tealT}}>r</strong>.
               </div>
               {/* Formula with colored components */}
               <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-                fontSize:"2.2rem",lineHeight:1.1,display:"flex",alignItems:"baseline",
-                flexWrap:"wrap",gap:"0.08em",padding:"0.5rem 0.8rem",borderRadius:10,
+                fontSize:"clamp(1.75rem,7.2vw,2.3rem)",lineHeight:1.1,display:"flex",alignItems:"baseline",
+                flexWrap:"wrap",gap:"0.08em",padding:"0.5rem 0.8rem",borderRadius:12,
                 background:dark?`${pal.blue}12`:`${pal.blue}08`}}>
-                <span style={{color:pal.blue}}>FV</span>
-                <span style={{color:pal.ink2,margin:"0 0.18em",fontSize:"1.15rem"}}>=</span>
-                <span style={{color:pal.gold}}>PV</span>
+                <span style={{color:pal.blueT}}>FV</span>
+                <span style={{color:pal.ink2,margin:"0 0.18em",fontSize:"1.2rem"}}>=</span>
+                <span style={{color:pal.goldT}}>PV</span>
                 <span style={{color:pal.ink2,margin:"0 0.12em"}}>×</span>
                 <span style={{color:pal.ink2}}>(1 +</span>
-                <span style={{color:pal.teal,margin:"0 0.05em"}}>r</span>
+                <span style={{color:pal.tealT,margin:"0 0.05em"}}>r</span>
                 <span style={{color:pal.ink2}}>)</span>
-                <sup style={{color:pal.red,fontSize:"0.85rem",position:"relative",top:"-0.7em",lineHeight:0}}>t</sup>
+                <sup style={{color:pal.redT,fontSize:"0.93rem",position:"relative",top:"-0.7em",lineHeight:0}}>t</sup>
               </div>
               {/* The worked line is the proof that the formula above it
                   does what the sentence claims, so it is set at 1.2rem
                   rather than below the body floor. */}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
                 padding:"0.4rem 0.8rem",borderRadius:9,
                 background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
                 border:`1px solid ${pal.bdr}`}}>
-                <span style={{color:pal.gold}}>€1,000</span>
+                <span style={{color:pal.goldT}}>€1,000</span>
                 <span style={{color:pal.ink2}}>{" "}×{" "}</span>
-                <span style={{color:pal.teal}}>1.07</span>
-                <sup style={{color:pal.red,fontSize:"0.8rem",position:"relative",top:"-0.5em",lineHeight:0}}>5</sup>
+                <span style={{color:pal.tealT}}>1.07</span>
+                <sup style={{color:pal.redT,fontSize:"0.93rem",position:"relative",top:"-0.5em",lineHeight:0}}>5</sup>
                 <span style={{color:pal.ink2}}>{" "}={" "}</span>
-                <span style={{color:pal.blue,fontWeight:700}}>€1,403</span>
+                <span style={{color:pal.blueT,fontWeight:700}}>€1,403</span>
                 <span style={{color:pal.ink2,fontFamily:"'Fraunces',serif",
-                  fontSize:"0.9rem",marginLeft:"0.5em",fontStyle:"italic"}}>in 5 years</span>
+                  fontSize:"0.93rem",marginLeft:"0.5em",fontStyle:"italic"}}>in 5 years</span>
               </div>
             </div>
           </div>
 
           {/* Discounting */}
-          <div style={{borderRadius:13,overflow:"hidden",border:`2px solid ${pal.gold}50`}}>
+          <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.gold}50`}}>
             <div style={{padding:"0.6rem 1rem",
               background:dark?"linear-gradient(135deg,#16120a,#28200e)":"linear-gradient(135deg,#fdfaf0,#f4e8c0)",
               borderBottom:`1.5px solid ${pal.gold}30`,
               display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.gold}}>Discounting</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"0.96rem",color:pal.ink2,fontStyle:"italic"}}>Future → Today</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>Discounting</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",color:pal.ink2,fontStyle:"italic"}}>Future → Today</div>
             </div>
             <div style={{padding:"0.85rem 1rem",background:dark?"#0e1018":"#fff",
               display:"flex",flexDirection:"column",gap:"0.5rem"}}>
@@ -1203,52 +1431,52 @@ function QF_S1({next,dark}){
                 color:pal.ink,lineHeight:1.5}}>
                 Someone promises you €1,400 in 5 years. What is that promise worth <em>today</em>?
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.72}}>
-                Not €1,400: if you had €998 right now and invested it at 7%,
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.72}}>
+                Not €1,400: if you had €998.18 right now and invested it at 7%,
                 you would reach exactly €1,400 in 5 years.
-                The two amounts are <strong style={{color:pal.gold}}>equivalent</strong>.
+                The two amounts are <strong style={{color:pal.goldT}}>equivalent</strong>.
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.72}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
                 Discounting just converts the future number into its present-day counterpart.
               </div>
               {/* Formula */}
               <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-                fontSize:"2.2rem",lineHeight:1.1,display:"flex",alignItems:"baseline",
-                flexWrap:"wrap",gap:"0.08em",padding:"0.5rem 0.8rem",borderRadius:10,
+                fontSize:"clamp(1.75rem,7.2vw,2.3rem)",lineHeight:1.1,display:"flex",alignItems:"baseline",
+                flexWrap:"wrap",gap:"0.08em",padding:"0.5rem 0.8rem",borderRadius:12,
                 background:dark?`${pal.gold}12`:`${pal.gold}08`}}>
-                <span style={{color:pal.gold}}>PV</span>
-                <span style={{color:pal.ink2,margin:"0 0.18em",fontSize:"1.15rem"}}>=</span>
-                <span style={{color:pal.blue}}>FV</span>
+                <span style={{color:pal.goldT}}>PV</span>
+                <span style={{color:pal.ink2,margin:"0 0.18em",fontSize:"1.2rem"}}>=</span>
+                <span style={{color:pal.blueT}}>FV</span>
                 <span style={{color:pal.ink2,margin:"0 0.12em"}}>÷</span>
                 <span style={{color:pal.ink2}}>(1 +</span>
-                <span style={{color:pal.teal,margin:"0 0.05em"}}>r</span>
+                <span style={{color:pal.tealT,margin:"0 0.05em"}}>r</span>
                 <span style={{color:pal.ink2}}>)</span>
-                <sup style={{color:pal.red,fontSize:"0.85rem",position:"relative",top:"-0.7em",lineHeight:0}}>t</sup>
+                <sup style={{color:pal.redT,fontSize:"0.93rem",position:"relative",top:"-0.7em",lineHeight:0}}>t</sup>
               </div>
               {/* Same raise as the compounding worked line above. */}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
                 padding:"0.4rem 0.8rem",borderRadius:9,
                 background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
                 border:`1px solid ${pal.bdr}`}}>
-                <span style={{color:pal.blue}}>€1,400</span>
+                <span style={{color:pal.blueT}}>€1,400</span>
                 <span style={{color:pal.ink2}}>{" "}÷{" "}</span>
-                <span style={{color:pal.teal}}>1.07</span>
-                <sup style={{color:pal.red,fontSize:"0.8rem",position:"relative",top:"-0.5em",lineHeight:0}}>5</sup>
+                <span style={{color:pal.tealT}}>1.07</span>
+                <sup style={{color:pal.redT,fontSize:"0.93rem",position:"relative",top:"-0.5em",lineHeight:0}}>5</sup>
                 <span style={{color:pal.ink2}}>{" "}={" "}</span>
-                <span style={{color:pal.gold,fontWeight:700}}>€998</span>
+                <span style={{color:pal.goldT,fontWeight:700}}>€998</span>
                 <span style={{color:pal.ink2,fontFamily:"'Fraunces',serif",
-                  fontSize:"0.9rem",marginLeft:"0.5em",fontStyle:"italic"}}>today</span>
+                  fontSize:"0.93rem",marginLeft:"0.5em",fontStyle:"italic"}}>today</span>
               </div>
             </div>
           </div>
 
         </div>
 
-        <div style={{padding:"0.6rem 0.85rem",borderRadius:10,
+        <div style={{padding:"0.6rem 0.85rem",borderRadius:12,
           background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-          The discount rate r is the price of time: the return you give up by accepting
-          a future payment instead of a present one. Every argument in finance is,
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+          The discount rate r is <strong style={{color:pal.blueT}}>the price of time: the return you give up by accepting
+          a future payment instead of a present one</strong>. Every argument in finance is,
           underneath, an argument about what r should be.
         </div>
       </div>
@@ -1265,13 +1493,13 @@ function QF_S1({next,dark}){
         reveal has something real to overturn: the gap is the growth
         factor itself, which the dials then go on demonstrating at every
         rate and every horizon. */}
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.85rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.blue}40`}}>
       <div style={{padding:"0.65rem 1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-        color:pal.blue}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+        color:pal.blueT}}>
         One amount, both directions
       </div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e1018":"#fff",
@@ -1281,15 +1509,15 @@ function QF_S1({next,dark}){
             the dials are unlocked, €1,000 at 7% for five years is no longer
             what the cards are showing. */}
         {!ran&&<>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
             Send the same €1,000 both ways at 7% for five years:{" "}
-            <strong style={{color:pal.blue}}>grown forward</strong>, and the promise of{" "}
-            <strong style={{color:pal.gold}}>€1,000 arriving in five years</strong> pulled back to today.
+            <strong style={{color:pal.blueT}}>grown forward</strong>, and the promise of{" "}
+            <strong style={{color:pal.goldT}}>€1,000 arriving in five years</strong> pulled back to today.
             One factor, 1.07⁵, does both journeys.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
             color:pal.ink,lineHeight:1.5}}>
-            Which journey ends up <b style={{color:pal.blue}}>further from €1,000</b>, counted in euros?
+            Which journey ends up <b style={{color:pal.blueT}}>further from €1,000</b>, counted in euros?
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
             {[
@@ -1299,8 +1527,8 @@ function QF_S1({next,dark}){
             ].map(({id,t})=>(
               <motion.button key={id} whileHover={{scale:1.01,x:2}} whileTap={{scale:0.985}}
                 onClick={()=>setPred(id)}
-                style={{textAlign:"left",padding:"0.65rem 0.85rem",borderRadius:10,cursor:"pointer",
-                  fontFamily:"'Fraunces',serif",fontSize:"1.15rem",lineHeight:1.62,color:pal.ink,
+                style={{textAlign:"left",padding:"0.65rem 0.85rem",borderRadius:12,cursor:"pointer",
+                  fontFamily:"'Fraunces',serif",fontSize:"1.2rem",lineHeight:1.62,color:pal.ink,
                   background:pred===id?(dark?`${pal.blue}18`:`${pal.blue}0c`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
                   border:`2px solid ${pred===id?pal.blue:pal.bdr}`}}>
                 {t}
@@ -1308,11 +1536,11 @@ function QF_S1({next,dark}){
             ))}
           </div>
           <motion.button whileHover={pred?{scale:1.02,y:-1}:{}} whileTap={pred?{scale:0.97}:{}}
-            onClick={()=>{if(pred)setRan(true)}}
-            style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",
+            onClick={()=>{if(!pred||ran)return; predTally.mark(pred==="fwd", true); setRan(true)}}
+            style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",
               cursor:pred?"pointer":"default",opacity:pred?1:0.45,
-              background:pal.blue,color:"#fff",fontFamily:"'Fraunces',serif",
-              fontSize:"1rem",fontWeight:700,
+              background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
+              fontSize:"1.12rem",fontWeight:700,
               boxShadow:pred?`0 4px 14px ${pal.blue}44`:"none"}}>
             {pred?"Commit, and run both →":"Pick one to commit to"}
           </motion.button>
@@ -1322,15 +1550,15 @@ function QF_S1({next,dark}){
           style={{display:"flex",flexDirection:"column",gap:"0.65rem"}}>
 
           {/* The verdict on what they said, before any working */}
-          <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+          <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
             borderLeft:`3px solid ${pred==="fwd"?pal.teal:pal.gold}`,
             background:pred==="fwd"?(dark?`${pal.teal}12`:`${pal.teal}0a`):(dark?`${pal.gold}12`:`${pal.gold}0a`),
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
             {pred==="fwd"
-              ?<><strong style={{color:pal.teal}}>Forward, and you called it.</strong> The margin is not arbitrary either: it is the growth factor itself.</>
+              ?<><strong style={{color:pal.tealT}}>Forward, and you called it.</strong> The margin is not arbitrary either: it is the growth factor itself.</>
               :pred==="back"
-              ?<><strong style={{color:pal.gold}}>Forward, in fact.</strong> Dividing takes a smaller bite than multiplying adds, and the two figures below say by exactly how much.</>
-              :<><strong style={{color:pal.gold}}>Forward, by a clear margin.</strong> Multiplying and dividing by one factor undo each other, which is not the same as moving the same distance: each acts on a different amount.</>}
+              ?<><strong style={{color:pal.goldT}}>Forward, in fact.</strong> Dividing takes a smaller bite than multiplying adds, and the two figures below say by exactly how much.</>
+              :<><strong style={{color:pal.goldT}}>Forward, by a clear margin.</strong> Multiplying and dividing by one factor undo each other, which is not the same as moving the same distance: each acts on a different amount.</>}
           </div>
 
           {/* Both trips, side by side, from the one amount */}
@@ -1341,14 +1569,14 @@ function QF_S1({next,dark}){
               {k:"back",head:"Back",sub:"later → today",col:pal.gold,op:"÷",
                val:backVal,foot:`−${eur(Math.round(loss))} taken off`},
             ].map(({k,head,sub,col,op,val,foot})=>(
-              <div key={k} style={{flex:1,minWidth:148,borderRadius:11,overflow:"hidden",
+              <div key={k} style={{flex:1,minWidth:148,borderRadius:12,overflow:"hidden",
                 border:`1.5px solid ${col}45`}}>
                 <div style={{padding:"0.4rem 0.85rem",background:dark?`${col}10`:`${col}07`,
                   borderBottom:`1px solid ${col}25`,display:"flex",flexWrap:"wrap",
                   justifyContent:"space-between",alignItems:"baseline",gap:"0.35rem"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",
-                    fontWeight:700,color:col}}>{head}</span>
-                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"0.9rem",
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                    fontWeight:700,color:TXT(col, dark)}}>{head}</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"0.93rem",
                     color:pal.ink2,fontStyle:"italic"}}>{sub}</span>
                 </div>
                 {/* The two readouts the reader is told to watch while
@@ -1357,61 +1585,61 @@ function QF_S1({next,dark}){
                     The gap line wears its card's colour, so the euro
                     figure and the amount it moved read as one thing. */}
                 <div style={{padding:"0.65rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",color:pal.ink2}}>
-                    {eur(amt)} {op} (1.{String(rate).padStart(2,"0")})^{years} =
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>
+                    {eur(amt)} {op} (1.{String(rate).padStart(2,"0")}){sup(years)} =
                   </div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.9rem",
-                    fontWeight:800,color:col,lineHeight:1.2}}>{eur(Math.round(val))}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                    fontWeight:700,color:col}}>{foot}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
+                    fontWeight:800,color:TXT(col, dark),lineHeight:1.2}}>{eur(Math.round(val))}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                    fontWeight:700,color:TXT(col, dark)}}>{foot}</div>
                 </div>
               </div>
             ))}
           </div>
 
-          <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+          <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-            <strong style={{color:pal.blue}}>{eur(Math.round(gain))}</strong> ÷{" "}
-            <strong style={{color:pal.gold}}>{eur(Math.round(loss))}</strong> ={" "}
-            <strong style={{color:pal.teal}}>{(gain/loss).toFixed(3)}</strong>, and the growth factor
-            (1+r)ᵗ is <strong style={{color:pal.teal}}>{growth.toFixed(3)}</strong>. The same one.
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+            <strong style={{color:pal.blueT}}>{eur(Math.round(gain))}</strong> ÷{" "}
+            <strong style={{color:pal.goldT}}>{eur(Math.round(loss))}</strong> ={" "}
+            <strong style={{color:pal.tealT}}>{(gain/loss).toFixed(3)}</strong>, and the growth factor
+            (1+r)ᵗ is <strong style={{color:pal.tealT}}>{growth.toFixed(3)}</strong>. The same one.
             Both journeys move by the same share of something, and forward that something is the
             money you are holding, while back it is the smaller sum you would need today.
           </div>
 
           {/* Dials, now that there is a claim for them to test */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.72}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
             Change the amount, the rate, the horizon. Both figures move, and their ratio lands on the
             factor every single time.
           </div>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",alignItems:"flex-end"}}>
             <div style={{flex:1,minWidth:130}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
                 color:pal.ink2,textTransform:"uppercase",marginBottom:"0.3rem"}}>Amount (€)</div>
-              <input value={amtStr}
+              <input value={amtStr} aria-label="Amount in euros"
                 onChange={e=>setAmtStr(e.target.value.replace(/\D/g,"").slice(0,7))}
                 onKeyDown={e=>{if(e.key==="Enter")submit()}}
                 inputMode="numeric"
                 style={{width:"100%",padding:"0.5rem 0.65rem",borderRadius:9,
                   border:`2px solid ${pal.bdr}`,background:dark?"#12141c":"#fff",
-                  color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
                   fontWeight:700,outline:"none",textAlign:"center",boxSizing:"border-box"}}/>
             </div>
             <motion.button whileHover={{scale:1.04,y:-1}} whileTap={{scale:0.95}}
               onClick={submit}
               style={{padding:"0.55rem 1.1rem",borderRadius:9,border:"none",cursor:"pointer",
-                background:pal.blue,color:"#fff",fontFamily:"'DM Mono',monospace",
-                fontSize:"1rem",fontWeight:700,
+                background:pal.blueF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                fontSize:"1.12rem",fontWeight:700,
                 boxShadow:`0 4px 14px ${pal.blue}44`}}>
               Use it →
             </motion.button>
           </div>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",alignItems:"flex-end"}}>
             <div style={{flex:1}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-                color:pal.teal,textTransform:"uppercase",marginBottom:"0.3rem"}}>
-                Rate <span style={{color:pal.ink2,fontWeight:400,fontSize:"0.8rem"}}>(r)</span>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:pal.tealT,textTransform:"uppercase",marginBottom:"0.3rem"}}>
+                Rate <span style={{color:pal.ink2,fontWeight:400,fontSize:"0.93rem"}}>(r)</span>
               </div>
               {/* A selector pill row declares its border once. Writing
                   `border:"none"` and then a real border in the same style
@@ -1421,10 +1649,10 @@ function QF_S1({next,dark}){
               <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
                 {[4,5,7,8,10].map(r=>(
                   <motion.button key={r} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setRate(r)}
-                    style={{padding:"0.45rem 0.65rem",borderRadius:8,cursor:"pointer",
-                      fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:rate===r?700:400,
-                      background:rate===r?pal.teal:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                      color:rate===r?"#fff":pal.ink,
+                    style={{padding:"0.45rem 0.65rem",borderRadius:6,cursor:"pointer",
+                      fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:rate===r?700:400,
+                      background:rate===r?pal.tealF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                      color:TXT(rate===r?"#fff":pal.ink, dark),
                       border:`1.5px solid ${rate===r?pal.teal:pal.bdr}`}}>
                     {r}%
                   </motion.button>
@@ -1432,17 +1660,17 @@ function QF_S1({next,dark}){
               </div>
             </div>
             <div style={{flex:1}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-                color:pal.red,textTransform:"uppercase",marginBottom:"0.3rem"}}>
-                Years <span style={{color:pal.ink2,fontWeight:400,fontSize:"0.8rem"}}>(t)</span>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:pal.redT,textTransform:"uppercase",marginBottom:"0.3rem"}}>
+                Years <span style={{color:pal.ink2,fontWeight:400,fontSize:"0.93rem"}}>(t)</span>
               </div>
               <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
                 {[3,5,10,20,30].map(y=>(
                   <motion.button key={y} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setYears(y)}
-                    style={{padding:"0.45rem 0.65rem",borderRadius:8,cursor:"pointer",
-                      fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:years===y?700:400,
+                    style={{padding:"0.45rem 0.65rem",borderRadius:6,cursor:"pointer",
+                      fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:years===y?700:400,
                       background:years===y?pal.red:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                      color:years===y?"#fff":pal.ink,
+                      color:TXT(years===y?"#fff":pal.ink, dark),
                       border:`1.5px solid ${years===y?pal.red:pal.bdr}`}}>
                     {y}y
                   </motion.button>
@@ -1459,15 +1687,53 @@ function QF_S1({next,dark}){
     {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        FV = PV(1+r)ᵗ. PV = FV/(1+r)ᵗ. The discount rate r is the price of time.
-        Every financial instrument (bonds, mortgages, options) is an application of these two equations.
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        {/* FOUR DEFINITIONS, TWO EQUATIONS, A CLAIM AND A SUM, ALL IN ONE
+            PARAGRAPH. Eighty-five words of founding material run together,
+            so the eye had nowhere to land and the one sentence worth
+            remembering, that a discount rate is the price of time, arrived
+            buried between an equals sign and an arithmetic check. A glossary
+            is a list, so it is a list; the two equations are the chapter, so
+            they are set as equations; and the claim gets the line it earns. */}
+        {/* A FOUR-ENTRY GLOSSARY USED TO STAND HERE — FV, PV, t, r, each
+            with its meaning — followed by the two equations as finished
+            objects. Four letters to learn and two formulas to hold, which
+            is exactly the shape of the thing Simone wants rooted out of
+            this project: information passed across, rather than a reason
+            understood. Nothing is removed below; the same four letters and
+            the same two equations are here. They simply arrive in the order
+            a curious person would ask for them: what actually happens to
+            the money, what that means you multiply by, and only then the
+            shorthand. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>
+          Where that comes from, so it never has to be remembered.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+          A euro invested at 7% is worth 1.07 euro a year later. That is one multiplication, by{" "}
+          <b style={{color:pal.blueT}}>1.07</b>. Leave it a second year and the same thing
+          happens to the new amount, so you multiply by 1.07 again. Nothing else is going on.
+          After t years you have multiplied by <b style={{color:pal.blueT}}>(1 + r)</b> exactly{" "}
+          <b style={{color:pal.blueT}}>t times</b>, and writing that down is the first of the two
+          formulas above.
+        </div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.3rem"}}>
+          The second is not a second formula. If going forwards means multiplying by (1 + r) t
+          times, then going backwards means dividing by it t times, which is how you answer{" "}
+          <i>what is a sum promised in five years worth to me today</i>. One statement, read in
+          two directions.
+        </div>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.8rem"}}>
+          On the choice above, 1000 × 1.07⁵ = 1,403, so the two offers are very nearly a coin
+          flip. Bonds, mortgages and options are all one of these two equations wearing a
+          different name.
+        </div>
       </div>
       <Badge dark={dark} label="time value of money · PV · FV · discount rate · compounding · discounting"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Interest that earns interest →"/>
     </motion.div>
   </>
 }
@@ -1476,16 +1742,30 @@ function QF_S1({next,dark}){
 // Hoisted out of the JSX below so the button list and the response panel read
 // the same two entries, instead of the responses living inside a map that
 // never renders them.
+// The question used to ask WHICH balance the bank charges interest on, and the
+// two stat cards above it answer that in almost the same words, "interest
+// charged on the whole balance" against "on the original €1,000 only", with the
+// heading answering it a third time. The question moves on to what year 2
+// actually pays, which nothing ungated on the slide prints.
+// The two labels used to gloss their own amounts, "the same as in year 1"
+// against "a little more than in year 1", which hands a reader the direction
+// to pick before any arithmetic happens. Bare amounts leave the choice to
+// the computation, and the glosses are still there in the responses, where
+// they belong.
 const Y2_CHOICES=[
-  {id:"orig",label:"€1,000, the original deposit only",
-   response:"That is simple interest. The €70 you earned in year 1 sits idle, earning nothing. You are leaving money on the table every single year."},
-  {id:"all",label:"€1,070, the deposit plus the interest already earned",
-   response:"Exactly. Your €70 of year-1 interest now earns 7% too, which is €4.90 extra, just because it stayed in the account."},
+  {id:"orig",label:"€70",
+   response:"That is simple interest: the €70 from year 1 sits idle and earns nothing. Year 2 pays €74.90, because the 7% is charged on the whole €1,070."},
+  {id:"all",label:"€74.90",
+   response:"Exactly. 7% of €1,070 is €74.90. The extra €4.90 is your year-1 interest earning interest, and nothing else on this slide is doing any work."},
 ]
 
 function QF_S2({next,dark}){
   const pal=P(dark)
   const[phase,setPhase]=useState(0)
+  // The six parts after the opening question, each asked for: 1=what the
+  // four numbers mean  2=the years one at a time  3=the formula  4=adding
+  // interest more often than once a year  5=the chart  6=the question.
+  const[stage,setStage]=useState(0)
   const[picked,setPicked]=useState(null)
   const[rate,setRate]=useState(7)
   const[years,setYears]=useState(30)
@@ -1508,21 +1788,53 @@ function QF_S2({next,dark}){
   const maxC=yData[yData.length-1].comp
   const finalC=yData[yData.length-1].comp
   const finalS=yData[yData.length-1].simp
-  const keyRows=[0,1,2,5,10,20,30].filter(y=>y<=years)
+  const keyRows=[...new Set([0,1,2,5,10,20,30,years])].filter(y=>y<=years).sort((a,b)=>a-b)
+
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
 
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
        text:"The trick is not the rate, it is never touching the interest you already earned."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
+      {/* "Einstein called compound interest the eighth wonder of the world"
+          is a quote Einstein never said: it has no source earlier than
+          mid-century advertising copy, and the earliest printings credit
+          nobody at all. Handing a learner a fabricated authority on a slide
+          about spotting financial nonsense was the wrong way round. The line
+          is better without the borrowed name, and the myth itself is the
+          more interesting fact. */}
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Compound Interest">
-        Einstein called it<br/>
-        <span style={{color:pal.blue}}>the eighth wonder of the world.</span>
+        Your interest<br/>
+        <span style={{color:pal.blueT}}>earns interest of its own.</span>
       </SlideEyebrow>
+      {/* THE THREAD: one quiet line saying where the reader has just come
+          from. Every chapter wears the same shape for it, so it reads as a
+          hand-off rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        A euro today and a euro in a year are different quantities: that is the axiom you just
+        bought. <b style={{color:pal.sandT,fontWeight:800}}>Now leave it running and watch what it does unsupervised.</b>
+      </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
         lineHeight:1.6,marginBottom:"0.7rem"}}>
-        Not nuclear energy, not relativity. Your interest earning interest.
+        That one sentence is the whole mechanism, and over a lifetime it does <b style={{color:pal.sandT,fontWeight:800}}>more work than most of the clever trades anybody will try to sell you</b>.
+      </div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem",
+        borderLeft:`3px solid ${pal.gold}`,paddingLeft:"0.8rem"}}>
+        You have seen this one pinned on Einstein, the eighth wonder of the world.{" "}
+        <strong style={{color:pal.goldT,fontWeight:800}}>He never said it.</strong>{" "}
+        It shows up in 1920s American advertising with no author, and his name was glued on
+        later. Finance attracts invented authority. The arithmetic below needs none of it.
       </div>
       {/* The two numbers that make the point are the hero here, side by
           side, with the gap between them named underneath, rather than
@@ -1540,27 +1852,35 @@ function QF_S2({next,dark}){
         ].map(({col,head,val,sub})=>(
           <div key={head} style={{borderRadius:12,padding:"0.75rem 0.9rem",textAlign:"center",
             border:`2px solid ${col}`,background:dark?`${col}14`:`${col}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-              letterSpacing:"0.08em",textTransform:"uppercase",color:col}}>{head}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
-              color:col,lineHeight:1.25}}>{val}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.4}}>{sub}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark)}}>{head}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+              color:TXT(col, dark),lineHeight:1.25}}>{val}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.4}}>{sub}</div>
           </div>
         ))}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"1rem"}}>
         Same €1,000, same 7%, same 30 years. The €4,512 between them came from one
         decision: letting the interest stay in the account and work.
       </div>
     </motion.div>
 
-    {/* The question that unlocks everything. */}
-    {phase===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+    {/* THE QUESTION STAYS, instead of being swapped out for the answer.
+        Written {phase===0}, answering unmounted the question and the
+        reader's own pick, and what arrived was the definition of compound
+        interest, which is the thing the question is about. */}
+    {<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
+      {/* The stem used to carry the whole calculation: the €1,070 balance,
+          the rate it is charged at and the fact that it is charged on all
+          of it leave nothing to work out but 7% of a number already
+          printed. It names the deposit, the rate and the one decision the
+          slide is about, and stops there. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.9,marginBottom:"0.9rem"}}>
-        You invest €1,000 at 7% per year. After year 1 you have €1,070.
-        In year 2, what does the bank calculate interest on?
+        You invest €1,000 at 7% per year and leave the interest in the account.
+        How much interest does year 2 pay?
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.9rem"}}>
         {/* The choice is recorded and its own response is shown in the
@@ -1572,8 +1892,8 @@ function QF_S2({next,dark}){
         {Y2_CHOICES.map(({id,label})=>(
           <motion.button key={id} whileHover={{scale:1.02,x:4}} whileTap={{scale:0.97}}
             onClick={()=>{setPicked(id);setPhase(1)}}
-            style={{padding:"0.8rem 1rem",borderRadius:11,cursor:"pointer",
-              textAlign:"left",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            style={{padding:"0.8rem 1rem",borderRadius:12,cursor:"pointer",
+              textAlign:"left",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               background:dark?`${pal.blue}0e`:`${pal.blue}07`,
               color:pal.ink,border:`1.5px solid ${pal.blue}35`,lineHeight:1.6}}>
             {label}
@@ -1595,40 +1915,55 @@ function QF_S2({next,dark}){
         // React style object the shorthand resets every side, so the reverse
         // order silently throws the 4px accent edge away.
         return(
-          <div style={{padding:"0.75rem 1rem",borderRadius:11,marginBottom:"0.85rem",
+          <div style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"0.85rem",
             background:dark?`${col}12`:`${col}08`,
-            border:`1.5px solid ${col}35`,borderLeft:`4px solid ${col}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>
+            borderTop: `1.5px solid ${col}35`, borderRight: `1.5px solid ${col}35`, borderBottom: `1.5px solid ${col}35`,borderLeft:`4px solid ${col}`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.25rem"}}>
               {right?"That is the one":"Not the one"}
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
               {chosen.response}
             </div>
           </div>
         )
       })()}
 
+
+      {/* ONE PRESS, ONE THING. Answering the opening question used to put
+          six things on the screen together: this verdict, the insight box,
+          the year-by-year table, the formula, the card about compounding
+          more often than once a year, and the chart you can pull about.
+          Each waits for the reader to ask for it. */}
+      <ContinueButton dark={dark} done={stage>=1} step={1} of={6} onClick={()=>setStage(1)}
+        color={pal.blue} label="What those four numbers mean"/>
+
+      {stage>=1&&<>
       {/* The key insight box */}
       <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.85rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         border:`2px solid ${pal.blue}45`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           With compound interest, the bank calculates interest on{" "}
-          <strong style={{color:pal.blue}}>the entire running total</strong>: principal plus
+          <strong style={{color:pal.blueT}}>the entire running total</strong>: principal plus
           every euro of interest ever earned. Your interest earns interest.
           That interest earns interest. Every year the base grows, and the growth grows with it.
         </div>
       </div>
+      </>}
 
+      {stage>=1&&<ContinueButton dark={dark} done={stage>=2} step={2} of={6} onClick={()=>setStage(2)}
+        color={pal.blue} label="The years, one at a time"/>}
+
+      {stage>=2&&<>
       {/* Year-by-year table */}
-      <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.blue}40`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
           borderBottom:`1.5px solid ${pal.blue}25`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,color:pal.blue,marginBottom:"0.2rem"}}>
-            €1,000 at 7%, year by year
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.blueT,marginBottom:"0.2rem"}}>
+            {eur(principal)} at {rate}%, year by year
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.28rem",marginTop:"0.4rem"}}>
             {[
@@ -1637,10 +1972,10 @@ function QF_S2({next,dark}){
               {col:pal.gold, label:"On interest",  note:"portion earned on prior interest, not original principal"},
             ].map(({col,label,note})=>(
               <div key={label} style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-                <div style={{width:12,height:12,borderRadius:4,background:col,flexShrink:0}}/>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
-                  color:col,minWidth:90}}>{label}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.0rem",
+                <div style={{width:12,height:12,borderRadius:2,background:col,flexShrink:0}}/>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                  color:TXT(col, dark),minWidth:90}}>{label}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",
                   color:pal.ink2,fontStyle:"italic"}}>{note}</span>
               </div>
             ))}
@@ -1653,14 +1988,15 @@ function QF_S2({next,dark}){
             const stripeBg=rowIdx%2===0
               ?(dark?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.015)")
               :"transparent"
-            return<div key={y} style={{display:"grid",gridTemplateColumns:"60px 1fr 1fr 1fr",
-              padding:"0.7rem 1rem",borderBottom:`1px solid ${pal.bdr}30`,
+            return<div key={y} style={{display:"grid",
+              gridTemplateColumns:"clamp(42px,13vw,60px) 1fr 1fr 1fr",
+              padding:"0.7rem clamp(0.5rem,2.6vw,1rem)",borderBottom:`1px solid ${pal.bdr}30`,
               background:stripeBg}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-                fontWeight:700,color:isStart?pal.ink2:pal.ink}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                fontWeight:700,color:TXT(isStart?pal.ink2:pal.ink, dark)}}>
                 {isStart?"Start":y}
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem,3.6vw,1.25rem)",
                 fontWeight:700,color:pal.ink}}>
                 {eur(Math.round(d.comp))}
               </div>
@@ -1668,39 +2004,44 @@ function QF_S2({next,dark}){
                   earned on interest, so both interest columns sit at the
                   body floor instead of carrying the smallest number in
                   their own row. */}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                fontWeight:isStart?400:700,color:isStart?pal.ink2:pal.blue}}>
-                {isStart?"–":"+"+eur(Math.round(d.intThisYear))}
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem,3.6vw,1.25rem)",
+                fontWeight:isStart?400:700,color:TXT(isStart?pal.ink2:pal.blue, dark)}}>
+                {isStart?"·":"+"+eur(Math.round(d.intThisYear))}
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                fontWeight:isStart?400:700,color:isStart?pal.ink2:pal.gold}}>
-                {isStart?"–":d.intOnInt<0.5?"–":"+"+eur(Math.round(d.intOnInt))}
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem,3.6vw,1.25rem)",
+                fontWeight:isStart?400:700,color:TXT(isStart?pal.ink2:pal.gold, dark)}}>
+                {isStart?"·":d.intOnInt<0.5?"·":"+"+eur(Math.round(d.intOnInt))}
               </div>
             </div>
           })}
         </div>
       </div>
+      </>}
 
+      {stage>=2&&<ContinueButton dark={dark} done={stage>=3} step={3} of={6} onClick={()=>setStage(3)}
+        color={pal.blue} label="The formula it all adds up to"/>}
+
+      {stage>=3&&<>
       {/* The formula, colored, with the legend beside it. */}
-      <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.75rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
         border:`2px solid ${pal.blue}40`}}>
         <div style={{padding:"0.55rem 1rem",background:dark?`${pal.blue}12`:`${pal.blue}08`,
           borderBottom:`1px solid ${pal.blue}25`,fontFamily:"'DM Mono',monospace",
-          fontSize:"0.82rem",fontWeight:700,color:pal.blue,textTransform:"uppercase",letterSpacing:"0.07em"}}>
+          fontSize:"0.93rem",fontWeight:700,color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           The formula
         </div>
-        <div style={{padding:"1rem 1.1rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
+        <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
           display:"flex",gap:"2rem",alignItems:"center",flexWrap:"wrap"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-            fontSize:"2.1rem",lineHeight:1,whiteSpace:"nowrap",flexShrink:0}}>
-            <span style={{color:pal.blue}}>A</span>
-            <span style={{color:pal.ink2,margin:"0 0.15em",fontSize:"1.6rem"}}>=</span>
-            <span style={{color:pal.gold}}>P</span>
+            fontSize:"2rem",lineHeight:1,whiteSpace:"nowrap",flexShrink:0}}>
+            <span style={{color:pal.blueT}}>A</span>
+            <span style={{color:pal.ink2,margin:"0 0.15em",fontSize:"1.7rem"}}>=</span>
+            <span style={{color:pal.goldT}}>P</span>
             <span style={{color:pal.ink2,margin:"0 0.1em",fontSize:"1.5rem"}}>·</span>
-            <span style={{color:pal.ink2,fontSize:"1.9rem"}}>(1+</span>
-            <span style={{color:pal.teal,fontSize:"1.9rem"}}>r</span>
-            <span style={{color:pal.ink2,fontSize:"1.9rem"}}>)</span>
-            <sup style={{color:pal.red,fontSize:"1.15rem",position:"relative",top:"-0.9em",lineHeight:0}}>t</sup>
+            <span style={{color:pal.ink2,fontSize:"2rem"}}>(1+</span>
+            <span style={{color:pal.tealT,fontSize:"2rem"}}>r</span>
+            <span style={{color:pal.ink2,fontSize:"2rem"}}>)</span>
+            <sup style={{color:pal.redT,fontSize:"1.2rem",position:"relative",top:"-0.9em",lineHeight:0}}>t</sup>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.28rem",flex:1,minWidth:180}}>
             {[
@@ -1710,15 +2051,30 @@ function QF_S2({next,dark}){
               {s:"t",col:pal.red,  d:"years, living in the exponent"},
             ].map(({s,col,d})=>(
               <div key={s} style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                  fontWeight:700,color:col,width:18,flexShrink:0}}>{s}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>{d}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  fontWeight:700,color:TXT(col, dark),width:18,flexShrink:0}}>{s}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>{d}</span>
               </div>
             ))}
           </div>
         </div>
+        {/* THE SAME EQUATION UNDER NEW LETTERS. The last slide wrote this as
+            FV = PV(1+r)^t and this one writes A = P(1+r)^t, which is one
+            equation and two naming habits. Saying so costs a line and saves
+            the reader from learning it twice. */}
+        <div style={{padding:"0.65rem 1rem",borderTop:`1.5px solid ${pal.bdr}`,
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          You have met this equation already, under other letters: P is the present value and
+          A the future one. Finance renames it depending on who is asking, and the arithmetic
+          never changes.
+        </div>
       </div>
+      </>}
 
+      {stage>=3&&<ContinueButton dark={dark} done={stage>=4} step={4} of={6} onClick={()=>setStage(4)}
+        color={pal.teal} label="Nothing says once a year"/>}
+
+      {stage>=4&&<>
       {/* A(1+r) to the t compounds once a year because a bank chose to;
           nothing in the mathematics requires it. Ask what happens as the
           compounding gets more and more frequent and the answer is a
@@ -1728,25 +2084,29 @@ function QF_S2({next,dark}){
           100% for one year, which is the cleanest possible statement of
           where e comes from. The continuous 30-year figure below matches
           the 7,612 euro annual figure this slide opens with. */}
-      <div style={{borderRadius:14,padding:"1rem 1.15rem",marginBottom:"0.85rem",
+      <div className="kaus-cardx" style={{borderRadius:12,padding:"1rem 1.15rem",marginBottom:"0.85rem",
         border:`2px solid ${pal.teal}`,background:dark?`${pal.teal}12`:`${pal.teal}07`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.teal,marginBottom:"0.45rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.45rem"}}>
           Past the textbook: where this formula is actually going
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.55rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
           color:pal.ink,lineHeight:1.35,marginBottom:"0.7rem"}}>
-          Nothing says interest has to be added <span style={{color:pal.teal}}>once a year</span>.
+          Nothing says interest has to be added <span style={{color:pal.tealT}}>once a year</span>.
           So what if you add it more often?
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
           Split the year into n pieces and pay r/n each time, and the formula becomes{" "}
-          <b style={{color:pal.teal}}>A = P(1 + r/n)^(nt)</b>. Each piece is smaller, but there are
+          <b style={{color:pal.tealT}}>A = P(1 + r/n)<sup>nt</sup></b>. Each piece is smaller, but there are
           more of them, so it is not obvious whether you come out ahead. Take the cleanest possible
-          case, <b style={{color:pal.gold}}>€1 at 100% for one year</b>, and watch:
+          case, <b style={{color:pal.goldT}}>€1 at 100% for one year</b>, and watch:
         </div>
-        <div style={{borderRadius:11,overflow:"hidden",marginBottom:"0.75rem",
+        <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.75rem",
           border:`1.5px solid ${pal.teal}55`}}>
+          {/* THREE FIXED COLUMNS RAN 18px OFF A 247px ROW, and the column
+              that lost was the one carrying the number the table exists
+              for. The row wraps at phone width and the type follows the
+              viewport. */}
           {[
             {n:"once a year",f:"(1 + 1)¹",v:"€2.000000",hi:false},
             {n:"twice a year",f:"(1 + 1/2)²",v:"€2.250000",hi:false},
@@ -1754,66 +2114,75 @@ function QF_S2({next,dark}){
             {n:"daily",f:"(1 + 1/365)³⁶⁵",v:"€2.714567",hi:false},
             {n:"every instant",f:"limit as n → ∞",v:"€2.718281…",hi:true},
           ].map(({n,f,v,hi},i)=>(
-            <div key={n} style={{display:"grid",gridTemplateColumns:"1fr 1fr auto",
-              gap:"0.5rem",alignItems:"baseline",padding:"0.5rem 0.8rem",
+            <div key={n} style={{display:"grid",
+              gridTemplateColumns:"repeat(auto-fit,minmax(min(96px,100%),auto))",
+              gap:"0.2rem 0.5rem",alignItems:"baseline",padding:"0.5rem 0.6rem",
               borderBottom:i<4?`1px solid ${pal.bdr}55`:"none",
               background:hi?(dark?`${pal.teal}20`:`${pal.teal}12`):(dark?"rgba(0,0,0,0.15)":"rgba(255,255,255,0.6)")}}>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",
-                color:hi?pal.teal:pal.ink2,fontWeight:hi?800:500}}>{n}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{fixExp(f)}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:hi?"1.25rem":"1.1rem",
-                fontWeight:800,color:hi?pal.teal:pal.ink}}>{v}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1rem,3.8vw,1.18rem)",
+                color:TXT(hi?pal.teal:pal.ink2, dark),fontWeight:hi?800:500}}>{n}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1rem,3.8vw,1.22rem)",color:pal.ink2}}>{fixExp(f)}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:hi?"clamp(1.02rem,3.9vw,1.25rem)":"clamp(0.95rem,3.6vw,1.1rem)",
+                fontWeight:800,color:TXT(hi?pal.teal:pal.ink, dark)}}>{v}</span>
             </div>
           ))}
         </div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
-          It does not run away. It <b style={{color:pal.teal}}>converges</b>, and the number it
-          converges on is <b style={{color:pal.teal}}>2.718281828…</b>, which is{" "}
-          <b style={{color:pal.teal}}>e</b>. That is not a coincidence and it is not a finance
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+          It does not run away. It <b style={{color:pal.tealT}}>converges</b>, and the number it
+          converges on is <b style={{color:pal.tealT}}>2.718281828…</b>, which is{" "}
+          <b style={{color:pal.tealT}}>e</b>. That is not a coincidence and it is not a finance
           fact: this limit is the <em>definition</em> of e. The constant at the heart of calculus
           was first met by people asking exactly the question you just asked, about money.
         </div>
-        <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2.2rem",
-          fontWeight:800,color:pal.teal,lineHeight:1.3,letterSpacing:"-0.02em",
+        <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
+          fontWeight:800,color:pal.tealT,lineHeight:1.3,letterSpacing:"-0.02em",
           marginBottom:"0.55rem"}}>
-          A = P·e^(rt)
+          A = P·e<sup style={{fontSize:"0.58em"}}>rt</sup>
         </div>
-        <div style={{fontSize:"1.18rem",color:pal.ink2,lineHeight:1.72,marginBottom:"0.65rem"}}>
-          Continuous compounding, and the ceiling that all the others are climbing toward. Your
-          €1,000 at 7% for 30 years reaches <b style={{color:pal.blue}}>€7,612</b> compounded
-          annually and <b style={{color:pal.teal}}>€8,166</b> compounded continuously. Every
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.65rem"}}>
+          Continuous compounding, and the ceiling that all the others are climbing towards. Your
+          €1,000 at 7% for 30 years reaches <b style={{color:pal.blueT}}>€7,612</b> compounded
+          annually and <b style={{color:pal.tealT}}>€8,166</b> compounded continuously. Every
           compounding frequency a bank could ever offer lands between those two.
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.6rem"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
           <div style={{borderRadius:12,padding:"0.8rem 0.95rem",
             border:`1.5px solid ${pal.blue}66`,background:dark?`${pal.blue}12`:`${pal.blue}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:800,
-              color:pal.blue,marginBottom:"0.25rem"}}>Why it matters here</div>
-            <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.6}}>
-              Bonds, options and anything priced by a model use e^(rt), not (1+r)ᵗ. Black-Scholes,
-              later in this module, is built on it.
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              color:pal.blueT,marginBottom:"0.25rem"}}>Why it matters here</div>
+            {/* The second sentence named a thing the reader has not met and
+                a page they have not reached. The card's job is to say why
+                e^rt matters, and it does that without the promise. */}
+            <div className="kaus-prose" style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+              Bonds, options and anything priced by a model use e<sup>rt</sup>, not (1+r)ᵗ. Every
+              pricing model you will ever meet is written in it.
             </div>
           </div>
           <div style={{borderRadius:12,padding:"0.8rem 0.95rem",
             border:`1.5px solid ${pal.gold}66`,background:dark?`${pal.gold}12`:`${pal.gold}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:800,
-              color:pal.gold,marginBottom:"0.25rem"}}>Why it matters everywhere</div>
-            <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.6}}>
-              Anything whose growth is proportional to its own size follows e^(rt): populations,
-              radioactivity, cooling coffee, a charging battery. Compound interest is the discrete
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              color:pal.goldT,marginBottom:"0.25rem"}}>Why it matters everywhere</div>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+              <strong style={{color:pal.blueT}}>Anything whose growth is proportional to its own size follows e<sup>rt</sup></strong>: populations,
+              radioactivity, an epidemic in its first week. Compound interest is the discrete
               cousin of all of them.
             </div>
           </div>
         </div>
       </div>
+      </>}
 
+      {stage>=4&&<ContinueButton dark={dark} done={stage>=5} step={5} of={6} onClick={()=>setStage(5)}
+        color={pal.blue} label="Compound against simple, on a chart"/>}
+
+      {stage>=5&&<>
       {/* Compound vs simple playground */}
-      <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.85rem",
+      <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
         border:`1.5px solid ${pal.bdr}`}}>
         <div style={{padding:"0.55rem 1rem",
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
           borderBottom:`1px solid ${pal.bdr}`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           Compound vs simple
         </div>
@@ -1824,47 +2193,47 @@ function QF_S2({next,dark}){
           display:"flex",flexDirection:"column",gap:"0.55rem"}}>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",alignItems:"flex-end"}}>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-                color:pal.blue,textTransform:"uppercase",marginBottom:"0.3rem"}}>Principal (€)</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:pal.blueT,textTransform:"uppercase",marginBottom:"0.3rem"}}>Principal (€)</div>
               <div style={{display:"flex",gap:"0.3rem"}}>
-                <input value={principalStr}
+                <input value={principalStr} aria-label="Principal in euros"
                   onChange={e=>setPrincipalStr(e.target.value.replace(/\D/g,"").slice(0,7))}
                   onKeyDown={e=>{if(e.key==="Enter")submit()}}
                   inputMode="numeric"
-                  style={{width:85,padding:"0.4rem 0.55rem",borderRadius:8,
+                  style={{width:85,padding:"0.4rem 0.55rem",borderRadius:6,
                     border:`1.5px solid ${pal.blue}45`,background:dark?"#12141c":"#fff",
-                    color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+                    color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                     fontWeight:700,outline:"none",textAlign:"center"}}/>
                 <motion.button whileHover={{scale:1.06}} whileTap={{scale:0.93}} onClick={submit}
-                  style={{padding:"0.4rem 0.7rem",borderRadius:8,border:"none",cursor:"pointer",
-                    background:pal.blue,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700}}>→</motion.button>
+                  style={{padding:"0.4rem 0.7rem",borderRadius:6,border:"none",cursor:"pointer",
+                    background:pal.blueF,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>→</motion.button>
               </div>
             </div>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-                color:pal.blue,textTransform:"uppercase",marginBottom:"0.3rem"}}>Rate</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:pal.blueT,textTransform:"uppercase",marginBottom:"0.3rem"}}>Rate</div>
               <div style={{display:"flex",gap:"0.25rem"}}>
                 {[4,5,7,10,15].map(r=>(
                   <motion.button key={r} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setRate(r)}
-                    style={{padding:"0.38rem 0.52rem",borderRadius:7,cursor:"pointer",
-                      fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:rate===r?700:400,
-                      background:rate===r?pal.blue:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                      color:rate===r?"#fff":pal.ink,border:`1.5px solid ${rate===r?pal.blue:pal.bdr}`}}>
+                    style={{padding:"0.38rem 0.52rem",borderRadius:6,cursor:"pointer",
+                      fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:rate===r?700:400,
+                      background:rate===r?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                      color:TXT(rate===r?"#fff":pal.ink, dark),border:`1.5px solid ${rate===r?pal.blue:pal.bdr}`}}>
                     {r}%
                   </motion.button>
                 ))}
               </div>
             </div>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,
-                color:pal.blue,textTransform:"uppercase",marginBottom:"0.3rem"}}>Years</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:pal.blueT,textTransform:"uppercase",marginBottom:"0.3rem"}}>Years</div>
               <div style={{display:"flex",gap:"0.25rem"}}>
                 {[10,20,30,40].map(y=>(
                   <motion.button key={y} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setYears(y)}
-                    style={{padding:"0.38rem 0.52rem",borderRadius:7,cursor:"pointer",
-                      fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:years===y?700:400,
-                      background:years===y?pal.blue:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                      color:years===y?"#fff":pal.ink,border:`1.5px solid ${years===y?pal.blue:pal.bdr}`}}>
+                    style={{padding:"0.38rem 0.52rem",borderRadius:6,cursor:"pointer",
+                      fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:years===y?700:400,
+                      background:years===y?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                      color:TXT(years===y?"#fff":pal.ink, dark),border:`1.5px solid ${years===y?pal.blue:pal.bdr}`}}>
                     {y}y
                   </motion.button>
                 ))}
@@ -1877,11 +2246,22 @@ function QF_S2({next,dark}){
               change. Two end totals alone leave the shape of the claim
               invisible. Colours match the bars below: blue compound, gold
               simple. */}
-          <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.bdr}`,
+          <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.bdr}`,
             background:dark?"#0a0c14":"#f8f9fc",marginBottom:"0.2rem"}}>
-            <svg viewBox="0 0 320 182" style={{width:"100%",display:"block"}}>
+            {/* The two end totals are printed beside this chart. What the
+                chart alone holds is the SHAPE of the difference: one line
+                straight, one bending away from it, and a shaded wedge
+                between them that is not there at the start and widens the
+                whole way. The wedge is the interest earning interest, and
+                it is the only thing on the slide that makes compounding a
+                picture rather than a pair of numbers. */}
+            <svg role="img" aria-label={`A chart over ${years} years starting from ${principal} euro at ${rate} per cent. A straight gold line climbs steadily: that is simple interest. A blue curve leaves the same starting point, keeps pace at first and then bends away upward, ending at ${Math.round(principal*Math.pow(1+rate/100,years))} euro against the straight line’s ${Math.round(principal*(1+rate/100*years))}. The space between the two is shaded, starting at nothing and widening every year.`}
+              viewBox="0 0 360 182" style={{width:"100%",display:"block"}}>
               {(()=>{
-                const X0=42,X1=308,Y0=16,Y1=140
+                // X0 = 82, not 42: the y-axis maximum is right-anchored at
+                // X0 − 6, and at 42 a six-glyph label already started at
+                // x = −7 and lost its euro sign off the left edge.
+                const X0=82,X1=348,Y0=16,Y1=140
                 const px=t=>X0+(t/years)*(X1-X0)
                 const py=v=>Y1-(v/maxC)*(Y1-Y0)
                 const N=48
@@ -1910,9 +2290,9 @@ function QF_S2({next,dark}){
                   <line x1={px(years)-2} y1={py(finalC)} x2={px(years)-2} y2={py(finalS)}
                     stroke={pal.blue} strokeWidth="2" strokeDasharray="4,3" opacity="0.9"/>
                   <text x={X0+6} y={Y0+12} fontSize="13" fontFamily="monospace"
-                    fill={pal.blue} fontWeight="700">compound, a curve</text>
+                    fill={TXT(pal.blue, dark)} fontWeight="700">compound, a curve</text>
                   <text x={X0+6} y={Y0+28} fontSize="13" fontFamily="monospace"
-                    fill={pal.gold} fontWeight="700">simple, a straight line</text>
+                    fill={TXT(pal.gold, dark)} fontWeight="700">simple, a straight line</text>
                   <text x={X1} y={Y1+16} fontSize="12" fontFamily="monospace" textAnchor="end"
                     fill={dark?"rgba(255,255,255,0.5)":"rgba(0,0,0,0.45)"}>{years} years</text>
                   <text x={X0} y={Y1+16} fontSize="12" fontFamily="monospace"
@@ -1920,7 +2300,7 @@ function QF_S2({next,dark}){
                   <text x={X0-6} y={Y0+5} fontSize="12" fontFamily="monospace" textAnchor="end"
                     fill={dark?"rgba(255,255,255,0.5)":"rgba(0,0,0,0.45)"}>{eur(Math.round(maxC))}</text>
                   <text x={(px(years)+X0)/2} y={Y1+30} fontSize="14" fontFamily="monospace"
-                    textAnchor="middle" fill={pal.blue} fontWeight="700">
+                    textAnchor="middle" fill={TXT(pal.blue, dark)} fontWeight="700">
                     the shaded gap = {eur(Math.round(finalC-finalS))}
                   </text>
                 </>
@@ -1928,7 +2308,7 @@ function QF_S2({next,dark}){
             </svg>
           </div>
           {[
-            {label:"Compound",val:finalC,col:pal.blue,formula:`${eur(principal)} × (1.${String(rate).padStart(2,"0")})^${years}`},
+            {label:"Compound",val:finalC,col:pal.blue,formula:`${eur(principal)} × (1.${String(rate).padStart(2,"0")})${sup(years)}`},
             {label:"Simple",val:finalS,col:pal.gold,formula:`${eur(principal)} × (1 + ${rate/100} × ${years})`},
           ].map(({label,val,col,formula})=>(
             <div key={label}>
@@ -1938,8 +2318,8 @@ function QF_S2({next,dark}){
                   live-value size rather than sitting smaller than the
                   axis labels in the chart above them. */}
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"0.2rem"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,color:col}}>{label}</span>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",color:col,fontWeight:800}}>{eur(Math.round(val))}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(col, dark)}}>{label}</span>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",color:TXT(col, dark),fontWeight:800}}>{eur(Math.round(val))}</span>
               </div>
               <div style={{height:28,borderRadius:6,overflow:"hidden",
                 background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"}}>
@@ -1947,19 +2327,23 @@ function QF_S2({next,dark}){
                   transition={{duration:0.7,ease:"easeOut"}}
                   style={{height:"100%",background:col,opacity:0.78,borderRadius:6}}/>
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",color:pal.ink2,marginTop:"0.18rem"}}>{formula}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.18rem"}}>{formula}</div>
             </div>
           ))}
           <div style={{padding:"0.55rem 0.85rem",borderRadius:9,
             background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
             Compound earns{" "}
-            <strong style={{color:pal.blue}}>{eur(Math.round(finalC-finalS))} more</strong>,{" "}
+            <strong style={{color:pal.blueT}}>{eur(Math.round(finalC-finalS))} more</strong>,{" "}
             {((finalC-finalS)/(finalS-principal)*100).toFixed(0)}% more interest than simple,
             from nothing but reinvesting.
           </div>
         </div>
       </div>
+      </>}
+
+      {stage>=5&&<ContinueButton dark={dark} done={stage>=6} step={6} of={6} onClick={()=>setStage(6)}
+        color={pal.blue} label="Now one with the rate and the term moved"/>}
     </motion.div>}
 
     {/* The three givens are chips, the asked-for thing is its own emphasised
@@ -1968,20 +2352,20 @@ function QF_S2({next,dark}){
         built from and the hint keeps the move, that repeating a multiplication is
         not the same as multiplying once, so the two do not say the same thing
         twice. */}
-    {phase>=1&&<MCQ dark={dark} topic="Rate in the base, time in the exponent"
+    {stage>=6&&<MCQ dark={dark} topic="Rate in the base, time in the exponent"
       accent={pal.blue} flavour="trap"
-      coachTip="The rate and the term can be put together in several ways that all look like arithmetic, and only one is what a bank actually does each year."
+      coachTip="Four ways to combine a rate and a term, all of them plausible. Only one is what a bank does each year."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
           {["P = €8,000","r = 9% per year","t = 15 years"].map(t=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
-          Compounded annually, what is the <b style={{color:pal.blue}}>final amount</b>?
+          Compounded annually, what is the <b style={{color:pal.blueT}}>final amount</b>?
         </div>
       </>}
       /* All three options name the operation in the same shape. Only the
@@ -1993,6 +2377,11 @@ function QF_S2({next,dark}){
         `${eur(Math.round(8000*(1+0.09*15)))}, using simple interest`,
         `${eur(Math.round(8000*1.09*15))}, multiplying by rate and years`,
       ]}
+      wrongNotes={[
+        null,
+        "Simple interest pays only on the original 8,000, year after year. Compounding pays on everything sitting in the account, the interest already earned included.",
+        "That multiplies by the rate once and then by 15, which is neither simple nor compound. The years belong in the exponent, not beside it.",
+      ]}
       correct={0}
       explanation={<ExSteps dark={dark} accent={pal.blue} steps={[
         <>Time goes upstairs: A = P(1+r)ᵗ = 8000 × 1.09¹⁵ ≈ <strong>{eur(Math.round(8000*Math.pow(1.09,15)))}</strong>.</>,
@@ -2001,20 +2390,20 @@ function QF_S2({next,dark}){
       ]}/>}
       takeaway="Time lives in the exponent. A rate only ever lives in the base. That single structural fact is why doubling the years beats doubling the rate, and why every long-horizon decision in finance is secretly a decision about t."
       hint="Build the growth factor for a single year first, then ask what fifteen years of that does to it. Repeating a multiplication fifteen times is a different operation from multiplying by fifteen."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Two of these three pay the 9% on the original 8000 every year and never on the interest it earned. Ask of your answer whether year fifteen earns anything on years one to fourteen.")}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         A = P(1+r)ᵗ. Each year the entire balance earns interest, prior interest included.
-        t sits in the exponent and not in front of it, and that is the whole reason time wins.
+        t sits in the exponent and not in front of it, and that is why time wins.
       </div>
       <Badge dark={dark} label="compound interest · A = P(1+r)ᵗ · exponential growth · simple vs compound"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Doubling time, in your head →"/>
     </motion.div>}
   </>
 }
@@ -2025,106 +2414,144 @@ function QF_S3({next,dark}){
   const[guessYears,setGuessYears]=useState("")
   const[guessSubmitted,setGuessSubmitted]=useState(false)
   const[revealed,setRevealed]=useState(false)
-  const[playRate,setPlayRate]=useState(6)
+  // The playground used to open on 6%, the rate the guess card asks about, so
+  // the guess was answered three times over before anybody touched it. It opens
+  // on 8% instead: a rate the clean-division chips already print as 9y, so the
+  // readout gives nothing away, and the one rate where the shortcut is almost
+  // exact, which is the right place to start a sweep that ends in drift.
+  const[playRate,setPlayRate]=useState(8)
   const[ans,setAns]=useState(null)
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
-  const exact6=Math.log(2)/Math.log(1.06)
+  // 5%, because the slide works out 6% twice in prose and in the chips, and
+  // never works out 5% anywhere.
+  const exact5=Math.log(2)/Math.log(1.05)
   const playExact=Math.log(2)/Math.log(1+playRate/100)
   const play72=72/playRate
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"One division, no calculator, and you know the doubling time at any rate."},
+       text:"There is a shortcut on this slide that I still use, and it does not need a calculator."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="The Rule of 72">
         Nobody taught me this one,<br/>
-        <span style={{color:pal.blue}}>and I am still annoyed about it.</span>
+        <span style={{color:pal.blueT}}>and I am still annoyed about it.</span>
       </SlideEyebrow>
       {/* The whole slide is about one number, so 72 is the hero, with the
           division it stands for written beside it, and the two paragraphs
           become a lead line plus one chip per claim. The question card
           directly below asks itself, so nothing here announces it. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-        lineHeight:1.6,marginBottom:"0.7rem"}}>
-        One division, done in your head, gives the doubling time of any investment at any rate.
+      {/* THE THREAD: one quiet line saying where the reader has just come
+          from. Every chapter wears the same shape for it, so it reads as a
+          hand-off rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Compounding needed a formula and something to compute it with. It also answers to <b style={{color:pal.sandT,fontWeight:800}}>one division you can do in a queue</b>, and nobody mentions it.
       </div>
+      {/* FIVE SENTENCES FOR ONE CLAIM, before anything happens: Pi says
+          "there is a shortcut on this slide that I still use, and it does
+          not need a calculator", the heading says nobody taught it, the
+          hand-off says "one division you can do in a queue", this line said
+          it again, and the three chips under the formula say "no
+          calculator, no formula, one number divided by the rate". The chips
+          sit on the formula, so the chips keep it. */}
       <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.5rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
           color:pal.ink,lineHeight:1.15,letterSpacing:"-0.02em"}}>
-          <span style={{color:pal.blue}}>72</span> ÷ rate = years to double
+          <span style={{color:pal.blueT}}>72</span> ÷ rate = years to double
         </div>
       </div>
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",justifyContent:"center",marginBottom:"0.9rem"}}>
         {["No calculator","No formula","One number divided by the rate"].map(t=>(
-          <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,
-            color:pal.blue,padding:"0.35rem 0.85rem",borderRadius:999,
+          <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+            color:pal.blueT,padding:"0.35rem 0.85rem",borderRadius:999,
             border:`1.5px solid ${pal.blue}55`,background:dark?`${pal.blue}12`:`${pal.blue}08`}}>{t}</span>
         ))}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"1rem"}}>
         And why it works is where the real mathematics begins.
       </div>
     </motion.div>
 
-    {/* Guess. */}
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+    {/* Guess. The rate asked here must be one no card below works out: 6% is
+        printed as 69.3 ÷ 6 = 11.55 in the derivation and as 6% → 12y in the
+        clean-division row, so asking about 6% handed the answer over twice
+        before the reader could commit to anything. */}
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.blue}45`,
       boxShadow:dark?`0 6px 24px ${pal.blue}18`:`0 4px 16px ${pal.blue}0e`}}>
       <div style={{padding:"0.75rem 1.1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
-          At 6% annual return, how many years to double?
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+          At 5% annual return, how many years to double?
         </div>
       </div>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?"#0e1018":"#fafcff"}}>
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0e1018":"#fafcff"}}>
         {!guessSubmitted&&<>
           <div style={{display:"flex",gap:"0.5rem",alignItems:"center",marginBottom:"0.2rem"}}>
-            <input value={guessYears}
+            <input value={guessYears} aria-label="Your guess, in years"
               onChange={e=>setGuessYears(e.target.value.replace(/\D/g,"").slice(0,2))}
               onKeyDown={e=>{if(e.key==="Enter"&&guessYears)setGuessSubmitted(true)}}
               inputMode="numeric" placeholder="?"
-              style={{width:72,padding:"0.5rem",borderRadius:10,
+              style={{width:72,padding:"0.5rem",borderRadius:12,
                 border:`2px solid ${pal.blue}50`,background:dark?"#12141c":"#fff",
-                color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.65rem",
+                color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
                 fontWeight:700,outline:"none",textAlign:"center"}}/>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>years</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>years</div>
             <motion.button whileHover={{scale:1.06,y:-1}} whileTap={{scale:0.93}}
               onClick={()=>{if(guessYears)setGuessSubmitted(true)}}
               /* A bare arrow gives no idea what committing the guess
                  does, so the label says it. */
-              style={{padding:"0.5rem 1.1rem",borderRadius:10,border:"none",cursor:"pointer",
-                background:pal.blue,color:"#fff",fontFamily:"'DM Mono',monospace",
-                fontSize:"0.95rem",fontWeight:700}}>Lock in my guess →</motion.button>
+              style={{padding:"0.5rem 1.1rem",borderRadius:12,border:"none",cursor:"pointer",
+                background:pal.blueF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                fontSize:"1.03rem",fontWeight:700}}>Lock in my guess →</motion.button>
           </div>
         </>}
         {guessSubmitted&&(()=>{
-          const g=parseInt(guessYears), close=Math.abs(g-exact6)<=2
+          const g=parseInt(guessYears), close=Math.abs(g-exact5)<=2
           return<>
             <motion.div initial={{opacity:0,scale:0.97}} animate={{opacity:1,scale:1}}
-              style={{padding:"0.75rem 0.9rem",borderRadius:11,marginBottom:"0.65rem",
+              style={{padding:"0.75rem 0.9rem",borderRadius:12,marginBottom:"0.65rem",
                 background:close?(dark?`${pal.blue}18`:`${pal.blue}0c`):(dark?`${pal.gold}12`:`${pal.gold}08`),
                 border:`1.5px solid ${close?pal.blue:pal.gold}50`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
-                color:close?pal.blue:pal.gold,marginBottom:"0.2rem"}}>
-                {close?"Sharp instinct.":"The exact answer is 11.9 years."}
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                color:TXT(close?pal.blue:pal.gold, dark),marginBottom:"0.2rem"}}>
+                {/* The miss headline had 11.9 typed into it, which is now the
+                    wrong rate's answer. It reads off the same constant the
+                    line below it does, so the two can never disagree. */}
+                {close?"Sharp instinct.":`The exact answer is ${exact5.toFixed(1)} years.`}
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.75}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
                 {close
-                  ?`You said ${g}. Exact: ${exact6.toFixed(1)} years. There is a mental shortcut that gets you there in one second.`
-                  :`You said ${g}. Exact: ${exact6.toFixed(1)} years. There is a shortcut that makes this trivial, and its derivation is beautiful.`}
+                  ?`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second.`
+                  :`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second, and a single constant is doing all the work in it.`}
               </div>
             </motion.div>
+            {/* A CONTINUE IS NOT A QUESTION. The page says in ungated prose
+                "and why it works is where the real mathematics begins", and
+                then put the exponential argument and the ln(2) derivation
+                behind this. It stays as a way of marking where you are, and
+                the derivation below no longer waits for it. */}
             {!revealed&&<motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.96}}
               onClick={()=>setRevealed(true)}
-              style={{width:"100%",padding:"0.7rem",borderRadius:11,border:"none",cursor:"pointer",
-                background:pal.blue,color:"#fff",fontFamily:"'DM Mono',monospace",
-                fontSize:"0.95rem",fontWeight:700}}>
+              style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",cursor:"pointer",
+                background:pal.blueF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                fontSize:"1.03rem",fontWeight:700}}>
               show me the mathematics →
             </motion.button>}
           </>
@@ -2133,7 +2560,7 @@ function QF_S3({next,dark}){
     </div>
 
     {/* The derivation */}
-    {guessSubmitted&&revealed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
+    {<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
       style={{display:"flex",flexDirection:"column",gap:"0.6rem",marginBottom:"0.85rem"}}>
 
       {/* Why does doubling take a specific time? */}
@@ -2141,7 +2568,7 @@ function QF_S3({next,dark}){
         <div style={{padding:"0.6rem 1rem",
           background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
           borderBottom:`1.5px solid ${pal.blue}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:pal.blue,lineHeight:1.4}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.blueT,lineHeight:1.4}}>
           Why does doubling take a precise, predictable amount of time?
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"#0e1018":"#fafcff"}}>
@@ -2150,139 +2577,237 @@ function QF_S3({next,dark}){
               at heading size, the instance as its own evidence line, and
               the conclusion on a tinted strip, rather than six flat
               uniform lines. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.8,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,
             marginBottom:"0.55rem"}}>
             Each year, your money grows by the same percentage. That percentage is always applied
             to the <em>current</em> total, which itself grows every year.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink,
             lineHeight:1.5,marginBottom:"0.55rem"}}>
             This creates an exponential curve, and exponential curves{" "}
-            <span style={{color:pal.blue}}>always take the same amount of time to double</span>,
+            <span style={{color:pal.blueT}}>always take the same amount of time to double</span>,
             regardless of where they start.
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink,
             padding:"0.5rem 0.8rem",borderRadius:9,marginBottom:"0.55rem",
             background:dark?`${pal.blue}12`:`${pal.blue}08`,border:`1.5px solid ${pal.blue}35`}}>
             €100 at 7% doubles in the same time as €1,000,000 at 7%.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,
-            borderLeft:`3px solid ${pal.blue}`,paddingLeft:"0.75rem"}}>
-            The starting amount is irrelevant. <strong style={{color:pal.blue}}>Only the rate matters.</strong>
-          </div>
+          {/* The line above it, €100 at 7% doubling in the same time as a
+              million at 7%, IS "the starting amount is irrelevant, only the
+              rate matters", in numbers the reader can check. */}
         </div>
       </div>
 
+
+    </motion.div>}
+
+    {/* The challenge is gated on the reveal. The tip reads the option list rather
+        than summarising the section above and the ExNote below, which both
+        already make the 72 against 69.3 point. */}
+    {guessSubmitted&&revealed&&<MCQ dark={dark} topic="Doubling time in your head"
+      accent={pal.gold} flavour="quick"
+      coachTip="Higher rate, shorter wait, always. Hold each option against that before you divide anything."
+      q={<>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+          color:pal.goldT,lineHeight:1.2,marginBottom:"0.4rem"}}>16% per year</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+          color:pal.ink,lineHeight:1.5}}>
+          No calculator. How long until the fund <b style={{color:pal.goldT}}>doubles</b>?
+        </div>
+      </>}
+      /* All three options name only the operation; the division is the
+         ExFormula below. An option that shows its arithmetic while the
+         others do not reads as the worked one. */
+      options={[
+        "4.5 years, dividing the constant by the rate",
+        "16 years, the same as the interest rate percentage",
+        "9 years, dividing the constant by half the rate",
+      ]}
+      wrongNotes={[
+        null,
+        "Rate and doubling time move AGAINST each other: a higher rate doubles the money sooner. The two happen to read the same near 8.5% and nowhere else.",
+        "72 ÷ 8 is the doubling time for 8 per cent, not for 16. The rate goes into the division whole.",
+      ]}
+      correct={0}
+      explanation={<>
+        <ExFormula dark={dark} accent={pal.gold} formula="72 ÷ 16 = 4.5 years"
+          caption={<>The exact answer is ln(2)/ln(1.16) = 4.67 years, so the shortcut lands two months early on a four-and-a-half-year wait.</>}/>
+        <ExNote dark={dark} accent={pal.teal} label="Why 72 and not the honest 69.3">
+          69.3 ÷ 16 = 4.33, which is further from 4.67 than 4.5 is. Rounding the constant up compensates for the ln(1+r) ≈ r approximation: two errors pointing opposite ways, and somebody noticed. 72 also lands on a clean half here, which never hurt a shortcut.
+        </ExNote>
+      </>}
+      takeaway="Doubling time falls as the rate rises, so the two move against each other. They cross once, near 8.5%, where the years and the rate happen to read the same, and everywhere else an answer that matches them has confused a division for a coincidence."
+      hint="Estimate before you calculate. Money growing at 16% a year is up roughly a sixth annually, so doubling should land in a handful of years rather than a decade and a half. That alone strikes one option off the list."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("16 years because the rate is 16 is a coincidence mistaken for a method. At 24% the same reasoning would give you 24 years, when the real wait is a little over three.")}}}
+    />}
+
+    {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+      <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
+        border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        {/* JSX eats the newline before a bold run, so the full stop and the
+            bold text need the space written in or they render joined. */}
+        t = ln(2)/ln(1+r). Approximation: ln(1+r)≈r gives t≈69.3/rate%.{" "}
+        <strong style={{color:pal.blueT}}>Round to 72 for exact integer division at common rates</strong>: under 1% off around
+        6% to 10%, drifting either side of that.
+      </div>
+      <Badge dark={dark} label="rule of 72 · natural logarithm · Taylor approximation · doubling time"/>
+      <SlideVerdict dark={dark}/>
+      <Next dark={dark} onClick={next} label="Where the 72 comes from →"/>
+    </motion.div>}
+  </>
+}
+
+//  S4: Mortgages & Annuities 
+// ── Halving the rate, and watching the product land ─────────────────────────
+// THE ROW USED TO BE THREE FIXED CHIPS AND A "?" THAT NEVER ANSWERED.
+// The slide's whole claim is that rate times doubling-time is nearly
+// constant and settling on something, and it asked the reader to believe
+// three printed products and then take 69.3 from the algebra underneath.
+// Halving is one press now, the numbers are computed rather than typed
+// (t = ln2 / ln(1+r), product = 100r·t), and the reader is the one who
+// keeps halving until it stops moving. Nothing here is rounded into
+// agreement: 85.5, 77.7, 73.6, 71.5, 70.4 is the real sequence, falling.
+function HalveChain({ dark }){
+  const pal = P(dark)
+  const [n, setN] = useState(3)
+  const [landed, setLanded] = useState(false)
+  const rows = Array.from({ length: n }, (_, i) => {
+    const r = 0.5 / Math.pow(2, i)
+    const t = Math.log(2) / Math.log(1 + r)
+    return { pct: r * 100, t, prod: r * 100 * t }
+  })
+  const chip = (strong) => ({
+    padding:"0.4rem 0.7rem", borderRadius:9,
+    border:`${strong?2:1.5}px solid ${strong?pal.gold:pal.gold+"45"}`,
+    background: strong ? (dark?`${pal.gold}20`:`${pal.gold}14`) : (dark?`${pal.gold}12`:`${pal.gold}08`),
+    fontFamily:"'DM Mono',monospace", fontSize:strong?"1.2rem":"1.12rem",
+    fontWeight:strong?800:700, color:strong?pal.goldT:pal.ink,
+  })
+  return <div>
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"0.4rem", alignItems:"center" }}>
+      {rows.map((r, i) => (
+        <React.Fragment key={i}>
+          <motion.div initial={i > 2 ? { opacity:0, scale:0.8 } : false}
+            animate={{ opacity:1, scale:1 }} style={chip(false)}>
+            {/* +toFixed trims its own zeros, so 12.5 does not print as
+                12.50 beside 6.25 and 3.125. */}
+            {+r.pct.toFixed(3)}% × {r.t.toFixed(1)}y
+            {" = "}<span style={{ color:pal.goldT }}>{r.prod.toFixed(1)}</span>
+          </motion.div>
+          <span aria-hidden="true" style={{ color:pal.ink2, fontFamily:"'DM Mono',monospace" }}>→</span>
+        </React.Fragment>
+      ))}
+      {landed
+        ? <motion.div initial={{ opacity:0, scale:0.8 }} animate={{ opacity:1, scale:1 }}
+            style={chip(true)}>69.3</motion.div>
+        : <motion.button type="button" whileTap={{ scale:0.95 }}
+            onClick={() => { if (n < 5) setN(n + 1); else setLanded(true) }}
+            style={{ ...chip(true), cursor:"pointer", minHeight:44 }}>
+            {n < 5 ? "halve it again" : "so where does it land?"}
+          </motion.button>}
+    </div>
+    {landed && <div style={{ marginTop:"0.5rem", fontFamily:"'Fraunces',serif",
+      fontSize:"1.2rem", color:pal.ink2, lineHeight:1.7 }}>
+      It never stops falling and it never gets past 69.3. Keep halving for ever and that is
+      the number you are left with.
+    </div>}
+  </div>
+}
+
+function QF_S3B({next, dark}) {
+  const pal=P(dark)
+  const[playRate,setPlayRate]=useState(8)
+  const playExact=Math.log(2)/Math.log(1+playRate/100)
+  const play72=72/playRate
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"exploring",eyebrow:"Coach Pi",
+       text:"Bankers divided by 72 for centuries before anybody checked where the 72 came from. It holds up, and here is why."},
+    ]}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.gold, dark),marginBottom:"0.3rem"}}>
+      Where the 72 comes from
+    </div>
       {/* The shortcut: intuition, not formula. */}
       <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.gold}45`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?`${pal.gold}12`:`${pal.gold}08`,
           borderBottom:`1.5px solid ${pal.gold}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:pal.gold,lineHeight:1.4}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.goldT,lineHeight:1.4}}>
           So how do you find the doubling time without a calculator?
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
           {/* The sequence is three genuine halvings, each one checked,
-              and the product is shown shrinking toward something rather
+              and the product is shown shrinking towards something rather
               than asserted constant: 85, then 78, then 74, so the reader
               reaches the next paragraph already asking what it is
               settling on. Doubling at 10% takes 7.3 years, not 10, and a
               10-year figure would contradict the 69.3 the next paragraph
               derives, since 69.3 divided by 10 is 6.9. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.92}}>
+          {/* The three rates and the three times were spelled out here AND
+              printed in the chips underneath, so the reader read the same
+              six numbers twice and the chips became decoration. The
+              sentence keeps the anchor and the pattern; the figures belong
+              to the row that multiplies them. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.92}}>
             Start from what you know: at 100% a year your money doubles in exactly 1 year.
-            Halve the rate to 50% and it takes 1.7 years. Halve again to 25% and it takes 3.1.
-            Again to 12.5% and it takes 5.9. Each halving of the rate very nearly{" "}
-            <strong style={{color:pal.gold}}>doubles the time</strong>, which means their product
-            hardly moves. Multiply each pair out and watch it:
+            Now halve the rate, and keep halving it. Each halving very nearly{" "}
+            <strong style={{color:pal.goldT}}>doubles the time</strong>, which means the two
+            of them multiply out to almost the same number every time. Watch it:
           </div>
-          <div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem",alignItems:"center"}}>
-            {[["50%","1.7y","85"],["25%","3.1y","78"],["12.5%","5.9y","74"]].map(([r,t,p],i)=>(
-              <React.Fragment key={r}>
-                <div style={{padding:"0.4rem 0.7rem",borderRadius:9,
-                  border:`1.5px solid ${pal.gold}45`,background:dark?`${pal.gold}12`:`${pal.gold}08`,
-                  fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.ink}}>
-                  {r} × {t} = <span style={{color:pal.gold}}>{p}</span>
-                </div>
-                {i<2&&<span style={{color:pal.ink2,fontFamily:"'DM Mono',monospace"}}>→</span>}
-              </React.Fragment>
-            ))}
-            <span style={{color:pal.ink2,fontFamily:"'DM Mono',monospace"}}>→</span>
-            <div style={{padding:"0.4rem 0.8rem",borderRadius:9,
-              border:`2px solid ${pal.gold}`,background:dark?`${pal.gold}20`:`${pal.gold}14`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,color:pal.gold}}>
-              ?
-            </div>
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.8}}>
-            The product is not constant: it falls as the rate falls, and it is clearly
-            heading somewhere. Where it lands is the whole rule.
-          </div>
+          <HalveChain dark={dark}/>
           {/* The constant 69.3 is derived here rather than handed over
               with the door closed on the reason: the derivation is two
               lines long. A hero line, a short derivation and a worked
               figure replace five flat lines. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.5}}>
-            So doubling time is <strong style={{color:pal.gold}}>that number ÷ rate</strong>, and
+            So doubling time is <strong style={{color:pal.goldT}}>that number ÷ rate</strong>, and
             the number those products are closing in on is not arbitrary.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-            Doubling means (1+r)ᵗ = 2, so t = ln2 ÷ ln(1+r). For the smallish rates real
-            investments pay, ln(1+r) is very nearly just r, which leaves{" "}
-            <strong style={{color:pal.gold}}>t ≈ ln2 ÷ r</strong>. And ln2 = 0.693, so in
-            percentage terms the constant is <strong style={{color:pal.gold}}>69.3</strong>. That
-            is the whole derivation, and it is worth knowing: it tells you the rule is an
-            approximation, and exactly which approximation.
+          {/* Three algebraic moves, and the sentence after them is the
+              reason they were worth reading. Run together they looked like
+              a formula someone was reciting; on the rail the reader can see
+              it is three short steps and that they could have taken them
+              themselves. */}
+          <ExSteps dark={dark} accent={pal.gold} steps={[
+            <>Doubling means (1+r)ᵗ = 2, so t = ln2 ÷ ln(1+r).</>,
+            <>For the smallish rates real investments pay, ln(1+r) is very nearly just r,
+              which leaves <strong style={{color:pal.goldT}}>t ≈ ln2 ÷ r</strong>.</>,
+            <>And ln2 = 0.693, so in percentage terms the constant is{" "}
+              <strong style={{color:pal.goldT}}>69.3</strong>.</>,
+          ]}/>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            That is the derivation, and it is worth knowing: it tells you the rule is
+            an approximation, and exactly which approximation.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.8}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
             At 6%: 69.3 ÷ 6 = 11.55 years, against an exact 11.9. Close enough to do while
             someone is still talking.
           </div>
         </div>
       </div>
 
-      {/* Why 72 specifically */}
-      <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.teal}45`}}>
-        <div style={{padding:"0.6rem 1rem",
-          background:dark?`${pal.teal}10`:`${pal.teal}07`,
-          borderBottom:`1.5px solid ${pal.teal}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:pal.teal,lineHeight:1.4}}>
-          Then why 72, not 69?
-        </div>
-        <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
-          display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.92}}>
-            Because 72 is a far more useful number than 69.3 in your head.
-            72 divides evenly by 2, 3, 4, 6, 8, 9 and 12, exactly the rates
-            people actually encounter. At each of those rates, you get a clean whole number instantly:
-          </div>
-          <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
-            {[[2,36],[3,24],[4,18],[6,12],[8,9],[9,8],[12,6]].map(([r,y])=>(
-              <div key={r} style={{padding:"0.35rem 0.75rem",borderRadius:8,
-                background:dark?`${pal.teal}14`:`${pal.teal}09`,
-                border:`1.5px solid ${pal.teal}35`,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:pal.teal}}>
-                {r}% → {y}y
-              </div>
-            ))}
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-            And there is an elegant bonus: the small rounding from 69.3 to 72
-            actually <em>corrects</em> for a slight inaccuracy in the approximation itself.
-            The two imprecisions cancel each other out.
-            That is why 72 is not merely convenient: it is genuinely more accurate than 69.
-          </div>
-        </div>
-      </div>
-
+      {/* ORDER SWAPPED, AND THE RUN IS WHY. The reader guessed a doubling
+          time, then met 3662px of unbroken reading before the next thing they
+          could touch: the derivation, then the 72-against-69.3 refinement,
+          then the sweep that proves the whole claim. The sweep is the
+          evidence, so it now comes straight after the derivation lands on
+          69.3, and the refinement reads as the consequence of what the sweep
+          has just shown rather than as a detour before it. 72 is not
+          introduced late by this: the slide's own headline formula is
+          72 / rate. */}
       {/* Try it: any rate. */}
       <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.blue}45`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?`${pal.blue}12`:`${pal.blue}08`,
           borderBottom:`1.5px solid ${pal.blue}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:pal.blue,lineHeight:1.4}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.blueT,lineHeight:1.4}}>
           Try it yourself
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
@@ -2292,8 +2817,8 @@ function QF_S3({next,dark}){
               approximation holds, which is the only thing that says when
               it can be trusted. Two bars and no stated purpose leave that
               to be inferred. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,lineHeight:1.65}}>
-            Sweep the whole row and watch the <b style={{color:pal.blue}}>gap between the two
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+            Sweep the whole row and watch the <b style={{color:pal.blueT}}>gap between the two
             bars</b>. It proves where the shortcut is safe: the two lines sit almost on top of each
             other across the rates real investments pay, and only pull apart at the extremes, which
             is exactly where nobody needs a mental shortcut anyway.
@@ -2301,10 +2826,10 @@ function QF_S3({next,dark}){
           <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
             {[2,3,4,5,6,7,8,9,10,12,15,18,24].map(r=>(
               <motion.button key={r} whileHover={{scale:1.1,y:-2,boxShadow:`0 4px 12px ${pal.blue}35`}} whileTap={{scale:0.93}} onClick={()=>setPlayRate(r)}
-                style={{padding:"0.35rem 0.6rem",borderRadius:8,cursor:"pointer",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:playRate===r?700:400,
-                  background:playRate===r?pal.blue:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                  color:playRate===r?"#fff":pal.ink,border:`1.5px solid ${playRate===r?pal.blue:pal.bdr}`,
+                style={{padding:"0.35rem 0.6rem",borderRadius:6,cursor:"pointer",
+                  fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:playRate===r?700:400,
+                  background:playRate===r?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                  color:TXT(playRate===r?"#fff":pal.ink, dark),border:`1.5px solid ${playRate===r?pal.blue:pal.bdr}`,
                   transition:"background 0.15s,border-color 0.15s"}}>
                 {r}%
               </motion.button>
@@ -2320,10 +2845,10 @@ function QF_S3({next,dark}){
               <div style={{padding:"0.75rem 0.9rem",background:dark?`${pal.blue}10`:`${pal.blue}07`,
                 display:"flex",alignItems:"baseline",gap:"0.6rem",flexWrap:"wrap"}}>
                 <span style={{fontSize:"1.3rem"}}>⏱️</span>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.9rem",fontWeight:700,color:pal.blue,lineHeight:1}}>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:700,color:pal.blueT,lineHeight:1}}>
                   {play72.toFixed(1)}
                 </span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>years to double at {playRate}%</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>years to double at {playRate}%</span>
               </div>
               <div style={{padding:"0.7rem 0.9rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
                 display:"flex",flexDirection:"column",gap:"0.4rem"}}>
@@ -2331,21 +2856,53 @@ function QF_S3({next,dark}){
                   {label:"Rule of 72",sub:`72 ÷ ${playRate}`,val:play72,col:pal.blue},
                   {label:"Exact",sub:`ln(2)/ln(1.${String(playRate).padStart(2,"0")})`,val:playExact,col:pal.teal},
                 ].map(({label,sub,val,col})=>(
-                  <div key={label} style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
+                  <div key={label} style={{display:"flex",alignItems:"center",
+                    gap:"clamp(0.3rem,1.8vw,0.55rem)"}}>
                     {/* This row is the whole point of the rate sweep, how
                         far the shortcut sits from the truth, so neither
                         its name nor its figure goes under 1rem. */}
-                    <div style={{width:92,flexShrink:0,fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,color:col}}>{label}</div>
-                    <div style={{flex:1,height:9,borderRadius:5,background:dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)",overflow:"hidden"}}>
-                      <motion.div initial={{width:0}} animate={{width:`${Math.min(100,(val/30)*100)}%`}}
+                    {/* 92px held "Exact" and not "Rule of 72", which needs
+                        108 at this size: the shortcut's row stood two lines
+                        tall beside a one-line row, on the pair the slide
+                        exists to set against each other. The name column now
+                        fits the longer name and the figure column, which only
+                        ever holds six characters and a y, gives back what it
+                        takes, so the bars keep their width. */}
+                    {/* AND AT 320 THE TWO FIXED COLUMNS WERE WIDER THAN
+                        THE ROW. 108 and 84 is 192 before the gaps, where
+                        this card has about 180 to give on the narrowest
+                        phone, so the bar was squeezed to nothing and
+                        "9.00y" printed 12px out past the card. Both
+                        columns and their type scale with the viewport and
+                        are back at full size by 390; the bar keeps
+                        whatever is left, which at 320 is a hint rather
+                        than a measure, and the two figures, which are the
+                        point of the row, stay whole. */}
+                    <div style={{width:"clamp(88px,28vw,108px)",flexShrink:0,whiteSpace:"nowrap",
+                      fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.88rem,4.6vw,1.12rem)",
+                      fontWeight:700,
+                      color:TXT(col, dark)}}>{label}</div>
+                    <div style={{flex:1,height:9,borderRadius:6,background:dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)",overflow:"hidden"}}>
+                      {/* Scaled to 36, the row's own maximum, not to a
+                          constant 30: at 2% both bars were over 30 and
+                          clamped to full width, so the biggest gap in the
+                          row showed as no gap. */}
+                      <motion.div initial={{width:0}} animate={{width:`${Math.min(100,(val/36)*100)}%`}}
                         transition={{duration:0.5,ease:"easeOut"}}
-                        style={{height:"100%",borderRadius:5,background:col}}/>
+                        style={{height:"100%",borderRadius:6,background:col}}/>
                     </div>
-                    <div style={{width:96,flexShrink:0,textAlign:"right",fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",fontWeight:800,color:col}}>{val.toFixed(2)}y</div>
+                    <div style={{width:"clamp(54px,17vw,84px)",flexShrink:0,textAlign:"right",
+                      whiteSpace:"nowrap",
+                      fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem,4.9vw,1.2rem)",
+                      fontWeight:800,
+                      color:TXT(col, dark)}}>{val.toFixed(2)}y</div>
                   </div>
                 ))}
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,marginTop:"0.15rem"}}>
-                  error: <strong style={{color:pal.gold}}>{Math.abs(play72-playExact).toFixed(2)} years</strong>, {Math.abs(play72-playExact)<0.3?"remarkably tight":"still a good mental estimate"}
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,marginTop:"0.15rem"}}>
+                  error: <strong style={{color:pal.goldT}}>{Math.abs(play72-playExact).toFixed(2)} years</strong>,{" "}
+                  <strong style={{color:pal.goldT}}>{(Math.abs(play72-playExact)/playExact*100).toFixed(1)}% off</strong>
+                  {(() => {const rel=Math.abs(play72-playExact)/playExact
+                    return rel<0.02?", remarkably tight":rel<0.05?", still a good mental estimate":", and this is where the shortcut starts to drift"})()}
                 </div>
               </div>
             </motion.div>
@@ -2353,64 +2910,49 @@ function QF_S3({next,dark}){
         </div>
       </div>
 
-    </motion.div>}
-
-    {/* The challenge is gated on the reveal. The tip reads the option list rather
-        than summarising the section above and the ExNote below, which both
-        already make the 72 against 69.3 point. */}
-    {guessSubmitted&&revealed&&<MCQ dark={dark} topic="Doubling time in your head"
-      accent={pal.gold} flavour="quick"
-      coachTip="The rule puts the rate underneath a fixed constant, so a higher rate has to come out as a shorter wait. Any move that grows with the rate is the wrong one."
-      q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.gold,lineHeight:1.2,marginBottom:"0.4rem"}}>9% per year</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5}}>
-          No calculator. How long until the fund <b style={{color:pal.gold}}>doubles</b>?
+      {/* Why 72 specifically */}
+      <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.teal}45`}}>
+        <div style={{padding:"0.6rem 1rem",
+          background:dark?`${pal.teal}10`:`${pal.teal}07`,
+          borderBottom:`1.5px solid ${pal.teal}28`,
+          fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.tealT,lineHeight:1.4}}>
+          Then why 72, not 69?
         </div>
-      </>}
-      /* All three options name only the operation; the division is the
-         ExFormula below. An option that shows its arithmetic while the
-         others do not reads as the worked one. */
-      options={[
-        "8 years, dividing the constant by the rate",
-        "9 years, the same as the interest rate percentage",
-        "18 years, multiplying the rate by the constant",
-      ]}
-      correct={0}
-      explanation={<>
-        <ExFormula dark={dark} accent={pal.gold} formula="72 ÷ 9 = 8 years"
-          caption={<>The exact answer is ln(2)/ln(1.09) = 8.04 years, so the shortcut is off by about a fortnight across eight years.</>}/>
-        <ExNote dark={dark} accent={pal.teal} label="Why 72 and not the honest 69.3">
-          69.3 ÷ 9 = 7.7, which is further from 8.04 than 8 is. Rounding the constant up compensates for the ln(1+r) ≈ r approximation: two errors pointing opposite ways, and somebody noticed. And 9 happens to divide 72 exactly, which never hurt a shortcut.
-        </ExNote>
-      </>}
-      takeaway="Doubling time falls as the rate rises, so the two are inversely related and never equal. Any answer where the years match the rate has confused a division for a coincidence."
-      hint="Estimate before you calculate. Money growing at 9% a year is up roughly a tenth annually, so doubling should land somewhere under a decade rather than near two. That alone strikes one option off the list."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />}
-
-    {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-      <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
-        border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        t = ln(2)/ln(1+r). Approximation: ln(1+r)≈r gives t≈69.3/rate%.
-        Round to 72 for exact integer division at common rates: under 1% off around
-        6–10%, drifting either side of that.
+        <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
+          display:"flex",flexDirection:"column",gap:"0.5rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.92}}>
+            Because 72 is a far more useful number than 69.3 in your head.{" "}
+            <strong style={{color:pal.goldT}}>72 divides evenly by 2, 3, 4, 6, 8, 9 and 12</strong>, exactly the rates
+            people actually encounter. At each of those rates, you get a clean whole number instantly:
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
+            {[[2,36],[3,24],[4,18],[6,12],[8,9],[9,8],[12,6]].map(([r,y])=>(
+              <div key={r} style={{padding:"0.35rem 0.75rem",borderRadius:6,
+                background:dark?`${pal.teal}14`:`${pal.teal}09`,
+                border:`1.5px solid ${pal.teal}35`,
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.tealT}}>
+                {r}% → {y}y
+              </div>
+            ))}
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+            And the rounding buys more than convenience: the small change from 69.3 to 72
+            actually <em>corrects</em> for a slight inaccuracy in the approximation itself, so
+            the two imprecisions cancel. Over the range anyone actually quotes, above about 4%,
+            72 is genuinely more accurate than 69.3. Below that the correction is overpaying and
+            plain 69.3 wins again.
+          </div>
+        </div>
       </div>
-      <Badge dark={dark} label="rule of 72 · natural logarithm · Taylor approximation · doubling time"/>
-      <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
-    </motion.div>}
+    <Next dark={dark} onClick={next} label="What a mortgage actually does →"/>
   </>
 }
 
-//  S4: Mortgages & Annuities 
 function QF_S4({next,dark}){
   const pal=P(dark)
   const[step,setStep]=useState(0)
   const[showTable,setShowTable]=useState(false)
+  const[pickYear,setPickYear]=useState(1)
   const[ans,setAns]=useState(null)
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
@@ -2437,7 +2979,13 @@ function QF_S4({next,dark}){
   }
   const amortData=amort()
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
        /* One line, which says something the reader can use on the first
@@ -2448,17 +2996,22 @@ function QF_S4({next,dark}){
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Mortgages & Annuities">
         Most people sign a mortgage<br/>
-        <span style={{color:pal.blue}}>without doing this calculation.</span>
+        <span style={{color:pal.blueT}}>without doing this calculation.</span>
       </SlideEyebrow>
       {/* The three terms of the deal are the thing worth showing, so they
           are chips, and the question the slide answers leads, instead of
           two lines telling the reader what the slide is about to do. */}
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.6rem"}}>
         {["Borrow €200,000","3.5% per year","25 years"].map(t=>(
-          <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-            color:pal.blue,padding:"0.35rem 0.8rem",borderRadius:999,
+          <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+            color:pal.blueT,padding:"0.35rem 0.8rem",borderRadius:999,
             border:`1.5px solid ${pal.blue}55`,background:dark?`${pal.blue}12`:`${pal.blue}08`}}>{t}</span>
         ))}
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
+        lineHeight:1.6,marginBottom:"1.1rem"}}>
+        Doubling time is compounding working for you. A mortgage is the identical arithmetic
+        pointed the other way: <b style={{color:pal.sandT,fontWeight:800}}>the bank’s money growing every month, and your payment trying to outrun it</b>.
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
         lineHeight:1.6,marginBottom:"1.1rem"}}>
@@ -2467,7 +3020,7 @@ function QF_S4({next,dark}){
     </motion.div>
 
     {/* STEP 0: month 1, shown as a question. */}
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.6rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
       border:`2px solid ${pal.blue}${step>=1?"70":"35"}`}}>
       <div style={{padding:"0.7rem 1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
@@ -2477,30 +3030,73 @@ function QF_S4({next,dark}){
           background:step>=1?pal.blue:"transparent",
           border:`2px solid ${pal.blue}`,flexShrink:0,
           display:"flex",alignItems:"center",justifyContent:"center"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
-            fontWeight:700,color:step>=1?"#fff":pal.blue}}>1</span>
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+            fontWeight:700,color:TXT(step>=1?"#fff":pal.blue, dark)}}>1</span>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
           Month 1: what actually happens?
         </div>
       </div>
       <div style={{padding:"0.85rem 1rem",background:dark?"#0e1018":"#fafcff"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.65rem"}}>
-          You owe €200,000 from day one. The bank immediately starts charging interest:
-          3.5% per year means <strong style={{color:pal.teal}}>3.5 ÷ 12 = 0.292%</strong> per month.
-          On €200,000 that comes to exactly <strong style={{color:pal.red}}>€{m1Int} in month 1</strong>.
+        {/* Pointing at a slide by number tells a reader nothing, and tells
+            them something wrong the moment they arrive from anywhere else, so
+            the nominal-against-effective gap is named for what it is. */}
+        {/* Two colons in one sentence and a capital A mid-sentence are
+            what is left of an earlier join: the charging-interest clause and
+            the nominal-rate definition are two statements, so they are
+            punctuated as two. */}
+        {/* THE GAP IS THE POINT OF THE SLIDE, AND IT WAS A CLAUSE. Two
+            rates, 3.5 and 3.56, sat four words apart inside a 76-word
+            paragraph, which is the one place a reader will never compare
+            them. Side by side, the gap is visible before the sentence
+            under them names it. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.5rem"}}>
+          You owe €200,000 from day one, and the bank starts charging interest at once.
+          A mortgage rate is quoted <em>nominally</em>, which is not the rate you pay.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.7rem"}}>
-          Your monthly payment covers the interest first.
-          Whatever is left over actually reduces what you owe.
-          So if you pay €1,001, only <strong style={{color:pal.teal}}>€{m1Princ} goes toward the house</strong>.
-          The rest, <strong style={{color:pal.red}}>€{m1Int}</strong>, goes straight to the bank.
+        <div style={{display:"grid",gap:"0.5rem",marginBottom:"0.55rem",
+          gridTemplateColumns:"repeat(auto-fit, minmax(min(215px, 100%), 1fr))"}}>
+          {[
+            {lab:"Quoted", big:"3.5%", col:pal.teal, colT:pal.tealT,
+             sub:"a year, which the bank splits into 3.5 ÷ 12 = 0.292% a month"},
+            {lab:"Actually charged", big:"3.56%", col:pal.red, colT:pal.redT,
+             sub:"because each month is charged on top of the last: 1.00292¹² − 1"},
+          ].map(({lab,big,col,colT,sub})=>(
+            <div key={lab} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
+              border:`1.5px solid ${col}33`,borderLeft:`4px solid ${col}`,
+              background:dark?`${col}0d`:`${col}07`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.1em",textTransform:"uppercase",color:colT,
+                marginBottom:"0.15rem"}}>{lab}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+                color:colT,lineHeight:1.3}}>{big}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,
+                lineHeight:1.6,marginTop:"0.2rem"}}>{sub}</div>
+            </div>
+          ))}
         </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.65rem"}}>
+          Hold onto that gap. A quoted rate and a charged rate are not the same number,
+          and some lenders are counting on nobody checking. On €200,000 it comes to{" "}
+          <strong style={{color:pal.redT}}>€583.33 in month 1</strong>.
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.5rem"}}>
+          Your monthly payment covers the interest first, and whatever is left over is the
+          only part that reduces what you owe. So of the <strong>€{Math.round(pmt)}</strong>{" "}
+          you pay in month 1:
+        </div>
+        {/* The sentence used to end "only €418 goes towards the house, the
+            rest, €583, goes straight to the bank", which is a proportion
+            delivered as two numbers. It is a length. */}
+        <SplitBar dark={dark} pal={pal} parts={[
+          {label:"to the house", v:m1Princ, show:eur(m1Princ), col:pal.teal},
+          {label:"to the bank", v:m1Int, show:eur(m1Int), col:pal.red},
+        ]}/>
         {step===0&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
           onClick={()=>setStep(1)}
-          style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.blue,color:"#fff",fontFamily:"'Fraunces',serif",
-            fontSize:"1rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
+          style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
+            background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
+            fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
           Now month 2: how does it change? →
         </motion.button>}
       </div>
@@ -2508,7 +3104,7 @@ function QF_S4({next,dark}){
 
     {/* STEP 1: the pattern. */}
     {step>=1&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.6rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
       border:`2px solid ${pal.gold}${step>=2?"70":"35"}`}}>
       <div style={{padding:"0.7rem 1rem",
         background:dark?`${pal.gold}12`:`${pal.gold}08`,
@@ -2518,26 +3114,26 @@ function QF_S4({next,dark}){
           background:step>=2?pal.gold:"transparent",
           border:`2px solid ${pal.gold}`,flexShrink:0,
           display:"flex",alignItems:"center",justifyContent:"center"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
-            fontWeight:700,color:step>=2?"#fff":pal.gold}}>2</span>
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+            fontWeight:700,color:TXT(step>=2?"#fff":pal.gold, dark)}}>2</span>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.gold}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
           Month 2: the debt is slightly smaller
         </div>
       </div>
       <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.65rem"}}>
-          After month 1 you owe <strong style={{color:pal.gold}}>{eur(200000-m1Princ)}</strong> instead of €200,000.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.65rem"}}>
+          After month 1 you owe <strong style={{color:pal.goldT}}>{eur(200000-m1Princ)}</strong> instead of €200,000.
           The interest this month is slightly less: 0.292% of a smaller number.
-          And so a tiny bit more of your payment goes toward the house.
+          And so a tiny bit more of your payment goes towards the house.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.7rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.7rem"}}>
           This repeats for 300 months. Each month the debt falls a little.
           Each month the interest charge falls a little.
-          Each month a little more of your fixed payment reduces what you owe.
+          Each month <strong style={{color:pal.blueT}}>a little more of your fixed payment reduces what you owe</strong>.
           By month 300, the debt reaches exactly zero.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82,
           padding:"0.6rem 0.85rem",borderRadius:9,
           background:dark?`${pal.gold}0c`:`${pal.gold}08`,border:`1.5px solid ${pal.gold}30`,
           marginBottom:"0.7rem"}}>
@@ -2546,9 +3142,9 @@ function QF_S4({next,dark}){
         </div>
         {step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
           onClick={()=>setStep(2)}
-          style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.gold,color:"#fff",fontFamily:"'Fraunces',serif",
-            fontSize:"1rem",fontWeight:700}}>
+          style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
+            background:pal.goldF,color:"#fff",fontFamily:"'Fraunces',serif",
+            fontSize:"1.12rem",fontWeight:700}}>
           Show me the answer →
         </motion.button>}
       </div>
@@ -2557,19 +3153,19 @@ function QF_S4({next,dark}){
 
     {/* STEP 2: the result. */}
     {step>=2&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.85rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.red}45`}}>
       <div style={{padding:"0.7rem 1rem",
-        background:dark?"rgba(180,30,30,0.12)":"rgba(180,30,30,0.07)",
+        background:dark?"rgba(180,30,30,0.12)":"rgba(180,30,30,0.11)",
         borderBottom:`1.5px solid rgba(180,30,30,0.28)`,
         display:"flex",alignItems:"center",gap:"0.7rem"}}>
         <div style={{width:26,height:26,borderRadius:"50%",
-          background:pal.red,border:`2px solid ${pal.red}`,flexShrink:0,
+          background:pal.redF,border:`2px solid ${pal.red}`,flexShrink:0,
           display:"flex",alignItems:"center",justifyContent:"center"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             fontWeight:700,color:"#fff"}}>3</span>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.red}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.redT}}>
           The answer, and why it is surprising
         </div>
       </div>
@@ -2582,16 +3178,19 @@ function QF_S4({next,dark}){
             Making that claim without the equation on screen leaves it to
             the one-line recap at the foot of the slide, after the
             challenge. Same formula as the recap; nothing new is asserted. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          Solving the 300-month equation gives exactly one number:
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          Each payment is discounted back on its own, so the loan is that stack added up:{" "}
+          <strong>L = PMT[(1+r)⁻¹ + (1+r)⁻² + … + (1+r)⁻³⁰⁰]</strong>. The bracket is a geometric
+          series with ratio 1/(1+r), so it sums to <strong>(1 − (1+r)⁻ⁿ)/r</strong>. Multiply top
+          and bottom by (1+r)ⁿ and solve for PMT, and exactly one number comes out:
         </div>
-        <div style={{textAlign:"center",padding:"0.75rem 0.8rem",borderRadius:11,
+        <div style={{textAlign:"center",padding:"0.75rem 0.8rem",borderRadius:12,
           background:dark?`${pal.blue}12`:`${pal.blue}08`,border:`1.5px solid ${pal.blue}45`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.2rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
             color:pal.ink,lineHeight:1.25,letterSpacing:"-0.01em"}}>
-            <span style={{color:pal.blue}}>PMT</span> = L·r(1+r)ⁿ ÷ ((1+r)ⁿ − 1)
+            <span style={{color:pal.blueT}}>PMT</span> = L·r(1+r)ⁿ ÷ ((1+r)ⁿ − 1)
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,
             marginTop:"0.4rem",lineHeight:1.5}}>
             L = €200,000 borrowed, r = 0.292% per month, n = 300 months.
           </div>
@@ -2604,36 +3203,36 @@ function QF_S4({next,dark}){
           {label:"Total you repay",val:eur(Math.round(totalPaid)),col:pal.gold,
            note:`${eur(Math.round(pmt))} × 300 months`},
           {label:"Of which: interest",val:eur(Math.round(totalInterest)),col:pal.red,
-           note:`${(totalInterest/loan*100).toFixed(0)}% of the loan, paid to the bank rather than toward the house`},
+           note:`${(totalInterest/loan*100).toFixed(0)}% of the loan, paid to the bank rather than towards the house`},
         ].map(({label,val,col,note})=>(
           <div key={label} style={{display:"flex",justifyContent:"space-between",
             alignItems:"center",gap:"0.5rem",flexWrap:"wrap",
-            padding:"0.65rem 0.9rem",borderRadius:10,
+            padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?`${col}0c`:`${col}07`,
             // In a React style object the `border` shorthand resets all four
             // sides, so it is written before `borderLeft` here. The reverse
             // order quietly discards the 4px coloured left edge these three
             // result cards are drawn with.
-            border:`1.5px solid ${col}35`,borderLeft:`4px solid ${col}`}}>
+            borderTop: `1.5px solid ${col}35`, borderRight: `1.5px solid ${col}35`, borderBottom: `1.5px solid ${col}35`,borderLeft:`4px solid ${col}`}}>
             <div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,
-                color:col,textTransform:"uppercase",marginBottom:"0.15rem"}}>{label}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+                color:TXT(col, dark),textTransform:"uppercase",marginBottom:"0.15rem"}}>{label}</div>
               {/* The note says what the euro figure beside it means, so
                   it sits at the body floor rather than at 1.0rem under a
                   1.7rem number. */}
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink2,lineHeight:1.5}}>{note}</div>
             </div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
-              fontWeight:700,color:col,flexShrink:0}}>{val}</div>
+              fontWeight:700,color:TXT(col, dark),flexShrink:0}}>{val}</div>
           </div>
         ))}
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,
           padding:"0.65rem 0.85rem",borderRadius:9,
           background:dark?`${pal.red}0c`:`${pal.red}07`,borderLeft:`3px solid ${pal.red}`}}>
-          You borrow €200,000. You pay back €300,374, half the loan again,
-          just in interest, just for the right to pay over 25 years instead of today.
+          You borrow €200,000. You pay back €300,374, <strong style={{color:pal.redT}}>half the loan again,
+          just in interest</strong>, just for the right to pay over 25 years instead of today.
           This is compound interest working against you.
         </div>
       </div>
@@ -2644,10 +3243,10 @@ function QF_S4({next,dark}){
     {/* Why button. */}
     {!showTable&&<motion.button whileHover={{scale:1.01}} whileTap={{scale:0.98}}
       onClick={()=>setShowTable(true)}
-      style={{width:"100%",padding:"0.6rem 1rem",borderRadius:10,
+      style={{width:"100%",padding:"0.6rem 1rem",borderRadius:12,
         border:`1.5px solid ${pal.blue}45`,background:"none",cursor:"pointer",
-        fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-        color:pal.blue,marginBottom:"0.6rem",textAlign:"left"}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+        color:pal.blueT,marginBottom:"0.6rem",textAlign:"left"}}>
       show where your money goes each year →
     </motion.button>}
 
@@ -2658,101 +3257,220 @@ function QF_S4({next,dark}){
         background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
         borderBottom:`1px solid ${pal.bdr}`,
         display:"flex",gap:"1.2rem",flexWrap:"wrap",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:700,color:pal.ink2}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>
           Year-by-year breakdown
         </div>
-        {[{col:pal.blue,label:"Principal"},{col:pal.red,label:"Interest"},{col:pal.ink,label:"Remaining"}].map(({col,label})=>(
+        {/* "Remaining" was a third swatch for a series the chart does not
+            draw: it is a number under the chips now, and a legend entry
+            with no colour in the picture sends the eye looking for one. */}
+        {[{col:pal.blue,label:"Principal"},{col:pal.red,label:"Interest"}].map(({col,label})=>(
           <div key={label} style={{display:"flex",alignItems:"center",gap:"0.3rem"}}>
             <div style={{width:9,height:9,borderRadius:2,background:col}}/>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",color:col,fontWeight:700}}>{label}</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(col, dark),fontWeight:700}}>{label}</span>
           </div>
         ))}
       </div>
-      <div style={{overflowX:"auto"}}>
-        {/* The table is the drawn referent for the whole slide, interest
-            early and principal late, so no figure in it goes below the
-            caption floor. */}
-        <table style={{width:"100%",borderCollapse:"collapse",fontFamily:"'DM Mono',monospace",fontSize:"1.02rem"}}>
-          <thead>
-            <tr style={{background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
-              {["Year","Principal paid","Interest paid","Remaining debt"].map(h=>(
-                <th key={h} style={{padding:"0.45rem 0.7rem",textAlign:"right",color:pal.ink2,
-                  fontWeight:700,fontSize:"0.95rem",borderBottom:`1.5px solid ${pal.bdr}`}}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {amortData.map(({year,principal,interest,balance},i)=>(
-              <tr key={year} style={{borderBottom:`1px solid ${pal.bdr}25`,
-                background:i%2===0?(dark?"rgba(255,255,255,0.015)":"rgba(0,0,0,0.01)"):"transparent"}}>
-                <td style={{padding:"0.38rem 0.7rem",textAlign:"right",color:pal.ink2}}>{year}</td>
-                <td style={{padding:"0.38rem 0.7rem",textAlign:"right",color:pal.blue,fontWeight:700}}>+{eur(Math.round(principal))}</td>
-                <td style={{padding:"0.38rem 0.7rem",textAlign:"right",color:pal.red}}>{eur(Math.round(interest))}</td>
-                <td style={{padding:"0.38rem 0.7rem",textAlign:"right",color:pal.ink}}>{eur(Math.round(balance))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* THE PICTURE FIRST, THEN ONE YEAR'S NUMBERS ON PURPOSE. */}
+      <div style={{padding:"0.8rem 0.9rem 0.6rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
+        <AmortBars dark={dark} pal={pal} rows={amortData} pick={pickYear} setPick={setPickYear}/>
+        <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem",marginTop:"0.6rem"}}>
+          {/* Six chips reading "year 15" each ran to three rows on a
+              phone. The word is said once, on the row. */}
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+            alignSelf:"center",marginRight:"0.15rem"}}>Year</span>
+          {[1,5,10,15,20,25].map(v=>(
+            <motion.button key={v} type="button" whileTap={{scale:0.95}}
+              onClick={()=>setPickYear(v)} aria-pressed={pickYear===v}
+              aria-label={`Year ${v}`}
+              style={{minHeight:44,minWidth:44,padding:"0.35rem 0.75rem",borderRadius:999,cursor:"pointer",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
+                color:pickYear===v?TXT(pal.blue,dark):pal.ink2,
+                border:`1.5px solid ${pickYear===v?pal.blue:pal.bdr}`,
+                background:pickYear===v?(dark?`${pal.blue}18`:`${pal.blue}0c`):"transparent"}}>
+              {v}
+            </motion.button>
+          ))}
+        </div>
+        <div style={{marginTop:"0.6rem",fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",
+          fontWeight:700,color:pal.ink,lineHeight:1.9}}>
+          <div>off the debt: <span style={{color:pal.blueT}}>{eur(Math.round(amortData[pickYear-1].principal))}</span></div>
+          <div>interest: <span style={{color:pal.redT}}>{eur(Math.round(amortData[pickYear-1].interest))}</span></div>
+          <div>still owed: {eur(Math.round(amortData[pickYear-1].balance))}</div>
+        </div>
+        {/* The crossover is the one fact a reader takes away from this
+            chart, and it is computed rather than quoted so it stays true
+            if the loan on this slide ever changes. */}
+        <div style={{marginTop:"0.55rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+          color:pal.ink2,lineHeight:1.7}}>
+          The two halves cross in year{" "}
+          <strong style={{color:pal.ink}}>{amortData.findIndex(x=>x.principal>x.interest)+1}</strong>:
+          before that, most of what you pay is rent on the money.
+        </div>
       </div>
     </motion.div>}
     </>}
 
-    {step>=2&&<MCQ dark={dark} topic="Why interest dominates early"
+    {step>=2&&<MCQ dark={dark} topic="What an early overpayment buys"
       accent={pal.blue} flavour="listen"
-      coachTip="Nothing here is arithmetic: it asks which quantity in a mortgage is recomputed every month and which is nailed down for twenty-five years."
+      coachTip="This is the compounding from slide two, run on one small lump instead of on a whole balance."
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
           {["25-year term","3.5% annual","fixed monthly payment"].map(t=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
-          Your payment never changes, yet the early ones barely dent the debt.{" "}
-          <b style={{color:pal.blue}}>Why?</b>
+          You come into €200 and put it straight onto the principal. In month 1 it saves you far
+          more interest than the same €200 paid in month 240.{" "}
+          <b style={{color:pal.blueT}}>What decides the gap?</b>
         </div>
       </>}
-      /* All three options are one clause. The correct one running to two
-         lines and carrying its own working in brackets makes it pickable
-         on length alone; the balance times rate reasoning is step 1 of
-         the explanation, which is where the working belongs. */
+      /* All three options are one clause, and none of them carries its
+         arithmetic: the two compound factors are the ExSteps below, which is
+         where working belongs. */
       options={[
-        "Because the debt is largest at the start, so the interest charged on it is too.",
-        "Because the bank charges a higher rate in the first years as an origination fee.",
-        "Because monthly payments grow over time as the principal portion increases.",
+        "How many months of interest that €200 is spared: 299 of them against 60.",
+        "The size of the balance it comes off, since interest is charged on the balance.",
+        "The rate, which is at its steepest in the first years of a mortgage.",
+      ]}
+      wrongNotes={[
+        null,
+        "The balance really is bigger early on, and that is not what this €200 is doing. It comes off the debt outright, and what it saves is the interest it would have drawn for every month still to run.",
+        "The rate never moves on a fixed mortgage. What moves is how much of each payment the interest eats, and that follows the balance down.",
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.blue} steps={[
-          <>Interest each month is remaining balance × monthly rate. In month 1 the balance is the full €200,000, so the interest sits at its maximum of <strong>€583</strong>.</>,
-          <>Whatever is left of the fixed payment is all that touches the debt, and as the balance falls the interest falls with it, so more of the same payment reaches the house every month.</>,
+          <>€200 taken off the principal is €200 the bank never charges interest on again, for every month that remains. Nothing else about the loan has to change for that to be worth something.</>,
+          <>At 3.5% a year the debt grows by a factor of 1.00292 a month. With 299 months left, the €200 escapes <strong>1.00292<sup>299</sup> = 2.39</strong> times its own size, so the saving is 200 × 1.39 ≈ <strong>€278</strong>.</>,
+          <>With 60 months left it escapes only <strong>1.00292<sup>60</sup> = 1.19</strong>, so the saving is 200 × 0.19 ≈ <strong>€38</strong>. Same €200, same rate, same payment, and seven times the saving bought by timing alone.</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.gold} label="Nothing about the deal ever changed">
-          Neither the rate nor the payment moves at any point in the 25 years. The only thing that changes is the amount the rate is applied to.
+        <ExNote dark={dark} accent={pal.gold} label="Why the balance does not come into it">
+          The €200 you removed compounds on its own account. What the rest of the debt is doing
+          alongside it changes nothing: subtract 200 from a balance of 200,000 or from 40,000 and
+          the interest you avoid on that 200 is identical.
         </ExNote>
       </>}
-      takeaway="Every payment is the same size, but its composition shifts continuously, because interest is charged on what is left rather than on what you borrowed. That is also why an early overpayment is worth far more than a late one."
-      hint="Two of the three answers claim something on the bank's side changes over the term. Read the three chips above and check whether any of them actually does."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      takeaway="Every payment is the same size, but its composition shifts continuously, because interest is charged on what is left rather than on what you borrowed. Money you put in early keeps earning its keep for every month still to run, which is why the gap between early and late is a compounding one and not a proportional one."
+      /* THE HINT WAS THE OPTION. It asked for "how many months of interest
+         that one lump has just been let off", and the right option reads
+         "How many months of interest that €200 is spared": a reader who
+         opened the hint could match the clause instead of thinking. It
+         names the move now, which is to follow the €200 on its own to the
+         end of the term, and leaves the reader to say what it saves. */
+      hint="Forget the rest of the mortgage and follow only the €200. Put the two cases side by side and ask what that one lump is let off paying in each."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Take the €200 out of the mortgage entirely and let it compound at 3.5% on its own, once for 299 months and once for 60. That difference is the answer, on its own.")}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         PMT = L·r·(1+r)ⁿ/((1+r)ⁿ−1). One fixed payment, 300 times,
         debt reaches exactly zero. Total interest equals roughly half the original loan.
       </div>
       <Badge dark={dark} label="annuity formula · mortgage · amortisation · interest vs principal"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="What ten years early is worth →"/>
     </motion.div>}
   </>
 }
 
+
+// ── Where the payment goes, drawn ───────────────────────────────────────────
+// THIS WAS A TWENTY-FIVE ROW TABLE with four currency columns, a hundred
+// numbers on a phone, and a comment above it calling itself "the drawn
+// referent for the whole slide". A table is not a drawing. The slide's
+// claim is a shape: the interest half of a fixed payment shrinking year
+// after year while the other half grows into it, crossing somewhere in the
+// middle. That shape is now the picture, every bar the same height because
+// the payment never changes, and only the boundary moves.
+// The numbers did not go anywhere. Six chips put any one year's three
+// figures under the chart, which is one year's row read on purpose rather
+// than twenty-five rows scrolled past.
+// ── One quantity, split in two, drawn ───────────────────────────────────────
+// Twice in this chapter a sentence hands the reader a split and expects
+// them to feel the proportion from the digits: "if you pay €1,001, only
+// €418 goes towards the house", and "€24,000 of that difference comes from
+// extra contributions, the remaining €256,968 is pure time". A ratio is a
+// length. One bar, two colours, the figures on their own segments, and the
+// proportion arrives before the arithmetic does.
+function SplitBar({ dark, pal, parts, note }){
+  const total = parts.reduce((a, p) => a + p.v, 0) || 1
+  return <div style={{ margin:"0.1rem 0 0.75rem" }}>
+    {/* Drawn as one svg rather than as two divs: it is a figure, it says
+        so to a screen reader, and the rounded ends belong to the bar
+        instead of to a clipping box. */}
+    <svg viewBox="0 0 300 26" preserveAspectRatio="none" role="img"
+      aria-label={parts.map(p => `${p.label}, ${p.show}, ${Math.round(p.v / total * 100)} per cent`).join("; ")}
+      style={{ width:"100%", height:26, display:"block" }}>
+      <defs>
+        <clipPath id={`sb-${parts.map(p=>Math.round(p.v)).join("-")}`}>
+          <rect x="0" y="0" width="300" height="26" rx="8"/>
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#sb-${parts.map(p=>Math.round(p.v)).join("-")})`}>
+        {parts.map((p, i, arr) => {
+          const x = arr.slice(0, i).reduce((a, q) => a + q.v, 0) / total * 300
+          return <rect key={i} x={x} y="0" width={p.v / total * 300} height="26" fill={p.col}/>
+        })}
+      </g>
+      <rect x="0.75" y="0.75" width="298.5" height="24.5" rx="7.5" fill="none"
+        stroke={pal.bdr} strokeWidth="1.5"/>
+    </svg>
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"0.5rem 1.1rem", marginTop:"0.45rem" }}>
+      {parts.map((p, i) => (
+        <span key={i} style={{ display:"flex", alignItems:"center", gap:"0.4rem",
+          fontFamily:"'DM Mono',monospace", fontSize:"1.02rem", fontWeight:700, color:pal.ink }}>
+          <span aria-hidden="true" style={{ width:12, height:12, borderRadius:3, background:p.col }}/>
+          {p.label} <strong style={{ color:TXT(p.col, dark) }}>{p.show}</strong>
+        </span>
+      ))}
+    </div>
+    {note && <div style={{ marginTop:"0.4rem", fontFamily:"'Fraunces',serif", fontSize:"1.15rem",
+      color:pal.ink2, lineHeight:1.6 }}>{note}</div>}
+  </div>
+}
+
+function AmortBars({ dark, pal, rows, pick, setPick }){
+  const W = 330, H = 150, PADL = 6, PADB = 20
+  const n = rows.length
+  const bw = (W - PADL * 2) / n
+  const top = Math.max(...rows.map(r => r.principal + r.interest))
+  const y = v => (H - PADB) * (1 - v / top)
+  const cur = rows[pick - 1]
+  return <svg viewBox={`0 0 ${W} ${H}`} role="img"
+    style={{ width:"100%", display:"block" }}
+    aria-label={`A bar for each of the ${n} years, every bar the same height because the payment never changes. The lower part of each bar is what the payment took off the debt and the upper part is interest. In year 1 the interest part is much the larger of the two; by the last year it is a sliver. Year ${pick} is highlighted: ${Math.round(cur.principal)} euro off the debt, ${Math.round(cur.interest)} euro of interest.`}>
+    {rows.map((r, i) => {
+      const x = PADL + i * bw
+      const tot = r.principal + r.interest
+      const yTop = y(tot), yCut = y(r.principal)
+      const on = pick === i + 1
+      /* Every bar stays at full strength. Fading twenty-four of them to
+         pick one out turns a chart into a spotlight, and the shape across
+         all twenty-five is the thing worth seeing. The ring is enough. */
+      return <g key={i}>
+        <rect x={x + 0.6} y={yCut} width={bw - 1.2} height={(H - PADB) - yCut}
+          fill={pal.blue} rx={1}/>
+        <rect x={x + 0.6} y={yTop} width={bw - 1.2} height={yCut - yTop}
+          fill={pal.red} rx={1}/>
+        {on && <rect x={x - 0.4} y={yTop - 3} width={bw + 0.8} height={(H - PADB) - yTop + 3}
+          fill="none" stroke={pal.ink} strokeWidth={1.5} rx={2}/>}
+      </g>
+    })}
+    <line x1={PADL} y1={H - PADB} x2={W - PADL} y2={H - PADB} stroke={pal.bdr} strokeWidth={1}/>
+    {[1, 5, 10, 15, 20, 25].filter(v => v <= n).map(v => (
+      <text key={v} x={PADL + (v - 0.5) * bw} y={H - 6} textAnchor="middle"
+        fontSize={16} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{v}</text>
+    ))}
+  </svg>
+}
 
 function QF_S5({next,dark}){
   const pal=P(dark)
@@ -2767,7 +3485,13 @@ function QF_S5({next,dark}){
   const maxV=at25
   const needed35=at25*(7/100/12)/(Math.pow(1+7/100/12,30*12)-1)
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
        text:"Same contribution, same rate, same retirement age: only the start date differs."},
@@ -2775,9 +3499,21 @@ function QF_S5({next,dark}){
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="The Cost of Waiting">
         The most expensive decision<br/>
-        <span style={{color:pal.blue}}>is usually the one not made.</span>
+        <span style={{color:pal.blueT}}>is usually the one not made.</span>
       </SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      {/* THE THREAD: one quiet line saying where the reader has just come
+          from. Every chapter wears the same shape for it, so it reads as a
+          hand-off rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        A mortgage showed you what compounding costs when you owe. Here is what it costs when you
+        do nothing at all.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.92,marginBottom:"0.75rem"}}>
         Three people each invest €200 a month into the same fund, at the same 7% annual return.
         They all stop at 65. The only variable is when they started.
@@ -2788,27 +3524,27 @@ function QF_S5({next,dark}){
           control to estimate it on while the bars sit below already. */}
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.6rem"}}>
         {[{a:"Starts at 25",c:pal.blue},{a:"Starts at 35",c:pal.gold},{a:"Starts at 45",c:pal.teal}].map(({a,c})=>(
-          <span key={a} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-            color:c,padding:"0.35rem 0.8rem",borderRadius:999,
+          <span key={a} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+            color:TXT(c, dark),padding:"0.35rem 0.8rem",borderRadius:999,
             border:`1.5px solid ${c}66`,background:dark?`${c}12`:`${c}08`}}>{a}</span>
         ))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
         lineHeight:1.6,marginBottom:"1rem"}}>
-        How much do <span style={{color:pal.blue}}>10 extra years</span> actually buy?
+        How much do <span style={{color:pal.blueT}}>10 extra years</span> actually buy?
       </div>
     </motion.div>
 
-    <div style={{borderRadius:14,overflow:"hidden",marginBottom:"0.85rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.blue}45`,
       boxShadow:dark?`0 6px 24px ${pal.blue}18`:`0 4px 16px ${pal.blue}0e`}}>
       <div style={{padding:"0.7rem 1.1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:pal.blue}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.blueT}}>
         €200/month at 7%, result at age 65
       </div>
-      <div style={{padding:"1rem 1.1rem",background:dark?"#0e1018":"#fafcff",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",flexDirection:"column",gap:"1rem"}}>
         {[
           {age:25,fv:at25,col:pal.blue,inv:96000},
@@ -2817,106 +3553,145 @@ function QF_S5({next,dark}){
         ].map(({age,fv,col,inv})=>(
           <div key={age}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"0.3rem"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
-                Starts at <strong style={{color:col}}>{age}</strong>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2,fontWeight:400,marginLeft:"0.5rem"}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+                Starts at <strong style={{color:TXT(col, dark)}}>{age}</strong>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,fontWeight:400,marginLeft:"0.5rem"}}>
                   ({65-age} years)
                 </span>
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:700,color:col}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:700,color:TXT(col, dark)}}>
                 {eur(Math.round(fv/1000)*1000)}
               </div>
             </div>
-            <div style={{height:26,borderRadius:7,overflow:"hidden",
+            <div style={{height:26,borderRadius:6,overflow:"hidden",
               background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"}}>
               <motion.div initial={{width:0}} animate={{width:`${(fv/maxV)*100}%`}}
                 transition={{duration:0.9,ease:"easeOut",delay:(age-25)/10*0.15}}
-                style={{height:"100%",background:col,opacity:0.78,borderRadius:7}}/>
+                style={{height:"100%",background:col,opacity:0.78,borderRadius:6}}/>
             </div>
             {/* The split between what each saver put in and what time
                 added is the entire argument of the slide, so neither half
                 sits at 0.86rem under a 1.4rem total. */}
             <div style={{display:"flex",gap:"1.1rem",marginTop:"0.28rem",flexWrap:"wrap"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>invested: {eur(inv)}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:col,fontWeight:700}}>growth: {eur(Math.round(fv-inv))}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>invested: {eur(inv)}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT(col, dark),fontWeight:700}}>growth: {eur(Math.round(fv-inv))}</span>
             </div>
           </div>
         ))}
       </div>
     </div>
 
+    {/* THE ANNUITY FORMULA WAS BEHIND THIS. "Why is the gap so large?" is
+        a Continue dressed as a question, and behind it sat the
+        decomposition and FV = PMT × ((1+r)ⁿ − 1)/r. The explanation is on
+        the page; the button stays as a marker. */}
     {!revealed&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
       onClick={()=>setRevealed(true)}
       style={{width:"100%",padding:"0.85rem",borderRadius:12,cursor:"pointer",
         background:dark?`${pal.blue}12`:`${pal.blue}08`,
         border:`2px dashed ${pal.blue}50`,marginBottom:"0.85rem",
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.blue}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.blueT}}>
       Why is the gap so large? →
     </motion.button>}
 
-    {revealed&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+    {<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
       style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.85rem"}}>
       <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.blue}45`}}>
         <div style={{padding:"0.6rem 1rem",
           background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
           borderBottom:`1.5px solid ${pal.blue}28`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,color:pal.blue}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.blueT}}>
           The gap is not about the extra payments
         </div>
         <div style={{padding:"0.85rem 1rem",background:dark?"#0e1018":"#fafcff",
           display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.9}}>
-            Starting at 25 vs 35: €24,000 more invested (10 years × €200 × 12).
-            The gap at 65: <strong style={{color:pal.blue}}>{eur(Math.round(at25-at35))}</strong>.
-            Only €24,000 of that difference comes from extra contributions.
-            The remaining <strong style={{color:pal.blue}}>{eur(Math.round(at25-at35-24000))}</strong> is
-            pure time: 10 extra years of exponential compounding applied to every euro ever invested.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+            Starting at 25 rather than 35 puts in €24,000 more, ten years of €200 a month. The
+            whole gap at 65 is <strong style={{color:pal.blueT}}>{eur(Math.round(at25-at35))}</strong>,
+            and this is how little of it those extra payments are:
           </div>
+          {/* THE SENTENCE WAS THE RATIO READ OUT: 24,000 against 256,968.
+              The point of the slide is how lopsided that is, and a reader
+              who has to divide two six-figure numbers to feel it has been
+              handed arithmetic instead of the point. */}
+          <SplitBar dark={dark} pal={pal} parts={[
+            {label:"the extra payments", v:24000, show:"€24,000", col:pal.teal},
+            {label:"pure time", v:Math.round(at25-at35-24000), show:eur(Math.round(at25-at35-24000)), col:pal.blue},
+          ]} note={<>Ten extra years of compounding, applied to every euro ever paid in.</>}/>
           {/* Formula with explanation */}
-          <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.blue}35`}}>
+          <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.blue}35`}}>
             <div style={{padding:"0.5rem 0.85rem",
               background:dark?`${pal.blue}12`:`${pal.blue}08`,
               borderBottom:`1px solid ${pal.blue}25`,
-              fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:pal.blue}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.blueT}}>
               Future value of regular contributions
             </div>
             <div style={{padding:"0.75rem 0.9rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
               display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
-                display:"flex",alignItems:"baseline",flexWrap:"wrap",gap:"0.1em",lineHeight:1.15}}>
-                <span style={{color:pal.blue}}>FV</span>
-                <span style={{color:pal.ink2,margin:"0 0.15em",fontSize:"1rem"}}>=</span>
-                <span style={{color:pal.gold}}>PMT</span>
-                <span style={{color:pal.ink2,margin:"0 0.1em"}}>×</span>
-                <span style={{color:pal.ink2}}>((1+</span>
-                <span style={{color:pal.teal}}>r</span>
-                <span style={{color:pal.ink2}}>)</span>
-                <sup style={{color:pal.red,fontSize:"0.8rem",position:"relative",top:"-0.65em",lineHeight:0}}>n</sup>
-                <span style={{color:pal.ink2,margin:"0 0.1em"}}>− 1) /</span>
-                <span style={{color:pal.teal}}>r</span>
+              {/* A wrapping flex row with a gap between every token is the
+                  wrong container for a formula: the gap opened a space
+                  between the closing bracket and its exponent, and the line
+                  could break at any token, so it came apart as "(1+r) ⁿ"
+                  over two lines. Inline text in the mono face, like the
+                  payment formula elsewhere in the chapter, keeps the
+                  exponent on its bracket, and the one nowrap group means the
+                  only place a narrow screen can break is after the ×. */}
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.3rem,6.4vw,2rem)",
+                fontWeight:800,lineHeight:1.35,letterSpacing:"-0.01em"}}>
+                <span style={{color:pal.blueT}}>FV</span>
+                <span style={{color:pal.ink2,fontSize:"0.58em"}}> = </span>
+                <span style={{color:pal.goldT}}>PMT</span>
+                <span style={{color:pal.ink2}}> × </span>
+                <span style={{whiteSpace:"nowrap"}}>
+                  <span style={{color:pal.ink2}}>((1+</span>
+                  <span style={{color:pal.tealT}}>r</span>
+                  <span style={{color:pal.ink2}}>)</span>
+                  <span style={{color:pal.redT}}>ⁿ</span>
+                  <span style={{color:pal.ink2}}> − 1) / </span>
+                  <span style={{color:pal.tealT}}>r</span>
+                </span>
               </div>
               <div style={{display:"flex",flexDirection:"column",gap:"0.22rem"}}>
                 {[
                   {s:"FV", col:pal.blue, d:"the total at retirement, what you want to know"},
-                  {s:"PMT",col:pal.gold, d:"monthly contribution, €200 in our example"},
+                  {s:"PMT",col:pal.gold, d:"monthly contribution, €200 in this example"},
                   {s:"r",  col:pal.teal, d:"monthly rate: 7% annual = 0.07÷12 per month"},
                   {s:"n",  col:pal.red,  d:"total months, living in the exponent"},
                 ].map(({s,col,d})=>(
                   <div key={s} style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                      fontWeight:700,color:col,width:34,flexShrink:0}}>{s}</span>
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>{d}</span>
+                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                      fontWeight:700,color:TXT(col, dark),width:34,flexShrink:0}}>{s}</span>
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>{d}</span>
                   </div>
                 ))}
               </div>
+              {/* Where the bracket comes from. The quiz below turns on PMT
+                  sitting outside it and n sitting in the exponent, which is
+                  not something a reader can weigh while the bracket is still
+                  an unexplained shape. */}
+              {/* TWO PARAGRAPHS FOR A THREE-STEP DERIVATION. Where the
+                  bracket comes from, what kind of sum it is, and what it
+                  closes to are three moves in order, and prose hides the
+                  order. On the rail each step is one line and the reader
+                  can see there are only three of them. */}
+              <ExSteps dark={dark} accent={pal.blue} steps={[
+                <>Each payment compounds on its own for however long it has left, so
+                  FV = PMT·[(1+r)ⁿ⁻¹ + … + (1+r) + 1].</>,
+                <>That bracket is a geometric sum, the one Sequences closed by writing the run
+                  out twice, sliding the second copy along by a term and subtracting, so that
+                  everything in the middle cancels.</>,
+                <>With 1+r as the multiplier it closes to{" "}
+                  <b style={{color:TXT(pal.blue, dark)}}>((1+r)ⁿ − 1)/r</b>, and PMT came out
+                  front because every payment is the same size.</>,
+              ]}/>
               <div style={{padding:"0.5rem 0.75rem",borderRadius:9,
                 background:dark?`${pal.red}0e`:`${pal.red}07`,borderLeft:`3px solid ${pal.red}`}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-                  <strong style={{color:pal.red}}>n is in the exponent.</strong>{" "}
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+                  <strong style={{color:pal.redT}}>n is in the exponent.</strong>{" "}
                   Adding 10 years to n does not add 10 years of returns.
                   It multiplies every return that came before.
                   That is why starting at 25 instead of 35 does not give you 33% more:
-                  it gives you <strong style={{color:pal.blue}}>115% more</strong>.
+                  it gives you <strong style={{color:pal.blueT}}>115% more</strong>.
                 </div>
               </div>
             </div>
@@ -2924,18 +3699,27 @@ function QF_S5({next,dark}){
         </div>
       </div>
       <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.red}40`}}>
-        <div style={{padding:"0.55rem 1rem",background:dark?"rgba(212,64,48,0.1)":"rgba(212,64,48,0.07)",
+        <div style={{padding:"0.55rem 1rem",background:dark?"rgba(212,64,48,0.1)":"rgba(212,64,48,0.11)",
           borderBottom:`1px solid rgba(212,64,48,0.25)`,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:700,color:pal.red}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.redT}}>
           The cost of catching up
         </div>
         <div style={{padding:"0.8rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.9}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9,
+            marginBottom:"0.5rem"}}>
             To reach the same amount at 65, someone starting at 35 needs{" "}
-            <strong style={{color:pal.red}}>{eur(Math.round(needed35))}/month</strong>, not €200.
-            More than double. Ten years of waiting costs you 10 years of contributions
-            plus an extra €{Math.round(needed35-200)} per month for the remaining 30 years.
+            <strong style={{color:pal.redT}}>{eur(Math.round(needed35))}/month</strong> for the
+            thirty years left, and here is what that month is made of:
           </div>
+          {/* "More than double" is a ratio, and the bar is the ratio. What
+              the sentence cannot show is that the second part of it buys
+              nothing: it is the fee for having waited. */}
+          <SplitBar dark={dark} pal={pal} parts={[
+            {label:"the payment they would have made anyway", v:200, show:"€200", col:pal.teal},
+            {label:"the price of the ten years", v:Math.round(needed35-200),
+             show:eur(Math.round(needed35-200)), col:pal.red},
+          ]} note={<>Ten years of waiting costs ten years of contributions, and then this, every
+            month, until they stop.</>}/>
         </div>
       </div>
     </motion.div>}
@@ -2945,29 +3729,29 @@ function QF_S5({next,dark}){
         line carrying two people, four numbers and the question. */}
     {revealed&&<MCQ dark={dark} topic="Time against amount"
       accent={pal.gold} flavour="predict"
-      coachTip="Anna pays in €126,000 across 420 months; Pedro pays €180,000 across 300. Neither the totals nor the monthly figures settle it."
+      coachTip="Anna pays €126,000, Pedro €180,000. Neither the totals nor the monthly figures settle it, which should bother you."
       q={<>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
           gap:"0.5rem",marginBottom:"0.6rem"}}>
           {[
             {n:"Anna",c:pal.blue,l:["€300 / month","starts at 30","35 years of paying"]},
             {n:"Pedro",c:pal.gold,l:["€600 / month","starts at 40","25 years of paying"]},
           ].map(({n,c,l})=>(
-            <div key={n} style={{borderRadius:11,padding:"0.6rem 0.75rem",
+            <div key={n} style={{borderRadius:12,padding:"0.6rem 0.75rem",
               border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:800,
-                color:c,lineHeight:1.2,marginBottom:"0.2rem"}}>{n}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,
+                color:TXT(c, dark),lineHeight:1.2,marginBottom:"0.2rem"}}>{n}</div>
               {l.map(t=>(
-                <div key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",
+                <div key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",
                   color:pal.ink2,lineHeight:1.5}}>{t}</div>
               ))}
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
           Same 7% fund, both stop at 65. Who ends up with{" "}
-          <b style={{color:pal.gold}}>more</b>?
+          <b style={{color:pal.goldT}}>more</b>?
         </div>
       </>}
       /* All three options name a claim in the same shape. The correct one
@@ -2979,32 +3763,37 @@ function QF_S5({next,dark}){
         "Pedro: double the monthly amount more than compensates for starting late.",
         "They are roughly equal, more time balancing more money.",
       ]}
+      wrongNotes={[
+        null,
+        "Doubling the cheque doubles the result and stops there. The extra years multiply it, because the number of periods sits in the exponent.",
+        "They are not close. Run both sums and Anna finishes well ahead: at 7 per cent a decade beats a doubling by a wide margin.",
+      ]}
       correct={0}
       explanation={<ExSteps dark={dark} accent={pal.gold} steps={[
         <>Anna: FV = 300×((1.00583)⁴²⁰−1)/0.00583 ≈ <strong>{eur(Math.round(fvA(300,7,35)/1000)*1000)}</strong>.</>,
         <>Pedro: 600×((1.00583)³⁰⁰−1)/0.00583 ≈ <strong>{eur(Math.round(fvA(600,7,25)/1000)*1000)}</strong>. Anna wins while paying in less every month AND less in total.</>,
         <>That only feels wrong until you look at where each quantity sits: <strong>PMT</strong> multiplies from outside, and <strong>n</strong> sits in the exponent.</>,
       ]}/>}
-      takeaway="Doubling the contribution doubles the result, and nothing more. Adding years multiplies it, because n lives in the exponent. Any contest between money and time over a long horizon is won by time."
+      takeaway="Doubling the contribution doubles the result, and nothing more. Adding years multiplies it, because n lives in the exponent. So a doubling loses to a decade, and it takes a far bigger cheque than that to buy the years back."
       // PMT multiplies the whole bracket from outside, so a doubled payment
       // buys exactly double and nothing else. That collapses the contest into
       // one question, and the question is answerable without a calculator,
       // which running two annuity formulas by hand would not be.
       hint="PMT sits outside the bracket, so doubling it doubles the ending and does nothing more than that. n sits in the exponent. So the whole contest comes down to one question: does an extra ten years multiply by more than two?"
-      onAnswer={v=>{if(v){setAns(true);}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Anna’s first euro compounds for 35 years, Pedro’s for 25. At 7% those ten years are worth nearly a doubling on their own, before any of the rest arrives.")}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         FV = PMT × ((1+r)ⁿ−1)/r. n in the exponent means time multiplies rather than adds.
         Starting earlier almost always beats paying in more.
       </div>
       <Badge dark={dark} label="annuity FV · cost of waiting · time vs amount · pension mathematics"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Why the average lies →"/>
     </motion.div>}
   </>
 }
@@ -3027,9 +3816,128 @@ const S6_FUNDS=[
   {label:"Fund B",hue:"red", lead:"also averages",  years:[49,-29,37,-17,10]},
 ]
 
+function QF_S6A({next, dark}) {
+  const pal=P(dark)
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+  // The call the reader makes about the two funds belongs to this slide now.
+  const[dragPick,setDragPick]=useState(null)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <SlideIntro dark={dark} beats={[
+      {mood:"idle",eyebrow:"Coach Pi",
+       text:"Average return is half the story; the other half is how much it moves."},
+    ]}/>
+    <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
+      <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Volatility & Risk">
+        Average return alone<br/>
+        <span style={{color:pal.blueT}}>tells you almost nothing.</span>
+      </SlideEyebrow>
+      {/* THE THREAD: one quiet line saying where the reader has just come
+          from. Every chapter wears the same shape for it, so it reads as a
+          hand-off rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every slide so far has assumed a steady 7% a year. No fund in history has ever done that.
+      </div>
+      {/* "A fund that averages 10% per year sounds good, and that number
+          alone can be deeply misleading" stood here, under a heading that
+          reads "Average return alone tells you almost nothing" and above a
+          question that hands the reader two funds averaging 10% and asks
+          what they are worth. Three statements of one claim before the
+          first thing to do. The question is the one that proves it. */}
+      {/* THE SLIDE'S WHOLE POINT, ASKED IN FORTY WORDS, FIRST. Three
+          hundred words came before the first thing a reader could touch
+          here: what an average return is, two fund cards with their sigmas
+          already printed on them, five years of returns each, and the
+          definition of volatility. The point of all of it is that two funds
+          with the same average can leave you with different money, and that
+          is a question with three plausible answers, so it is asked before
+          anything is explained. Everything below is then the reason for the
+          answer the reader just gave. */}
+      <div className="kaus-cardx" style={{borderRadius:12,padding:"0.95rem 1.1rem",marginBottom:"0.9rem",
+        border:`2px solid ${pal.blue}`,background:dark?`${pal.blue}12`:`${pal.blue}08`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.blueT,
+          marginBottom:"0.45rem"}}>call it before you read on</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.7,marginBottom:"0.3rem"}}>
+          Two funds, two years each. The first returns{" "}
+          <b style={{color:pal.tealT}}>+10% then +10%</b>. The second returns{" "}
+          <b style={{color:pal.redT}}>+49% then −29%</b>. Both average exactly 10% a year.
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>
+          You put €100 in each. What are they worth after the two years?
+        </div>
+        {dragPick===null ? (
+          <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
+            {[
+              {k:"same",t:"€121 each. Same average, same money."},
+              {k:"less",t:"€121 and about €106. The steady one wins."},
+              {k:"more",t:"€121 and about €130. The swings pay off."},
+            ].map(({k,t})=>(
+              <motion.button key={k} whileHover={{y:-2}} whileTap={{scale:0.97}}
+                onClick={()=>{setDragPick(k)
+                  if(k==="less"){pi.clearWrong()}else{pi.bumpWrong("Do the two years one after the other rather than averaging them: €100 × 1.49, and then that amount × 0.71.")}
+                }}
+                style={{width:"100%",textAlign:"left",padding:"0.65rem 0.9rem",borderRadius:12,
+                  boxSizing:"border-box",cursor:"pointer",border:`2px solid ${pal.blue}66`,
+                  background:dark?"rgba(255,255,255,0.04)":"#fff",
+                  fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,
+                  color:pal.ink,lineHeight:1.6}}>{t}</motion.button>
+            ))}
+          </div>
+        ) : (
+          <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+            style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,padding:"0.7rem 0.9rem",
+              borderRadius:12,borderLeft:`4px solid ${dragPick==="less"?pal.teal:pal.red}`,
+              background:dark?(dragPick==="less"?`${pal.teal}14`:`${pal.red}14`)
+                :(dragPick==="less"?`${pal.teal}0b`:`${pal.red}0b`)}}>
+            {/* TWO EQUATIONS ON ONE LINE WITH A MIDDOT BETWEEN THEM BROKE
+                BADLY AT 390: the line wrapped after the separator, so the
+                middot ended the first line on its own and the second fund's
+                arithmetic began the next one with nothing in front of it.
+                A wrapping row with a gap separates them without a character
+                that can be orphaned, and they still sit side by side wherever
+                there is room. */}
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+              color:pal.ink,marginBottom:"0.35rem",display:"flex",flexWrap:"wrap",
+              columnGap:"1.3rem",rowGap:"0.1rem"}}>
+              <span>1.10 × 1.10 = 1.21</span><span>1.49 × 0.71 = 1.058</span>
+            </div>
+            {dragPick==="less"
+              ? <>€121 against €105.80. The averages are identical and the money is not, because
+                  the 29% comes off a bigger number than the 49% went onto. Years multiply, they
+                  do not add.</>
+              : dragPick==="same"
+              ? <>They are not the same: €121 against €105.80. An average adds the years up and
+                  divides, but your money goes through them one after the other, so the years
+                  multiply. The 29% comes off a bigger number than the 49% went onto.</>
+              : <>The other way round: €121 against €105.80. The swings cost you, because the
+                  29% comes off a bigger number than the 49% went onto. A bigger swing is not a
+                  bigger return.</>}
+          </motion.div>
+        )}
+      </div>
+    </motion.div>
+    <Next dark={dark} onClick={next} label="Measure the swings →"/>
+  </>
+}
+
 function QF_S6({next,dark}){
+  // The question about the ratio is asked for, not delivered with the card
+  // that defines it.
+  const[asked,setAsked]=useState(false)
+  const bellRef = useRef(null), bellK = useFigK(bellRef)
   const pal=P(dark)
   const[step,setStep]=useState(0)
+  // The volatility-drag call at the top of the slide; see its note.
+  const[dragPick,setDragPick]=useState(null)
   const[sigma,setSigma]=useState(10)
   const[ans,setAns]=useState(null)
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
@@ -3038,7 +3946,10 @@ function QF_S6({next,dark}){
   function pdf(x,s=sigma){return Math.exp(-0.5*(x/s)**2)/(s*Math.sqrt(2*Math.PI))}
   const xs=Array.from({length:200},(_,i)=>-4*sigma+i*(8*sigma/199))
   const maxPDF=pdf(0)
-  function cp(x){const y=pdf(x);return{x:(x/(4*sigma)+0.5)*400,y:130-y/maxPDF*110}}
+  // The sample runs −4σ to +4σ, so the span is 8σ, not 4σ: with 4σ the
+  // projection sent −4σ to x = −200 and +4σ to x = 600 in a 400-wide box
+  // and half of every curve was clipped away, tails first.
+  function cp(x){const y=pdf(x);return{x:(x/(8*sigma)+0.5)*400,y:130-y/maxPDF*110}}
   const pathD=xs.map(cp).map((p,i)=>(i===0?`M ${p.x.toFixed(1)},${p.y.toFixed(1)}`:`L ${p.x.toFixed(1)},${p.y.toFixed(1)}`)).join(" ")
   function fill(lo,hi){
     const pts=xs.filter(x=>x>=lo&&x<=hi).map(cp)
@@ -3046,15 +3957,27 @@ function QF_S6({next,dark}){
     return`M ${pts[0].x.toFixed(1)},130 ${pts.map(p=>`L ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")} L ${pts[pts.length-1].x.toFixed(1)},130 Z`
   }
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"Average return is half the story; the other half is how much it swings."},
+       text:"Two funds, the same average, and one of them would have ruined you. There is a number that tells them apart."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Volatility & Risk">
-        Average return alone<br/>
-        <span style={{color:pal.blue}}>tells you almost nothing.</span>
+      {/* TWO SLIDES WORE THE SAME HAT. The hook and the two funds were
+          split onto a slide of their own and the eyebrow and the headline
+          were copied rather than divided, so a reader met "Volatility &
+          Risk / Average return alone tells you almost nothing" twice in a
+          row and had no way to tell the two screens apart. This one is
+          about the measurement, so it says so. */}
+      <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Measuring the swings">
+        One number for<br/>
+        <span style={{color:pal.blueT}}>how much it moves.</span>
       </SlideEyebrow>
 
       {/* A lead line, the two funds as contrasted bordered cards in the
@@ -3065,82 +3988,69 @@ function QF_S6({next,dark}){
           the two funds, the withdrawal scenario and the name of the
           quantity, together before anything is on screen. Every sentence
           is the author's and nothing is cut. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-        lineHeight:1.6,marginBottom:"0.6rem"}}>
-        A fund that averages <span style={{color:pal.blue}}>10% per year</span> sounds good.
-        That number alone can be deeply misleading.
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+      {/* The two funds and the question about them are a slide of their
+          own now; this one starts from the answer. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,
         lineHeight:1.8,marginBottom:"0.75rem"}}>
-        The <strong style={{color:pal.blue}}>average annual return</strong> is the percentage by
-        which your investment grows each year, on average. Here are two funds that share one,
-        10% per year over 20 years.
+        The <strong style={{color:pal.blueT}}>average annual return</strong> is the yearly
+        percentages added up and divided by the count. Notice what it is not: the rate your money
+        actually grew at. Here are two funds whose last five years average 10% a year,
+        and that is the only thing they share.
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",
-        gap:"0.6rem",marginBottom:"0.75rem"}}>
-        {[
-          {col:pal.teal,head:"Fund A",tag:"σ = 2%",
-           body:<>Quiet and consistent: no year lands further than three points from 10. Boring, but you always know roughly where you stand.</>},
-          {col:pal.red,head:"Fund B",tag:"σ = 30%",
-           body:<>Up 49% one year, down 29% the next, then up 37%, then down 17%. Exciting to watch, terrifying to live with.</>},
-        ].map(({col,head,tag,body})=>(
-          <div key={head} style={{borderRadius:12,padding:"0.8rem 0.95rem",
-            border:`2px solid ${col}`,background:dark?`${col}14`:`${col}08`}}>
-            <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",
-              gap:"0.5rem",marginBottom:"0.35rem"}}>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:800,color:col}}>{head}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,color:col}}>{tag}</span>
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{padding:"0.75rem 0.95rem",borderRadius:10,marginBottom:"0.85rem",
+      {/* TWO CARDS DESCRIBING THE TWO FUNDS STOOD HERE, and the panel a
+          screen below prints both funds in full, every year of them, side
+          by side with their sigmas. One set of facts, two structures, and
+          the cards were the version without the numbers. What they had
+          that the panel does not is the human half of it, so that line
+          moved down onto the panel and the cards went. */}
+      <div style={{padding:"0.75rem 0.95rem",borderRadius:12,marginBottom:"0.85rem",
         background:dark?`${pal.red}0e`:`${pal.red}07`,borderLeft:`3px solid ${pal.red}`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.78}}>
-          You need your money back this year, and Fund B happens to be down 30%. You withdraw at a
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.78}}>
+          You need your money back this year, and Fund B is in one of its 29% years. You withdraw at a
           loss. Years of growth, gone. Fund A? You withdraw at a small gain, as usual.{" "}
-          <strong style={{color:pal.red}}>Same average return, completely different outcome.</strong>
+          <strong style={{color:pal.redT}}>Same average return, completely different outcome.</strong>
         </div>
       </div>
 
       <div style={{textAlign:"center",marginBottom:"0.4rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.5rem",fontWeight:800,
-          color:pal.blue,lineHeight:1.1}}>σ</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
+          color:pal.blueT,lineHeight:1.1}}>σ</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5,marginTop:"0.25rem"}}>
-          <strong style={{color:pal.blue}}>Volatility</strong>: how much an investment oscillates
+          <strong style={{color:pal.blueT}}>Volatility</strong>: how much an investment oscillates
           above and below its average from year to year.
         </div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,
         lineHeight:1.75,marginBottom:"1rem",textAlign:"center"}}>
         In quantitative finance it is one of the most important symbols in the entire field.
       </div>
     </motion.div>
 
     {/* STEP 0: sigma, the measure of swings. */}
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.6rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
       border:`2px solid ${pal.blue}${step>=1?"70":"40"}`}}>
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
         Measuring the swings: σ (sigma)
       </div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",flexDirection:"column",gap:"0.6rem"}}>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          σ, the Greek letter sigma, is the standard tool for measuring how much
-          a fund's annual returns swing around its long-run average.
-          A large σ means wild swings. A small σ means predictable, stable returns.
+        {/* The definition of sigma is two inches above this, so "a large
+            sigma means wild swings" is that definition again. What is left
+            is the thing to watch for in the two columns. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          The two funds below share an average and share nothing else. One is boring and you
+          always know where you stand; the other is exciting to watch and terrifying to live
+          with.
         </div>
 
         {/* Visual comparison: same average, different sigma. */}
-        <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.bdr}`}}>
+        <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.bdr}`}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",
             borderBottom:`1px solid ${pal.bdr}`}}>
             {/* The slide's load-bearing claim is that both funds average
@@ -3159,58 +4069,62 @@ function QF_S6({next,dark}){
                     sigma figures are measured rather than asserted, so
                     they sit at the caption floor, along with the sigma
                     label and the fund name above them. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                  fontWeight:700,color:c,marginBottom:"0.3rem"}}>{label}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  fontWeight:700,color:TXT(c, dark),marginBottom:"0.3rem"}}>{label}</div>
                 <div style={{display:"flex",alignItems:"baseline",gap:"0.3rem",marginBottom:"0.35rem"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",color:pal.ink2}}>σ =</span>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.75rem",
-                    fontWeight:800,color:c}}>{fmtPct(sd)}%</span>
+                  <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>σ =</span>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
+                    fontWeight:800,color:TXT(c, dark)}}>{fmtPct(sd)}%</span>
                 </div>
                 <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
                   {years.map((y,i)=>(
-                    <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-                      fontWeight:700,padding:"0.18rem 0.45rem",borderRadius:5,
-                      color:y<0?pal.red:pal.teal,
-                      background:y<0?(dark?"rgba(180,30,30,0.12)":"rgba(180,30,30,0.08)"):(dark?"rgba(30,150,100,0.12)":"rgba(30,150,100,0.08)")}}>
+                    <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                      fontWeight:700,padding:"0.18rem 0.45rem",borderRadius:6,
+                      color:TXT(y<0?pal.red:pal.teal, dark),
+                      background:y<0?(dark?"rgba(180,30,30,0.12)":"rgba(180,30,30,0.11)"):(dark?"rgba(30,150,100,0.12)":"rgba(30,150,100,0.11)")}}>
                       {signedPct(y)}
                     </div>
                   ))}
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
                   marginTop:"0.4rem"}}>
-                  {lead} <strong style={{color:c}}>{fmtPct(mean)}%</strong>
+                  {lead} <strong style={{color:TXT(c, dark)}}>{fmtPct(mean)}%</strong>
                 </div>
               </div>
             })}
           </div>
           <div style={{padding:"0.55rem 0.9rem",
             background:dark?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.02)",
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,fontStyle:"italic"}}>
-            Every figure here comes out of those five years: the same average on both sides, and a σ
-            fifteen times larger on the right. That ratio is what decides whether a retiree can hold the fund.
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,fontStyle:"italic"}}>
+            Every figure here comes out of those five years: <strong style={{color:pal.goldT}}>the same average on both sides, and a σ
+            fifteen times larger on the right</strong>. That ratio is what decides whether a retiree can hold the fund.
           </div>
         </div>
 
+        {/* THE SYMBOL'S DEFINITION WAS BEHIND THIS. The slide has already
+            called σ one of the most important symbols in the field; the
+            formula should not need a click. The control stays as a marker
+            of where the reader is. */}
         {step===0&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
           onClick={()=>setStep(1)}
-          style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.blue,color:"#fff",fontFamily:"'Fraunces',serif",
-            fontSize:"1rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
+          style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
+            background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
+            fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
           What does σ look like mathematically? →
         </motion.button>}
       </div>
     </div>
 
     {/* STEP 1: the distribution. */}
-    {step>=1&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.6rem",
+    {<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
       border:`2px solid ${pal.blue}${step>=2?"70":"40"}`}}>
       <div style={{padding:"0.75rem 1.1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`,
         display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"}}>
         <div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
             Returns spread around the average, σ = {sigma}%
           </div>
           {/* What sweeping sigma demonstrates is that the curve's centre
@@ -3218,45 +4132,109 @@ function QF_S6({next,dark}){
               funds can share an average return and be nothing alike to
               live with. A playground has to say what it PROVES, not
               merely what to do with it. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+          {/* THE WHOLE ARGUMENT IS A COMPARISON OF TWO NUMBERS, AND IT WAS
+              READ OUT. 1.058 against 1.21 is the entire slide, and both of
+              them were inside a 93-word sentence with the arithmetic that
+              produced them. Side by side, the reader sees the gap before
+              reading a word, and the line underneath only has to say why it
+              is there. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.6,marginTop:"0.2rem",maxWidth:"34ch"}}>
-            Watch the <b style={{color:pal.blue}}>peak stay put</b> while the tails spread. It
-            proves σ changes the risk without touching the average.
+            Watch the <b style={{color:pal.blueT}}>peak stay put</b> while the tails spread. The
+            average of the yearly figures never moves, which is how €121 and €105.80 came out of
+            the same 10%.
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+            lineHeight:1.6,marginTop:"0.6rem",maxWidth:"34ch"}}>
+            A loss has to be undone before anything grows again, so the wider the tails, the
+            further the money falls behind its own average.
           </div>
         </div>
         {/* 2% and 30% are both in the row because Fund A and Fund B are
             the two funds this slide argues about, so both of their sigma
             values have to be reachable. The row keeps five buttons and
-            its width. */}
-        <div style={{display:"flex",gap:"0.3rem"}}>
+            its width.
+            AND IT WRAPS, because five of them do not fit a phone. At
+            1.03rem the five come to about 267px and this card gives 180
+            at 320, so the row ran out of the card and the last one, 30%,
+            was cut 23px in: the reader could not even see the value the
+            slide's own argument ends on. Wrapped, the five stay five and
+            nothing is lost but one line of height. */}
+        <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
           {[2,5,10,20,30].map(s=>(
             <motion.button key={s} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setSigma(s)}
-              style={{padding:"0.38rem 0.65rem",borderRadius:8,cursor:"pointer",
-                fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:sigma===s?700:400,
-                background:sigma===s?pal.blue:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                color:sigma===s?"#fff":pal.ink,
+              style={{padding:"0.38rem 0.65rem",borderRadius:6,cursor:"pointer",
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:sigma===s?700:400,
+                background:sigma===s?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                color:TXT(sigma===s?"#fff":pal.ink, dark),
                 border:`1.5px solid ${sigma===s?pal.blue:pal.bdr}`}}>
               {s}%
             </motion.button>
           ))}
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"#0e1018":"#fafcff",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",flexDirection:"column",gap:"0.65rem"}}>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-          Returns do not arrive randomly: they cluster around the average.
-          This curve shows how likely each annual return is.
-          The tall peak in the middle means returns near the average are most common.
-          The flat tails on the sides show that extreme years happen, but rarely.
-          The wider the curve, the higher the σ, the more often you get surprised.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+          {/* FOUR SENTENCES DESCRIBING THE DRAWING ABOVE THEM: a peak in the
+              middle, flat tails at the sides, extreme years rare. The curve
+              shows every one of those, and the slider above it already says
+              "watch the peak stay put while the tails spread". What prose
+              can add is the reading, so only the reading is left. */}
+          Returns cluster around the average rather than arriving anywhere at all.{" "}
+          <strong style={{color:pal.goldT}}>The wider the curve, the higher the σ, the more often you get surprised</strong>.
+        </div>
+
+        {/* THE QUESTION A SCEPTICAL READER IS ALREADY ASKING. The slide
+            asserts that returns cluster on a bell curve and then reads three
+            precise probabilities off it, the last of which is where
+            retirements get ruined. A reader who has lived through 2008, or
+            heard of it, is entitled to ask whether the drawing is actually
+            true. It is not, in exactly the place that matters, and this
+            chapter says so about everything else it assumes (the 3% note on
+            the Sharpe slide, the Enron note on the scams slide). Saying it
+            here costs nothing and is what earns the rest of the page.
+            _TEACHING_STANDARD rule 13. */}
+        <div style={{borderRadius:12,padding:"0.75rem 0.9rem",
+          border:`1.5px dashed ${pal.goldT}77`,
+          background:dark?"rgba(190,140,40,0.1)":"rgba(190,140,40,0.05)"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,
+            marginBottom:"0.35rem"}}>
+            The one thing this curve gets wrong
+          </div>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
+            Do real returns actually behave like this? Nearly, and not in the part that
+            matters. A true bell curve makes a day like October 1987
+            so unlikely that it should not have happened once in the lifetime of the universe,
+            and markets have managed several of them in one human lifetime.
+          </div>
+          {/* Sixteen lines in one block: the question and the verdict. */}
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginTop:"0.45rem"}}>
+            <strong style={{color:pal.goldT}}>Real returns have fatter tails than this
+            drawing.</strong> The quiet middle is about right. The far edges are visited far
+            more often than the curve admits.
+          </div>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginTop:"0.45rem"}}>
+            Keep the curve anyway, because it is the right picture for an ordinary year and
+            everything below is built on it. Just hold the edges loosely: every model in this
+            chapter, Black-Scholes included, inherits this one assumption, and the people who
+            forgot that it was an assumption are the subject of most of the famous stories.
+          </div>
         </div>
 
         {/* Chart */}
-        <div style={{position:"relative",height:160,borderRadius:11,overflow:"hidden",
+        <div style={{position:"relative",height:160,borderRadius:12,overflow:"hidden",
           background:dark?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.015)",
           border:`1.5px solid ${pal.bdr}`}}>
-          <svg viewBox="0 0 400 160" style={{width:"100%",height:"100%"}}>
+          {/* The paragraph above explains what the curve means. What the
+              drawing carries is the current width: the reader is moving
+              sigma, and the one thing to watch is the bell going from
+              narrow and tall to broad and flat, with the one-sigma and
+              two-sigma bands moving out with it. */}
+          <svg role="img" aria-label={`A bell curve of annual returns, centred on the average. With sigma at ${sigma} per cent the bell is ${sigma<=6?"narrow and tall, bunched tightly around the middle":sigma<=14?"moderately wide, with noticeable room either side of the middle":"broad and flat, spread far either side of the middle"}. A dashed line marks the centre, two more mark one sigma out on each side, and the band within one sigma is shaded darker than the band out to two sigma.`}
+            ref={bellRef} viewBox="0 0 400 160" style={{width:"100%",height:"100%"}}>
             <path d={fill(-2*sigma,2*sigma)} fill={pal.blue} opacity="0.10"/>
             <path d={fill(-sigma,sigma)} fill={pal.blue} opacity="0.22"/>
             <path d={pathD} fill="none" stroke={pal.blue} strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>
@@ -3275,62 +4253,72 @@ function QF_S6({next,dark}){
                 x2={px.x.toFixed(1)} y2="140"
                 stroke={pal.red} strokeWidth="1" strokeDasharray="2,4" opacity="0.4"/>
             })}
+            {/* The three readings live inside the viewBox so they track the
+                lines they name. As absolutely positioned HTML they sat at 4%
+                and 96% of the container, which is where 10 ± 4σ would be,
+                and the SVG letterboxes on a wide container while the chips
+                did not, so they could drift off the curve entirely. */}
+            {/* 15 units on a 400-wide box lands at 9.3px on a phone, so the
+                three readings ask for their size in screen pixels. At that
+                size they are wide enough to run off the box at a large sigma
+                and to sit on top of one another at a small one, so each is
+                pulled inside the frame and the outer two stand down when
+                they would collide with the average. */}
+            {(() => {
+              const fs = figPx(12.2, bellK, 15)
+              const w = t => 0.62 * fs * String(t).length
+              const mid = { x: 200, t: "average: 10%", col: pal.blueT }
+              const put = p => Math.max(w(p.t) / 2 + 3, Math.min(400 - w(p.t) / 2 - 3, p.x))
+              const outer = [
+                { x: cp(-2 * sigma).x, t: neg(`${10 - 2 * sigma}%`), col: pal.redT },
+                { x: cp(2 * sigma).x, t: `${10 + 2 * sigma}%`, col: pal.tealT },
+              ].map(p => ({ ...p, x: put(p) }))
+                .filter(p => Math.abs(p.x - mid.x) > (w(p.t) + w(mid.t)) / 2 + 6)
+              return [mid, ...outer].map(p => (
+                <text key={p.t} x={p.x} y={154} textAnchor="middle"
+                  fontFamily="DM Mono" fontSize={fs} fontWeight={800} fill={p.col}
+                  stroke={dark ? "#0e1018" : "#fafcff"} strokeWidth={4} paintOrder="stroke">{p.t}</text>
+              ))
+            })()}
           </svg>
           {/* Axis labels */}
           {/* The curve is centred on 10, the average both funds on this
               slide share, so sigma = 2 and sigma = 30 redraw Fund A and
               Fund B themselves. A centre of 7 bands a mean that belongs
               to no fund on the page. */}
-          {/* These three are the readings the reader is told to watch
-              while sweeping sigma, so none of them goes under the floor
-              for a live value on a chart. */}
-          <div style={{position:"absolute",bottom:5,left:"50%",transform:"translateX(-50%)",
-            fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,color:pal.blue,
-            background:dark?"rgba(14,16,24,0.9)":"rgba(255,255,255,0.9)",
-            padding:"2px 9px",borderRadius:5}}>
-            average: 10%
-          </div>
-          <div style={{position:"absolute",bottom:5,left:"4%",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.05rem",color:pal.red,fontWeight:800,
-            background:dark?"rgba(14,16,24,0.85)":"rgba(255,255,255,0.85)",
-            padding:"1px 7px",borderRadius:5}}>{10-2*sigma}%</div>
-          <div style={{position:"absolute",bottom:5,right:"4%",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.05rem",color:pal.teal,fontWeight:800,
-            background:dark?"rgba(14,16,24,0.85)":"rgba(255,255,255,0.85)",
-            padding:"1px 7px",borderRadius:5}}>{10+2*sigma}%</div>
         </div>
 
         {/* The 68-27-5 split explained as lived experience */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
           {[
             {col:pal.blue, pct:"68%", icon:"📅",
-             desc:`In ${Math.round(20*0.68)} out of 20 years, returns land between ${10-sigma}% and ${10+sigma}%.`,
+             desc:`In ${Math.round(20*0.68)} out of 20 years, returns land between ${neg(10-sigma)}% and ${10+sigma}%.`,
              sub:"This is a typical year."},
             {col:pal.gold, pct:"27%", icon:"📉",
-             desc:`In ${Math.round(20*0.27)} out of 20 years, returns land between ${10-2*sigma}% and ${10-sigma}%, or ${10+sigma}% and ${10+2*sigma}%.`,
+             desc:`In ${Math.round(20*0.27)} out of 20 years, returns land between ${neg(10-2*sigma)}% and ${neg(10-sigma)}%, or ${10+sigma}% and ${10+2*sigma}%.`,
              sub:"Notable, but not catastrophic."},
             {col:pal.red,  pct:"5%",  icon:"⚡",
-             desc:`In ${Math.round(20*0.05)} out of 20 years, returns go beyond ${10-2*sigma}% or ${10+2*sigma}%.`,
+             desc:`In ${Math.round(20*0.05)} out of 20 years, returns go beyond ${neg(10-2*sigma)}% or ${10+2*sigma}%.`,
              sub:"Crash or euphoria. This is where retirements get ruined."},
           ].map(({col,pct,icon,desc,sub})=>(
             <div key={pct} style={{display:"flex",gap:"0.75rem",padding:"0.6rem 0.9rem",
-              borderRadius:10,background:dark?`${col}0c`:`${col}07`,
+              borderRadius:12,background:dark?`${col}0c`:`${col}07`,
               border:`1.5px solid ${col}30`,alignItems:"flex-start"}}>
               <div style={{fontSize:"1.3rem",flexShrink:0}}>{icon}</div>
               <div>
                 <div style={{display:"flex",alignItems:"baseline",gap:"0.4rem",marginBottom:"0.15rem"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                    fontWeight:700,color:col}}>{pct}</span>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                    fontWeight:700,color:TXT(col, dark)}}>{pct}</span>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                     color:pal.ink2}}>of years</span>
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.72}}>{desc}</div>
                 {/* That retirements get ruined here is the consequence
                     the whole 68-27-5 split exists to deliver, so it is
                     not the smallest line in its row. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
-                  color:col,fontWeight:700,marginTop:"0.22rem"}}>{sub}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  color:TXT(col, dark),fontWeight:700,marginTop:"0.22rem"}}>{sub}</div>
               </div>
             </div>
           ))}
@@ -3338,9 +4326,9 @@ function QF_S6({next,dark}){
 
         {step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
           onClick={()=>setStep(2)}
-          style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.gold,color:"#fff",fontFamily:"'Fraunces',serif",
-            fontSize:"1rem",fontWeight:700}}>
+          style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
+            background:pal.goldF,color:"#fff",fontFamily:"'Fraunces',serif",
+            fontSize:"1.12rem",fontWeight:700}}>
           So how do I use this to pick the right fund? →
         </motion.button>}
       </div>
@@ -3349,12 +4337,12 @@ function QF_S6({next,dark}){
 
     {/* STEP 2: Sharpe, the revelation. */}
     {step>=2&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.85rem",
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.gold}55`}}>
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.gold}14`:`${pal.gold}09`,
         borderBottom:`1.5px solid ${pal.gold}30`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.gold}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
         The Sharpe Ratio, the number that settles the argument
       </div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
@@ -3366,70 +4354,75 @@ function QF_S6({next,dark}){
             "Fund B" throughout leaves a reader carrying "Fund A is the
             quiet one" down the page meeting a Fund A with sigma = 40%. */}
         {/* The setup: a real tension. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           Two more funds pitch to you, and to keep them apart from the pair above
           call them Fund C and Fund D. Fund C returned 15% last year. Fund D returned 9%.
           You are about to choose Fund C, obviously, when their risk manager
-          shows you the σ figures. Fund C's σ was 40%. Fund D's was 6%.
+          shows you the σ figures. <strong style={{color:pal.goldT}}>Fund C’s σ was 40%. Fund D’s was 6%</strong>.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           Suddenly the choice is not obvious. Fund C swings wildly.
           In a bad year it could be down 25%, 40%, even more.
-          Fund D is almost as predictable as a bank deposit, but with a 9% return.
-          How do you compare them fairly?
+          Fund D is almost as predictable as a bank deposit, but with a 9% return.{" "}
+          <strong style={{color:pal.blueT}}>How do you compare them fairly?</strong>
         </div>
 
         {/* The insight */}
-        <div style={{padding:"0.75rem 0.95rem",borderRadius:10,
+        <div style={{padding:"0.75rem 0.95rem",borderRadius:12,
           background:dark?`${pal.gold}0e`:`${pal.gold}07`,borderLeft:`3px solid ${pal.gold}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-            The key insight: you can always earn ~3% risk-free from a government bond.
-            So what matters is not the raw return: it is how much <em>extra</em> return
-            you earn above that 3%, for each unit of volatility you accept.
-            That ratio is the Sharpe Ratio.
-          </div>
+          <ExBeats dark={dark} accent={pal.gold} beats={[
+            {k:"The free part of any return", read:<>Whatever a government bond is paying at the
+              time, you can have that without taking any market risk. Call it the risk-free rate
+              r_f.</>},
+            {k:"So measure what is left", read:<>What matters is not the raw return: it is how
+              much <em>extra</em> return you earn above r_f, for each unit of volatility you
+              accept. That ratio is the Sharpe Ratio.</>},
+            {k:"About the 3% below", read:<>It is a number for the worked example and not a fact
+              about the world: German government bonds paid less than nothing for years at a
+              time in the 2010s, and r_f is whatever bonds happen to pay when you are asked.</>},
+          ]}/>
         </div>
 
         {/* The formula, clean and earned. */}
-        <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.gold}40`}}>
+        <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.gold}40`}}>
           <div style={{padding:"0.5rem 0.9rem",background:dark?`${pal.gold}12`:`${pal.gold}08`,
             borderBottom:`1px solid ${pal.gold}25`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,color:pal.gold}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.goldT}}>
             Sharpe Ratio
           </div>
-          <div style={{padding:"1.1rem 1.1rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
+          <div className="kaus-cardx" style={{padding:"1.1rem 1.1rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
             display:"flex",flexDirection:"column",gap:"1rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,fontSize:"2.8rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontWeight:700,fontSize:"clamp(2rem,8.4vw,2.8rem)",
               letterSpacing:"0.03em",lineHeight:1}}>
-              <span style={{color:pal.gold}}>S</span>
+              <span style={{color:pal.goldT}}>S</span>
               <span style={{color:pal.ink2,margin:"0 0.2em"}}>=</span>
               <span style={{color:pal.ink2}}>(</span>
-              <span style={{color:pal.blue}}>r</span>
+              <span style={{color:pal.blueT}}>r</span>
               <span style={{color:pal.ink2}}> − </span>
-              <span style={{color:pal.teal}}>3%</span>
+              <span style={{color:pal.tealT}}>r<sub style={{fontSize:"0.6em"}}>f</sub></span>
               <span style={{color:pal.ink2}}>) ÷ </span>
-              <span style={{color:pal.red}}>σ</span>
+              <span style={{color:pal.redT}}>σ</span>
             </div>
             <div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
               {[
-                {sym:"r",   col:pal.blue, name:"your fund's return",
-                 why:"the raw annual return, e.g. 12%"},
-                {sym:"3%",  col:pal.teal, name:"the risk-free rate",
-                 why:"what you would earn doing nothing, a government bond. You only get credit for what you earn above this."},
+                {sym:"r",   col:pal.blue, name:"your fund’s return",
+                 why:"the raw annual return, 12% say"},
+                {sym:"r_f", col:pal.teal, name:"the risk-free rate",
+                 why:"what you would earn doing nothing, a government bond. You only get credit for what you earn above it. 3% in the worked example below; whatever bonds pay, in life."},
                 {sym:"σ",   col:pal.red,  name:"volatility of the fund",
                  why:"the denominator: the more risk you take, the harder it is to score well"},
                 {sym:"S",   col:pal.gold, name:"the Sharpe Ratio",
                  why:"extra return earned per unit of risk. Higher is always better."},
               ].map(({sym,col,name,why})=>(
                 <div key={sym} style={{display:"flex",gap:"1rem",alignItems:"flex-start",
-                  padding:"0.75rem 0.9rem",borderRadius:10,
+                  padding:"0.75rem 0.9rem",borderRadius:12,
                   background:dark?`${col}0e`:`${col}09`,border:`1.5px solid ${col}35`}}>
                   <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
-                    fontWeight:700,color:col,width:44,flexShrink:0,lineHeight:1.1}}>{sym}</span>
+                    fontWeight:700,color:TXT(col, dark),width:44,flexShrink:0,lineHeight:1.1}}>{sym}</span>
                   <div>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                       fontWeight:700,color:pal.ink,marginBottom:"0.2rem"}}>{name}</div>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                       color:pal.ink2,lineHeight:1.72}}>{why}</div>
                   </div>
                 </div>
@@ -3439,24 +4432,28 @@ function QF_S6({next,dark}){
         </div>
 
         {/* The verdict */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-          Now let's calculate both funds. Risk-free rate = 3%:
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+          Now price both funds. Risk-free rate = 3%:
         </div>
         <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
           {[
             {name:"Fund C",ret:15,sig:40,col:pal.red,
              verdict:"For every 1% of volatility you accept, you earn only 0.3% extra above risk-free."},
             {name:"Fund D",ret:9, sig:6, col:pal.teal,
-             verdict:"For every 1% of volatility you accept, you earn 1.0% extra. Excellent."},
+             verdict:"For every 1% of volatility you accept, you earn 1.0% extra. Good, by the scale below."},
           ].map(({name,ret,sig,col,verdict})=>{
             const s=((ret-3)/sig).toFixed(2)
-            const good=parseFloat(s)>=0.8
+            // Read off the same three chips the slide prints below, rather
+            // than a fourth cut-off of 0.8 that appears nowhere in the prose.
+            const sv=parseFloat(s)
+            const band=sv>=2?"✓ exceptional":sv>=1?"✓ good":sv>=0.5?"· modest":"✗ poorly compensated"
+            const bandCol=sv>=1?pal.teal:sv>=0.5?pal.blue:pal.red
             return<div key={name} style={{flex:1,minWidth:160,borderRadius:12,overflow:"hidden",
               border:`2px solid ${col}50`}}>
               <div style={{padding:"0.5rem 0.9rem",
                 background:dark?`${col}14`:`${col}08`,
                 borderBottom:`1.5px solid ${col}30`,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:col}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:TXT(col, dark)}}>
                 {name}
               </div>
               <div style={{padding:"0.7rem 0.9rem",
@@ -3465,30 +4462,30 @@ function QF_S6({next,dark}){
                 {/* The substitution that earns the Sharpe figure, and the
                     verdict on it, sit at the floor rather than under
                     0.9rem beside a 2rem number. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",color:pal.ink2}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>
                   ({ret}% − 3%) ÷ {sig}% =
                 </div>
                 <div style={{display:"flex",alignItems:"baseline",gap:"0.55rem"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.3rem",fontWeight:800,color:col}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,color:TXT(col, dark)}}>
                     {s}
                   </div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-                    color:good?pal.teal:pal.red}}>
-                    {good?"✓ excellent":"✗ poor"}
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+                    color:TXT(bandCol, dark)}}>
+                    {band}
                   </div>
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.72}}>{verdict}</div>
               </div>
             </div>
           })}
         </div>
 
-        <div style={{padding:"0.75rem 0.95rem",borderRadius:10,
+        <div style={{padding:"0.75rem 0.95rem",borderRadius:12,
           background:dark?`${pal.blue}0e`:`${pal.blue}07`,
           border:`2px solid ${pal.blue}35`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.3rem"}}>
-            <strong style={{color:pal.blue}}>Fund D wins, despite returning 6% less.</strong>{" "}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.3rem"}}>
+            <strong style={{color:pal.blueT}}>Fund D wins, despite returning 6% less.</strong>{" "}
             It is the better investment for anyone who cannot afford a catastrophic year.
             This is why Sharpe, not raw return, is the standard metric in professional finance.
           </div>
@@ -3496,20 +4493,20 @@ function QF_S6({next,dark}){
               slide asks the reader to compute, so it is three chips in
               the three colours the module already uses for good, neutral
               and bad, not a 0.88rem mono run-on. */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.35rem"}}>
             What counts as a good Sharpe
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:"0.4rem"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(135px, 100%),1fr))",gap:"0.4rem"}}>
             {[
               {v:"≥ 2.0",l:"exceptional",c:pal.teal},
               {v:"≥ 1.0",l:"good",c:pal.blue},
               {v:"≤ 0.5",l:"poorly compensated",c:pal.red},
             ].map(({v,l,c})=>(
-              <div key={v} style={{borderRadius:10,padding:"0.5rem 0.65rem",textAlign:"center",
+              <div key={v} style={{borderRadius:12,padding:"0.5rem 0.65rem",textAlign:"center",
                 border:`1.5px solid ${c}66`,background:dark?`${c}12`:`${c}08`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:c}}>{v}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",color:pal.ink2,lineHeight:1.35}}>{l}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,color:TXT(c, dark)}}>{v}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.35}}>{l}</div>
               </div>
             ))}
           </div>
@@ -3519,36 +4516,41 @@ function QF_S6({next,dark}){
     </motion.div>}
 
     {/* Two bordered cards, then the question, rather than two funds and
-        five numbers running together in one sentence. */}
-    {step>=2&&<MCQ dark={dark} topic="Return per unit of risk"
+        five numbers running together in one sentence. And the question is
+        asked for: it used to arrive in the same press as the card that
+        defines the ratio. */}
+    {step>=2&&<ContinueButton dark={dark} done={asked} onClick={()=>setAsked(true)}
+      color={pal.blue} label="Work one out for two funds"/>}
+
+    {asked&&<MCQ dark={dark} topic="Return per unit of risk"
       accent={pal.blue} flavour="prove"
-      coachTip="The risk-free 3% comes off each return first: only the part earned above a no-risk alternative is what the volatility is buying you."
+      coachTip="Take the risk-free 3% off first. Only what is left is what the volatility actually bought."
       q={<>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
           gap:"0.5rem",marginBottom:"0.55rem"}}>
           {[
             {n:"Fund E",c:pal.red,l:["return 12%","σ = 20%"]},
             {n:"Fund F",c:pal.teal,l:["return 8%","σ = 6%"]},
           ].map(({n,c,l})=>(
-            <div key={n} style={{borderRadius:11,padding:"0.6rem 0.75rem",
+            <div key={n} style={{borderRadius:12,padding:"0.6rem 0.75rem",
               border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:800,
-                color:c,lineHeight:1.2,marginBottom:"0.2rem"}}>{n}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,
+                color:TXT(c, dark),lineHeight:1.2,marginBottom:"0.2rem"}}>{n}</div>
               {l.map(t=>(
-                <div key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
+                <div key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",
                   color:pal.ink2,lineHeight:1.5}}>{t}</div>
               ))}
             </div>
           ))}
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.5rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
             color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
             border:`1.5px solid ${pal.bdr}`,background:pal.card}}>risk-free rate = 3%</span>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
-          Which is the <b style={{color:pal.blue}}>better investment</b>, and on what grounds?
+          Which is the <b style={{color:pal.blueT}}>better investment</b>, and on what grounds?
         </div>
       </>}
       /* The three options are parallel, each naming a ground for the
@@ -3556,51 +4558,168 @@ function QF_S6({next,dark}){
          Sharpe figures and doing the comparison, gives itself away on
          shape; both computations are the ExFacts pair in the explanation. */
       options={[
-        "F: more excess return above the risk-free rate for each point of volatility.",
+        "F: more return above the risk-free rate per point of volatility.",
         "E: 12% beats 8%. Return is what compounds, not the Sharpe ratio.",
         "E: the higher volatility means more upside potential over time.",
+      ]}
+      wrongNotes={[
+        null,
+        "The headline return says nothing about what was risked to earn it. Per point of volatility F pays about 0.83 and E about 0.45.",
+        "Volatility is symmetric: it widens the downside exactly as much as the upside. An investment is not made better by being able to go further wrong.",
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.blue} items={[
-          {term:"Sharpe(E)", does:"(12−3)/20 = 0.45", note:"four extra points of headline return, bought with more than three times the volatility", color:pal.red},
-          {term:"Sharpe(F)", does:"(8−3)/6 = 0.83", note:"nearly twice the excess return per unit of risk", color:pal.teal},
+          {term:"Sharpe(E)", read:"is (12−3)/20 = 0.45, four extra points of headline return bought with more than three times the volatility.", color:pal.redT},
+          {term:"Sharpe(F)", read:"is (8−3)/6 = 0.83, nearly twice the excess return per unit of risk.", color:pal.tealT},
         ]}/>
         <ExNote dark={dark} accent={pal.gold} label="What E is actually selling you">
           Swings of −20% or worse in bad years, compensated at only 0.45 points for every point of risk you carry. That is a bad exchange rate however good the headline number looks.
         </ExNote>
       </>}
-      takeaway="A higher return is not the same as a better investment. What you are being paid for is risk, so the number that decides is always return per unit of risk, never return on its own."
+      takeaway="A higher return is not the same as a better investment. What you are being paid for is risk, so the number worth comparing is return per unit of risk rather than return on its own."
       // What makes the comparison obvious is that the first three points of
       // each return were free, so nobody took any risk to earn them and only
       // what is left was bought with volatility. Stating that beats restating
       // the procedure, which is what the formula already says.
       hint="Three of those percentage points were free to both funds, so neither of them was paid for with risk. Take that off first, then ask what each fund charged you in volatility for the rest."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Picking E buys four extra points of return with fourteen extra points of volatility. Decide whether that is a trade you would make.")}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         σ measures the typical swing of returns around the average.
-        Sharpe = (r − risk-free) ÷ σ measures excess return per unit of risk.
-        A fund returning less can be the better investment if its σ is low enough.
+        Sharpe = (r − risk-free) ÷ σ measures excess return per unit of risk.{" "}
+        <strong style={{color:pal.goldT}}>A fund returning less can be the better investment if its σ is low enough</strong>.
       </div>
       <Badge dark={dark} label="σ · volatility · standard deviation · Sharpe ratio · risk-adjusted return"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Why two is safer than one →"/>
     </motion.div>}
   </>
 }
 
 
-function QF_S7({next,dark}){
+// ── WHAT ρ LOOKS LIKE ──────────────────────────────────────────────────────
+// The opening beat of this slide explained the three correlation cases in
+// 291 words of prose with nothing to look at: the single worst figure-free
+// stretch in the chapter, and correlation is the most visual idea in it. Two
+// paths on one chart say "they move together" in a second, so the prose below
+// keeps only what a picture cannot say.
+//
+// One fixed set of standard normals, drawn once. Changing ρ must move the
+// RELATIONSHIP between the two paths and nothing else, so the noise cannot be
+// redrawn on each render or the reader sees two new companies every time.
+const CORR_Z = (() => {
+  let s = 20240917 >>> 0
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
+  const g = () => { const u = Math.max(1e-9, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
+  const n = 46
+  return { a: Array.from({ length: n }, g), b: Array.from({ length: n }, g) }
+})()
+
+// TWO HOLDINGS THAT SWING THE SAME AMOUNT, which is the whole reason this
+// figure is legible. The first version drew the chapter's asset pair, 10%
+// against 25%, and at ρ = −1 the two paths ARE exact mirrors, scaled two and
+// a half times: on screen one line was a near-flat squiggle beside a large
+// one and the mirroring could not be seen at all. Equal swings make ρ the
+// only thing the picture is showing, and the 50/50 mix is then a true
+// average, with σ = s·√((1+ρ)/2) exactly: 10%, 7.1%, 0 at the three cases.
+// The asymmetric pair belongs to the efficient frontier further down, which
+// is where the slide needs it.
+function CorrPaths({dark,rho}){
   const pal=P(dark)
-  const[step,setStep]=useState(0)
+  const ref=useRef(null), k=useFigK(ref)
+  const W=400,H=150
+  const n=CORR_Z.a.length
+  const bg=dark?"#0e1018":"#fafcff"
+  const lab=axisLabel(dark)
+  const s=0.10
+  const mid=84, span=62, left=16, right=W-16
+  const q=Math.sqrt(Math.max(0,1-rho*rho))
+  const paths=(()=>{
+    let A=0,B=0
+    const pa=[],pb=[],pm=[]
+    for(let i=0;i<n;i++){
+      A+=s*CORR_Z.a[i]/4.6
+      B+=s*(rho*CORR_Z.a[i]+q*CORR_Z.b[i])/4.6
+      pa.push(A); pb.push(B); pm.push((A+B)/2)
+    }
+    return {pa,pb,pm}
+  })()
+  const X=i=>left+(i/(n-1))*(right-left)
+  const Y=v=>mid-Math.max(-1.2,Math.min(1.2,v/0.24))*span
+  const d=arr=>arr.map((v,i)=>`${i?"L":"M"} ${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")
+  const volMix=s*Math.sqrt((1+rho)/2)
+  const verdict=rho>=0.999
+    ? "The mix swings exactly as much as each of them. The second holding bought nothing."
+    : rho<=-0.999
+    ? "The mix is a flat line. Two risky holdings, and the pair of them together risk nothing."
+    /* "That is the Nobel result, on screen" closed this readout, and the
+       card two screens down states the result with its date, its name and
+       the condition on it. The readout says what the three lines are
+       doing, which is the one thing the card cannot. */
+    : "The mix swings less than either of them on its own."
+  return<div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.blue}45`,
+    background:bg,marginBottom:"0.2rem"}}>
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
+      aria-label={`Two holdings of equal volatility followed over the same stretch of time, with the correlation at ${rho<0?`minus ${Math.abs(rho)}`:String(rho)}. ${rho>=0.999?"The two paths lie exactly on top of each other.":rho<=-0.999?"The two paths are exact mirror images, one rising wherever the other falls.":"The two paths wander with no relation to each other."} The fifty-fifty mix of them swings ${(volMix*100).toFixed(1)} per cent, against 10 per cent for each holding alone.`}
+      style={{width:"100%",display:"block"}}>
+      <line x1={left} y1={mid} x2={right} y2={mid} stroke={lab} strokeWidth={1} strokeDasharray="3 5" opacity={0.45}/>
+      {/* AT ρ = 1 ALL THREE LINES COINCIDE, and whichever is drawn last is
+          the only one anyone can see: the figure said "there is one line"
+          where it meant "the three are the same line". The mix goes
+          underneath as the wide band, and the second holding is dashed, so a
+          coincidence shows as the two of them reading through each other. */}
+      <path d={d(paths.pm)} fill="none" stroke={pal.teal} strokeWidth={4.2} vectorEffect="non-scaling-stroke" opacity={0.9}/>
+      <path d={d(paths.pa)} fill="none" stroke={pal.gold} strokeWidth={2} vectorEffect="non-scaling-stroke"/>
+      <path d={d(paths.pb)} fill="none" stroke={pal.red} strokeWidth={2} strokeDasharray="7 5" vectorEffect="non-scaling-stroke"/>
+      <text x={left} y={H-8} fontSize={figPx(12,k,12)} fontWeight={700}
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>time →</text>
+      {/* At ρ = ±1 the paths run down into the bottom right, which is where
+          this label was sitting. */}
+      <text x={right} y={20} fontSize={figPx(13,k,13)} fontWeight={800} textAnchor="end"
+        fontFamily="'DM Mono',monospace" fill={TXT(pal.blueT,dark)} {...figHalo(bg)}>ρ = {neg(rho)}</text>
+    </svg>
+    {/* THE LEGEND IS NOWRAP, SO IT HAS TO FIT. Each entry is a swatch and
+        a phrase held on one line, and at 1.03rem "one holding · swings
+        10%" wants 260px where a 320px phone gives this card about 204:
+        every one of the three ran out past the card's edge. The clamp
+        takes it to 12.5px there, which is the project's floor for prose
+        and still over it, and leaves the full size from 390 up. */}
+    <div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem 0.9rem",
+      padding:"0.5rem clamp(0.55rem,2.5vw,0.8rem) 0.6rem",
+      borderTop:`1px solid ${pal.blue}22`,fontFamily:"'DM Mono',monospace",
+      fontSize:"clamp(0.78rem,3.3vw,1.03rem)",fontWeight:700}}>
+      {[["one holding",pal.gold,pal.goldT,"swings 10%"],
+        ["the other",pal.red,pal.redT,"swings 10%"],
+        ["50/50 mix",pal.teal,pal.tealT,`swings ${(volMix*100).toFixed(1)}%`]].map(([t,c,ct,v])=>(
+        <span key={t} style={{color:TXT(ct,dark),whiteSpace:"nowrap"}}>
+          <span style={{display:"inline-block",width:16,height:t==="50/50 mix"?4:3,borderRadius:2,
+            marginRight:6,verticalAlign:"middle",
+            background:t==="the other"?`repeating-linear-gradient(90deg,${c} 0 5px,transparent 5px 8px)`:c}}/>{t} · {v}
+        </span>
+      ))}
+    </div>
+    <div style={{padding:"0 0.8rem 0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+      color:rho<0.999?TXT(pal.tealT,dark):pal.ink2,lineHeight:1.6,fontWeight:rho<0.999?700:400}}>
+      {verdict}
+    </div>
+  </div>
+}
+
+function QF_S7({next,dark}){
+  // The 50/50 volatility call: this slide's one commitment, and the thing
+  // that makes its SlideVerdict able to render at all.
+  const pal=P(dark)
+  // `step` used to drive two buttons here. Every reveal on this slide is
+  // each card sits in its own beat of the route, so each is at full strength.
   const[rho,setRho]=useState(0)
-  const[ans,setAns]=useState(null)
+  const[volCall,setVolCall]=useState(null)
+  const volTally=useSlideTally()
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
@@ -3630,142 +4749,173 @@ function QF_S7({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"This is the idea that won a Nobel Prize: combine two risky things the right way, and the mix can end up safer than either alone."},
+       /* PI WAS THE THIRD TELLING. The readout under the figure says the
+          mix swings less than either holding, and the Markowitz card says
+          it again with the Nobel on it. He points at the control instead:
+          the whole slide turns on one number, and it is not a return. */
+       text:"One number decides whether holding both helps at all, and it is neither of their returns."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Portfolio Theory">
         Everybody quotes the eggs and the basket.<br/>
-        <span style={{color:pal.blue}}>Nobody does the arithmetic.</span>
+        <span style={{color:pal.blueT}}>Nobody does the arithmetic.</span>
       </SlideEyebrow>
       {/* A lead line, the one-company and ten-company cases as contrasted
           cards, the diversification result as its own hero claim, and rho
           at hero size instead of 1.2rem inside the last sentence. Three
           uniform five-to-six line paragraphs and a box carry six beats
           before anything is on screen. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-        lineHeight:1.6,marginBottom:"0.7rem"}}>
-        You have heard this advice your whole life. Almost nobody knows
-        <em> why</em> it actually works, or how much it matters mathematically.
+      {/* THE THREAD: one quiet line saying where the reader has just come
+          from. Every chapter wears the same shape for it, so it reads as a
+          hand-off rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Volatility told you how hard one fund wobbles. Put two of them side by side and the wobbles
+        can cancel each other out, which is diversification, and <b style={{color:pal.sandT,fontWeight:800}}>it is arithmetic rather than folklore</b>.
       </div>
-
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",
-        gap:"0.6rem",marginBottom:"0.75rem"}}>
-        {[
-          {col:pal.red,head:"One company",
-           body:<>If that company has a bad year, your entire portfolio suffers.</>},
-          {col:pal.teal,head:"Ten companies, ten industries",
-           body:<>When one has a bad year, the others may be doing fine, or even thriving. The bad news gets averaged out across the whole portfolio. You still earn returns, but the wild swings smooth out.</>},
-        ].map(({col,head,body})=>(
-          <div key={head} style={{borderRadius:12,padding:"0.8rem 0.95rem",
-            border:`2px solid ${col}`,background:dark?`${col}14`:`${col}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-              letterSpacing:"0.09em",textTransform:"uppercase",color:col,marginBottom:"0.35rem"}}>{head}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>{body}</div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-        lineHeight:1.78,marginBottom:"0.5rem"}}>
-        Here is what surprised even mathematicians when Markowitz proved it in 1952, the result that
-        earned him the Nobel Prize in 1990:
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink,
-        lineHeight:1.45,marginBottom:"0.5rem",padding:"0.7rem 0.95rem",borderRadius:10,
-        background:dark?`${pal.blue}12`:`${pal.blue}08`,borderLeft:`4px solid ${pal.blue}`}}>
-        Two individually risky investments can combine into a portfolio that is{" "}
-        <span style={{color:pal.blue}}>less risky than either one alone</span>, without
-        sacrificing any return.
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-        lineHeight:1.78,marginBottom:"0.9rem"}}>
-        Not just a little less risky. Sometimes dramatically less. It depends entirely on one
-        thing: how the two investments move relative to each other.
-      </div>
-
-      <div style={{textAlign:"center",marginBottom:"0.4rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.5rem",fontWeight:800,
-          color:pal.blue,lineHeight:1.1}}>ρ</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginTop:"0.25rem"}}>
-          <strong style={{color:pal.blue}}>Correlation</strong>: how two investments move
-          relative to each other.
-        </div>
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-        lineHeight:1.75,marginBottom:"1rem",textAlign:"center"}}>
-        It is why diversification is not just common sense advice, but a precise mathematical tool.
-      </div>
+      {/* FOUR INTRODUCTIONS FOR ONE WORD, AND NOTHING ON SCREEN YET.
+          Before the first thing a reader could touch, this slide printed a
+          big ρ with "Correlation: how two investments move relative to each
+          other", then "it is why diversification is not just common sense
+          advice but a precise mathematical tool", then a panel headed
+          "First: what is correlation?", and then a paragraph opening "one
+          concept does all the work here, and it is correlation". The same
+          sentence four times, in four type sizes. Simone, about exactly this
+          habit: "dai solo tante informazioni a caso". The word is met once
+          now, inside the panel, a line above the picture of the thing. */}
     </motion.div>
 
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    <Path stack dark={dark} col={pal.teal} beats={[
+      {node:<>
     {/* STEP 0: correlation explained before anything else. */}
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.6rem",
-      border:`2px solid ${pal.blue}${step>=1?"70":"40"}`}}>
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
+      border:`2px solid ${pal.blue}70`}}>
       <div style={{padding:"0.7rem 1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
         First: what is correlation?
       </div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",flexDirection:"column",gap:"0.6rem"}}>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          One concept does all the work here, and it is{" "}
-          <strong style={{color:pal.blue}}>correlation</strong>.
-          It answers one question about two investments.
-          Do they rise and fall together? Against each other? Or do they ignore each other entirely?
-          That relationship, written <strong style={{color:pal.blue,fontSize:"1.15rem"}}>ρ</strong> (rho),
-          runs from <strong style={{color:pal.red}}>+1</strong> to <strong style={{color:pal.teal}}>−1</strong>.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          <strong style={{color:pal.blueT}}>Correlation</strong> answers one question about two
+          investments: do they rise and fall together, do they move against each other, or do
+          they ignore each other entirely? That is{" "}
+          <strong style={{color:pal.blueT}}>ρ</strong> (rho), and it runs from{" "}
+          <strong style={{color:pal.redT}}>+1</strong> to <strong style={{color:pal.tealT}}>−1</strong>.
+          Move it and watch the two paths below.
+        </div>
+
+        {/* The picture of the thing, before the three cases describe it.
+            Driven by the same rho the efficient frontier below reads, so
+            setting a case here is the setting the reader arrives with. */}
+        <CorrPaths dark={dark} rho={rho}/>
+        <div style={{display:"flex",justifyContent:"center",marginBottom:"0.1rem"}}>
+          <DoPill dark={dark} color={pal.blue} cue="↓" center={false}>Tap a case</DoPill>
         </div>
 
         {/* Three values with richer explanation */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
           {[
-            {rho:"+1", col:pal.red,  title:"Perfect positive correlation",
-             what:"The two investments always move in the same direction, by the same amount. On any day one rises 3%, so does the other. Same investment, two names. Holding both buys you nothing.",
+            // WHAT THE CHART NOW SHOWS IS NOT WRITTEN OUT AGAIN. Each of
+            // these used to open by describing the shape of the two paths,
+            // which is the one thing the figure above says instantly. What
+            // is left is the consequence, which no picture can carry.
+            {rho:"+1", val:1, col:pal.red,  title:"Perfect positive correlation",
+             what:"Locked proportion: a 3% day in one is a 3% day in the other, or 3% against 1.5% if one swings twice as hard. Either way the second holding tells you nothing the first did not, so holding both buys you nothing.",
              eg:"Think of two oil companies drilling in the same region: they are hit by the same price swings, the same geopolitical events, the same demand cycles. Owning both is no different from owning more of one."},
-            {rho:"0",  col:pal.gold, title:"No correlation, completely independent",
-             what:"The movements of one tell you absolutely nothing about the other. They are driven by completely different forces. On a bad day for one, the other might be up, down or flat: pure coincidence.",
+            {rho:"0",  val:0, col:pal.gold, title:"No correlation, completely independent",
+             what:"Different forces entirely. On a bad day for one, the other might be up, down or flat, and which it turns out to be tells you nothing.",
              eg:"Think of a bakery and a satellite company: what could possibly link bread prices to orbital launches? Nothing. Their fortunes are entirely separate."},
-            {rho:"−1", col:pal.teal, title:"Perfect negative correlation",
-             what:"When one goes up, the other goes down by exactly the same amount. They are mirror images. Combined, their movements cancel each other out, so the portfolio barely moves at all.",
-             eg:"Think of a raincoat company and a sunscreen brand: when it rains, one thrives and the other suffers. Their bad days are each other's best days."},
-          ].map(({rho:r,col,title,what,eg})=>(
-            <div key={r} style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${col}40`}}>
-              <div style={{display:"flex",alignItems:"center",gap:"0.75rem",
-                padding:"0.55rem 0.9rem",
-                background:dark?`${col}14`:`${col}09`,
+            {rho:"−1", val:-1, col:pal.teal, title:"Perfect negative correlation",
+             what:"Mirror images, so the movements cancel and a portfolio holding both barely moves at all.",
+             eg:"Think of a raincoat company and a sunscreen brand: when it rains, one thrives and the other suffers. Their bad days are each other’s best days."},
+          ].map(({rho:r,val,col,title,what,eg})=>(
+            <div key={r} style={{borderRadius:12,overflow:"hidden",
+              border:`1.5px solid ${rho===val?col:col+"40"}`,
+              boxShadow:rho===val?(dark?`0 0 0 1px ${col}, 0 6px 18px ${col}30`:`0 0 0 1px ${col}, 0 4px 14px ${col}22`):"none",
+              transition:"border-color 0.2s, box-shadow 0.2s"}}>
+              <div role="button" tabIndex={0} aria-pressed={rho===val}
+                onClick={()=>setRho(val)}
+                onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setRho(val)}}}
+                style={{display:"flex",alignItems:"center",gap:"0.75rem",
+                padding:"0.55rem 0.9rem",cursor:"pointer",
+                background:dark?`${col}${rho===val?"26":"14"}`:`${col}${rho===val?"16":"09"}`,
                 borderBottom:`1px solid ${col}28`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:700,
-                  color:col,flexShrink:0,width:34,lineHeight:1}}>{r}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
-                  fontWeight:700,color:col}}>{title}</div>
+                  color:TXT(col, dark),flexShrink:0,width:34,lineHeight:1}}>{r}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                  fontWeight:700,color:TXT(col, dark)}}>{title}</div>
               </div>
               <div style={{padding:"0.65rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
                 display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.8}}>{what}</div>
                 <div style={{marginTop:"0.35rem",padding:"0.45rem 0.7rem",
-                  borderRadius:8,background:dark?`${col}18`:`${col}12`,
+                  borderRadius:6,background:dark?`${col}18`:`${col}12`,
                   borderLeft:`3px solid ${col}`}}>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                    color:dark?pal.ink:pal.ink,lineHeight:1.72}}>{eg}</div>
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                    color:TXT(dark?pal.ink:pal.ink, dark),lineHeight:1.72}}>{eg}</div>
                 </div>
               </div>
             </div>
           ))}
         </div>
 
+        {/* THE MARKOWITZ RESULT MOVED DOWN ONE BEAT, AND IT WAS ALWAYS
+            ITS BEAT. The way on out of this card is labelled "what
+            correlation buys you" and the thing correlation buys, that two
+            risky holdings can combine into something safer than the safer
+            of them, was printed above that button rather than behind it.
+            Measured: the card arrived at 3,194px and the slide at 4,874,
+            past the height alarm with nothing yet pressed. */}
+
+      </div>
+    </div>
+
+      </>},
+      {cue:"What correlation buys you", node:<>
+        {/* WHAT DIVERSIFICATION BUYS, AFTER THE READER HAS SEEN WHY. The
+            one-company and ten-company cards stood here and said, in
+            general terms, what the three tappable correlation cases above
+            had already shown with numbers, and what the airlines-and-oil
+            example below says again with a real pair. Three tellings of one
+            point; the cases and the real pair are the two that earn their
+            place, so the generic pair is gone. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
+        lineHeight:1.78,marginBottom:"0.5rem"}}>
+        Here is what surprised even mathematicians when Markowitz proved it in 1952, the result that
+        earned him the Nobel Prize in 1990:
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink,
+        lineHeight:1.45,marginBottom:"0.5rem",padding:"0.7rem 0.95rem",borderRadius:12,
+        background:dark?`${pal.blue}12`:`${pal.blue}08`,borderLeft:`4px solid ${pal.blue}`}}>
+        Two individually risky investments can combine into a portfolio that is{" "}
+        <span style={{color:pal.blueT}}>less risky than the safer of the two</span>, provided they
+        do not move too closely together.
+        <div style={{marginTop:"0.55rem",paddingTop:"0.5rem",borderTop:`1px solid ${pal.blue}44`,
+          fontSize:"1.22rem",fontWeight:400,lineHeight:1.62}}>
+          How closely is too closely is the question, and it has a number.
+        </div>
+      </div>
+
         {/* The real example, expanded. */}
-        <div style={{padding:"0.75rem 0.95rem",borderRadius:10,
+        <div style={{padding:"0.75rem 0.95rem",borderRadius:12,
           background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-            color:pal.blue,marginBottom:"0.3rem"}}>Real example: airlines vs oil companies</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:pal.blueT,marginBottom:"0.3rem"}}>Real example: airlines vs oil companies</div>
           {/* One event, two opposite consequences. Said as a paragraph the
               reader has to hold both halves in their head to see that they
               are mirror images; side by side the mirroring is the picture. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.7,marginBottom:"0.6rem"}}>
             The oil price spikes. One event, and it reaches the two of them from opposite ends.
           </div>
@@ -3775,109 +4925,144 @@ function QF_S7({next,dark}){
               ["Oil companies", "selling higher, profits up", "\u2191"]].map(([who, what, arrow]) => (
               <div key={who} style={{padding:"0.55rem 0.7rem",borderRadius:9,
                 background:dark?`${pal.blue}14`:`${pal.blue}0b`}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",fontWeight:700,
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
                   color:pal.ink,display:"flex",alignItems:"baseline",gap:"0.35rem"}}>
-                  <span style={{color:pal.blue}}>{arrow}</span>{who}
+                  <span style={{color:pal.blueT}}>{arrow}</span>{who}
                 </div>
-                <div style={{fontSize:"0.98rem",color:pal.ink2,lineHeight:1.45}}>{what}</div>
+                <div style={{fontSize:"1.03rem",color:pal.ink2,lineHeight:1.45}}>{what}</div>
               </div>
             ))}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
             Hold both and you take neither the full crash nor the full boom. They cancel.
           </div>
         </div>
-
-        {step===0&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
-          onClick={()=>setStep(1)}
-          style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.blue,color:"#fff",fontFamily:"'Fraunces',serif",
-            fontSize:"1rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
-          So how does this actually reduce risk? →
-        </motion.button>}
-      </div>
-    </div>
-
-    {/* STEP 1: the diversification insight. */}
-    {step>=1&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.6rem",
-      border:`2px solid ${pal.gold}${step>=2?"70":"40"}`}}>
+    {/* STEP 1: the diversification insight. This block used to sit OUTSIDE
+        the corrStep >= 2 fragment, which was empty, so the button offering
+        it revealed nothing at all. */}
+    <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.6rem",
+      border:`2px solid ${pal.gold}70`}}>
       <div style={{padding:"0.7rem 1rem",
         background:dark?`${pal.gold}12`:`${pal.gold}08`,
         borderBottom:`1.5px solid ${pal.gold}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.gold}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
         Why low correlation reduces risk
       </div>
       <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          Imagine your portfolio is half stock and half government bonds.
-          On a bad day, stocks crash 5%. But bonds often <em>rise</em> when stocks fall,
-          investors flee to safety. Your bonds gain 3%. Your overall portfolio falls only 1%.
-          The two assets partially offset each other.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          This is the magic of diversification: if two assets do not move in lockstep,
-          the bad days of one are cushioned by the good days of the other.
-          The portfolio becomes <strong style={{color:pal.gold}}>less volatile than either component alone</strong>.
-          You lose nothing in expected return; you simply carry less risk.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82,
-          padding:"0.6rem 0.85rem",borderRadius:10,
+        <ExBeats dark={dark} accent={pal.gold} beats={[
+          {k:"Why the mix is calmer", read:<>If two assets move far enough out of step, the bad
+            days of one are cushioned by the good days of the other. Move far enough and the mix
+            is <strong style={{color:pal.goldT}}>less volatile than either component alone</strong>,
+            which for this pair needs ρ under 0.4, the ratio of the smaller swing to the
+            larger.</>},
+          {k:"And what it costs", read:<>At a fixed 50/50 the expected return does not move at
+            all, whatever ρ does. What you pay for the lowest-volatility mix is the return of
+            whichever asset you ended up holding less of.</>},
+        ]}/>
+        {/* THREE VALUES OF ρ AND WHAT EACH ONE BUYS. Written as a sentence
+            apiece inside one block it measured fourteen lines; as three cells
+            the whole range is one glance, which is what a reader needs from
+            a number that runs from −1 to +1. */}
+        <div style={{padding:"0.6rem 0.85rem",borderRadius:12,
           background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>
-          <strong style={{color:pal.gold}}>The lower the correlation, the greater the benefit.</strong>{" "}
-          At ρ = 0, you still reduce risk significantly.
-          At ρ = −1, you can eliminate risk entirely: the two assets cancel each other perfectly.
-          At ρ = +1, diversification does nothing, because they always move together.
+          <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            color:pal.ink,lineHeight:1.82}}>
+            <strong style={{color:pal.goldT}}>The lower the correlation, the greater the benefit.</strong>
+          </div>
+          <div style={{display:"grid",gap:"0.45rem",marginTop:"0.55rem",
+            gridTemplateColumns:"repeat(auto-fit,minmax(min(175px, 100%),1fr))"}}>
+            {[
+              {r:"ρ = 0", v:<>You still reduce risk significantly.</>},
+              {r:"ρ = −1", v:<>One particular mix eliminates risk entirely: weight them in
+                inverse proportion to their swings and the two cancel perfectly. Any other mix
+                leaves the difference behind.</>},
+              {r:"ρ = +1", v:<>Diversification does nothing, because they always move
+                together.</>},
+            ].map(({r,v})=>(
+              <div key={r} style={{minWidth:0,padding:"0.5rem 0.65rem",borderRadius:10,
+                border:`1.5px solid ${pal.gold}55`,background:dark?`${pal.gold}12`:`${pal.gold}09`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  color:pal.goldT,marginBottom:"0.2rem"}}>{r}</div>
+                <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",
+                  fontSize:"1.2rem",color:pal.ink,lineHeight:1.5}}>{v}</div>
+              </div>
+            ))}
+          </div>
         </div>
-        {step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
-          onClick={()=>setStep(2)}
-          style={{width:"100%",padding:"0.75rem",borderRadius:10,border:"none",cursor:"pointer",
-            background:pal.gold,color:"#fff",fontFamily:"'Fraunces',serif",
-            fontSize:"1rem",fontWeight:700}}>
-          Show me the mathematics →
-        </motion.button>}
       </div>
     </div>
-    </motion.div>}
-
-    {/* STEP 2: concrete numbers, no abstract chart. */}
-    {step>=2&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-    <div style={{borderRadius:13,overflow:"hidden",marginBottom:"0.85rem",
+    </motion.div>
+      </>},
+      {cue:"Put real numbers on it", node:<>
+    {/* STEP 2: concrete numbers, no abstract chart. The step button above
+        used to sit OUTSIDE the corrStep >= 1 block, so at corrStep 0 two
+        step buttons stood stacked on screen and pressing the lower one
+        jumped straight to 3 and removed the first for good. */}
+    <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+    <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${pal.blue}50`}}>
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
         What actually happens when you combine assets
       </div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e1018":"#fafcff",
         display:"flex",flexDirection:"column",gap:"0.65rem"}}>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           Take two assets. Asset A: 8% return, 10% volatility. Asset B: 12% return, 25% volatility.
           You invest 50% in each. What is the portfolio volatility?
         </div>
 
-        {/* The naive guess */}
-        <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.gold}40`}}>
+        {/* The naive guess, taken as a guess. The card used to state the
+            17.5% and refute it in the next sentence, which is the slide's
+            own answer handed over before anything was asked, on the one
+            slide in the module that otherwise commits the reader to
+            nothing. */}
+        <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.gold}40`}}>
           <div style={{padding:"0.5rem 0.9rem",background:dark?`${pal.gold}12`:`${pal.gold}08`,
             borderBottom:`1px solid ${pal.gold}25`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,color:pal.gold}}>
-            Most people guess: the average
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.goldT}}>
+            {volCall?"Most people guess: the average":"Call it before you read on"}
           </div>
           <div style={{padding:"0.7rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.4rem"}}>
-              50% of 10% + 50% of 25% = <strong style={{color:pal.gold}}>17.5% volatility</strong>.
-              Intuitive, but wrong. The actual result depends entirely on correlation.
-            </div>
+            {!volCall&&<div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
+              {[["17.5","17.5%, the average of the two"],
+                ["13.5","13.5%, less than the average"],
+                ["7.5","7.5%, less than either asset on its own"],
+                ["dep","It depends on a number you have not been given for these two"]].map(([k,label])=>(
+                <motion.button key={k} whileHover={{x:3}} whileTap={{scale:0.98}}
+                  onClick={()=>{setVolCall(k);volTally.mark(k==="dep", true)
+                    playSound(k==="dep"?"correct":"wrong")
+                  coachSay(k==="dep"?"correct":"wrong", k==="dep"
+                    ? "Exactly. Two volatilities on their own simply do not fix the answer."
+                    : "That number cannot be worked out from the two volatilities alone. Something about how the two move together is still missing.")}}
+                  style={{textAlign:"left",padding:"0.55rem 0.85rem",borderRadius:12,cursor:"pointer",
+                    border:`2px solid ${pal.gold}55`,background:"transparent",
+                    color:TXT(pal.gold, dark),fontFamily:"'DM Mono',monospace",
+                    fontSize:"1.12rem",fontWeight:700,lineHeight:1.45}}>
+                  {label}
+                </motion.button>
+              ))}
+            </div>}
+            {volCall&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.4rem"}}>
+              50% of 10% + 50% of 25% = <strong style={{color:pal.goldT}}>17.5% volatility</strong>.
+              Intuitive, and wrong, and the three readings below are all reachable from the same
+              two assets. {volCall==="dep"
+                ?<>You called it: the missing ingredient is how the two move together.</>
+                :<>The answer you picked is one of the three, and which one you get is settled by a
+                  number nobody had given you yet.</>}
+            </div>}
           </div>
         </div>
 
         {/* The three scenarios side by side */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
+        {volCall&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
           Here is what correlation actually does to the portfolio:
-        </div>
+        </div>}
 
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
           {[
@@ -3893,21 +5078,21 @@ function QF_S7({next,dark}){
             {rho:"−1", col:pal.teal, vol:"7.5%",  verdict:"Risk down by more than half.",
              explain:"When one falls, the other rises, and at a 50/50 split most of the movement cancels. It is not even the best split available: at ρ = −1 there is one mix of these two assets whose swings cancel almost exactly, and the frontier below will find it for you."},
           ].map(({rho,col,vol,verdict,explain})=>(
-            <div key={rho} style={{borderRadius:11,overflow:"hidden",border:`2px solid ${col}45`}}>
+            <div key={rho} style={{borderRadius:12,overflow:"hidden",border:`2px solid ${col}45`}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
                 padding:"0.55rem 0.9rem",background:dark?`${col}14`:`${col}09`,
                 borderBottom:`1.5px solid ${col}28`,flexWrap:"wrap",gap:"0.5rem"}}>
                 <div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                    fontWeight:700,color:col}}>ρ = {rho}</span>
-                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                    fontWeight:700,color:TXT(col, dark)}}>ρ = {rho}</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                     color:pal.ink,fontStyle:"italic"}}>{verdict}</span>
                 </div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
-                  fontWeight:700,color:col}}>{vol}</div>
+                  fontWeight:700,color:TXT(col, dark)}}>{vol}</div>
               </div>
               <div style={{padding:"0.65rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.8}}>{explain}</div>
               </div>
             </div>
@@ -3925,64 +5110,75 @@ function QF_S7({next,dark}){
             is claimed. */}
         <div style={{borderRadius:12,padding:"0.9rem 1rem",
           border:`2px solid ${pal.blue}55`,background:dark?`${pal.blue}12`:`${pal.blue}08`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-            letterSpacing:"0.09em",textTransform:"uppercase",color:pal.blue,marginBottom:"0.4rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.09em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.4rem"}}>
             Where those three numbers come from
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.65rem",fontWeight:800,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+            lineHeight:1.75,marginBottom:"0.5rem"}}>
+            The portfolio is wA + (1−w)B. Variance of a sum carries a third piece on top of
+            the two parts: it is Var X + Var Y + 2·Cov(X, Y). And ρ is <em>defined</em> so that
+            Cov(A, B) = ρσ<sub>A</sub>σ<sub>B</sub>. Substitute both and the third piece is forced:
+          </div>
+          {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
             color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>
             σ²<sub>p</sub> = w²σ²<sub>A</sub> + (1−w)²σ²<sub>B</sub> +{" "}
-            <span style={{color:pal.teal}}>2w(1−w)ρσ<sub>A</sub>σ<sub>B</sub></span>
+            <span style={{color:pal.tealT}}>2w(1−w)ρσ<sub>A</sub>σ<sub>B</sub></span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.7}}>
-            Risk adds as <strong style={{color:pal.blue}}>variance</strong>, not as volatility, and
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            Risk adds as <strong style={{color:pal.blueT}}>variance</strong>, not as volatility, and
             the variance carries a third piece the two assets do not have on their own. That{" "}
-            <strong style={{color:pal.teal}}>cross-term</strong> takes its sign straight from ρ, so
+            <strong style={{color:pal.tealT}}>cross-term</strong> takes its sign straight from ρ, so
             it adds at ρ = +1, vanishes at ρ = 0 and subtracts at ρ = −1. Take the square root at
-            the end and you have the portfolio's volatility.
+            the end and you have the portfolio’s volatility.
           </div>
         </div>
 
         {/* The key takeaway. */}
-        <div style={{padding:"0.75rem 0.95rem",borderRadius:10,
+        <div style={{padding:"0.75rem 0.95rem",borderRadius:12,
           background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
             Same two assets. Same 50/50 split. Same expected return of 10%.
             The only thing that changed was correlation, and volatility went from 17.5% to 7.5%.
-            <strong style={{color:pal.blue}}> That is the mathematics of diversification.</strong>
+            <strong style={{color:pal.blueT}}> That is the mathematics of diversification.</strong>
           </div>
         </div>
 
         {/* What this means in practice */}
-        <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.blue}35`}}>
+        <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.blue}35`}}>
           <div style={{padding:"0.6rem 0.9rem",
             background:dark?`${pal.blue}12`:`${pal.blue}08`,
             borderBottom:`1px solid ${pal.blue}25`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:700,color:pal.blue}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.blueT}}>
             Where this actually bites
           </div>
           <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
             display:"flex",flexDirection:"column",gap:"0.55rem"}}>
 
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
               Markowitz showed something that no one had proven before:
               you can take two volatile, risky assets and, by combining them,
               in the right proportion, build a portfolio that is{" "}
-              <strong style={{color:pal.blue}}>less risky than either one alone</strong>.
+              <strong style={{color:pal.blueT}}>less risky than either one alone</strong>.
               Not just a little less. Sometimes dramatically less.
             </div>
 
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
               This overturned how people thought about investing.
-              Before Markowitz, the advice was simply "pick good stocks."
-              After Markowitz, the question became: "how do these assets
-              move relative to each other?", because the relationship between assets
+              Before Markowitz, the advice was “pick good stocks.”
+              After Markowitz, the question became: “how do these assets
+              move relative to each other?”, because the relationship between assets
               matters as much as the assets themselves.
             </div>
 
-            <div style={{padding:"0.7rem 0.9rem",borderRadius:10,
+            <div style={{padding:"0.7rem 0.9rem",borderRadius:12,
               background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
                 {/* The strange claim leads here, and is said twice
                     because it earns the repetition. An opening such as
                     "the practical consequence" is a label rather than an
@@ -4000,22 +5196,22 @@ function QF_S7({next,dark}){
         </div>
 
         {/* Interactive: the efficient frontier. */}
-        <div style={{borderRadius:13,overflow:"hidden",border:`2px solid ${pal.blue}45`}}>
+        <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.blue}45`}}>
           <div style={{padding:"0.7rem 1rem",
             background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
             borderBottom:`1.5px solid ${pal.blue}28`,
             display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:pal.blue}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.blueT}}>
               The efficient frontier
             </div>
             <DoPill dark={dark} color={pal.blue} cue="→" center={false}>Set ρ</DoPill>
             <div style={{display:"flex",gap:"0.3rem"}}>
               {[-1,-0.5,0,0.5,1].map(rv=>(
                 <motion.button key={rv} whileHover={{scale:1.1,y:-2,boxShadow:`0 4px 12px ${pal.blue}35`}} whileTap={{scale:0.93}} onClick={()=>setRho(rv)}
-                  style={{padding:"0.35rem 0.6rem",borderRadius:8,cursor:"pointer",
-                    fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:rho===rv?700:400,
-                    background:rho===rv?pal.blue:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                    color:rho===rv?"#fff":pal.ink,border:`1.5px solid ${rho===rv?pal.blue:pal.bdr}`,
+                  style={{padding:"0.35rem 0.6rem",borderRadius:6,cursor:"pointer",
+                    fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:rho===rv?700:400,
+                    background:rho===rv?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                    color:TXT(rho===rv?"#fff":pal.ink, dark),border:`1.5px solid ${rho===rv?pal.blue:pal.bdr}`,
                     boxShadow:rho===rv?`0 2px 10px ${pal.blue}45`:"none",transition:"background 0.15s,border-color 0.15s"}}>
                   ρ={rv}
                 </motion.button>
@@ -4026,13 +5222,15 @@ function QF_S7({next,dark}){
             display:"flex",flexDirection:"column",gap:"0.6rem"}}>
             <AnimatePresence mode="wait">
               <motion.div key={rho} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.2}}
-                style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:rhoColor}}>{rhoDesc}</motion.div>
+                style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(rhoColor, dark)}}>{rhoDesc}</motion.div>
             </AnimatePresence>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7}}>
-              Each point on the curve is a different mix of Asset A (8% return, 10% vol) and Asset B (12% return, 25% vol).
-              Lower ρ bows the frontier further left, toward less risk for the same return.
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+              {/* JSX eats the newline before a bold run, so the space ahead of
+                  it is written in rather than left to the line break. */}
+              Each point on the curve is a different mix of Asset A (8% return, 10% vol) and Asset B (12% return, 25% vol).{" "}
+              <strong style={{color:pal.blueT}}>Lower ρ bows the frontier further left</strong>, towards less risk for the same return.
             </div>
-            <div style={{position:"relative",height:170,borderRadius:11,overflow:"hidden",
+            <div style={{position:"relative",height:170,borderRadius:12,overflow:"hidden",
               background:dark?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.015)",
               border:`1.5px solid ${pal.bdr}`,
               boxShadow:dark?`inset 0 0 0 1px rgba(255,255,255,0.02)`:"none"}}>
@@ -4043,7 +5241,13 @@ function QF_S7({next,dark}){
                   pushes the curve LEFT, and three floating gridlines with
                   no axes and no scale let that be seen but never
                   measured. */}
-              <svg viewBox="0 0 400 160" style={{width:"100%",height:"100%"}}>
+              {/* The claim beside this chart is that a lower correlation
+                  pushes the curve LEFT, into less risk for the same
+                  return. That is a comparison between two positions of one
+                  curve, so the label says where the curve is standing now
+                  and how far it bows, which is what moving rho changes. */}
+              <svg role="img" aria-label={`A chart with risk along the bottom, ticked at 10, 20 and 30 per cent, and return up the side. The mix of the two assets traces a curve that bows out to the left of the straight line between them, and with the correlation at ${rho<0?`minus ${Math.abs(rho)}`:String(rho)} it bows ${rho<=-0.6?"far to the left: the mix is markedly less risky than either asset on its own":rho<0?"noticeably to the left":rho===0?"gently to the left":rho<1?"only slightly to the left":"not at all, lying flat along the straight line"}.`}
+                viewBox="0 0 400 160" style={{width:"100%",height:"100%"}}>
                 {[40,80,120].map(gy=>(
                   <line key={gy} x1="30" y1={gy} x2="390" y2={gy} stroke={pal.bdr} strokeWidth="1" strokeDasharray="3,4" opacity="0.5"/>
                 ))}
@@ -4064,31 +5268,29 @@ function QF_S7({next,dark}){
                 <circle cx={pB.x} cy={pB.y} r="5" fill={pal.red} stroke={dark?"#0e1018":"#fafcff"} strokeWidth="1.5"/>
                 <motion.circle key={"mv"+rho} cx={mv.x} cy={mv.y} r="6" fill={pal.teal} stroke={dark?"#0e1018":"#fafcff"} strokeWidth="2"
                   initial={{r:2,opacity:0}} animate={{r:6,opacity:1}} transition={{type:"spring",stiffness:300,damping:15}}/>
+                <text x={pA.x+9} y={pA.y-8} fontFamily="'DM Mono',monospace" fontSize="15"
+                  fontWeight="800" fill={pal.goldT}>A</text>
+                <text x={pB.x+9} y={pB.y-8} fontFamily="'DM Mono',monospace" fontSize="15"
+                  fontWeight="800" fill={pal.redT}>B</text>
               </svg>
               {/* The two asset markers and both axis names carry meaning
                   on the one chart whose whole reading is which way the
                   curve moved relative to A and B, so none of them sits
                   under the 12px floor. */}
-              <div style={{position:"absolute",left:`${(pA.x/400)*100}%`,top:`${(pA.y/160)*100}%`,
-                transform:"translate(6px,-18px)",fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                fontWeight:800,color:pal.gold}}>A</div>
-              <div style={{position:"absolute",left:`${(pB.x/400)*100}%`,top:`${(pB.y/160)*100}%`,
-                transform:"translate(6px,-18px)",fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                fontWeight:800,color:pal.red}}>B</div>
               <div style={{position:"absolute",bottom:6,left:10,fontFamily:"'DM Mono',monospace",
-                fontSize:"0.95rem",fontWeight:700,color:pal.ink2}}>risk (σ) →</div>
+                fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>risk (σ) →</div>
               <div style={{position:"absolute",top:6,left:10,fontFamily:"'DM Mono',monospace",
-                fontSize:"0.95rem",fontWeight:700,color:pal.ink2}}>↑ return</div>
+                fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>↑ return</div>
             </div>
             <AnimatePresence mode="wait">
               <motion.div key={"stat"+rho} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:0.2}}
-                style={{display:"flex",alignItems:"center",gap:"0.6rem",padding:"0.55rem 0.8rem",borderRadius:10,
+                style={{display:"flex",alignItems:"center",gap:"0.6rem",padding:"0.55rem 0.8rem",borderRadius:12,
                   background:dark?`${pal.teal}12`:`${pal.teal}08`,border:`1.5px solid ${pal.teal}40`}}>
-                <span style={{fontSize:"1.15rem"}}>🎯</span>
+                <span style={{fontSize:"1.2rem"}}>🎯</span>
                 {/* This is the live readout the rho buttons exist to
                     move, so it is not left at 0.9rem. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
-                  <strong style={{color:pal.teal}}>Minimum-risk mix</strong> at ρ={rho}: {Math.round(minVol.w*100)}% A / {Math.round((1-minVol.w)*100)}% B{" "}
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+                  <strong style={{color:pal.tealT}}>Minimum-risk mix</strong> at ρ={rho}: {Math.round(minVol.w*100)}% A / {Math.round((1-minVol.w)*100)}% B{" "}
                   → volatility {(minVol.vol*100).toFixed(1)}%, return {(minVol.ret*100).toFixed(1)}%.
                 </div>
               </motion.div>
@@ -4098,30 +5300,51 @@ function QF_S7({next,dark}){
 
       </div>
     </div>
-    </motion.div>}
-
-
+    </motion.div>
+      </>},
+    ]}/>
     {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+      {/* This read "the negative cross-term subtracts from total risk",
+          and the 2w(1−w)ρ term is POSITIVE for every ρ > 0, which is the
+          ordinary case the slide has just spent three cards on: the
+          expression above says so itself, adding at ρ = +1 and subtracting
+          only at ρ = −1. What a ρ below 1 does is hold that term under the
+          value it would take at ρ = 1, and that is what pulls the mix under
+          the weighted average of the two volatilities. */}
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         Correlation ρ measures how assets move together. When ρ is below 1, combining assets
-        reduces portfolio variance: the negative cross-term subtracts from total risk.
+        lowers risk: <strong style={{color:pal.blueT}}>the cross-term stays under the value it would
+        take at ρ = 1, so the mix ends up less volatile than the weighted average of the two
+        volatilities</strong>.
         The efficient frontier shows all optimal risk/return combinations.
       </div>
       <Badge dark={dark} label="correlation · diversification · portfolio variance · efficient frontier · Markowitz"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="What a guarantee costs →"/>
     </motion.div>
   </>
 }
 
 
 function QF_S8({next,dark}){
+  const payRef = useRef(null), payK = useFigK(payRef)
+  const curveRef = useRef(null), curveK = useFigK(curveRef)
   const pal=P(dark)
   const[step,setStep]=useState(0)
+  // NO "OPEN" BUTTONS. Simone, on exactly this shape: "fai cliccare dei
+  // tasti come continue per poi far ricomparire una nuova cosa sulla stessa
+  // slide ... a questo punto allora li fai apparire direttamente sotto dopo
+  // aver finito". So nothing here is behind a press: the calculator appears
+  // once both exercise decisions above it have been made, and the pricing
+  // panel appears once the calculator has been moved. Each one is below the
+  // thing that earns it, and nothing ever closes again.
+  const[calcTouched,setCalcTouched]=useState(false)
+  // The two exercise decisions on the first panel; see the note there.
+  const[exPick,setExPick]=useState({})
   const[S,setS]=useState(100)
   const[K,setK]=useState(100)
   const[T,setT]=useState(1)
@@ -4151,7 +5374,13 @@ function QF_S8({next,dark}){
   // The payoff diagram below is drawn with fixed coordinates rather than
   // sampled from a price series, so no sampled array is computed here.
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
        text:"A portfolio that cannot lose money can only earn the risk-free rate, and that one idea prices every option."},
@@ -4159,18 +5388,28 @@ function QF_S8({next,dark}){
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Options & Black-Scholes">
         What is a guarantee worth?<br/>
-        <span style={{color:pal.blue}}>That question earned a Nobel Prize.</span>
+        <span style={{color:pal.blueT}}>That question earned a Nobel Prize.</span>
       </SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-        lineHeight:1.92,marginBottom:"0.75rem"}}>
-        Imagine you could pay a small fee today for the right, not the obligation,
-        to buy a stock at today's price, any time in the next year.
-        If the stock rises, you exercise the right and profit.
-        If it falls, you simply walk away. Your loss is only the fee.
+      {/* THE THREAD: one quiet line saying where the reader has just come
+          from. Every chapter wears the same shape for it, so it reads as a
+          hand-off rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Correlation let you shrink a risk by spreading it. An option does something different: <b style={{color:pal.sandT,fontWeight:800}}>it hands the risk to somebody else for a fee</b>. All that remains is what the fee should be.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+        lineHeight:1.92,marginBottom:"0.75rem"}}>
+        Pay a small fee today for the right, not the obligation, to buy a stock at today’s price
+        one year from now. It has risen, you use the right. It has fallen, you walk away.{" "}
+        <strong style={{color:pal.goldT}}>Your loss is the fee, nothing more</strong>.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.92,marginBottom:"1rem"}}>
-        This instrument is called an <strong style={{color:pal.blue}}>option</strong>.
+        This instrument is called an <strong style={{color:pal.blueT}}>option</strong>.
         For decades, nobody knew how to price it fairly.
         In 1973, Black, Scholes and Merton solved it,
         using a partial differential equation borrowed from physics.
@@ -4180,208 +5419,215 @@ function QF_S8({next,dark}){
     {/* Step-by-step reveal */}
     {[
       {label:"What a call option is",content:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.55rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88,marginBottom:"0.55rem"}}>
           A call option on a €100 stock, strike €100, one year out: you pay a premium now for the
           right to buy at €100 then.
         </div>
-        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.55rem"}}>
-          {[["at €120", "exercise: buy at 100, sell at 120, keep €20 less the premium"],
-            ["at €80", "walk away. The premium is the whole loss"]].map(([at, then]) => (
-            <div key={at} style={{display:"flex",alignItems:"baseline",gap:"0.6rem",
-              fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.55}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.blue,
-                flexShrink:0,minWidth:"4.4rem"}}>{at}</span>
-              <span style={{color:pal.ink2}}>{then}</span>
-            </div>
-          ))}
+        {/* THE TWO CASES WERE READ OUT TO THE READER, and they are the one
+            thing on this slide anybody can decide for themselves: you hold
+            the right to buy at 100, the stock is at 120, do you use it? The
+            whole shape of an option, flat on one side and climbing on the
+            other, falls out of answering that twice. So the two lines are
+            two decisions now, and the payoff diagram below is the answer to
+            both of them, everywhere at once. */}
+        <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.6rem"}}>
+          {[
+            {at:"at €120", ok:"use", col:pal.teal,
+             then:"Exercise: buy at 100, sell at 120, keep €20 less the premium."},
+            {at:"at €80", ok:"walk", col:pal.red,
+             then:"Walk away. Nobody has to buy at 100 what costs 80, so the premium is lost in full."},
+          ].map(({at,ok,col,then})=>{
+            const mine=exPick[at], settled=mine===ok
+            return(
+              <div key={at} style={{borderRadius:12,padding:"0.6rem 0.8rem",
+                border:`1.5px solid ${settled?col:pal.bdr}`,
+                background:settled?(dark?`${col}14`:`${col}09`)
+                  :(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)")}}>
+                <div style={{display:"flex",alignItems:"baseline",gap:"0.6rem",
+                  marginBottom:settled?"0.3rem":"0.45rem"}}>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.blueT,
+                    flexShrink:0,minWidth:"4.4rem",fontSize:"1.2rem"}}>{at}</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                    lineHeight:1.5}}>
+                    {settled?then:"the year is up. Do you use your right to buy at €100?"}
+                  </span>
+                </div>
+                {/* TWO DECISIONS, THE SAME TWO BUTTONS. The price is printed
+                    at the head of each row, which is what makes the question
+                    answerable at all; by tab alone both rows were "buy at
+                    100, walk away" with no price attached. The row of
+                    buttons takes the price as its name. */}
+                {!settled&&<div role="group" aria-label={`with the stock ${at}`}
+                  style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
+                  {[{k:"use",l:"Buy at 100"},{k:"walk",l:"Walk away"}].map(({k,l})=>{
+                    const wrong=mine===k
+                    return(
+                      <motion.button key={k}
+                        onClick={()=>{setExPick(r=>({...r,[at]:k}))
+                          if(k===ok){pi.clearWrong()}else{pi.bumpWrong("Compare the two prices. Would you pay €100 for something you could buy for €80 on the open market?")}
+                        }}
+                        animate={wrong?{x:[0,-6,6,-4,4,0]}:{x:0}}
+                        transition={{x:{duration:0.4}}}
+                        whileHover={{y:-1}} whileTap={{scale:0.96}}
+                        style={{padding:"0.4rem 0.85rem",borderRadius:9,cursor:"pointer",
+                          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                          border:`1.5px solid ${wrong?pal.red:pal.bdr}`,
+                          background:wrong?(dark?`${pal.red}22`:`${pal.red}11`)
+                            :(dark?"rgba(255,255,255,0.05)":"#fff"),
+                          color:TXT(wrong?pal.red:pal.ink, dark)}}>{l}</motion.button>
+                    )
+                  })}
+                </div>}
+              </div>
+            )
+          })}
         </div>
         {/* Payoff diagram. */}
-        <div style={{borderRadius:11,overflow:"hidden",border:`1.5px solid ${pal.bdr}`,
+        <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.bdr}`,
           background:dark?"#080c14":"#f8f9fc"}}>
-          <svg viewBox="0 0 420 200" style={{width:"100%",display:"block"}}>
+          {/* The two lines above say what happens at 120 and at 80. The
+              diagram says what happens everywhere else, and the shape is
+              the whole idea of an option: flat and losing exactly the
+              premium across the entire left half, then a hinge at the
+              strike and a straight climb from there on. A hinge is not
+              something a pair of examples can show. */}
+          {/* THE SENTENCES CAME OUT OF THE DRAWING.
+              This box is 420 units wide and gets about 254px on a phone, a
+              scale of 0.60, so every label was printed at between 9.1 and
+              10.0px: three-line captions inside the two bands, and an axis
+              name across the top. Raising the numbers does not rescue them,
+              because "the option expires unexercised" needs 220 units at a
+              readable size and the band it sat in is 169 wide. So the
+              drawing keeps the one word that names each band and the
+              sentences moved out underneath it as text, where they are
+              1.1rem and read like the sentences they are. The axis names
+              went with them: a figure is allowed to say what its two
+              directions mean in words. */}
+          <svg ref={payRef} role="img" aria-label="A payoff diagram with the share price along the bottom and your payoff up the side. Across the whole left half, below the strike, the payoff line lies flat along zero: the option expires worthless, and the premium paid is not shown on this axis. At the strike the line hinges upward and climbs in a straight slant, rising without limit after that."
+            viewBox="0 0 420 196" style={{width:"100%",display:"block"}}>
 
             {/* Grid. */}
-            <line x1="60" y1="20" x2="60" y2="165"
+            <line x1="60" y1="16" x2="60" y2="161"
               stroke={dark?"rgba(255,255,255,0.2)":"rgba(0,0,0,0.2)"} strokeWidth="1.5"/>
-            <line x1="60" y1="165" x2="405" y2="165"
+            <line x1="60" y1="161" x2="405" y2="161"
               stroke={dark?"rgba(255,255,255,0.2)":"rgba(0,0,0,0.2)"} strokeWidth="1.5"/>
 
-            {/* Break-even zone label, LEFT side. */}
-            <rect x="61" y="21" width="169" height="143"
-              fill={pal.red} opacity="0.06"/>
-            {/* A payoff of zero is not a loss, and the axis is labelled
-                "your payoff": the loss is the premium, which is what the
-                two lines underneath already say. The label is
-                "worthless", so the picture and its axis agree. */}
-            <text x="145" y="94" textAnchor="middle" fontSize="14" fontFamily="monospace"
-              fill={pal.red} opacity="0.7" fontWeight="700">worthless</text>
-            <text x="145" y="112" textAnchor="middle" fontSize="13" fontFamily="monospace"
-              fill={pal.red} opacity="0.6">you lose only</text>
-            <text x="145" y="128" textAnchor="middle" fontSize="13" fontFamily="monospace"
-              fill={pal.red} opacity="0.6">the premium paid</text>
+            {/* Break-even zone, LEFT side. A payoff of zero is not a loss,
+                and the axis is labelled "your payoff": the loss is the
+                premium, which the two lines above already name. */}
+            <rect x="61" y="17" width="169" height="143" fill={pal.red} opacity="0.06"/>
+            <text x="145" y="100" textAnchor="middle" fontSize={figPx(12.6, payK, 16.5)}
+              fontFamily="monospace" fill={TXT(pal.red, dark)} opacity="0.75"
+              fontWeight="700">worthless</text>
 
-            {/* Profit zone label, RIGHT side. It is anchored near the top
-                of the band because the rising payoff line runs through
-                the middle of the band and would cross a centred label. */}
-            <rect x="230" y="21" width="175" height="143"
-              fill={pal.teal} opacity="0.06"/>
-            <text x="317" y="32" textAnchor="middle" fontSize="14" fontFamily="monospace"
-              fill={pal.teal} opacity="0.7" fontWeight="700">profit zone</text>
-            <text x="317" y="49" textAnchor="middle" fontSize="13" fontFamily="monospace"
-              fill={pal.teal} opacity="0.6">rises with</text>
-            <text x="317" y="65" textAnchor="middle" fontSize="13" fontFamily="monospace"
-              fill={pal.teal} opacity="0.6">the stock price</text>
+            {/* The band is labelled "pays off" and not "profit": the axis is
+                the payoff and the premium is deliberately not on it, so with
+                S = K = 100 at the slide's own defaults the holder is still
+                down until €110.45, a quarter of the way into this band.
+                Anchored near the top because the rising payoff line runs
+                through the middle and would cross a centred label. */}
+            <rect x="230" y="17" width="175" height="143" fill={pal.teal} opacity="0.06"/>
+            <text x="310" y="38" textAnchor="middle" fontSize={figPx(12.6, payK, 16.5)}
+              fontFamily="monospace" fill={TXT(pal.teal, dark)} opacity="0.75"
+              fontWeight="700">pays off</text>
 
             {/* Strike price vertical */}
-            <line x1="230" y1="20" x2="230" y2="165"
+            <line x1="230" y1="16" x2="230" y2="161"
               stroke={pal.blue} strokeWidth="2" strokeDasharray="6,4" opacity="0.7"/>
-            <text x="230" y="178" textAnchor="middle" fontSize="14" fontFamily="monospace"
-              fill={pal.blue} fontWeight="700">K = €100</text>
-            <text x="230" y="192" textAnchor="middle" fontSize="12" fontFamily="monospace"
-              fill={pal.blue} opacity="0.7">strike price</text>
+            <text x="230" y="180" textAnchor="middle" fontSize={figPx(12.6, payK, 16.5)}
+              fontFamily="monospace" fill={TXT(pal.blue, dark)} fontWeight="700">K = €100</text>
 
             {/* Zero payoff line, flat, red. */}
-            <line x1="61" y1="165" x2="230" y2="165"
+            <line x1="61" y1="161" x2="230" y2="161"
               stroke={pal.red} strokeWidth="3" strokeLinecap="round"/>
 
             {/* Rising payoff line, teal. */}
-            <line x1="230" y1="165" x2="400" y2="55"
+            <line x1="230" y1="161" x2="400" y2="51"
               stroke={pal.teal} strokeWidth="3" strokeLinecap="round"/>
 
             {/* Shaded profit area */}
-            <path d="M 230,165 L 400,55 L 400,165 Z"
-              fill={pal.teal} opacity="0.12"/>
+            <path d="M 230,161 L 400,51 L 400,161 Z" fill={pal.teal} opacity="0.12"/>
 
-            {/* X axis labels */}
-            <text x="62" y="179" fontSize="12" fontFamily="monospace"
-              fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.4)"}>€60</text>
-            <text x="385" y="179" textAnchor="end" fontSize="12" fontFamily="monospace"
-              fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.4)"}>€140</text>
-            <text x="220" y="14" textAnchor="end" fontSize="12" fontFamily="monospace"
-              fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.4)"}>stock price at expiry →</text>
-
-            {/* Y axis label */}
-            <text x="12" y="100" textAnchor="middle" fontSize="12" fontFamily="monospace"
-              fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.4)"}
-              transform="rotate(-90,12,100)">your payoff</text>
+            {/* The two ends of the price axis. Anchored inside the frame so
+                the wider type cannot hang off either edge. */}
+            <text x="63" y="180" fontSize={figPx(11.8, payK, 15)} fontFamily="monospace"
+              fill={dark?"rgba(255,255,255,0.5)":"rgba(0,0,0,0.45)"}>€60</text>
+            <text x="403" y="180" textAnchor="end" fontSize={figPx(11.8, payK, 15)}
+              fontFamily="monospace"
+              fill={dark?"rgba(255,255,255,0.5)":"rgba(0,0,0,0.45)"}>€140</text>
 
           </svg>
+
+          {/* What the two bands mean, in words, at a size that is read. */}
+          <div style={{padding:"0.1rem 0.85rem 0.7rem",display:"flex",
+            flexDirection:"column",gap:"0.35rem"}}>
+            {/* THE BELOW/ABOVE SPLIT WAS ON THIS SLIDE FOUR TIMES: the two
+                chips above the figure, the words inside the figure, two
+                caption rows here, and the two columns underneath. The
+                captions were the only one of the four that carried neither a
+                number nor a reason, so they are gone and the colour key
+                stays where the colours are, inside the drawing. */}
+            {/* This names the two axes of the figure above it, so it is not
+                a disabled control and has no business being dimmed twice:
+                ink2 at 0.75 measured 3.95:1. The smaller size and the
+                tracking already mark it as the quiet line. */}
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              letterSpacing:"0.05em",color:pal.ink2,marginTop:"0.1rem"}}>
+              across: the stock price at expiry · up: your payoff
+            </div>
+          </div>
         </div>
 
-        {/* Two-column explanation */}
+        {/* Two-column explanation. A 140px floor still fits both columns
+            side by side on a phone, which leaves each paragraph about three
+            words a line and a tall empty block under the shorter one. The
+            floor is wide enough now that the row wraps to one column below
+            roughly 500px and each paragraph gets the full width. */}
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
-          <div style={{flex:1,minWidth:140,padding:"0.65rem 0.85rem",borderRadius:10,
+          <div style={{flex:1,minWidth:240,padding:"0.65rem 0.85rem",borderRadius:12,
             background:dark?`${pal.red}0e`:`${pal.red}08`,border:`1.5px solid ${pal.red}35`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
-              color:pal.red,marginBottom:"0.25rem"}}>Stock below €100</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.72}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+              color:pal.redT,marginBottom:"0.25rem"}}>Stock below €100</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
               You do not exercise the option. Why would you buy at €100 when the market price is lower?
               You walk away. Your only loss is the premium you paid upfront, nothing more.
             </div>
           </div>
-          <div style={{flex:1,minWidth:140,padding:"0.65rem 0.85rem",borderRadius:10,
+          <div style={{flex:1,minWidth:240,padding:"0.65rem 0.85rem",borderRadius:12,
             background:dark?`${pal.teal}0e`:`${pal.teal}08`,border:`1.5px solid ${pal.teal}35`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,
-              color:pal.teal,marginBottom:"0.25rem"}}>Stock above €100</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.72}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+              color:pal.tealT,marginBottom:"0.25rem"}}>Stock above €100</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+              {/* The €120 line above nets the premium off and this card did
+                  not, so the same trade paid two different amounts depending
+                  on which card you read. Both net it off now. */}
               You exercise. You buy at €100, immediately sell at the market price.
-              Your profit is exactly the difference. At €130, you make €30. At €150, you make €50.
-              No ceiling: the profit grows with the stock.
+              The difference is yours, less the premium: €30 at €130, €50 at €150, each one
+              minus the fee you paid upfront.{" "}
+              <strong style={{color:pal.goldT}}>No ceiling: the profit grows with the stock</strong>.
             </div>
           </div>
         </div>
         <div style={{padding:"0.65rem 0.9rem",borderRadius:9,
           background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-            This asymmetry (<strong style={{color:pal.red}}>capped downside</strong>,{" "}
-            <strong style={{color:pal.teal}}>unlimited upside</strong>) is the entire
-            point of an option. The premium is the price of that asymmetry.
-            And pricing it fairly was the unsolved problem for decades.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+            This asymmetry (<strong style={{color:pal.redT}}>capped downside</strong>,{" "}
+            <strong style={{color:pal.tealT}}>unlimited upside</strong>) is the entire
+            point of an option. The premium is the price of that asymmetry,
+            and that is the number Black, Scholes and Merton went after.
           </div>
         </div>
       </>},
-      {label:"How Black-Scholes prices it",content:<>
-
-        {/* The problem first */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.92,marginBottom:"0.6rem"}}>
-          Before 1973 options were priced by feel. Black, Scholes and Merton asked one question
-          instead: what if a portfolio could be built that copies the option's payoff exactly?
-          Then the option has to cost what that portfolio costs to build, or somebody pockets
-          the difference risk-free.
-        </div>
-
-        {/* The key insight */}
-        <div style={{padding:"0.7rem 0.9rem",borderRadius:10,marginBottom:"0.6rem",
-          background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-            color:pal.gold,marginBottom:"0.3rem"}}>The key insight</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-            Every second, as the stock price moves, you adjust how much stock you hold,
-            just enough to stay perfectly hedged against the option.
-            This continuous rebalancing eliminates all risk from the position.
-            A portfolio with no risk must earn exactly the risk-free rate.
-            That single constraint, applied mathematically, pins down the option price uniquely.
-          </div>
-        </div>
-
-        {/* What the formula outputs, not the formula itself. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.92,marginBottom:"0.6rem"}}>
-          The result is a formula that takes five inputs (the current stock price,
-          the strike, the time until expiry, the risk-free rate and volatility)
-          and outputs the only price at which no one can make a guaranteed profit.
-          Five numbers in. One fair price out.
-        </div>
-
-        {/* The five inputs, visual rather than formula-first. */}
-        <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",marginBottom:"0.6rem"}}>
-          {[
-            {sym:"S", col:pal.blue,  name:"Current stock price",
-             why:"the higher the stock already is relative to the strike, the more valuable the call"},
-            {sym:"K", col:pal.gold,  name:"Strike price",
-             why:"the price you have the right to buy at; a lower strike means a more valuable option"},
-            {sym:"T", col:pal.teal,  name:"Time to expiry",
-             why:"more time = more chances for the stock to rise = more valuable option"},
-            {sym:"r", col:pal.blue2,  name:"Risk-free rate",
-             why:"the strike is paid in the future, so it is the discounted strike you are really handing over"},
-            {sym:"σ", col:pal.red,   name:"Volatility",
-             why:"the most important input: a wilder stock has more chance of a big move, so options on it are worth more"},
-          ].map(({sym,col,name,why})=>(
-            <div key={sym} style={{display:"flex",gap:"0.85rem",alignItems:"flex-start",
-              padding:"0.55rem 0.85rem",borderRadius:9,
-              background:dark?`${col}0d`:`${col}08`,border:`1px solid ${col}28`}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
-                fontWeight:700,color:col,width:24,flexShrink:0,lineHeight:1.1}}>{sym}</span>
-              <div>
-                {/* Each of the five inputs is named once on this slide,
-                    so the name does not sit at 0.95rem. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                  fontWeight:700,color:pal.ink,marginBottom:"0.15rem"}}>{name}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                  color:pal.ink2,lineHeight:1.7}}>{why}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* The one unsolvable problem */}
-        <div style={{padding:"0.7rem 0.9rem",borderRadius:10,
-          background:dark?`${pal.red}0e`:`${pal.red}08`,borderLeft:`3px solid ${pal.red}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
-            color:pal.red,marginBottom:"0.3rem"}}>The one problem</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-            Four of the five inputs are known exactly. But <strong style={{color:pal.red}}>σ, future volatility,</strong>
-            cannot be observed. Nobody knows how wildly a stock will swing
-            over the next year. You have to estimate it.
-            This single problem gave birth to an entire industry:
-            traders now work the formula backwards: they look at the market price of an option
-            and ask "what volatility does the market believe?" That number is called
-            <strong style={{color:pal.red}}> implied volatility</strong>, and it is
-            one of the most watched numbers in all of finance.
-          </div>
-        </div>
-
-      </>},
-      {label:"Live calculator",content:<>
+      // THE INSTRUMENT USED TO BE THE THIRD PANEL, behind seven hundred
+      // words. A reader met what a call option is, then the whole of
+      // Black-Scholes, N(d1), N(d2) and all, and only then found the five
+      // sliders that make the price move. That is the formula before the
+      // experience, which is the one order this project says it does not
+      // use. The calculator is second now: what an option is, then play
+      // with it until volatility visibly costs money, and the formula
+      // after, as the account of what you just watched.
+      {label:"Live calculator",
+       teaser:"Move the stock price and watch the premium follow.",content:<>
 
         {/* Context before controls */}
         {/* An instruction to change the inputs is one question plus a
@@ -4401,7 +5647,7 @@ function QF_S8({next,dark}){
              col:pal.gold, val:K, set:setK, opts:[80,90,100,110,120], fmt:v=>`€${v}`},
             {label:"Time to expiry (T)",hint:"how long until the option expires",
              col:pal.teal, val:T, set:setT, opts:[0.25,0.5,1,2], fmt:v=>v===0.25?"3 months":v===0.5?"6 months":v===1?"1 year":"2 years"},
-            {label:"Volatility (σ)",hint:"how wildly the stock typically swings, the key driver",
+            {label:"Volatility (σ)",hint:"how wildly the stock typically swings",
              col:pal.red,  val:sigma, set:setSigma, opts:[0.10,0.20,0.30,0.50], fmt:v=>`${(v*100).toFixed(0)}%`},
             // The panel above names five inputs and says five numbers in, one
             // fair price out, so r is a live dial here rather than a constant
@@ -4412,27 +5658,33 @@ function QF_S8({next,dark}){
             {label:"Risk-free rate (r)",hint:"what a government bond pays over the same period",
              col:pal.blue2, val:r, set:setR, opts:[0,0.02,0.05,0.08], fmt:v=>`${(v*100).toFixed(0)}%`},
           ].map(({label,hint,col,val,set,opts,fmt})=>(
-            <div key={label} style={{borderRadius:10,overflow:"hidden",border:`1.5px solid ${col}35`}}>
+            <div key={label} style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}35`}}>
               <div style={{padding:"0.45rem 0.85rem",
                 background:dark?`${col}12`:`${col}08`,
                 borderBottom:`1px solid ${col}25`}}>
                 {/* The plain-language line under each dial is what tells
                     the reader what they are turning, so it is not the
                     smallest text in the calculator. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",
-                  fontWeight:700,color:col}}>{label}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  fontWeight:700,color:TXT(col, dark)}}>{label}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink2,lineHeight:1.45}}>{hint}</div>
               </div>
               <div style={{padding:"0.5rem 0.85rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
                 display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
                 {opts.map(o=>(
-                  <motion.button key={o} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>set(o)}
-                    style={{padding:"0.45rem 0.85rem",borderRadius:8,
+                  <motion.button key={o} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}}
+                    onClick={()=>{setCalcTouched(true);set(o)}}
+                    style={{padding:"0.45rem 0.85rem",borderRadius:6,
                       cursor:"pointer",fontFamily:"'DM Mono',monospace",
-                      fontSize:"0.95rem",fontWeight:val===o?700:400,
-                      background:val===o?col:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                      color:val===o?"#fff":pal.ink,
+                      fontSize:"1.03rem",fontWeight:val===o?700:400,
+                      // The selected chip is white on the dial's own hue, and
+                      // on gold that measured 3.09:1. whiteOn walks the FILL
+                      // down until the label clears the bar; the unselected
+                      // chips and the dial's colour everywhere else are
+                      // untouched.
+                      background:val===o?(dark?col:whiteOn(col)):(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
+                      color:TXT(val===o?"#fff":pal.ink, dark),
                       border:`1.5px solid ${val===o?col:pal.bdr}`}}>
                     {fmt(o)}
                   </motion.button>
@@ -4448,22 +5700,22 @@ function QF_S8({next,dark}){
           <div style={{padding:"0.55rem 1rem",
             background:dark?"linear-gradient(135deg,#0c0e16,#101828)":"linear-gradient(135deg,#f0f4fc,#c8d8f4)",
             borderBottom:`1.5px solid ${pal.blue}28`,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,color:pal.blue}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.blueT}}>
             Black-Scholes fair price, call option
           </div>
-          <div style={{padding:"0.9rem 1.1rem",
+          <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
             background:dark?"#0e1018":"#fff",
             display:"flex",justifyContent:"space-between",alignItems:"center",gap:"1rem",flexWrap:"wrap"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7}}>
-              The right to buy at <strong style={{color:pal.gold}}>€{K}</strong> a stock
-              trading at <strong style={{color:pal.blue}}>€{S}</strong>,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7}}>
+              The right to buy at <strong style={{color:pal.goldT}}>€{K}</strong> a stock
+              trading at <strong style={{color:pal.blueT}}>€{S}</strong>,
               expiring in{" "}
-              <strong style={{color:pal.teal}}>{T===0.25?"3 months":T===0.5?"6 months":T===1?"1 year":"2 years"}</strong>,
-              with <strong style={{color:pal.red}}>{(sigma*100).toFixed(0)}% volatility</strong>{" "}
+              <strong style={{color:pal.tealT}}>{T===0.25?"3 months":T===0.5?"6 months":T===1?"1 year":"2 years"}</strong>,
+              with <strong style={{color:pal.redT}}>{(sigma*100).toFixed(0)}% volatility</strong>{" "}
               while cash earns <strong style={{color:pal.blue2}}>{(r*100).toFixed(0)}%</strong>:
             </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.5rem",fontWeight:800,
-              color:pal.blue,flexShrink:0}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
+              color:pal.blueT,flexShrink:0}}>
               €{callPrice.toFixed(2)}
             </div>
           </div>
@@ -4478,59 +5730,205 @@ function QF_S8({next,dark}){
               already computes. */}
           <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(0,0,0,0.2)":"#f7f9fd",
             borderTop:`1.5px solid ${pal.blue}28`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.75rem",fontWeight:800,
+            {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
               color:pal.ink,lineHeight:1.4,marginBottom:"0.45rem"}}>
-              C = <span style={{color:pal.blue}}>S</span>·N(d₁) −{" "}
-              <span style={{color:pal.gold}}>K</span>·e<sup>−<span style={{color:pal.blue2}}>r</span><span style={{color:pal.teal}}>T</span></sup>·N(d₂)
+              C = <span style={{color:pal.blueT}}>S</span>·N(d₁) −{" "}
+              <span style={{color:pal.goldT}}>K</span>·e<sup>−<span style={{color:pal.blue2}}>r</span><span style={{color:pal.tealT}}>T</span></sup>·N(d₂)
             </div>
             {(()=>{
               const d1=(Math.log(S/K)+(r+sigma**2/2)*T)/(sigma*Math.sqrt(T))
               const d2=d1-sigma*Math.sqrt(T)
-              return <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
+              return <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                 color:pal.ink2,lineHeight:1.75}}>
-                d₁ = <strong style={{color:pal.blue}}>{d1.toFixed(3)}</strong>, so N(d₁) ={" "}
-                <strong style={{color:pal.blue}}>{normCDF(d1).toFixed(3)}</strong>{" · "}
-                d₂ = <strong style={{color:pal.gold}}>{d2.toFixed(3)}</strong>, so N(d₂) ={" "}
-                <strong style={{color:pal.gold}}>{normCDF(d2).toFixed(3)}</strong>
+                d₁ = <strong style={{color:pal.blueT}}>{neg(d1.toFixed(3))}</strong>, so N(d₁) ={" "}
+                <strong style={{color:pal.blueT}}>{normCDF(d1).toFixed(3)}</strong>{" · "}
+                d₂ = <strong style={{color:pal.goldT}}>{neg(d2.toFixed(3))}</strong>, so N(d₂) ={" "}
+                <strong style={{color:pal.goldT}}>{normCDF(d2).toFixed(3)}</strong>
               </div>
             })()}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-              lineHeight:1.7,marginTop:"0.4rem"}}>
-              Two weighted amounts, subtracted: the stock you might end up holding, minus the
-              discounted strike you might end up paying. The N() weights are how likely each of
-              those is, and moving any dial moves them.
+            {/* WHERE THOSE TWO NUMBERS COME FROM, DRAWN. The bell curve is
+                the one object on this slide that was described in words and
+                never shown, on the half of the slide that carries no figure
+                at all. The two scores cut it in the same order every time,
+                because d₂ is d₁ minus σ√T and that is never negative, so the
+                gold share is nested inside the blue one and the strip
+                between them IS σ√T wide. Both cuts are live: turn any dial
+                above and they slide. */}
+            {(()=>{
+              const d1=(Math.log(S/K)+(r+sigma**2/2)*T)/(sigma*Math.sqrt(T))
+              const d2=d1-sigma*Math.sqrt(T)
+              const W=360, H=136, base=H-30, top=16
+              const LO=-3.2, HI=3.2
+              const sx=v=>((Math.max(LO,Math.min(HI,v))-LO)/(HI-LO))*(W-28)+14
+              const peak=1/Math.sqrt(2*Math.PI)
+              const sy=v=>base-(v/peak)*(base-top)
+              const phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)
+              const pts=[]
+              for(let x=LO;x<=HI+1e-9;x+=0.08) pts.push(`${sx(x).toFixed(1)},${sy(phi(x)).toFixed(1)}`)
+              const area=(a,b)=>{
+                const lo=Math.max(LO,Math.min(a,b)), hi=Math.min(HI,Math.max(a,b))
+                if(hi<=lo) return ""
+                const seg=[`${sx(lo).toFixed(1)},${base}`]
+                for(let x=lo;x<=hi+1e-9;x+=0.06) seg.push(`${sx(x).toFixed(1)},${sy(phi(x)).toFixed(1)}`)
+                seg.push(`${sx(hi).toFixed(1)},${base}`)
+                return seg.join(" ")
+              }
+              const fs=figPx(12.4, curveK, 15.5)
+              // THE TWO CUTS SIT σ√T APART, which at the opening dials is 0.2 of
+              // a score and about nine pixels of axis, so the two labels
+              // printed on top of each other and read as one word. When they
+              // are closer than the pair needs, each label steps aside from
+              // the midpoint and a short leader says which cut it belongs to.
+              const px1=sx(d1), px2=sx(d2), mid=(px1+px2)/2, tight=Math.abs(px1-px2)<30
+              const lx=x=>!tight ? sx(x) : (x===d2 ? mid-15 : mid+15)
+              const cut=(x,col,label)=>(<g key={label}>
+                <line x1={sx(x)} y1={sy(phi(x))} x2={sx(x)} y2={base}
+                  stroke={col} strokeWidth={2}/>
+                <circle cx={sx(x)} cy={sy(phi(x))} r={3.4} fill={col}/>
+                {tight && <line x1={sx(x)} y1={base} x2={lx(x)} y2={base+6}
+                  stroke={col} strokeWidth={1.2} opacity={0.8}/>}
+                <text x={lx(x)} y={base+17} textAnchor="middle" fontSize={fs}
+                  fontFamily="'DM Mono',monospace" fontWeight="bold"
+                  fill={TXT(col, dark)}>{label}</text>
+              </g>)
+              return <svg ref={curveRef} role="img" viewBox={`0 0 ${W} ${H}`}
+                width="100%" style={{display:"block",maxWidth:400,margin:"0.6rem auto 0.1rem"}}
+                aria-label={`A bell curve with two cuts. The share of it to the left of d two is ${normCDF(d2).toFixed(3)}, and to the left of d one is ${normCDF(d1).toFixed(3)}. The strip between the two cuts is the part of the curve the hedge covers and the strike does not.`}>
+                <polygon points={area(LO,d2)} fill={pal.gold} opacity={dark?0.34:0.26}/>
+                <polygon points={area(d2,d1)} fill={pal.blue} opacity={dark?0.34:0.24}/>
+                <polyline points={pts.join(" ")} fill="none" stroke={pal.ink2}
+                  strokeWidth={1.8} strokeLinejoin="round"/>
+                <line x1={14} y1={base} x2={W-14} y2={base} stroke={pal.ink2}
+                  strokeWidth={1.4} opacity={0.6}/>
+                {cut(d2, pal.gold, "d₂")}
+                {cut(d1, pal.blue, "d₁")}
+              </svg>
+            })()}
+            <div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem 1rem",
+              justifyContent:"center",marginBottom:"0.35rem"}}>
+              {[[pal.gold, pal.goldT, "N(d₂)", "the chance the strike gets paid"],
+                [pal.blue, pal.blueT, "N(d₁)", "both shares together: the hedge"]].map(([c,ct,sym,says])=>(
+                <span key={sym} style={{display:"inline-flex",alignItems:"baseline",gap:"0.4rem"}}>
+                  <span style={{width:11,height:11,borderRadius:2,background:c,opacity:0.6,
+                    transform:"translateY(1px)"}}/>
+                  <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:ct}}>{sym}</b>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2}}>{says}</span>
+                </span>
+              ))}
+            </div>
+            {/* THREE THINGS IN THAT LINE HAD NO NAME. The five dials get a
+                careful legend above and then C, N and the two d numbers
+                arrive unannounced, so a reader is shown “d₁ = 0.350, so
+                N(d₁) = 0.637” with no way to ask where either came from.
+                The formulas for d₁ and d₂ are printed because they are the
+                only place the five inputs are visibly doing the work. */}
+            {/* THE SECOND GLOSSARY ON THIS SLIDE, AND IT WAS PROSE. The five
+                dials already get a legend; then C, d₁, d₂ and N arrive in a
+                76-word paragraph, so a reader who wanted to know what N does
+                had to read about C and the two d formulas first to find out.
+                Three rows, the symbol at the head of each, and the two
+                formulas kept where they belong, under the symbols they
+                define. */}
+            <div style={{marginTop:"0.5rem",padding:"0.7rem 0.85rem",borderRadius:12,
+              background:dark?"rgba(255,255,255,0.045)":"rgba(0,0,0,0.03)",
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+              {[["C",pal.blueT,<>the fair price of the call, the thing being computed.</>],
+                ["d₁, d₂",pal.goldT,<>not new inputs. Two scores built from the five dials above:{" "}
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    color:pal.ink2}}>d₁ = [ln(S/K) + (r + σ²/2)T] / (σ√T)</span> and{" "}
+                  <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    color:pal.ink2}}>d₂ = d₁ − σ√T</span>.</>],
+                ["N(·)",pal.blueT,<>the bell curve read as a running total: the share of outcomes
+                  that land below a score. Both readings are shaded underneath.</>],
+              ].map(([sym,col,body],i)=>(
+                <div key={i} style={{display:"flex",gap:"0.75rem",alignItems:"baseline",
+                  marginBottom:i<2?"0.5rem":0}}>
+                  <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                    color:col,flexShrink:0,minWidth:"3.4rem"}}>{sym}</b>
+                  <span style={{minWidth:0}}>{body}</span>
+                </div>
+              ))}
+            </div>
+            {/* THE FORMULA IS TWO TERMS SUBTRACTED, AND THE PARAGRAPH SAID SO
+                IN 84 WORDS. The whole point of the line is that the two Ns
+                are not the same kind of thing, which is impossible to see
+                when both live inside the same block of prose. One row per
+                term, each ending on what its N actually is, and the
+                risk-neutral remark left to land on its own. */}
+            <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginTop:"0.55rem"}}>
+              {[
+                {term:<>S·N(d₁)</>, col:pal.blue, colT:pal.blueT,
+                 what:"the stock you might end up holding",
+                 twist:<>N(d₁) is <strong style={{color:pal.blueT}}>not a probability</strong>.
+                   It is the hedge ratio: how much stock the seller must hold right now
+                   to stay level.</>},
+                {term:<>K·e<sup>−rT</sup>·N(d₂)</>, col:pal.gold, colT:pal.goldT,
+                 what:"the discounted strike you might end up paying",
+                 twist:<>N(d₂) <strong style={{color:pal.goldT}}>is</strong> a probability:
+                   the chance you end up paying it.</>},
+              ].map(({term,col,colT,what,twist},i)=>(
+                <div key={i} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
+                  background:dark?`${col}0d`:`${col}08`,border:`1px solid ${col}2e`,
+                  borderLeft:`4px solid ${col}`}}>
+                  <div style={{display:"flex",flexWrap:"wrap",alignItems:"baseline",
+                    gap:"0.2rem 0.6rem",marginBottom:"0.25rem"}}>
+                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
+                      fontWeight:800,color:colT,lineHeight:1.3}}>{term}</span>
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                      color:pal.ink,lineHeight:1.5}}>{what}</span>
+                  </div>
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                    color:pal.ink2,lineHeight:1.65}}>{twist}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.7,marginTop:"0.55rem"}}>
+              Both are read inside the risk-neutral world the hedge argument builds,
+              which is why the stock’s own expected return never appears here and the
+              price still comes out right. Turn any dial and both numbers move.
             </div>
           </div>
         </div>
 
         {/* Three experiments to try */}
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"0.4rem"}}>
           Try these experiments:
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
+          {/* These cards used to print the figures the dials produce, €6.80 to
+              €21.79 and €1.86 and six cents, so the calculator above had
+              nothing left to show. Each one now names the dial to turn and the
+              thing to keep an eye on while it turns, and the euro figure is
+              the calculator's to give. */}
           {[
             {icon:"📈", col:pal.red,
              action:"Raise σ from 10% to 50%",
-             result:"Watch the price nearly triple. More volatility = more chance of a big move = option worth more."},
+             result:"Watch how far the price travels on that one dial, and keep the distance in mind: the other three sweeps are measured against it."},
             {icon:"⏳", col:pal.teal,
              action:"Change T from 3 months to 2 years",
-             result:"Price rises significantly. More time = more opportunities for the stock to move in your favour."},
+             result:"It climbs, and the climb flattens: doubling the time left does not double the price. Try three months to six, then a year to two, and compare the two jumps."},
             {icon:"📉", col:pal.gold,
              action:"Set S = €80 with K = €100",
-             result:"Price drops near zero. With the stock far below strike, the option is almost worthless."},
+             result:"Then pull T back from a year to three months and watch what is left. Far below strike the option is nearly worthless, and the little that remains is the chance of a twenty-euro climb before expiry, which is exactly what shortening the time takes away."},
             {icon:"🏦", col:pal.blue2,
              action:"Now sweep r from 0% to 8%, everything else untouched",
-             result:"The price climbs, but only by about half again, where the same sweep of σ or of T more than tripled it. Of the five inputs r is the feeblest, which is why professional arguments about an option's price are always arguments about volatility."},
+             result:"The price climbs, but hold the size of that climb against what the σ and the T sweeps did to the same figure. Of the five inputs r is the feeblest, which is why professional arguments about an option’s price are usually arguments about volatility."},
           ].map(({icon,col,action,result})=>(
             <div key={action} style={{display:"flex",gap:"0.75rem",alignItems:"flex-start",
-              padding:"0.6rem 0.85rem",borderRadius:10,
+              padding:"0.6rem 0.85rem",borderRadius:12,
               background:dark?`${col}0c`:`${col}08`,border:`1.5px solid ${col}30`}}>
-              <span style={{fontSize:"1.2rem",flexShrink:0}}>{icon}</span>
+              <span style={{fontSize:"1.3rem",flexShrink:0}}>{icon}</span>
               <div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                  fontWeight:700,color:col,marginBottom:"0.18rem"}}>{action}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  fontWeight:700,color:TXT(col, dark),marginBottom:"0.18rem"}}>{action}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.7}}>{result}</div>
               </div>
             </div>
@@ -4538,8 +5936,154 @@ function QF_S8({next,dark}){
         </div>
 
       </>},
-    ].map(({label,content},i)=>{
-      const done=step>i, isNext=step===i
+      {label:"How Black-Scholes prices it",
+       teaser:"The five inputs, and the one everybody expects to be in there and is not.",content:<>
+
+        {/* The problem first */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.92,marginBottom:"0.6rem"}}>
+          Before 1973 options were priced by feel. The three of them asked one question
+          instead: <strong style={{color:pal.blueT}}>what if a portfolio could be built that copies the option’s payoff exactly?</strong>{" "}
+          Then the option has to cost what that portfolio costs to build, or somebody pockets
+          the difference risk-free.
+        </div>
+
+        {/* The key insight */}
+        <div style={{padding:"0.7rem 0.9rem",borderRadius:12,marginBottom:"0.6rem",
+          background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:pal.goldT,marginBottom:"0.3rem"}}>The key insight</div>
+          {/* THREE IDEALISATIONS, NAMED AS THREE. The paragraph said "every
+              one of those three is false" with the three buried in a
+              subordinate clause, so the reader had to go back and count
+              them. They are the honest limits of the most famous formula in
+              finance and they deserve to be seen. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            Every second, as the stock price moves, you adjust how much stock you hold, just
+            enough to stay perfectly hedged against the option. Inside the model that leaves no
+            risk at all, and the model is assuming three things:
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem",margin:"0.55rem 0"}}>
+            {["the rebalancing never stops","there are no trading costs","the price never jumps"].map(t=>(
+              <span key={t} style={{display:"inline-block",borderRadius:999,
+                padding:"0.28rem 0.75rem",fontSize:"1.03rem",color:pal.ink,
+                border:`1.5px solid ${pal.red}55`,
+                background:dark?"rgba(200,56,32,0.12)":"rgba(200,56,32,0.08)"}}>{t}</span>
+            ))}
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            All three are false in a real market, which is why the formula tells you what to
+            charge and never what will happen.{" "}
+            <strong style={{color:pal.blueT}}>A portfolio with no risk must earn exactly the risk-free rate</strong>,
+            and that one constraint pins the option price down to a single number.
+          </div>
+        </div>
+
+        {/* What the formula outputs, not the formula itself. */}
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.92,marginBottom:"0.6rem"}}>
+          What comes out of that constraint is a formula taking five inputs, named one by one
+          below, that returns the only price at which nobody can make a guaranteed profit.{" "}
+          <strong style={{color:pal.goldT}}>Five numbers in. One fair price out</strong>.
+        </div>
+
+        {/* The five inputs, visual rather than formula-first. */}
+        <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",marginBottom:"0.6rem"}}>
+          {[
+            {sym:"S", col:pal.blue,  name:"Current stock price",
+             why:"the higher the stock already is relative to the strike, the more valuable the call"},
+            {sym:"K", col:pal.gold,  name:"Strike price",
+             why:"the price you have the right to buy at, and the place the payoff diagram above bends"},
+            {sym:"T", col:pal.teal,  name:"Time to expiry",
+             why:"more time = more chances for the stock to rise = more valuable option"},
+            {sym:"r", col:pal.blue2,  name:"Risk-free rate",
+             why:"the strike is paid in the future, so it is the discounted strike you are really handing over"},
+            {sym:"σ", col:pal.red,   name:"Volatility",
+             why:"how wildly the stock swings between now and expiry: a wilder stock has more chance of a big move, so options on it are worth more"},
+          ].map(({sym,col,name,why})=>(
+            <div key={sym} style={{display:"flex",gap:"0.85rem",alignItems:"flex-start",
+              padding:"0.55rem 0.85rem",borderRadius:9,
+              background:dark?`${col}0d`:`${col}08`,border:`1px solid ${col}28`}}>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
+                fontWeight:700,color:TXT(col, dark),width:24,flexShrink:0,lineHeight:1.1}}>{sym}</span>
+              <div>
+                {/* Each of the five inputs is named once on this slide,
+                    so the name does not sit at 0.95rem. */}
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                  fontWeight:700,color:pal.ink,marginBottom:"0.15rem"}}>{name}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                  color:pal.ink2,lineHeight:1.7}}>{why}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* THE ONE UNSOLVABLE PROBLEM. The paragraph ran 83 words and held
+            two separate moves inside it: the fifth input cannot be looked
+            up, and the whole industry that grew out of running the formula
+            the other way. Forwards and backwards are a pair, so they are
+            shown as a pair, and the last line lands on what the answer
+            actually means rather than on how famous it is. */}
+        <div style={{padding:"0.7rem 0.9rem",borderRadius:12,
+          background:dark?`${pal.red}0e`:`${pal.red}08`,borderLeft:`3px solid ${pal.red}`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+            color:pal.redT,marginBottom:"0.3rem"}}>The one problem</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+            Four of the five inputs you can look up this morning. The fifth,{" "}
+            <strong style={{color:pal.redT}}>σ, next year’s volatility,</strong> has not
+            happened yet, so every honest price on earth starts with a guess at it.
+          </div>
+          <div style={{display:"grid",gap:"0.5rem",margin:"0.7rem 0 0.65rem",
+            gridTemplateColumns:"repeat(auto-fit, minmax(min(230px, 100%), 1fr))"}}>
+            {[
+              {dir:"Forwards",col:pal.blue,colT:pal.blueT,
+               from:"the σ you guess", to:"the price",
+               note:"what the formula was written to do"},
+              {dir:"Backwards",col:pal.red,colT:pal.redT,
+               from:"the price you see", to:"the σ",
+               note:"what every options desk does instead"},
+            ].map(({dir,col,colT,from,to,note})=>(
+              <div key={dir} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
+                background:pal.card,border:`1.5px solid ${col}40`,borderLeft:`4px solid ${col}`}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:colT,
+                  marginBottom:"0.28rem"}}>{dir}</div>
+                {/* The in and the out are stacked rather than joined by an
+                    arrow on one line: at phone width that line wrapped and
+                    left the output stranded on its own. */}
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                  color:pal.ink,lineHeight:1.5,overflowWrap:"anywhere"}}>{from}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                  color:colT,lineHeight:1.5,marginBottom:"0.22rem",
+                  overflowWrap:"anywhere"}}>↓ {to}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
+                  color:pal.ink2,lineHeight:1.6}}>{note}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+            The number that comes back has a name:{" "}
+            <strong style={{color:pal.redT}}>implied volatility</strong>. It is not a
+            forecast of what the stock will do. It is a reading of how much the
+            market is braced for.
+          </div>
+        </div>
+
+      </>},
+    // NOT ALL THREE OPEN, AND NOT A LOCKED CHAIN EITHER. This was a
+    // sequential accordion where only the next panel could be opened, so a
+    // reader who tapped nothing saw two paragraphs and three locked rows;
+    // that was fixed by rendering all three in full, which left the slide
+    // arriving with thirteen hundred painted words, the single heaviest
+    // page in the project. Simone, on the quadratic playground: "non si può
+    // fare che non ho ancora toccato il playground grafico e già sotto ho
+    // tantissime scritte". So the first panel, the one with the two
+    // exercise decisions in it, is open on arrival, and the other two are
+    // their own headed rows that open in place, in any order, and never
+    // close again. A table of contents that is also the way in.
+    ].map(({label,content,teaser},i)=>{
+      const earned = i===0 ? true
+        : i===1 ? Object.keys(exPick).length>=2
+        : calcTouched
+      const done=earned
       return<div key={i} style={{marginBottom:"0.5rem"}}>
         {done&&<motion.div initial={{opacity:0}} animate={{opacity:1}}
           style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.blue}40`}}>
@@ -4547,49 +6091,46 @@ function QF_S8({next,dark}){
             background:dark?`${pal.blue}10`:`${pal.blue}07`,
             borderBottom:`1px solid ${pal.blue}25`,
             display:"flex",gap:"0.6rem",alignItems:"center"}}>
-            <div style={{width:20,height:20,borderRadius:"50%",background:pal.blue,
+            <div style={{width:20,height:20,borderRadius:"50%",background:pal.blueF,
               display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,color:"#fff"}}>{i+1}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:"#fff"}}>{i+1}</span>
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.blue}}>{label}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.blueT}}>{label}</div>
           </div>
           <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>{content}</div>
         </motion.div>}
-        {isNext&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}>
-          <motion.button whileHover={{scale:1.02,x:3}} whileTap={{scale:0.97}}
-            onClick={()=>setStep(s=>s+1)}
-            style={{width:"100%",padding:"0.8rem 1rem",borderRadius:12,cursor:"pointer",
-              textAlign:"left",background:dark?`${pal.blue}0e`:`${pal.blue}07`,
-              border:`2px dashed ${pal.blue}45`,
-              display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-            <div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>
-              <div style={{width:20,height:20,borderRadius:"50%",
-                background:dark?`${pal.blue}25`:`${pal.blue}15`,
-                border:`1.5px solid ${pal.blue}50`,
-                display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:700,color:pal.blue}}>{i+1}</span>
-              </div>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.blue}}>{label}</span>
-            </div>
-            {/* "tap" names the gesture, not the outcome. */}
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700,color:pal.blue}}>open →</span>
-          </motion.button>
-        </motion.div>}
+        {/* TWO LINES FOR ONE LOCKED PANEL: a title announcing that
+            something opens next, and under it the sentence saying what
+            opens it. The second line says both, so the first was the
+            announcement of an announcement. */}
+        {!earned&&<div style={{textAlign:"center",padding:"0.85rem 1rem",borderRadius:12,
+          background:dark?`${pal.blue}10`:`${pal.blue}08`,border:`2px dashed ${pal.blue}77`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+            color:pal.ink,lineHeight:1.55}}>
+            {i===1
+              ? "Call the two cases above, at €120 and at €80, and the calculator opens here."
+              : "Move one input in the calculator and the pricing panel opens here."}
+          </div>
+        </div>}
       </div>
     })}
 
     {/* This is the conceptual heart of the whole options slide, so the
         prompt names the asymmetry it turns on rather than asking a bare
         "why". */}
-    {step>=3&&<MCQ dark={dark} topic="Why volatility has a price"
+    <MCQ dark={dark} topic="Why volatility has a price"
+      // The bridge opened by saying what the question's own hero line says
+      // one line below it, so the reader met the same sentence twice in a
+      // row. A bridge points at where the answer lives; it does not restate
+      // the question.
       accent={pal.blue} flavour="trap"
-      coachTip="Black-Scholes prices by no-arbitrage rather than by expectation, so the stock's own expected return never enters the formula."
+      coachTip="The expected return is nowhere in the formula. That still surprises people who have used it for years."
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-          color:pal.blue,lineHeight:1.25,marginBottom:"0.4rem"}}>σ ↑ &nbsp;⟹&nbsp; call price ↑</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+          color:pal.blueT,lineHeight:1.25,marginBottom:"0.4rem"}}>σ ↑ &nbsp;⟹&nbsp; call price ↑</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
-          A wilder stock makes the option <b style={{color:pal.blue}}>more</b> expensive, not
+          A wilder stock makes the option <b style={{color:pal.blueT}}>more</b> expensive, not
           riskier to own. Why?
         </div>
       </>}
@@ -4602,6 +6143,11 @@ function QF_S8({next,dark}){
         "Higher σ increases the expected return of the stock, which directly raises the option value.",
         "Higher σ reduces the discount factor, making the strike price cheaper in present value.",
       ]}
+      wrongNotes={[
+        null,
+        "Volatility is spread, not drift. Black-Scholes prices the option without using the stock’s expected return anywhere in it.",
+        "The discount factor is built out of the risk-free rate and the time to expiry, and σ is nowhere inside it.",
+      ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.blue} steps={[
@@ -4610,25 +6156,25 @@ function QF_S8({next,dark}){
           <>The same widening on the downside reaches into territory that pays exactly the same nothing it already paid, so extra spread buys upside and costs no extra downside. The option is worth more.</>,
         ]}/>
         <ExNote dark={dark} accent={pal.gold} label="Why the expected-return answer fails for a subtle reason">
-          It names a real effect on the STOCK, but Black-Scholes prices by no-arbitrage rather than by expected return, so the stock's drift never enters the formula at all.
+          It names a real effect on the STOCK, but Black-Scholes prices by no-arbitrage rather than by expected return, so the stock’s drift never enters the formula at all.
         </ExNote>
       </>}
       takeaway="Volatility only has a price because the payoff is asymmetric. Give a holder something with a floor under it and uncertainty stops being a cost and becomes an asset, which is the idea behind every option, insurance contract and limited-liability company."
       hint="Picture the payoff line, not the formula: flat at zero below the strike, rising steadily above it. Now widen the range of possible endings and ask what the extra width is worth on each side of that bend. The two sides do not give the same answer."
-      onAnswer={v=>{if(v){setAns(true);}}}
-    />}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Strike at 100: ask what the call pays if the stock lands at 60, then at 40. Nothing, both times, and that is the half of the widening you are not charged for.")}}}
+    />
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        C = S·N(d₁) − K·e^(−rT)·N(d₂). Options are priced by no-arbitrage, not expectation.
-        Higher σ raises option value because of asymmetric payoffs: upside unlimited, downside capped.
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        C = S·N(d₁) − K·e<sup>−rT</sup>·N(d₂). Options are priced by no-arbitrage, not expectation.{" "}
+        <strong style={{color:pal.goldT}}>Higher σ raises option value because of asymmetric payoffs</strong>: upside unlimited, downside capped.
       </div>
       <Badge dark={dark} label="options · Black-Scholes · call price · implied volatility · no-arbitrage"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="How the arithmetic catches a fraud →"/>
     </motion.div>}
   </>
 }
@@ -4667,61 +6213,84 @@ function QF_S9({next,dark}){
   function crowd(n){
     if(n>=1e9)return`${(n/1e9).toFixed(1)} billion`
     if(n>=1e6)return`${(n/1e6).toFixed(1)} million`
-    return n.toLocaleString("it-IT")
+    return n.toLocaleString("en-GB")
   }
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return<>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"challenge",eyebrow:"Coach Pi",
        text:"Everything you just learned doubles as a lie detector: three scams, one calculation each."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} accent={pal.blue} eyebrow="Mathematical Scams">
-        Every financial fraud in history<br/>
-        <span style={{color:pal.red}}>can be exposed by a single calculation.</span>
+        A great many financial frauds<br/>
+        <span style={{color:pal.redT}}>come apart under a single calculation.</span>
       </SlideEyebrow>
       {/* The story leads, the tell, the one thing worth remembering, is
           set apart at heading size in the red this slide uses for fraud,
           and the filter claim keeps its own line, rather than the tell
           sitting buried in the middle of five flat lines. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+      {/* THE THREAD: a quiet hand-off from the slide before, kept out of the
+          paragraph below so neither of them reads as a wall. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every slide in this chapter put an honest price on something. Run the same arithmetic backwards and it is <b style={{color:pal.sandT,fontWeight:800}}>the quickest way to catch somebody who did not</b>.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.55rem"}}>
-        Bernie Madoff stole $65 billion over 17 years. He was not caught by regulators. He was
-        caught because a quant ran his numbers through a simple model and noticed something
-        impossible.
+        Bernie Madoff’s fund reported $65 billion that was not there. The arithmetic was caught
+        early: <strong style={{color:pal.redT}}>a quant ran his numbers through a simple model, saw
+        something impossible, and took it to the regulator in 1999</strong>. Nothing happened, for
+        nine more years. What ended it was not the proof but the 2008 crash, when more investors
+        asked for their money back than new ones were putting in.
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink,
-        lineHeight:1.45,marginBottom:"0.55rem",padding:"0.7rem 0.95rem",borderRadius:10,
+        lineHeight:1.45,marginBottom:"0.55rem",padding:"0.7rem 0.95rem",borderRadius:12,
         background:dark?`${pal.red}12`:`${pal.red}08`,borderLeft:`4px solid ${pal.red}`}}>
-        Returns too consistent, too smooth, never a bad month. Real markets are volatile.{" "}
-        <span style={{color:pal.red}}>Madoff's were not. That was the tell.</span>
+        Real returns are volatile. Madoff’s never were, and{" "}
+        <span style={{color:pal.redT}}>a line that smooth is a line somebody drew.</span>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"1.1rem"}}>
-        Everything in this module doubles as a <strong style={{color:pal.blue}}>filter</strong>.
-        Every fraudulent financial product fails at least one of these three tests, and you can
-        now run all three yourself.
+        {/* The opening line already says the chapter doubles as a filter,
+            and this said it again before the caveat that is actually
+            worth the room. */}
+        Each of the three below fails a test you can now run yourself. None of them catches a
+        fraud that invents its numbers outright, as Enron and Wirecard did:{" "}
+        <strong style={{color:pal.blueT}}>what they catch is the pitch</strong>.
       </div>
     </motion.div>
 
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    <Path stack dark={dark} col={pal.red} beats={[
+      {node:<>
     {/* CARD 1: Ponzi. */}
     <motion.div layout style={{borderRadius:16,overflow:"hidden",marginBottom:"0.65rem",
       border:`2px solid ${revealed.ponzi?pal.red+"70":pal.red+"30"}`,transition:"border 0.4s"}}>
-      <div style={{padding:"0.9rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
         background:dark?"linear-gradient(135deg,#1a0604,#2a0a08)":"linear-gradient(135deg,#fff4f2,#ffe0da)"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-          color:pal.red,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+          color:pal.redT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
           Scam 1
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,marginBottom:"0.6rem"}}>The Ponzi Scheme</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          The pitch: "Guaranteed 20% per year." And it works, at first.
-          The returns are real. But they do not come from investments.
-          They come from the money of new investors, used to pay old ones.
-          As long as new money keeps flowing in, the scheme holds together.
-          The moment it slows, it collapses. Not might collapse: <em>must</em> collapse.
-          The mathematics makes it inevitable.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          The pitch: “Guaranteed 20% per year.” And it works, at first: the returns are
+          real, they just come out of the new investors’ money rather than out of any
+          investment. While new money arrives the scheme holds. The moment it slows it does
+          not risk collapse, it <em>has</em> to collapse.
         </div>
       </div>
 
@@ -4737,21 +6306,21 @@ function QF_S9({next,dark}){
           calling 360 people impossible to sustain, nor a reveal claiming
           more investors than there are people on Earth. The population
           bound is not reached until roughly year 100. */}
-      <div style={{padding:"0.85rem 1.1rem",
-        background:dark?"rgba(192,64,48,0.06)":"rgba(192,64,48,0.04)",
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",
+        background:dark?"rgba(192,64,48,0.11)":"rgba(192,64,48,0.04)",
         borderTop:`1px solid rgba(192,64,48,0.18)`,
         borderBottom:revealed.ponzi?`1px solid rgba(192,64,48,0.18)`:"none"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
           lineHeight:1.75,marginBottom:"0.65rem"}}>
           Start with 100 investors. To keep paying 20%, the scheme must recruit
           20% more people every year, for ever.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.28rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.55,marginBottom:"0.6rem"}}>
           Commit before you look: how long until it needs{" "}
-          <span style={{color:pal.red}}>more investors than there are adults on Earth</span>?
+          <span style={{color:pal.redT}}>more investors than there are adults on Earth</span>?
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
           gap:"0.4rem",marginBottom:"0.7rem"}}>
           {[
             {id:"20",  label:"About 20 years"},
@@ -4764,12 +6333,12 @@ function QF_S9({next,dark}){
             return(
               <motion.button key={id} whileHover={ponziGuess?{}:{scale:1.03,y:-2}} whileTap={{scale:0.96}}
                 onClick={()=>{if(!ponziGuess){setPonziGuess(id);setPonziY(20)}}}
-                style={{padding:"0.65rem 0.8rem",borderRadius:11,cursor:ponziGuess?"default":"pointer",
+                style={{padding:"0.65rem 0.8rem",borderRadius:12,cursor:ponziGuess?"default":"pointer",
                   border:`2px solid ${ponziGuess&&(right||picked)?col:col+"45"}`,
                   background:ponziGuess&&right?(dark?`${pal.teal}1c`:`${pal.teal}10`)
                     :(dark?"rgba(255,255,255,0.04)":"rgba(255,255,255,0.7)"),
                   opacity:ponziGuess&&!right&&!picked?0.5:1,
-                  fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:col}}>
+                  fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(col, dark)}}>
                 {ponziGuess&&right?"✓ ":ponziGuess&&picked?"✗ ":""}{label}
               </motion.button>
             )
@@ -4777,49 +6346,59 @@ function QF_S9({next,dark}){
         </div>
 
         {ponziGuess&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.8,marginBottom:"0.6rem"}}>
+            {/* THE WRONG BRANCH USED TO TEACH MORE THAN THE RIGHT ONE. A
+                reader who missed it was told that the rule of 72 drifts at
+                a rate this high and that the real figure is 3.8 years and
+                98 in all; a reader who called it got "close to a century"
+                and never heard it. Answering correctly must not cost you
+                the sharper fact, so both branches now carry it and only
+                the verdict in front of it differs. */}
             {ponziGuess==="100"
               ?<>Right, and the route there is the interesting part. Twenty per cent doubles the
-                crowd every <strong style={{color:pal.red}}>72 ÷ 20 ≈ 3.6 years</strong>, and
-                going from 100 people to six billion takes 26 doublings, so roughly 94 years.
+                crowd every <strong style={{color:pal.redT}}>72 ÷ 20 ≈ 3.6 years</strong>, and
+                going from 100 people to six billion takes 26 doublings. The rule of 72 drifts at
+                a rate this high, so a doubling is really 3.8 years and the whole climb about 98.
                 Walk the dial and watch where the time actually goes.</>
               :<>No, and the direction of the error is the point: exponential growth is slow to
                 start, so it looks survivable for a lifetime. Twenty per cent doubles the crowd
-                every <strong style={{color:pal.red}}>72 ÷ 20 ≈ 3.6 years</strong>, and going from
-                100 people to six billion takes 26 doublings, so roughly 94 years. Walk the dial
+                every <strong style={{color:pal.redT}}>72 ÷ 20 ≈ 3.6 years</strong>, and going from
+                100 people to six billion takes 26 doublings. At 20% a doubling is 3.8 years, not
+                the 3.6 the rule of 72 promises, because 20% is high enough for the shortcut to
+                drift: 26 × 3.8 is about 98 years. Walk the dial
                 and watch where the time actually goes.</>}
           </div>
           <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap",marginBottom:"0.6rem"}}>
             {[1,10,20,40,60,80,100].map(y=>(
               <motion.button key={y} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setPonziY(y)}
-                style={{padding:"0.4rem 0.7rem",borderRadius:8,cursor:"pointer",
-                  fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:ponziY===y?700:400,
+                style={{padding:"0.4rem 0.7rem",borderRadius:6,cursor:"pointer",
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:ponziY===y?700:400,
                   background:ponziY===y?pal.red:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
-                  color:ponziY===y?"#fff":pal.ink,
+                  color:TXT(ponziY===y?"#fff":pal.ink, dark),
                   border:`1.5px solid ${ponziY===y?pal.red:pal.bdr}`}}>
                 Year {y}
               </motion.button>
             ))}
           </div>
-          <div style={{borderRadius:10,overflow:"hidden",border:`1.5px solid ${pal.red}40`}}>
+          <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.red}40`}}>
             <div style={{padding:"0.65rem 0.9rem",
-              background:dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.09)",
+              background:dark?"rgba(192,64,48,0.14)":"rgba(192,64,48,0.11)",
               borderBottom:`1px solid ${pal.red}28`}}>
               <AnimatePresence mode="wait">
                 <motion.div key={ponziY} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}}
                   transition={{duration:0.22}}
-                  style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,color:pal.red}}>
+                  style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.redT}}>
                   Year {ponziY}: {crowd(ponzi(ponziY))} investors
                 </motion.div>
               </AnimatePresence>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",color:pal.ink2,
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,
                 fontStyle:"italic",marginTop:"0.15rem"}}>
                 {yardstick(ponzi(ponziY))}
               </div>
             </div>
             <div style={{padding:"0.65rem 0.9rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
                 {ponziY<=10
                   ?"A decade in and nothing looks wrong at all. Fewer than a hundred new names a year is an ordinary sales job, which is exactly why these schemes run so long before anybody asks a question."
                   :ponziY<=20
@@ -4827,7 +6406,7 @@ function QF_S9({next,dark}){
                   :ponziY<=40
                   ?"It now needs a small town, and twenty thousand fresh names every year. No salesforce on Earth has ever grown at twenty per cent for four decades."
                   :ponziY<=60
-                  ?"Past any real market. The scheme would have to recruit a city the size of Rome, and then do it again half as big the following year."
+                  ?"Past any real market. The scheme has to find 790,000 fresh names in this year alone, and 948,000 the next: every year’s target is 20% bigger than the one that has already exhausted the salesforce."
                   :ponziY<=80
                   ?"Larger than any country in Europe, and every single one of these people was promised 20% a year."
                   :"The scheme has run out of planet. Nothing in the mathematics stops the curve here; the world simply ends first."}
@@ -4840,13 +6419,13 @@ function QF_S9({next,dark}){
       {!revealed.ponzi&&<motion.button whileHover={{scale:1.01}} whileTap={{scale:0.97}}
         onClick={()=>setRevealed(r=>({...r,ponzi:true}))}
         style={{width:"100%",padding:"0.85rem",border:"none",cursor:"pointer",
-          background:dark?"rgba(192,64,48,0.10)":"rgba(192,64,48,0.06)",
-          fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.red}}>
+          background:dark?"rgba(192,64,48,0.10)":"rgba(192,64,48,0.11)",
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.redT}}>
         Why does this always end the same way? ↓
       </motion.button>}
 
       {revealed.ponzi&&<motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}
-        style={{padding:"0.85rem 1.1rem",background:dark?"#0e0604":"#fff",
+        className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0e0604":"#fff",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {/* Ninety-four years is longer than a career, so running out of
             people does not explain why every one of these has collapsed
@@ -4856,65 +6435,59 @@ function QF_S9({next,dark}){
         {/* Seventy-eight words of prose carrying one comparison of two rates.
             The comparison is the argument, so it is drawn as the comparison
             it is and the prose around it only has to say what follows. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-          Running out of people takes about 94 years, and no scheme has lasted a tenth of that.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+          Running out of people takes about 98 years, and no scheme has lasted a tenth of that.
           The ceiling is the money, and it arrives much sooner.
         </div>
         <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:"0.3rem 0.9rem",
-          alignItems:"baseline",padding:"0.6rem 0.9rem",borderRadius:10,
+          alignItems:"baseline",padding:"0.6rem 0.9rem",borderRadius:12,
           background:dark?`${pal.red}0d`:`${pal.red}08`}}>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink}}>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>
             what the scheme must pull in
           </span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
-            color:pal.red}}>+20% a year</span>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink2}}>
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+            color:pal.redT}}>+20% a year</span>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>
             what the economy it feeds on does
           </span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:800,
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
             color:pal.ink2}}>+2 to 3%</span>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-          That gap doubles every four years, so the money owed always outruns the money that
-          exists. Nothing has to go wrong: the first quarter where new money falls short of the
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+          That gap doubles every four years, so <strong style={{color:pal.redT}}>the money owed always outruns the money that
+          exists</strong>. Nothing has to go wrong: the first quarter where new money falls short of the
           promises due, it freezes, and whoever joined late loses everything.
-        </div>
-        <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
-          background:dark?`${pal.red}0d`:`${pal.red}08`,borderLeft:`3px solid ${pal.red}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.8}}>
-            <strong style={{color:pal.red}}>How to spot it:</strong>{" "}
-            Madoff's tell was not the high returns, it was the smoothness: steady gains every
-            single month whatever the market did. Real returns are volatile, so a line that
-            smooth is a line somebody drew.
-          </div>
         </div>
       </motion.div>}
     </motion.div>
 
-    {/* CARD 2: Lottery. */}
+      </>},
+      {cue:"The second one, and it is legal", node:<>
+    {/* CARD 2: Lottery. It used to sit OUTSIDE the scamStep >= 2 fragment,
+        which was empty, so the button offering it revealed nothing. */}
     <motion.div layout style={{borderRadius:16,overflow:"hidden",marginBottom:"0.65rem",
       border:`2px solid ${revealed.lottery?pal.gold+"70":pal.gold+"30"}`,transition:"border 0.4s"}}>
-      <div style={{padding:"0.9rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
         background:dark?"linear-gradient(135deg,#1a1202,#2a1e06)":"linear-gradient(135deg,#fffbf0,#fff3c0)"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-          color:pal.gold,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+          color:pal.goldT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
           Scam 2
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,marginBottom:"0.6rem"}}>The Lottery</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           A lottery ticket costs €2. The jackpot is €10,000,000.
           Odds: 1 in 15,000,000. The calculation takes five seconds:
         </div>
-        <div style={{margin:"0.65rem 0",padding:"0.7rem 0.9rem",borderRadius:10,
+        <div style={{margin:"0.65rem 0",padding:"0.7rem 0.9rem",borderRadius:12,
           background:dark?"rgba(0,0,0,0.2)":"rgba(0,0,0,0.04)",
           border:`1px solid ${pal.bdr}`,fontFamily:"'DM Mono',monospace",
-          fontSize:"1.15rem",fontWeight:700,color:pal.ink}}>
+          fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
           (1/15,000,000) × €10,000,000 − €2 ={" "}
-          <span style={{color:pal.red}}>−€1.33</span>
+          <span style={{color:pal.redT}}>−€1.33</span>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          Every ticket loses €1.33 on average. Not sometimes. Always.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          The expected value of a ticket is −€1.33, and at this jackpot size that holds for every draw.
           The lottery is not a game of chance: it is a tax on innumeracy.
         </div>
       </div>
@@ -4923,21 +6496,23 @@ function QF_S9({next,dark}){
         onClick={()=>setRevealed(r=>({...r,lottery:true}))}
         style={{width:"100%",padding:"0.85rem",border:"none",cursor:"pointer",
           background:dark?`${pal.gold}10`:`${pal.gold}08`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.gold}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.goldT}}>
         Is there ever a rational reason to play? ↓
       </motion.button>}
 
       {revealed.lottery&&<motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}
-        style={{padding:"0.85rem 1.1rem",background:dark?"#100e04":"#fff",
+        className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#100e04":"#fff",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          Mathematically, once the jackpot exceeds €30 million (ticket price × odds),
-          the expected value turns positive. This has happened in large rollovers.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          {/* JSX eats the newline before a bold run, so the comma and the bold
+              text need the space written in or they render joined. */}
+          Mathematically, once the jackpot exceeds €30 million (ticket price × odds),{" "}
+          <strong style={{color:pal.goldT}}>the expected value turns positive</strong>. This has happened in large rollovers.
           But three things destroy the argument in practice:
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
           {[
-            {n:"1",t:"Taxes take 30–50% of any prize before you see it."},
+            {n:"1",t:"Taxes take 30 to 50% of any prize before you see it."},
             {n:"2",t:"Multiple winners split the jackpot, reducing each share unpredictably."},
             {n:"3",t:"Even with positive EV, you would need to buy millions of tickets to realise it. The variance is so enormous that a single ticket is still a near-certain loss."},
           ].map(({n,t})=>(
@@ -4945,14 +6520,14 @@ function QF_S9({next,dark}){
               padding:"0.55rem 0.8rem",borderRadius:9,
               background:dark?`${pal.gold}0c`:`${pal.gold}08`,
               border:`1px solid ${pal.gold}28`}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-                fontWeight:700,color:pal.gold,flexShrink:0}}>{n}</span>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                fontWeight:700,color:pal.goldT,flexShrink:0}}>{n}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.75}}>{t}</span>
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82,
           padding:"0.65rem 0.85rem",borderRadius:9,
           background:dark?`${pal.gold}0d`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>
           {/* The figures are the ones this card has just worked out: a 2
@@ -4960,7 +6535,7 @@ function QF_S9({next,dark}){
               every euro, and a European single-zero wheel takes 1/37, or
               2.7 cents. The comparison is stronger with the honest
               figures than with flattering ones. */}
-          The ticket above keeps <strong style={{color:pal.gold}}>67 cents of every euro</strong>{" "}
+          The ticket above keeps <strong style={{color:pal.goldT}}>67 cents of every euro</strong>{" "}
           you hand over, and a generous national lottery still keeps around 50.
           No casino game comes close: a European roulette wheel takes 2.7 cents per euro,
           and blackjack played well takes under 1.
@@ -4973,45 +6548,45 @@ function QF_S9({next,dark}){
     {/* CARD 3: the fee trap. */}
     <motion.div layout style={{borderRadius:16,overflow:"hidden",marginBottom:"0.85rem",
       border:`2px solid ${revealed.payday?pal.red+"70":pal.red+"30"}`,transition:"border 0.4s"}}>
-      <div style={{padding:"0.9rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
         background:dark?"linear-gradient(135deg,#1a0604,#2a0a08)":"linear-gradient(135deg,#fff4f2,#ffe0da)"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-          color:pal.red,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+          color:pal.redT,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.4rem"}}>
           Scam 3
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,marginBottom:"0.6rem"}}>The Fund Fee That Eats Half Your Wealth</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
-          You invest €10,000 in a fund that tracks the market at 7% per year.
-          The fund charges a 2% annual management fee, deducted silently from your returns.
-          Two percent. It sounds like nothing.
-          You walk away thinking you are earning 7%, paying a small fee, and doing fine.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
+          You put €10,000 into a fund tracking the market at 7% a year. It charges a 2% annual
+          fee, taken quietly out of your returns.{" "}
+          <strong style={{color:pal.redT}}>Two per cent. It sounds like nothing</strong>, and you
+          walk away thinking you are doing fine.
         </div>
         <div style={{margin:"0.65rem 0",display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[
             {label:"Without fee",rate:"7% / year",time:"after 30 years",result:"€76,123",col:pal.teal},
             {label:"With 2% fee",rate:"5% / year",time:"after 30 years",result:"€43,219",col:pal.red},
           ].map(({label,rate,time,result,col})=>(
-            <div key={label} style={{flex:1,minWidth:140,borderRadius:10,overflow:"hidden",
+            <div key={label} style={{flex:1,minWidth:140,borderRadius:12,overflow:"hidden",
               border:`2px solid ${col}45`}}>
               <div style={{padding:"0.5rem 0.85rem",background:dark?`${col}14`:`${col}09`,
                 borderBottom:`1px solid ${col}28`,fontFamily:"'DM Mono',monospace",
-                fontSize:"0.95rem",fontWeight:700,color:col}}>{label}</div>
+                fontSize:"1.03rem",fontWeight:700,color:TXT(col, dark)}}>{label}</div>
               <div style={{padding:"0.65rem 0.85rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
                 display:"flex",flexDirection:"column",gap:"0.15rem"}}>
                 {/* The effective rate is the whole mechanism of this
                     card, 7% becoming 5%, so it is not left at 0.88rem. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",fontWeight:700,color:col}}>{rate}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink2}}>{time}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:TXT(col, dark)}}>{rate}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>{time}</div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
-                  fontWeight:700,color:col,marginTop:"0.1rem"}}>{result}</div>
+                  fontWeight:700,color:TXT(col, dark),marginTop:"0.1rem"}}>{result}</div>
               </div>
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           That 2% fee did not cost you 2%. It cost you{" "}
-          <strong style={{color:pal.red}}>€32,904, or 43% of your final wealth</strong>.
+          <strong style={{color:pal.redT}}>€32,904, or 43% of your final wealth</strong>.
           Nearly half of everything you would have had, gone.
           Silently. Legally. Every single year.
         </div>
@@ -5020,33 +6595,33 @@ function QF_S9({next,dark}){
       {!revealed.payday&&<motion.button whileHover={{scale:1.01}} whileTap={{scale:0.97}}
         onClick={()=>setRevealed(r=>({...r,payday:true}))}
         style={{width:"100%",padding:"0.85rem",border:"none",cursor:"pointer",
-          background:dark?"rgba(192,64,48,0.10)":"rgba(192,64,48,0.06)",
-          fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.red}}>
+          background:dark?"rgba(192,64,48,0.10)":"rgba(192,64,48,0.11)",
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.redT}}>
         Why does a small percentage destroy so much? ↓
       </motion.button>}
 
       {revealed.payday&&<motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}
-        style={{padding:"0.85rem 1.1rem",background:dark?"#0e0604":"#fff",
+        className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"#0e0604":"#fff",
           display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.88}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.88}}>
           Because the fee compounds. Every year it is deducted not from your original €10,000
-          but from your growing balance, which means it takes more euros each year than the last.
+          but from your growing balance, which means <strong style={{color:pal.redT}}>it takes more euros each year than the last</strong>.
           Over 30 years, the compounding of the fee works against you with exactly the same
           force that compounding of returns works for you.
         </div>
-        <div style={{padding:"0.65rem 0.9rem",borderRadius:10,
+        <div style={{padding:"0.65rem 0.9rem",borderRadius:12,
           background:dark?`${pal.red}0d`:`${pal.red}08`,borderLeft:`3px solid ${pal.red}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-            <strong style={{color:pal.red}}>The rule of thumb:</strong>{" "}
-            subtract your fund's annual fee from the expected return.
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+            <strong style={{color:pal.redT}}>The rule of thumb:</strong>{" "}
+            subtract your fund’s annual fee from the expected return.
             A market index returning 7% with a 2% fee is a 5% fund.
             A low-cost index fund charging 0.1% gives you 6.9%.
             Over 30 years, that 1.9% difference is the difference between
             €43,000 and €74,000. The mathematics is not subtle.
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.82}}>
-          This is the most widespread financial scam of all, not illegal and fully disclosed,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.82}}>
+          This is the most widespread financial scam of all, <strong style={{color:pal.redT}}>not illegal and fully disclosed</strong>,
           accepted by millions, because the fee sounds small and the cost
           only becomes visible three decades later.
         </div>
@@ -5059,44 +6634,68 @@ function QF_S9({next,dark}){
         explicitly in the explanation. */}
     <MCQ dark={dark} topic="Monthly rate to true annual cost"
       accent={pal.red} flavour="last"
-      coachTip="Multiplying 5% by twelve assumes the balance is the same at the start of every month."
+      coachTip="Multiply 5% by twelve and you have assumed the balance never changes. Does it?"
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.red,lineHeight:1.2,marginBottom:"0.4rem"}}>"Only 5% a month"</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
+          color:pal.redT,lineHeight:1.2,marginBottom:"0.4rem"}}>“Only 5% a month”</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
-          What is this loan <b style={{color:pal.red}}>actually</b> costing you per year?
+          What is this loan <b style={{color:pal.redT}}>actually</b> costing you per year?
         </div>
       </>}
       options={[
-        "About 79.6%, compounding the monthly rate over twelve months",
+        "About 79.6% effective, compounding the monthly rate",
         "60%, from the simple 5% × 12 months",
-        "About 340%, over-applying the monthly compounding",
+        "About 71%, compounding across eleven months rather than twelve",
+      ]}
+      wrongNotes={[
+        null,
+        "That is the number on the poster, and the poster is the lender’s own understatement of the loan.",
+        "A year holds twelve charges, not eleven. The exponent counts the periods, and the first month is one of them.",
       ]}
       correct={0}
       explanation={<ExSteps dark={dark} accent={pal.red} steps={[
-        <>APR = (1 + monthly rate)¹² − 1 = 1.05¹² − 1 ≈ <strong>79.6%</strong>.</>,
-        <>The <strong>60%</strong> answer is the one the lender is counting on: multiplying the monthly rate by twelve ignores that each month's interest joins the balance and starts earning too.</>,
+        <>Effective annual rate = (1 + monthly rate)¹² − 1 = 1.05¹² − 1 ≈ <strong>79.6%</strong>. The “60% APR” on the poster is the same loan quoted as 5 × 12, which is the understatement itself.</>,
+        <>The <strong>60%</strong> answer is the one the lender is counting on: multiplying the monthly rate by twelve ignores that each month’s interest joins the balance and starts earning too.</>,
         <>That understatement of nearly twenty points is not an accounting subtlety, it is the pitch. And 79.6% is still predatory.</>,
       ]}/>}
       takeaway="A rate quoted per month, per week or per day is never annualised by multiplying. Raise one plus the rate to the number of periods and subtract one, and do it before signing anything."
-      hint="Ask what happens to the balance at the very end of each month, before the next month's interest is worked out. Whatever that answer is, it decides which operation the twelve belongs to."
-      onAnswer={v=>{if(v){setAns(true);}}}
+      hint="Ask what happens to the balance at the very end of each month, before the next month’s interest is worked out. Whatever that answer is, it decides which operation the twelve belongs to."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("60% is the lender’s number, and it assumes the balance you owe in December is the one you owed in January. It is not.")}}}
     />
+      </>},
+    ]}/>
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.06)",
+        background:dark?"rgba(26,74,158,0.1)":"rgba(26,74,158,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        Ponzis collapse because exponential investor demand outpaces any real economy.
-        Lotteries lose because expected value is always negative.
-        Hidden rates are exposed by one formula: APR = (1+r)^n − 1.
-        Arithmetic is still the cheapest protection anybody has against being robbed politely.
+        fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        {/* Three different frauds in one eighteen-line block, each with its
+            own arithmetic. One beat each, named by the fraud, so a reader
+            can carry away the one that applies to them.
+            Two fixes made here at the same time: the sentence ran into the
+            next one with no space after the full stop, and the exponent was
+            written with a caret while the same formula a few blocks above is
+            already set as (1 + monthly rate)¹². One slide, one notation. */}
+        <ExBeats dark={dark} accent={pal.blue} beats={[
+          {k:"Ponzis", read:<>They collapse because exponential investor demand outpaces any real
+            economy.</>},
+          {k:"Lotteries", read:<>They lose because on an ordinary draw the expected value is
+            negative, and the rare rollover that turns it positive takes it back through tax,
+            through shared jackpots and through the fact that one ticket is not a long run.</>},
+          {k:"Hidden rates", read:<>One formula exposes them, and getting its name right: the
+            number that matters is the APY, (1+r)ⁿ − 1, while the APR a lender advertises is only
+            r × n, which is the understatement itself.</>},
+        ]}/>
+        <div className="kaus-prose" style={{marginTop:"0.7rem",paddingTop:"0.6rem",
+          borderTop:`1px solid ${pal.blue}40`}}>
+          <strong style={{color:pal.goldT}}>Arithmetic is still the cheapest protection anybody has against being robbed politely</strong>.
+        </div>
       </div>
       <Badge dark={dark} label="Ponzi · expected value · APR · compound interest · financial fraud"/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Go to practice →"/>
+      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
     </motion.div>}
   </>
 }
@@ -5117,6 +6716,35 @@ export default function FinancialMathModule({sent,mode,darkMode,onComplete,onGoT
   // again would mean being sent somewhere and then asked where to go, so a
   // sent visit skips it.
   const[view,setView]=useState(mode==="practice"?"practice":(sent?"learn":"landing"))
+
+  // ── Entering Learn has to put the page back at the top ──────────────────
+  // Swapping the view does not touch the scroll position, and the landing
+  // page is long enough to scroll: the written intro, the two cards and
+  // their descriptions. A reader who had scrolled down to read the Learn
+  // card and then pressed it landed partway into the first slide, with the
+  // start of it above the fold and no sign that anything had been missed.
+  //
+  // Keyed on `view` rather than bolted onto the button, because the three
+  // call sites across the modules are written three different ways and a
+  // fix attached to one shape silently misses the others. The 80ms delay
+  // lets the new view mount and lay out first, so the scroll lands against
+  // the real document height rather than the old one.
+  useEffect(() => {
+    if (view !== "learn") return
+    const t = setTimeout(() => {
+      try { window.scrollTo({ top: 0, behavior: "instant" }) }
+      catch { window.scrollTo(0, 0) }
+      try { document.documentElement.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+      try { document.body.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+    }, 80)
+    return () => clearTimeout(t)
+  }, [view])
+
+  // Any change of view is a new page for the reader, and a new page
+  // starts at the top of itself. Landing to slides, slides to practice
+  // and back again all change the page without changing the slide, so
+  // nothing else in the app was resetting the scroll for them.
+  useEffect(()=>{ scrollPageToTop() },[view])
   const[slide,setSlide]=useState(startSlide||0)
   // `visited` tracks every slide index reached in this Learn session, and the
   // render below keeps each visited slide mounted forever afterwards, merely
@@ -5135,43 +6763,50 @@ export default function FinancialMathModule({sent,mode,darkMode,onComplete,onGoT
   // it. Tracking the current slide covers every route in, including ones
   // added later, instead of patching each navigation callback.
   useEffect(()=>{ setVisited(v=>v.has(slide)?v:new Set(v).add(slide)) },[slide])
-  const SLIDES=[QF_Intro,QF_S1,QF_S2,QF_S3,QF_S4,QF_S5,QF_S6,QF_S7,QF_S8,QF_S9]
+  const SLIDES=[QF_Intro,QF_S1,QF_S2,QF_S3,QF_S3B,QF_S4,QF_S5,QF_S6A,QF_S6,QF_S7,QF_S8,QF_S9]
+  // A SAVED RESUME POSITION CAN OUTLIVE THE CHAPTER IT POINTS INTO. The
+  // index and the chapter's length are both written to localStorage when the
+  // reader leaves, and neither is revalidated when they come back; every
+  // slide added or removed since then makes the stored pair a little more
+  // wrong. Left alone, an index past the end matches no slide in the render
+  // below, so the chapter paints as an empty page under a counter reading
+  // "10 / 9", with nothing on it and no way forward.
+  useEffect(()=>{ if(slide > SLIDES.length-1) setSlide(Math.max(0, SLIDES.length-1)) },
+    [slide, SLIDES.length])
 
   useEffect(()=>{ if(view==="landing"||view==="practice")return; onSlideChange?.(slide, SLIDES.length) }, [slide, view])
 
   useEffect(()=>{piSilence();stopSpeaking()},[])
 
-  // The two deferred scroll-to-top calls below are routed through useTimers:
-  // with no handle kept, navigating away from the module inside the 80ms
-  // window leaves them reaching for `document.body` on a torn-down page.
-  const later=useTimers()
-
   function goNext(){
-    if(slide===SLIDES.length-1){onGoToPractice?.();onComplete?.();return}
+    // THE LAST NEXT ENDS THE CHAPTER, IT DOES NOT SKIP PAST IT. This
+    // used to call onGoToPractice as well, which threw the reader into
+    // sixteen questions the instant the last slide was done and walked
+    // straight over the closing screen Module.jsx now shows. Seven of
+    // the twenty-two chapters did that and fifteen did not, so the end
+    // of a chapter depended on which chapter it was. The questions are
+    // one press away on the screen that follows.
+    if(slide===SLIDES.length-1){onComplete?.();return}
     stopSpeaking()
     const nextSlide=Math.min(slide+1,SLIDES.length-1)
     setSlide(nextSlide)
     setVisited(v=>v.has(nextSlide)?v:new Set(v).add(nextSlide))
-    later(()=>{
-      window.scrollTo({top:0,behavior:"smooth"})
-      document.documentElement.scrollTo({top:0,behavior:"smooth"})
-      document.body.scrollTo({top:0,behavior:"smooth"})
-    },80)
+    scrollPageToTop()
   }
 
   if(view==="landing")return(
     <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
       style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}>
 
-      <div style={{display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap",
-        marginBottom:"1.3rem",paddingTop:"0.6rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:500}}>
-          <span style={{color:pal.blue}}>A</span><span style={{color:pal.ink}}>=</span>
-          <span style={{color:pal.gold}}>P</span><span style={{color:pal.ink}}>(1+</span>
-          <span style={{color:pal.teal}}>r/n</span><span style={{color:pal.ink}}>)</span>
+      <div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:500}}>
+          <span style={{color:pal.blueT}}>A</span><span style={{color:pal.ink}}>=</span>
+          <span style={{color:pal.goldT}}>P</span><span style={{color:pal.ink}}>(1+</span>
+          <span style={{color:pal.tealT}}>r/n</span><span style={{color:pal.ink}}>)</span>
           <span style={{color:pal.ink}}>ⁿᵗ</span>
         </div>
-        <svg width="140" height="80" viewBox="0 0 140 80" style={{flexShrink:0,opacity:0.6}}>
+        {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at 0.6 opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every one of the twenty-one chapters has the same one, so none of them is announced. */}
+        <svg aria-hidden="true" focusable="false" width="140" height="80" viewBox="0 0 140 80" style={{flexShrink:0,opacity:0.6}}>
           <motion.path d="M 6 70 Q 60 68 90 42 T 134 8" fill="none" stroke={pal.gold} strokeWidth={3.5}
             strokeLinecap="round"
             initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}}
@@ -5179,54 +6814,29 @@ export default function FinancialMathModule({sent,mode,darkMode,onComplete,onGoT
         </svg>
       </div>
 
-      <h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:700,
-        color:pal.ink,marginBottom:"0.6rem",lineHeight:1.2}}>
-        The mathematics of money.
-      </h1>
-      <p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.9,marginBottom:"1.6rem",maxWidth:560}}>
-        Time value, compound growth, mortgages, portfolio theory, options pricing, and the mathematics
-        of financial fraud. Six things that look unrelated and turn out to be one thing. Built from
-        first principles, so you need nothing before you start.
-      </p>
+      <ChapterTitle dark={darkMode} pal={pal}
+        title={<>The mathematics of money.</>}
+        /* THE LIST NAMED BONDS, WHICH NOTHING IN HERE PRICES: a bond is a
+           line on the opening statement and a stand-in for the risk-free
+           rate on the portfolio slide, and that is all. A reader who comes
+           in for bond pricing leaves without it. The sentence loses one
+           word and gains the two things the chapter really does. */
+        blurb={<>A thousand euros now and a thousand euros in ten years are not the same amount of money,
+        and refusing to pretend otherwise is the whole of finance. <strong style={{color:pal.blueT}}>Interest, mortgages,
+        portfolios and option prices all fall out of that one sentence</strong>, and so does the arithmetic
+        that caught Madoff. Built from the first euro up, so nothing is assumed.</>}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.6rem",marginBottom:"2rem"}}>
-        {[
-          {icon:"🏦",label:"Compound interest"},
-          {icon:"🏠",label:"Mortgages"},
-          {icon:"📊",label:"Stock returns"},
-          {icon:"💳",label:"Loan amortization"},
-        ].map((app,i)=>(
-          <motion.div key={app.label}
-            initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5+i*0.08}}
-            style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderRadius:12,
-              padding:"0.7rem 0.4rem",textAlign:"center"}}>
-            <div style={{fontSize:"1.4rem",marginBottom:"0.25rem"}}>{app.icon}</div>
-            <div style={{fontSize:"0.85rem",color:pal.ink2,lineHeight:1.3}}>{app.label}</div>
-          </motion.div>
-        ))}
-      </div>
 
-      {/* The one strip on this screen that knows who is arriving. */}
-      <ChapterVoice n={16} dark={darkMode} style={{marginBottom:"1.8rem"}}
-        first={<>Money has a clock attached to it. Every formula here is one statement in different clothes: <b style={{color:pal.ink}}>a euro now is not a euro later</b>, and knowing the size of that gap is what pricing anything means.</>}/>
+<ChapterDoors n={16} dark={darkMode} pal={pal} learnCol={pal.blue} practiceCol={pal.teal}
+        /* THE DOOR PROMISED BONDS, WHICH THIS CHAPTER NEVER TEACHES: they are
+           one line on the opening statement and nothing more. And it left out
+           the slide that closes the chapter, where the same arithmetic is run
+           backwards to catch a pitch. A door has to list what is behind it. */
+        learnDesc={"What a euro tomorrow is worth today, and then everything built on that one answer: compounding, the rule of 72, mortgages, volatility, portfolios, the price of an option, and the scams that fail one calculation."}
+        practiceDesc={"A percentage at the end that remembers your best run."}
+        onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"1rem"}}>
-        {[
-          {key:"learn",icon:"📐",label:"Learn",accent:pal.blue,
-           desc:"Nine slides, from what a euro is worth tomorrow all the way to Black-Scholes."},
-          {key:"practice",icon:"⚡",label:"Practice",accent:pal.gold,
-           desc:"Sixteen questions, three lives, and a percentage that remembers your best run."},
-        ].map(({key,icon,label,desc,accent})=>(
-          <motion.button key={key} whileHover={{y:-3,boxShadow:`0 12px 32px ${accent}33`}} whileTap={{scale:0.97}}
-            onClick={()=>key==="learn"?setView("learn"):onGoToPractice?.()}
-            style={{background:pal.card,border:`2px solid ${pal.bdr}`,
-              borderTop:`4px solid ${accent}`,borderRadius:16,padding:"1.5rem 1.2rem",cursor:"pointer",textAlign:"left"}}>
-            <div style={{fontSize:"1.9rem",marginBottom:"0.5rem"}}>{icon}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,marginBottom:"0.4rem"}}>{label}</div>
-            <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>{desc}</div>
-          </motion.button>
-        ))}
-      </div>
+      
     </motion.div>
   )
 
@@ -5237,11 +6847,7 @@ export default function FinancialMathModule({sent,mode,darkMode,onComplete,onGoT
     stopSpeaking();piSilence()
     if(slide>0){
       setSlide(s=>Math.max(s-1,0))
-      later(()=>{
-        window.scrollTo({top:0,behavior:"smooth"})
-        document.documentElement.scrollTo({top:0,behavior:"smooth"})
-        document.body.scrollTo({top:0,behavior:"smooth"})
-      },80)
+      scrollPageToTop()
     }else{
       setView("landing")
     }
@@ -5251,18 +6857,21 @@ export default function FinancialMathModule({sent,mode,darkMode,onComplete,onGoT
       <div style={{display:"flex",alignItems:"center",gap:"1rem",marginBottom:"1rem"}}>
         <motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.gold}35`}} whileTap={{scale:0.96}}
           onClick={goPrevOrExit}
-          style={{background:`${pal.gold}14`,border:`1.5px solid ${pal.gold}50`,borderRadius:10,
-            padding:"0.5rem 1.05rem",color:pal.gold,fontSize:"0.8rem",fontWeight:600,
+          style={{background:`${pal.gold}14`,border:`1.5px solid ${pal.gold}50`,borderRadius:12,
+            padding:"0.5rem 1.05rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,
             fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",
             cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",
             boxShadow:`0 2px 8px ${pal.gold}18`}}>
           <span aria-hidden="true">←</span> Previous
         </motion.button>
         {!isIntro&&<>
-          <div style={{flex:1,height:1,background:`linear-gradient(90deg,transparent,${pal.bdr},transparent)`}}/>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",color:pal.ink2,flexShrink:0,letterSpacing:"0.1em"}}>
-            {slide} / {SLIDES.length-1}
-          </div>
+          <div style={{flex:1,minWidth:0}}/>
+        <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,
+          fontFamily:"'DM Mono',monospace"}}>
+          <span style={{fontSize:"1.2rem",fontWeight:800,color:pal.goldT,
+            letterSpacing:"-0.01em"}}>{slide}</span>
+          <span style={{fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>/ {SLIDES.length-1}</span>
+        </div>
         </>}
       </div>
       {/* Every slide the reader has ever reached stays mounted here
@@ -5284,6 +6893,7 @@ export default function FinancialMathModule({sent,mode,darkMode,onComplete,onGoT
                 animate={{opacity:1,y:0,scale:1}}
                 transition={{duration:0.32,ease:[0.25,0.46,0.45,0.94]}}>
                 <SlideScope id={"m16s"+i}><S next={goNext} dark={darkMode}/></SlideScope>
+                <SlideAside n={16} i={i} dark={darkMode} />
               </motion.div>
             </div>
           )

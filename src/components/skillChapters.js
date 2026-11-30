@@ -1,6 +1,6 @@
 // skillChapters.js: which chapter each skill tag belongs to.
 //
-// 193 skill tags exist across the 22 chapters, and a figure with one spoke
+// 178 skill tags exist across the 22 chapters, and a figure with one spoke
 // per skill stops being readable somewhere around fifteen. The fix is not a
 // smaller font, it is a second level: the shape carries one point per
 // CHAPTER, and a chapter opens into its own skills, which is never more than
@@ -20,8 +20,16 @@ export const CAT_COLOR = {
   Discrete: "#a8893e", Applied: "#4a7a9b", Foundations: "#8b5e3c",
 }
 
-// short: what fits as a label on the figure. name: what the chapter is called
-// everywhere else in the app.
+// name: what the chapter is called, everywhere there is room for it, and it
+// is the same string the home page and the chapter itself use. short: a
+// shorter form for the one place that cannot take the full name, the ring of
+// labels around the figure.
+//
+// SHORT DOES NOT MEAN MADE UP. Three of these were not short forms of the
+// subject at all: "Counting" for Combinatorics, "Euclid" for Euclidean
+// Geometry and "Complex" for Complex Numbers, which is a surname and two
+// adjectives. Simone: "hai fatto un po come ti pareva a te con i nomi". A
+// short form has to still be the name of the thing.
 export const CHAPTERS = {
   1: { short: "Quadratics", name: "Quadratic Equations", cat: "Algebra", icon: "\u26a1" },
   2: { short: "Inequalities", name: "Quadratic Inequalities", cat: "Algebra", icon: "\u2696\ufe0f" },
@@ -33,19 +41,30 @@ export const CHAPTERS = {
   8: { short: "Trigonometry", name: "Trigonometry", cat: "Geometry", icon: "\ud83c\udf00" },
   9: { short: "Geometry 2D", name: "Analytic Geometry 2D", cat: "Geometry", icon: "\ud83d\udccd" },
   10: { short: "Logs & Exp", name: "Logarithms & Exp", cat: "Analysis", icon: "\ud83d\udcc9" },
-  11: { short: "Counting", name: "Combinatorics", cat: "Discrete", icon: "\ud83e\udde9" },
+  11: { short: "Combinatorics", name: "Combinatorics", cat: "Discrete", icon: "\ud83e\udde9" },
   12: { short: "Probability", name: "Probability", cat: "Discrete", icon: "\ud83c\udfb2" },
-  13: { short: "Complex", name: "Complex Numbers", cat: "Algebra", icon: "\ud83c\udf0c" },
-  14: { short: "Euclid", name: "Euclidean Geometry", cat: "Geometry", icon: "\ud83d\udccf" },
+  13: { short: "Complex Numbers", name: "Complex Numbers", cat: "Algebra", icon: "\ud83c\udf0c" },
+  14: { short: "Euclidean", name: "Euclidean Geometry", cat: "Geometry", icon: "\ud83d\udccf" },
   15: { short: "Number Theory", name: "Number Theory", cat: "Discrete", icon: "\ud83d\udd11" },
   16: { short: "Financial", name: "Financial Math", cat: "Applied", icon: "\ud83d\udcb5" },
   17: { short: "Parametric", name: "Parametric Equations", cat: "Geometry", icon: "\ud83c\udf10" },
   18: { short: "Geometry 3D", name: "Analytic Geometry 3D", cat: "Geometry", icon: "\ud83e\uddca" },
   19: { short: "Proofs", name: "Mathematical Proofs", cat: "Foundations", icon: "\ud83e\udde0" },
-  20: { short: "Olympiad", name: "Olympic Mathematics", cat: "Foundations", icon: "\ud83c\udfc6" },
+  20: { short: "Olympiad", name: "Olympiad Mathematics", cat: "Foundations", icon: "\ud83c\udfc6" },
   21: { short: "Derivatives", name: "Derivatives", cat: "Analysis", icon: "\ud83d\udcc8" },
   22: { short: "Integrals", name: "Integrals", cat: "Analysis", icon: "\ud83e\uddee" },
 }
+
+// THE ORDER THE CHAPTERS ARE SHOWN IN. Chapter numbers are historical and
+// read as random in a flat list: Complex Numbers lands between Probability
+// and Euclidean Geometry, and the two calculus chapters come after the
+// olympiad one. Simone: "e poi anche l'ordine e completamente a caso.
+// perche?" This is the home page's order, discipline by discipline and then
+// by chapter number inside each, so the two screens agree and a list with no
+// headings on it still reads as organised.
+export const CAT_ORDER = ["Algebra", "Analysis", "Geometry", "Discrete", "Applied", "Foundations"]
+export const CHAPTER_ORDER = CAT_ORDER.flatMap(cat =>
+  Object.keys(CHAPTERS).map(Number).filter(n => CHAPTERS[n].cat === cat).sort((a, b) => a - b))
 
 export const SKILL_CHAPTER = {
   "3d-distance": 18,
@@ -68,7 +87,6 @@ export const SKILL_CHAPTER = {
   "combinatorics-with-constraints": 11,
   "common-ratio": 6,
   "complement-rule": 12,
-  "complementary-probability": 12,
   "completing-the-square": 1,
   "complex-arithmetic": 13,
   "complex-division": 13,
@@ -87,7 +105,6 @@ export const SKILL_CHAPTER = {
   "cross-product": 18,
   "cycloid": 17,
   "definite-integral": 22,
-  "definite-integrals": 22,
   "degree-identification": 4,
   "direct-proof": 19,
   "discriminant": 1,
@@ -97,7 +114,6 @@ export const SKILL_CHAPTER = {
   "domain": 5,
   "dot-product": 18,
   "double-angle": 8,
-  "double-angle-formulas": 8,
   "downward-parabola": 2,
   "eliminating-parameter": 17,
   "elimination": 3,
@@ -112,7 +128,6 @@ export const SKILL_CHAPTER = {
   "factorial": 11,
   "factoring": 1,
   "fundamental-theorem": 22,
-  "fundamental-theorem-calculus": 22,
   "gauss-sum": 20,
   "gcd": 15,
   "geometric-series": 6,
@@ -124,24 +139,17 @@ export const SKILL_CHAPTER = {
   "inscribed-angle-theorem": 14,
   "integral-as-area": 22,
   "integration-by-parts": 22,
-  "integration-by-substitution": 22,
   "invariant-argument": 20,
   "inverse-functions": 5,
   "law-of-cosines": 8,
   "law-of-sines": 8,
   "lcm": 15,
-  "lhopital-rule": 21,
+  "lhopital-rule": 7,
   "limit-at-infinity": 7,
   "limit-by-factoring": 7,
   "limit-by-rationalizing": 7,
-  "limits-continuity": 7,
   "limits-definition": 7,
-  "limits-factoring": 7,
-  "limits-infinity": 7,
-  "limits-lhopital": 7,
   "line-equation": 9,
-  "log-addition-rule": 10,
-  "log-basic-evaluation": 10,
   "log-change-of-base": 10,
   "log-evaluation": 10,
   "log-exp-inverse": 10,
@@ -212,13 +220,10 @@ export const SKILL_CHAPTER = {
   "similar-triangles-area-ratio": 14,
   "simple-interest": 16,
   "slope": 9,
-  "slope-formula": 9,
   "solving-by-roots": 1,
   "special-angles": 8,
   "speed": 17,
-  "standard-angles": 8,
   "standard-limits": 7,
-  "standard-limits-cosine": 7,
   "substitution": 3,
   "synthetic-division": 4,
   "system-classification": 3,
@@ -226,7 +231,6 @@ export const SKILL_CHAPTER = {
   "taylor-series": 6,
   "three-variable-systems": 3,
   "triangle-angle-sum": 14,
-  "triangle-angles": 14,
   "triangle-area": 14,
   "triangle-area-coordinates": 9,
   "trig-derivatives": 21,

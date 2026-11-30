@@ -135,6 +135,43 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
   const Y = useCallback(v => padT + (1 - (v - yLo) / (yHi - yLo)) * (H - padT - padB),
     [yLo, yHi, padT, padB, H])
 
+  // The Δ card sits where the eye already is. An upward parabola fills both
+  // top corners, though, and a card dropped on the curve cuts the stroke in
+  // half and reads as a rendering fault, so the card asks the curve which
+  // corner it is not using and takes that one.
+  const badgeX = useMemo(() => {
+    const w = 168 * F, h = 40 * F, top = padT - 2 * F
+    const crowding = x0 => {
+      let n = 0
+      for (let i = 0; i <= 80; i++) {
+        const x = -XD + (i / 80) * 2 * XD
+        const y = a * x * x + b * x + c
+        if (y < yLo || y > yHi) continue
+        const px = X(x), py = Y(y)
+        if (px >= x0 - 4 * F && px <= x0 + w + 4 * F && py >= top - 4 * F && py <= top + h + 4 * F) n++
+      }
+      return n
+    }
+    // Right first, because that is where the card has always been, then the
+    // gap between the branches, then left. An upward parabola leaves the
+    // middle of the top open; a downward one leaves the corners open.
+    const spots = [W - padR - w, (padL + W - padR - w) / 2, padL]
+    let best = spots[0], low = crowding(spots[0])
+    for (const x0 of spots.slice(1)) {
+      const n = crowding(x0)
+      if (n < low) { best = x0; low = n }
+    }
+    return best
+  }, [a, b, c, X, Y, yLo, yHi, F, W, padL, padR, padT])
+
+  const vLabelY = (() => {
+    const base = Y(vy) + (a > 0 ? 24 * F : -14 * F)
+    const ticks = Y(0) + 20 * F
+    if (Math.abs(base - ticks) >= 15 * F) return base
+    const moved = a > 0 ? ticks + 19 * F : Y(0) - 33 * F
+    return Math.min(H - 4 * F, Math.max(12 * F, moved))
+  })()
+
   const path = useMemo(() => {
     const pts = []
     for (let i = 0; i <= 160; i++) {
@@ -205,7 +242,7 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
   // can be seen without reading it.
   const Readout = ({ label, children, col }) => (
     <div style={{ flex: "1 1 150px", minWidth: 0, borderRadius: 13,
-                  border: `1.5px solid ${col}44`, borderTop: `4px solid ${col}`,
+                  borderRight: `1.5px solid ${col}44`, borderBottom: `1.5px solid ${col}44`, borderLeft: `1.5px solid ${col}44`, borderTop: `4px solid ${col}`,
                   background: dark ? `linear-gradient(160deg, ${col}2a, ${COL.card} 70%)`
                                    : `linear-gradient(160deg, ${col}1e, ${COL.card} 70%)`,
                   boxShadow: dark ? "none" : `0 4px 14px ${col}1a`,
@@ -232,7 +269,7 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
         <div style={{ display: "flex", alignItems: "flex-start", gap: "0.8rem",
                       marginBottom: "1rem", padding: "0.9rem 1.15rem 1rem",
                       borderRadius: 15,
-                      border: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
+                      borderTop: `1.5px solid ${hit ? COL.sage : COL.warm}44`, borderRight: `1.5px solid ${hit ? COL.sage : COL.warm}44`, borderBottom: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
                       borderLeft: `5px solid ${hit ? COL.sage : COL.warm}`,
                       background: dark
                         ? `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}26, ${COL.card} 60%)`
@@ -283,7 +320,8 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
             <g key={t}>
               <line x1={X(t)} x2={X(t)} y1={Y(0) - 4 * F} y2={Y(0) + 4 * F} stroke={COL.ink2}
                 strokeWidth={1.5 * F} strokeOpacity="0.4" />
-              <text x={X(t)} y={Y(0) + 20 * F} textAnchor="middle" style={{ ...MONO, fontSize: 12 * F }}
+              <text x={X(t)} y={Y(0) + 20 * F} textAnchor="middle"
+                style={{ ...MONO, fontSize: 12 * F, paintOrder: "stroke", stroke: COL.card, strokeWidth: 4 * F, strokeLinejoin: "round" }}
                 fill={COL.ink2} fillOpacity="0.8">{fmt(t, 0)}</text>
             </g>
           ))}
@@ -296,33 +334,39 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
               <circle cx={X(r)} cy={Y(0)} r={7 * F} fill={COL.card} stroke={COL.sage}
                 strokeWidth={3 * F} />
               <text x={X(r)} y={Y(0) - 14 * F} textAnchor="middle"
-                style={{ ...MONO, fontSize: 12.5 * F, fontWeight: 800 }} fill={COL.sage}>
+                style={{ ...MONO, fontSize: 12.5 * F, fontWeight: 800, paintOrder: "stroke", stroke: COL.card, strokeWidth: 4 * F, strokeLinejoin: "round" }}
+                fill={COL.sage}>
                 {fmt(r)}
               </text>
             </g>
           ))}
           {/* the vertex, with its own arithmetic */}
           <g>
+            {/* A vertex sitting on the axis wants the same line as the axis
+                numbers, and the halo then wipes out whichever tick it lands
+                on: "(2, −1)" printed over the 2 it is standing on. When the
+                two want one line, the vertex takes the one below. */}
             <line x1={X(vx)} x2={X(vx)} y1={Y(vy)} y2={Y(0)} stroke={COL.ink} strokeWidth={1.5 * F}
               strokeOpacity="0.4" strokeDasharray="3 4" />
             <circle cx={X(vx)} cy={Y(vy)} r={6.5 * F} fill={COL.ink} stroke={COL.card}
               strokeWidth={2.5 * F} />
-            <text x={X(vx)} y={Y(vy) + (a > 0 ? 24 * F : -14 * F)} textAnchor="middle"
-              style={{ ...MONO, fontSize: 12.5 * F, fontWeight: 800 }} fill={COL.ink}>
+            <text x={X(vx)} y={vLabelY} textAnchor="middle"
+              style={{ ...MONO, fontSize: 12.5 * F, fontWeight: 800, paintOrder: "stroke", stroke: COL.card, strokeWidth: 4 * F, strokeLinejoin: "round" }}
+              fill={COL.ink}>
               ({fmt(vx)}, {fmt(vy)})
             </text>
           </g>
           {/* the discriminant, where the eye already is */}
           <g>
-            <rect x={W - padR - 168 * F} y={padT - 2 * F} width={168 * F} height={40 * F}
+            <rect x={badgeX} y={padT - 2 * F} width={168 * F} height={40 * F}
               rx={10 * F}
-              fill={COL.card} fillOpacity={dark ? 0.86 : 0.9} stroke={`${dCol}55`}
+              fill={COL.card} fillOpacity={dark ? 0.94 : 0.96} stroke={`${dCol}55`}
               strokeWidth={1.5 * F} />
-            <text x={W - padR - 10 * F} y={padT + 15 * F} textAnchor="end"
+            <text x={badgeX + 158 * F} y={padT + 15 * F} textAnchor="end"
               style={{ ...MONO, fontSize: 15 * F, fontWeight: 800 }} fill={dCol}>
               Δ = {fmt(D)}
             </text>
-            <text x={W - padR - 10 * F} y={padT + 31 * F} textAnchor="end"
+            <text x={badgeX + 158 * F} y={padT + 31 * F} textAnchor="end"
               style={{ ...MONO, fontSize: 11 * F, fontWeight: 700, letterSpacing: "0.07em" }}
               fill={dCol} fillOpacity="0.9">
               {dWord.toUpperCase()}
@@ -352,10 +396,10 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
           {fmt(b * b)} − {4 * a * c < 0 ? `(${fmt(4 * a * c)})` : fmt(4 * a * c)}{" "}
           = <span style={{ color: dCol }}>{fmt(D)}</span>
         </Readout>
-        <Readout label="vertex at −b / 2a" col={SAND}>
-          −({fmt(b, 1)}) / {fmt(2 * a, 1)} = {fmt(vx)}
+        <Readout label="vertex at −b/2a" col={SAND}>
+          −({fmt(b, 1)})/{fmt(2 * a, 1)} = {fmt(vx)}
         </Readout>
-        <Readout label={roots.length ? "crossings" : "crossings"} col={roots.length ? COL.sage : COL.bad}>
+        <Readout label="crossings" col={roots.length ? COL.sage : COL.bad}>
           {roots.length === 0 ? "none" : roots.length === 2 && Math.abs(roots[0] - roots[1]) < 1e-9
             ? `${fmt(roots[0])} (twice)` : roots.map(r => fmt(r)).join("  and  ")}
         </Readout>

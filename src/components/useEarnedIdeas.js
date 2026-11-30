@@ -12,6 +12,8 @@
 // came to do. It is a record and a resurfacing, nothing else: one line, the
 // date it was earned, and no button.
 
+import { noteWriteFailure, noteWriteSuccess } from "./storageHealth"
+
 import { carryOver } from "./kausStorage"
 
 const KEY = carryOver("delta_earned_ideas_v1", "kaus_earned_ideas_v1")
@@ -37,7 +39,8 @@ function load() {
   } catch { return { ideas: Object.create(null), version: 1 } }
 }
 function save(state) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify(state)); noteWriteSuccess() }
+  catch (err) { noteWriteFailure("the ideas you have earned", err) }
 }
 
 // The sentence itself is the key: two chapters that happen to land on the

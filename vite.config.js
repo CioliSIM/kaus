@@ -1,8 +1,162 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+// ── WHERE THE SITE LIVES ─────────────────────────────────────────────────────
+// One string, and it is the only place in the project that needs to know the
+// domain. Set it the day the domain exists, either by filling in the constant
+// on the next line or by building with SITE_URL in the environment:
+//
+//     bash          SITE_URL=https://kaus.example npm run build
+//     PowerShell    $env:SITE_URL="https://kaus.example"; npm run build
+//     cmd.exe       set SITE_URL=https://kaus.example && npm run build
+//
+// The constant is the simpler of the two and survives whoever runs the build.
+//
+// Four things that cannot be correct without it become correct together: the
+// social preview image, which most scrapers refuse to resolve from a relative
+// path; the og:url and canonical link, which tell a search engine which
+// address is the real one; a sitemap.xml; and the Sitemap line in robots.txt.
+// Until it is set, the build leaves all four alone rather than writing a
+// guess, because a preview card pointing at the wrong host is worse than no
+// preview card and a sitemap pointing at the wrong host is worse than none.
+const SITE_FALLBACK = 'https://kaus.academy'   // registered 30 November 2026
+const SITE = String(process.env.SITE_URL || SITE_FALLBACK).trim().replace(/\/+$/, '')
+
+// ── the addresses a search engine and a scraper can see ──────────────────────
+// This is a hash router on a static host, which is a deliberate trade written
+// up in routes.js: no server rewrite rule, so the site can be dropped
+// anywhere and a deep link still resolves. The cost used to land here. A
+// crawler does not send the fragment and does not treat #/chapter/limits as a
+// separate page, so the site had exactly ONE address however many screens it
+// had, and every chapter anybody pasted anywhere showed the same card.
+//
+// `tools/prerender.mjs` now writes a real file per chapter under /chapter/,
+// after this build has run, and writes sitemap.xml and the Sitemap line in
+// robots.txt beside them: it is the half of the build that knows which pages
+// exist, so it owns all three. `npm run build` runs both halves. A bare
+// `vite build` produces the application and no chapter pages, which is a
+// perfectly good development build and exactly what it looks like.
+//
+// What stays here is the head of the front door, because that is index.html
+// work and this plugin is the one that rewrites it.
+
+function kausSite() {
+  return {
+    name: 'kaus-site-url',
+    apply: 'build',
+
+    // The absolute URLs, written into the head at build time rather than
+    // kept in the source, so the checked-in index.html stays honest about
+    // knowing no domain.
+    // Said out loud, once, at the top of the build. Without a domain the
+    // preview card cannot resolve: og:image stays a relative path and every
+    // scraper that matters refuses to guess a host for it, so a pasted link
+    // arrives with no picture at all. That is the one consequence of leaving
+    // SITE_FALLBACK empty that is invisible from inside the site, which is
+    // exactly why it is printed rather than left to be discovered.
+    buildStart() {
+      if (SITE) return
+      this.warn(
+        "no domain set, so four things cannot be written: the social preview "
+        + "image (og:image stays relative and scrapers will not resolve it), "
+        + "og:url, the canonical link, and the sitemap that tools/prerender.mjs "
+        + "writes after this. Set SITE_FALLBACK in vite.config.js, or build "
+        + "with SITE_URL=https://your.domain."
+      )
+    },
+
+    transformIndexHtml(html) {
+      if (!SITE) return html
+      // Function replacements, not string ones. String.replace reads $& and
+      // $1 inside a replacement STRING, so a domain containing a dollar
+      // sign would quietly rewrite itself into the head. A function is
+      // handed the match and returns exactly what it is given.
+      const head =
+        `<link rel="canonical" href="${SITE}/" />\n    `
+        + `<meta property="og:url" content="${SITE}/" />\n    `
+        + '<meta property="og:type"'
+      return html
+        .replace(/content="\/og\.png"/g, () => `content="${SITE}/og.png"`)
+        .replace('<meta property="og:type"', () => head)
+    },
+
+  }
+}
+
+// ── TWO NAMES ONE DISK CANNOT TELL APART ─────────────────────────────────────
+// Voices.jsx and voices.js sat side by side in src/components for a day. On
+// Linux everything passed: the dev server, the production build, twenty page
+// loads with no console error. On Windows the home page threw on every load.
+// A bundler resolving `import Voices from "./Voices"` tries .mjs, then .js,
+// then .jsx, and asks the disk whether each exists; Windows and macOS answer
+// yes to Voices.js when what is there is voices.js, so the import came back
+// with the DATA module, React was handed undefined where a component
+// belonged, and the page went down.
+//
+// tools/casecheck.py has found this in a second since the day it happened,
+// and the README has said to run it before a build that matters. A check you
+// have to remember is a check that is not run on the build that matters, and
+// this one guards a bug that cannot be seen by running the site on the
+// machine it was written on. So the build asks, the same way it already asks
+// whether the numbers are stale. The Python tool stays: it takes a directory
+// and is the one to reach for while moving files around.
+function kausNames() {
+  // The extensions a bare import can resolve to, in the order bundlers try.
+  const CODE = new Set(['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'])
+  function walk(dir, groups) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules') continue
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) { walk(p, groups); continue }
+      const ext = path.extname(e.name).toLowerCase()
+      if (!CODE.has(ext)) continue
+      const key = `${dir}\u0000${path.basename(e.name, path.extname(e.name)).toLowerCase()}`
+      groups.set(key, (groups.get(key) || []).concat(e.name))
+    }
+  }
+  return {
+    name: 'kaus-names',
+    apply: 'build',
+    buildStart() {
+      const groups = new Map()
+      try { walk(path.resolve('src'), groups) } catch { return }
+      const bad = [...groups].filter(([, names]) => names.length > 1)
+      if (!bad.length) return
+      this.error(bad.map(([key, names]) =>
+        `${key.split('\u0000')[0]}: ${names.sort().join(', ')} cannot be told apart by a `
+        + `case-insensitive disk once the extension is dropped, and an import of `
+        + `./${key.split('\u0000')[1]} resolves to whichever one it offers first. `
+        + `Rename or remove one side.`).join('\n'))
+    },
+  }
+}
+
+// ── THE NUMBERS THE SITE QUOTES ABOUT ITSELF ─────────────────────────────────
+// The card said 352 questions while the bank held 368, and the home page said
+// 826 tagged wrong options while it held 855. Both had been true once. A
+// number a reader can check is worse than no number when it is wrong, so the
+// build recounts the bank and refuses to ship a stale claim. The check runs
+// in its own process because it loads the question bank through a throwaway
+// vite server, and a build should not be nesting one inside itself.
+function kausCounts() {
+  return {
+    name: 'kaus-counts',
+    apply: 'build',
+    buildStart() {
+      const r = spawnSync(process.execPath, ['tools/sync-counts.mjs', '--check'],
+        { cwd: path.resolve('.'), encoding: 'utf8' })
+      const said = `${r.stdout || ''}${r.stderr || ''}`.trim()
+      if (r.status === 0) { if (said) this.warn(said); return }
+      this.error(said || 'tools/sync-counts.mjs --check failed')
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), kausNames(), kausCounts(), kausSite()],
   server: {
     hmr: {
       overlay: true,

@@ -26,9 +26,12 @@
 // is the only thing that can honestly contradict a belief.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { MISCONCEPTIONS } from "./misconceptions"
-import { CLAIMS, CLAIM_IDS } from "./claims"
+import { getMisconception, ensureBeliefs, onBeliefsLoaded } from "./misconceptions"
+import { worldFor } from "./beliefWorld"
+import { CLAIMS } from "./claims"
 import { getLiveBeliefs } from "./useMisconceptions"
+import { useSounds } from "./useSounds"
+import { sfxDrag, sfxEdge } from "./sfx"
 
 const SERIF = "'Fraunces',serif"
 const MONO = "'DM Mono',monospace"
@@ -66,12 +69,24 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   }, [beliefId])
 
   const claim = id ? CLAIMS[id] : null
-  const belief = id ? MISCONCEPTIONS[id] : null
+  // The sentence arrives with its chapter: see the note in misconceptions.js.
+  // `tick` is the redraw once it has, and until then this screen draws what
+  // it has always drawn for a belief it does not recognise.
+  const [, setBeliefTick] = useState(0)
+  useEffect(() => {
+    if (!id) return
+    let alive = true
+    const off = onBeliefsLoaded(() => { if (alive) setBeliefTick(t => t + 1) })
+    ensureBeliefs([id]).catch(() => {})
+    return () => { alive = false; off() }
+  }, [id])
+  const belief = id ? getMisconception(id) : null
 
   // ── the gesture ───────────────────────────────────────────────────────────
   const [bands, setBands] = useState([])      // [[a,b], ...] in x units
   const [drawing, setDrawing] = useState(null)
   const [stage, setStage] = useState("claim") // claim -> shade -> run -> done
+  const sounds = useSounds()
   const [probe, setProbe] = useState(null)
   const svgRef = useRef(null)
 
@@ -145,11 +160,31 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
     setStage("run")
     const start = performance.now()
     const dur = 3400
+    // THREE AND A HALF SECONDS OF SILENCE, ON THE ONE SCREEN WHERE THE
+    // READER HAS STAKED SOMETHING. The probe walks the line working the
+    // expression out at every step, and the whole sweep made no sound at
+    // all. It sweeps audibly now: the pitch follows the probe along the
+    // line, which is the sound this project already uses for a thing being
+    // dragged, so the ear follows the walk. The sweep is rate limited
+    // inside sfxDrag, so a 3.4 second walk is about sixty soft blips and
+    // not a frame-by-frame rattle.
     const step = now => {
       const p = Math.min(1, (now - start) / dur)
       setProbe(claim.xmin + p * (claim.xmax - claim.xmin))
+      try { sfxDrag(p) } catch {}
       if (p < 1) raf.current = requestAnimationFrame(step)
-      else setStage("done")
+      else {
+        setStage("done")
+        // AND A VERDICT THAT IS NOT A VERDICT. Nothing here says wrong, by
+        // design: what comes back is a fact about a number. So the sound is
+        // not the wrong thud either. Agreement gets the chord; a
+        // disagreement gets the boundary tone, which is the sound of having
+        // run into something rather than of having failed.
+        try {
+          const v = verdictRef.current
+          if (v && (v.over.length || v.under.length)) sfxEdge(); else sounds.correct()
+        } catch {}
+      }
     }
     raf.current = requestAnimationFrame(step)
   }
@@ -158,6 +193,9 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   // What the line actually does, sampled finely, and where it disagrees with
   // what the reader painted. Both directions: shaded where it fails, and left
   // out where it holds.
+  // run() fires before this memo is in scope, and it needs the verdict to
+  // choose its closing sound, so the value follows it in a ref.
+  const verdictRef = useRef(null)
   const verdict = useMemo(() => {
     if (!claim) return null
     const N = 1400
@@ -176,6 +214,8 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
       : null
     return { over, under, overLen: over.length * span, underLen: under.length * span, worst }
   }, [claim, bands])
+  // and the sweep's closing sound reads it from here
+  useEffect(() => { verdictRef.current = verdict }, [verdict])
 
   // The true region as intervals, which is what the strip above the line
   // draws.
@@ -212,9 +252,33 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
     )
   }
 
+  // AND THE SENTENCE ITSELF MIGHT NOT BE HERE, which is a state this page
+  // did not have until the catalogue was split by chapter. Everything below
+  // opens with `belief.you` in a heading, so a null belief was a crash
+  // rather than a screen. The only door into this page is the beliefs tab,
+  // which cannot draw a row without the sentence, so nothing reaches here
+  // in that state today. It is guarded anyway: the alternative to four
+  // lines is that the next door anybody opens to this page is a door onto
+  // the error boundary, and a reader whose connection dropped between the
+  // tab and this press deserves a sentence rather than a stack trace.
+  if (!belief || !belief.you) {
+    return (
+      <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
+        <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.6rem,5vw,2.2rem)", fontWeight: 700, lineHeight: 1.2 }}>
+          The sentence is not here yet.
+        </h1>
+        <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, maxWidth: "60ch" }}>
+          This page states a belief in your own words before anything else happens, and the
+          wording lives in a separate file that has not come down. Your record is untouched.
+          Reloading the page gets it.
+        </p>
+      </Shell>
+    )
+  }
+
   return (
     <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
-      <div style={{ fontFamily: MONO, fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.16em",
+      <div style={{ fontFamily: MONO, fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.16em",
                     textTransform: "uppercase", color: warm, marginBottom: "0.6rem" }}>
         Kaus thinks you believe this
       </div>
@@ -253,7 +317,20 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
 
             <div style={{ background: paper, border: `1px solid ${bdr}`, borderRadius: 18,
                           padding: "0.7rem 0.5rem 0.4rem", marginBottom: "1rem" }}>
-              <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block", touchAction: "none",
+              {/* THE ONE FIGURE ON THE CLAIM SCREEN HAD NO NAME, and this is
+                  the screen the whole site opens an argument on. The label is
+                  live, because what is drawn genuinely changes: a bare axis
+                  to begin with, then the curve uncovered as far as the probe
+                  has been dragged, then the stretch the claim is about
+                  shaded in. */}
+              <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img"
+                aria-label={
+                  stage === "shade"
+                    ? "A curve over a number line, with the stretch the claim is about shaded. Drag across it to move the shading."
+                    : shownProbe == null
+                      ? "A number line with a curve waiting to be uncovered. Drag across it to run the probe along."
+                      : "A curve over a number line, uncovered from the left as far as the probe has been dragged."}
+                style={{ width: "100%", height: "auto", display: "block", touchAction: "none",
                          // dragging across the picture selects the tick
                          // labels, which then sit on the line as blue blocks
                          userSelect: "none", WebkitUserSelect: "none",
@@ -360,7 +437,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
         {stage === "done" && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }} role="status"
-            style={{ marginTop: "0.4rem", background: paper, border: `1px solid ${bdr}`,
+            style={{ marginTop: "0.4rem", background: paper, borderTop: `1px solid ${bdr}`, borderRight: `1px solid ${bdr}`, borderBottom: `1px solid ${bdr}`,
                      borderLeft: `5px solid ${verdict.over.length ? warm : sage}`,
                      borderRadius: 16, padding: "1.1rem 1.25rem" }}>
             {verdict.over.length > 0 ? (
@@ -420,6 +497,29 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
             <p style={{ fontSize: "1.02rem", color: ink3, lineHeight: 1.65, marginTop: "0.9rem", marginBottom: 0 }}>
               {belief.but}
             </p>
+            {/* AND THE REASON IT WAS WORTH AN AFTERNOON. The reader has just
+                drawn their own belief on a line and watched the arithmetic
+                disagree with it, which settles the argument. Settling an
+                argument is not the same as making somebody glad they had it.
+                The last thing on this page is where the belief would have
+                cost them something outside this page, because that is the
+                sentence worth carrying out of the room. */}
+            {worldFor(id) && (
+              <p style={{ fontSize: "1.18rem", color: ink2, lineHeight: 1.65,
+                          marginTop: "0.9rem", marginBottom: 0, paddingTop: "0.9rem",
+                          borderTop: `1px dashed ${bdr}` }}>
+                {/* The page sets its own prose at 1.1rem. This was at 1.02,
+                    so the last thing a reader sees here was also the hardest
+                    thing to read. It is the payoff of the whole page, so it
+                    is a step above the body rather than a step below it. */}
+                <span style={{ fontFamily: MONO, fontSize: "0.84rem", fontWeight: 800,
+                               letterSpacing: "0.14em", textTransform: "uppercase",
+                               color: sage, display: "block", marginBottom: "0.4rem" }}>
+                  where it costs you
+                </span>
+                {worldFor(id)}
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -434,7 +534,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
 // the reading nothing.
 function Shell({ bg, ink, goHome, wash, children }) {
   return (
-    <div style={{ minHeight: "100vh", color: ink, fontFamily: "'Inter',sans-serif",
+    <div style={{ minHeight: "100dvh", color: ink, fontFamily: "'Inter',sans-serif",
                   background: wash || bg }}>
       <div style={{ maxWidth: 860, margin: "0 auto", padding: "1.1rem clamp(1rem,4vw,1.8rem) 4rem" }}>
         <button onClick={goHome}

@@ -1,10 +1,24 @@
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
+import Coach from "./Coach"
 import { saveProfile } from "./useProgress"
+import { CHAPTERS, CAT_COLOR, CHAPTER_SIZE } from "./skillChapters"
+import { textSafe } from "./PlayCard"
+
+// The recommendation engine and its tables live in recommend.js: Home needs
+// the function and not this screen. Re-exported so an existing import of
+// `getRecommendation` from here still resolves.
+import { getRecommendation, getSeason } from "./recommend"
+import { glide } from "./pageTop"
+export { getRecommendation }
+
+const SERIF = "'Fraunces',serif"
+const MONO  = "'DM Mono',monospace"
 
 const P = (dark) => ({
   ink:  dark ? "#e8e0d4" : "#1a1814",
   ink2: dark ? "#9e9080" : "#4a4540",
+  bg:   dark ? "#0f0e0c" : "#f9f6f0",
   bg2:  dark ? "#181510" : "#f2ede4",
   bdr:  dark ? "#2a2620" : "#ddd5c8",
   card: dark ? "#1a1714" : "#ffffff",
@@ -13,287 +27,1219 @@ const P = (dark) => ({
   sand: dark ? "#b89848" : "#a8893e",
 })
 
-const QUESTIONS = [
-  {
-    id: "level",
-    q: "What is your current level in mathematics?",
-    sub: "Be honest: we'll build the right path for you.",
-    options: [
-      { id: "arithmetic", label: "Arithmetic & basics", desc: "I know addition, fractions, percentages; algebra is still unclear" },
-      { id: "algebra", label: "Algebra & equations", desc: "I can solve equations and work with functions" },
-      { id: "precalculus", label: "Pre-calculus", desc: "I know trigonometry, logarithms, sequences" },
-      { id: "calculus", label: "Calculus & beyond", desc: "I'm comfortable with derivatives, integrals, and proofs" },
-    ]
-  },
-  {
-    id: "goal",
-    q: "What is your main goal?",
-    sub: "This shapes how we sequence the material.",
-    options: [
-      { id: "understand", label: "Understand deeply", desc: "I want real intuition, not just formulas" },
-      { id: "exam", label: "Prepare for an exam", desc: "I need to cover specific topics efficiently" },
-      { id: "olympiad", label: "Train for competitions", desc: "I want to solve hard problems" },
-      { id: "curious", label: "Pure curiosity", desc: "I find mathematics beautiful and want to explore" },
-    ]
-  },
-  {
-    id: "weak",
-    q: "Which area feels hardest to you?",
-    sub: "We will give it extra attention.",
-    options: [
-      { id: "algebra", label: "Algebra", desc: "Equations, polynomials, systems" },
-      { id: "geometry", label: "Geometry", desc: "Shapes, proofs, coordinate geometry" },
-      { id: "analysis", label: "Analysis", desc: "Limits, derivatives, integrals" },
-      { id: "proofs", label: "Proof writing", desc: "I can compute but struggle to prove" },
-    ]
-  },
+// ── THE LADDER ──────────────────────────────────────────────────────────────
+// "What is your current level in mathematics?" with four labelled buckets was
+// the single most replaceable thing on this screen. It asks the reader to
+// describe themselves, which is the shape every language app uses, and
+// self-description is the least reliable instrument there is: the confident
+// over-place themselves and the anxious under-place themselves, and both
+// answers arrive looking identical.
+//
+// A coach never asks. They watch you play once. So: nine lines of real
+// mathematics in ascending order, and one instruction, point at the first one
+// you could not do today. It is a single tap, it is about the mathematics
+// rather than about the person, and it resolves four bands out of nine rungs
+// instead of asking somebody to pick their own band.
+//
+// Each rung carries the discipline it belongs to, in that discipline's colour,
+// and the instruction is a whole phrase rather than a verb on its own:
+// "differentiate / x . sin x" read as two fragments stacked and Simone could
+// not tell what was being asked of him.
+//
+// `how` is what the reader gets back the moment they say they could not do
+// one. It is three lines at most, it ends on the idea rather than on the
+// answer, and it exists because the alternative is telling somebody they
+// cannot do a thing and then moving on, which is the exact behaviour this
+// project is an argument against.
+//
+// The mapping leans low. Three rungs lead to the foundations spine and two to
+// each band above, because the cost of the two errors is not symmetric: a
+// reader placed one level too low meets a chapter they find easy and skips
+// it, and a reader placed one level too high spends a week quietly lost and
+// concludes, again, that the subject is not for them.
+const LADDER = [
+  { ask: "solve for x", expr: "3x − 7 = 11", cat: "Algebra", name: "the linear equation",
+    steps: [{ do: "Add 7 to both sides", get: "3x = 18" },
+            { do: "Divide both sides by 3", get: "x = 6" }],
+    idea: "An equation is a balance. Anything you do to one side you do to the other, and that single rule is the whole of it." },
+
+  { ask: "work out, in your head", expr: "40% of 85", cat: "Applied", name: "the percentage",
+    steps: [{ do: "Take a tenth of 85", get: "8.5" },
+            { do: "Take four of those", get: "34" }],
+    idea: "Percentages commute: 40% of 85 and 85% of 40 are the same number. Turn the one you are given into whichever is easier to hold." },
+
+  { ask: "factorise", expr: "x² − 5x + 6", cat: "Algebra", name: "the factorisation",
+    steps: [{ do: "Find two numbers that multiply to 6 and add to −5", get: "−2 and −3" },
+            { do: "Put them into the brackets", get: "(x − 2)(x − 3)" }],
+    idea: "Factoring is the expression read backwards. You are asking what was multiplied out in order to produce it." },
+
+  { ask: "give all three values", expr: "sin 30°,  cos 60°,  tan 45°", cat: "Geometry",
+    name: "the three trigonometric values",
+    steps: [{ do: "Cut an equilateral triangle in half: the short side is half the long one",
+              get: "sin 30° = ½,   cos 60° = ½" },
+            { do: "In a right triangle with two equal sides, opposite equals adjacent",
+              get: "tan 45° = 1" }],
+    idea: "The first two match because 30° and 60° are the two acute angles of one triangle, read from either end of it." },
+
+  { ask: "solve for x", expr: "log₂ x + log₂(x − 2) = 3", cat: "Analysis",
+    name: "the logarithm equation",
+    steps: [{ do: "A sum of logs is the log of the product", get: "log₂(x(x − 2)) = 3" },
+            { do: "Undo the logarithm", get: "x(x − 2) = 8" },
+            { do: "Solve, and keep only the root a logarithm accepts", get: "x = 4" }],
+    idea: "The quadratic also offers x = −2, and a logarithm has nothing to say about a negative number, so that root is not a solution of this." },
+
+  { ask: "find the limit, as x → 1", expr: "(x² − 1)/(x − 1)", cat: "Analysis",
+    name: "the limit",
+    steps: [{ do: "Factor the top", get: "(x − 1)(x + 1)/(x − 1)" },
+            { do: "Cancel the factor that was causing the trouble", get: "x + 1" },
+            { do: "Now put x = 1 into what is left", get: "2" }],
+    idea: "The function genuinely does not exist at x = 1. A limit never asks what happens there, only what happens arbitrarily close to it." },
+
+  { ask: "find the derivative of", expr: "x · sin x", cat: "Analysis", name: "the derivative",
+    steps: [{ do: "Differentiate the first, keep the second", get: "1 · sin x" },
+            { do: "Keep the first, differentiate the second", get: "x · cos x" },
+            { do: "Add the two", get: "sin x + x cos x" }],
+    idea: "Two things are changing at once, so the answer has to be two terms. The product rule is that sentence written in symbols." },
+
+  { ask: "work out the integral", expr: "∫ x eˣ dx", cat: "Analysis", name: "the integral",
+    steps: [{ do: "By parts: differentiate the x, integrate the eˣ",
+              get: "x eˣ − ∫ eˣ dx" },
+            { do: "The integral left over is one you know", get: "x eˣ − eˣ + C" }],
+    idea: "Integration by parts is the product rule run backwards. You choose which factor to simplify by differentiating it." },
+
+  { ask: "prove it, for every whole n", expr: "n³ − n is a multiple of 6",
+    cat: "Foundations", name: "the proof",
+    steps: [{ do: "Factor it", get: "n(n − 1)(n + 1)" },
+            { do: "Those are three consecutive whole numbers, so one of them is a multiple of 3",
+              get: "the product carries a 3", word: true },
+            { do: "At least one of any two consecutive numbers is even",
+              get: "it carries a 2 as well, so it carries 6", word: true }],
+    idea: "No case checking and no induction. The factorisation does all of the work, which is what a good proof usually looks like." },
 ]
 
-// Recommended paths based on profile
-function getRecommendation(profile) {
-  const { level, goal, weak } = profile
+// index = the first rung the reader could NOT do. "all" = they cleared it.
+const RUNG_LEVEL = ["arithmetic", "arithmetic", "arithmetic", "algebra",
+                    "algebra", "precalculus", "precalculus", "calculus", "calculus"]
 
-  if (goal === "olympiad") {
-    return {
-      title: "Competition track",
-      desc: "Start with the algebraic foundations, then push toward Number Theory, Combinatorics, and Olympic Mathematics.",
-      modules: [1, 2, 11, 12, 15, 19, 20],
-    }
-  }
-  if (level === "arithmetic") {
-    return {
-      title: "Foundations track",
-      desc: "We build everything from scratch, no assumptions. Each chapter unlocks the next.",
-      modules: [1, 2, 3, 4, 5, 6, 8],
-    }
-  }
-  if (level === "algebra") {
-    return {
-      title: "Algebra to Analysis track",
-      desc: "You have the algebraic base. Now we build functions, sequences, limits: the bridge to calculus.",
-      modules: [5, 6, 7, 8, 10, 11, 12],
-    }
-  }
-  if (level === "calculus" || weak === "proofs") {
-    return {
-      title: "Advanced track",
-      desc: "Derivatives, integrals, proof techniques, and olympiad-level thinking.",
-      modules: [7, 19, 20, 21, 22, 15, 13],
-    }
-  }
-  if (weak === "analysis") {
-    return {
-      title: "Analysis track",
-      desc: "Limits, derivatives, integrals: the heart of calculus. Real intuition, not just technique.",
-      modules: [5, 6, 7, 10, 21, 22],
-    }
-  }
-  if (weak === "geometry") {
-    return {
-      title: "Geometry track",
-      desc: "Euclidean geometry, analytic geometry in 2D and 3D, parametric equations.",
-      modules: [8, 9, 14, 17, 18],
-    }
-  }
-  return {
-    title: "Balanced track",
-    desc: "A complete curriculum: algebra, analysis, geometry, and discrete mathematics in a logical sequence.",
-    modules: [1, 5, 7, 8, 11, 12, 21, 22],
-  }
+const RUNG_SAY = {
+  arithmetic: "Good, and I mean that. Everything above the line you pointed at is now something you get to build, instead of something you were supposed to have absorbed.",
+  algebra:    "So the algebra is yours and the ground under calculus is not there yet. That is a short climb. Almost everybody who says they are bad at mathematics is standing within a step of where you are.",
+  precalculus:"You are one chapter from calculus. What is missing is not ability, it is two ideas nobody slowed down for.",
+  calculus:   "Then the machinery is yours. What is left is the part that is actually hard, which happens to be the part that is actually worth doing.",
+  // The ninth rung is the only one on the ladder that is not a technique, and
+  // stopping there is the most common shape of a strong school mathematician:
+  // every method available, and never once asked to argue for anything.
+  proof:      "That is the most interesting place on this ladder to stop. You can run every piece of machinery on it, and you have never been asked to argue. That is the half of the subject school leaves out, and it is the half this project is mostly about.",
+  all:        "Then technique is not what you need from me. You get problems you cannot do yet instead, which is a different job and a better one.",
 }
 
-const MODULE_NAMES = {
-  1:"Quadratic Equations",2:"Quadratic Inequalities",3:"Systems of Equations",
-  4:"Polynomials",5:"Function Analysis",6:"Sequences",7:"Limits",8:"Trigonometry",
-  9:"Analytic Geometry 2D",10:"Logarithms & Exp",11:"Combinatorics",12:"Probability",
-  13:"Complex Numbers",14:"Euclidean Geometry",15:"Number Theory",16:"Financial Math",
-  17:"Parametric Equations",18:"Analytic Geometry 3D",19:"Mathematical Proofs",
-  20:"Olympic Mathematics",21:"Derivatives",22:"Integrals",
+// ── THE SIX DISCIPLINES ─────────────────────────────────────────────────────
+// This replaces "which area feels hardest to you". Weakness was the wrong
+// axis: it assumes the reason to open a chapter is that something is wrong
+// with you, and it made the one real answer unsayable, which is wanting to go
+// back through something you can already do and own it properly this time.
+// Four options also left eight chapters unreachable, because counting, chance
+// and the applied ones had no name to be chosen by.
+//
+// Each line says what is inside rather than what the area is called. Nobody
+// has ever wanted "Discrete". People want primes and chance.
+const FIELDS = [
+  { id: "algebra", cat: "Algebra", name: "Algebra", icon: "⚡",
+    line: "Equations, polynomials, the complex plane. Where a symbol starts doing the work for you." },
+  { id: "analysis", cat: "Analysis", name: "Analysis", icon: "📈",
+    line: "Functions, limits, derivatives, integrals. The mathematics of anything that changes." },
+  { id: "geometry", cat: "Geometry", name: "Geometry", icon: "📏",
+    line: "Triangles, circles, waves, space. The half of it you can see." },
+  { id: "discrete", cat: "Discrete", name: "Counting and chance", icon: "🎲",
+    line: "Arrangements, probability, primes. Small whole things that behave far stranger than they look." },
+  { id: "applied", cat: "Applied", name: "Mathematics with money in it", icon: "💵",
+    line: "Interest, growth, present value. The arithmetic every contract is written in." },
+  { id: "foundations", cat: "Foundations", name: "Proof and olympiad", icon: "🏆",
+    line: "Induction, contradiction, invariants. Where you stop computing and start arguing." },
+]
+
+const FIELD_SAY = {
+  algebra:     "Then algebra goes first, and we do it as the subject it is rather than as the warm up for something else.",
+  analysis:    "Then analysis goes first. You are going to meet the derivative as one idea, with every rule falling out of it.",
+  geometry:    "Then geometry goes first. Seeing the picture is a skill and not a gift, and it is the one that carries furthest into everything else.",
+  discrete:    "Then counting and chance go first. Fair warning: this is where your intuition is wrong most often, and finding that out is the enjoyable part.",
+  applied:     "Then we start where the mathematics has consequences. Everything in here is something somebody can get wrong at your expense.",
+  foundations: "Then proof goes first. That is the line where computing stops being arithmetic and starts being mathematics.",
 }
 
-export default function Onboarding({ dark, onDone, onSkip }) {
+// ── WHAT FOR ────────────────────────────────────────────────────────────────
+// Four answers that each genuinely reshape the order, written as a person
+// would say them. The earlier set read like a form: "understand deeply",
+// "prepare for an exam". Nobody has ever said "I want to understand deeply"
+// out loud.
+const GOALS = [
+  { id: "understand", icon: "🔍",
+    label: "I want to be able to derive it, not remember it",
+    does: "strict order, nothing before the thing it stands on" },
+  { id: "exam", icon: "📅",
+    label: "Something is coming and I have to be ready for it",
+    does: "breadth first, one of every area before a second of anything" },
+  { id: "olympiad", icon: "⚔️",
+    label: "I want to sit in front of a problem I cannot do, and win",
+    does: "the standard run, then the chapters competitions are made of" },
+  { id: "curious", icon: "🧭",
+    label: "Nothing is coming. I want to see what is in here",
+    does: "we open on the chapters that look least like school" },
+]
+
+const GOAL_SAY = {
+  understand: "Then we go in order and we do not skip a single derivation. You will end up able to rebuild every formula you meet, which is the only version of knowing one.",
+  exam:       "Then we cover ground, and I will be honest with you about the areas you would rather walk past.",
+  olympiad:   "Then expect to be stuck, often. Being stuck is the sport, and I am not going to rescue you early.",
+  curious:    "Good. Of the four reasons people give me, that is the only one that never runs out.",
+}
+
+// WHAT THE READER WHO CLEARED THE LADDER GETS.
+// Everybody who stops somewhere is handed the line they stopped on, worked.
+// Somebody who clears all nine was handed nothing at all, which made the one
+// honest answer on the screen the only one with no reward attached to it. So
+// they get the opposite of a solution: a statement that is easy to read, hard
+// to prove, and sitting in a chapter of theirs. It is not explained on
+// purpose. Telling them how it goes would be taking the one thing they came
+// for.
+const TOP = {
+  cat: "Foundations",
+  ask: "then here is the one I would have asked next",
+  expr: "among any six people, three all know each other, or three are all strangers",
+  nudge: "Pick one of the six. Of the other five, at least three are all known to that person, or all unknown to them. Keep going from there.",
+  home: "That is the pigeonhole principle doing more work than it looks capable of, and it is waiting for you in Olympiad Mathematics.",
+}
+
+// The three answers, said back in one sentence at the end. A plan that
+// never names what it was built from reads as a plan the screen had ready
+// before the reader arrived.
+const GOAL_CLAUSE = {
+  understand: "you would rather derive it than remember it",
+  exam:       "something is coming that you have to be ready for",
+  olympiad:   "you want to beat problems you cannot beat yet",
+  curious:    "you are simply here to look",
+}
+
+const QUESTIONS = [
+  { kicker: "Where it stops",
+    title: "Where does it stop being easy?",
+    sub: "Nine lines, easiest first. Point at the first one you could not do today.",
+    pi: "Do not be generous with yourself here. If I place you too high you will spend a week quietly lost, and that would be my fault rather than yours." },
+  { kicker: "What you want",
+    title: "What do you most want to get properly good at?",
+    sub: "Not where you are weakest. Where you want to end up. Whatever you pick goes to the front of the plan.",
+    pi: "You are allowed to choose something you can already do. Wanting to go back and own it properly is a better reason than not knowing it." },
+  { kicker: "What for",
+    title: "And what are you training for?",
+    sub: "All four get you the same twenty-two chapters. What changes is the road through them.",
+    pi: "There is no ambitious answer here and no modest one. There is only the true one, and it is the only one I can plan around." },
+]
+
+export default function Onboarding({ dark, onDone, pending, onSkip }) {
   const pal = P(dark)
-  const [step, setStep] = useState(0) // -1 = welcome, 0-3 = questions, 4 = result
-  const [profile, setProfile] = useState({})
-  const [showWelcome, setShowWelcome] = useState(true)
+  const warmT = textSafe(pal.warm, dark)
+  const sageT = textSafe(pal.sage, dark)
+  const sandT = textSafe(pal.sand, dark)
+  const T = { pal, dark, warmT, sageT, sandT }
 
-  function pick(id) {
-    const q = QUESTIONS[step]
-    const newProfile = { ...profile, [q.id]: id }
-    setProfile(newProfile)
-    if (step < QUESTIONS.length - 1) {
-      setStep(s => s + 1)
+  const [open, setOpen] = useState(false)   // past the coach's hello
+  const [step, setStep] = useState(0)       // 0,1,2 = the three, 3 = the season
+  // One press, one step. The ref is set synchronously so a second press
+  // cannot slip in before React has rendered the step the first one asked
+  // for; the effect releases it once that step is on screen.
+  const moving = useRef(false)
+  useEffect(() => { moving.current = false }, [step])
+  const [rung, setRung] = useState(null)    // index, or "all"
+  const [field, setField] = useState(null)
+  const [goal, setGoal] = useState(null)
+  const [hover, setHover] = useState(null)
+  // Set the moment an answer lands, cleared by "Go on". While it is set the
+  // options are gone and Pi has the screen to himself.
+  const [react, setReact] = useState(null)
+
+  const topRef = useRef(null)
+
+  // Every beat starts at its own top. The reaction panel and the question
+  // that follows it are different heights, and without this the reader lands
+  // halfway down the next question having never seen its heading.
+  useEffect(() => {
+    if (!open) return
+    const el = topRef.current
+    if (!el) return
+    const t = setTimeout(() => {
+      try { el.scrollIntoView({ behavior: glide(), block: "start" }) } catch {}
+    }, 70)
+    return () => clearTimeout(t)
+  }, [step, react, open])
+
+  const level = rung === "all" ? "calculus"
+              : typeof rung === "number" ? RUNG_LEVEL[rung] : null
+  const profile = { level, goal, weak: field, rung: rung === "all" ? "all" : rung }
+  const season = step === 3 && level && field && goal ? getSeason(profile) : null
+
+  function answer(kind, v) {
+    if (kind === 0) {
+      setRung(v)
+      setReact({ mood: "thinking",
+                 says: v === "all" ? RUNG_SAY.all
+                     : v === LADDER.length - 1 ? RUNG_SAY.proof
+                     : RUNG_SAY[RUNG_LEVEL[v]],
+                 rung: v === "all" ? null : v,
+                 top: v === "all" })
+    } else if (kind === 1) {
+      setField(v); setReact({ says: FIELD_SAY[v], mood: "exploring" })
     } else {
-      setStep(QUESTIONS.length) // show result
+      setGoal(v); setReact({ says: GOAL_SAY[v], mood: "challenge" })
     }
   }
-
-  function finish() {
-    saveProfile(profile)
-    onDone(profile)
+  // THE LAST STEP IS 3 AND THE CLAMP SAYS SO. A step counter that is only
+  // ever incremented goes past its last screen if the button is pressed
+  // twice before the first press has rendered, and every `step === n`
+  // branch below then renders nothing: a blank page with no way back.
+  // Measured elsewhere in this app at an ordinary double tap, so it is not
+  // theoretical. Math.min costs nothing and makes the overshoot impossible.
+  function go() {
+    if (moving.current) return
+    moving.current = true
+    setReact(null)
+    setStep(s => Math.min(3, s + 1))
   }
+  // There WAS an undo on the reaction screen, "that was a mis-tap, let me
+  // pick again". It went: a reader who has just been handed a worked
+  // solution and a paragraph from their coach does not want a line of
+  // admin under it, and the rungs are seventy pixels tall, so the mis-tap
+  // it protected against is rare. The season carries one door back to the
+  // start, which is the right place for it: by then the reader can see
+  // what their answers produced and has a reason to want a different one.
+  function finish(n) { saveProfile(profile); onDone(profile, n || null) }
 
-  const rec = step === QUESTIONS.length ? getRecommendation(profile) : null
-
-  if (showWelcome) {
+  // ── the coach, introducing himself ────────────────────────────────────────
+  // THERE WAS A WHOLE OPENING HERE AND IT WAS THE HOME PAGE AGAIN.
+  // A Kaus lockup, an eyebrow, "Every mathematician is an athlete" at thirty
+  // eight pixels, and the sport paragraph. All of that already exists one
+  // screen earlier, so the reader met it twice in forty seconds.
+  //
+  // What replaced it was worse in a different way: the same words set as a
+  // headline in serif at twenty four pixels, which announces itself as a
+  // title and then turns out to be somebody talking. Simone: "e orrendo,
+  // presentata come titolo ma in realta dovrebbe essere un messaggio di pi."
+  // It is one coach panel now, the same panel every other line of his uses,
+  // and the self-introduction is gone because the reader has just pressed a
+  // button with his name on it.
+  if (!open) {
+    const pendingName = (pending && CHAPTERS[pending] && CHAPTERS[pending].name) || null
+    const hello = "Nobody learns a sport by being told the rules. You get put on the " +
+      "pitch, you lose a few, and somebody stands at the side watching what you " +
+      "actually do. That part is my job, so I would rather not guess about you."
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-        style={{ maxWidth: 600, margin: "0 auto", padding: "3rem 2rem", textAlign: "center" }}>
-        <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.58rem", letterSpacing: "0.24em",
-                        textTransform: "uppercase", color: pal.sand, marginBottom: "1.2rem" }}>
-            Mathematics
+        style={{ maxWidth: 680, margin: "0 auto", padding: "3.2rem 1.5rem 4rem" }}>
+        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.08 }}>
+          <PiPanel T={T} mood="idle" text={hello} size={78} label="Pi, your coach" big />
+
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            style={{ margin: "2rem 0 0", fontFamily: SERIF, fontWeight: 400,
+                     fontSize: "clamp(1.35rem,4.8vw,1.72rem)", color: pal.ink,
+                     lineHeight: 1.4, letterSpacing: "-0.02em", textWrap: "balance" }}>
+            Three questions, and not one of them is a test. They decide{" "}
+            <span style={{ color: warmT, fontStyle: "italic" }}>where&nbsp;you&nbsp;start</span>,{" "}
+            <span style={{ color: sageT, fontStyle: "italic" }}>what&nbsp;you&nbsp;dig&nbsp;into</span>, and{" "}
+            <span style={{ color: sandT, fontStyle: "italic" }}>what&nbsp;you&nbsp;are&nbsp;heading&nbsp;for</span>.
+          </motion.p>
+
+          <div style={{ marginTop: "2.2rem" }}>
+            <Btn T={T} tone="warm" onClick={() => setOpen(true)}>Go ahead, ask</Btn>
           </div>
-          <h1 style={{ fontFamily: "'Fraunces',serif", fontSize: "3rem", fontWeight: 400,
-                       color: pal.ink, lineHeight: 1.1, margin: "0 0 1rem" }}>
-            Every mathematician<br />
-            <span style={{ color: pal.warm, fontStyle: "italic" }}>is an athlete.</span>
-          </h1>
-          <div style={{ width: 48, height: 2, background: pal.warm, margin: "1.2rem auto 1.5rem" }} />
-          <p style={{ fontSize: "1.05rem", fontWeight: 300, color: pal.ink2, lineHeight: 1.8,
-                      marginBottom: "0.8rem" }}>
-            The brain is a muscle. It needs drills, repetition,<br />
-            and matches where you don't know the answer before you start.
-          </p>
-          <p style={{ fontSize: "0.97rem", fontWeight: 300, color: pal.ink2, lineHeight: 1.8,
-                      marginBottom: "2.5rem" }}>
-            Before we begin: three quick questions.<br />
-            We will build a path that fits you exactly.
-          </p>
-          <motion.button whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}
-            onClick={() => setShowWelcome(false)}
-            style={{ background: pal.warm, border: "none", borderRadius: 12,
-                     padding: "1rem 2.5rem", color: "#fff", fontSize: "1.05rem",
-                     fontWeight: 600, cursor: "pointer",
-                     boxShadow: "0 6px 24px rgba(200,96,42,0.35)" }}>
-            Let's go →
-          </motion.button>
+
+          {/* THE DOOR PI WAS STANDING IN FRONT OF.
+              This screen is what a first time visitor got when they pressed
+              a chapter, and it had exactly one control on it. No skip, no
+              back, no way to the chapter they had just reached for: three
+              questions or nothing. Measured in a browser, a reader who
+              arrived here was stuck unless they knew to press the browser's
+              own back button.
+
+              Two things on this site promise otherwise in so many words.
+              The line over the chapter grid says "open the one that makes
+              you curious", and Pi's own card on the home page says that
+              picking one at random works and plenty of people do it. A
+              reader who takes either at face value is stopped by the coach
+              who said it.
+
+              So he holds the door himself, and names the chapter they
+              pressed, because that is the thing they actually asked for.
+              Walking past is remembered through dismissOnboardingPrompt,
+              the same counter the home page invite already uses, so the
+              questions come back in a fortnight and twice is the end of it.
+              The offer never disappears either: "Build my season" is on the
+              home page for as long as it has not been answered. */}
           {onSkip && (
-            <div style={{ marginTop: "1.3rem" }}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              transition={{ delay: 0.8 }} style={{ marginTop: "1.1rem" }}>
               <button onClick={onSkip}
-                style={{ background: "none", border: "none", color: pal.ink2,
-                         fontSize: "0.85rem", cursor: "pointer", textDecoration: "underline",
-                         textUnderlineOffset: "3px", fontFamily: "inherit" }}>
-                Maybe later, take me to the app
+                style={{ background: "none", border: "none", padding: "0.6rem 0",
+                         minHeight: 44, cursor: "pointer", textAlign: "left",
+                         fontFamily: SERIF, fontSize: "1.08rem", color: pal.ink2,
+                         lineHeight: 1.5, textDecoration: "underline",
+                         textUnderlineOffset: "0.25em" }}>
+                {pendingName
+                  ? <>Or go straight to {pendingName}. I will ask another time.</>
+                  : <>Or go straight to the chapters. I will ask another time.</>}
               </button>
-            </div>
+            </motion.div>
           )}
         </motion.div>
       </motion.div>
     )
   }
 
-  // Result screen
-  if (step === QUESTIONS.length) {
-    return (
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-        style={{ maxWidth: 640, margin: "0 auto", padding: "2rem" }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.56rem", letterSpacing: "0.2em",
-                      textTransform: "uppercase", color: pal.sand, marginBottom: "0.8rem" }}>
-          Your recommended path
-        </div>
-        <h2 style={{ fontFamily: "'Fraunces',serif", fontSize: "2rem", fontWeight: 400,
-                     color: pal.ink, marginBottom: "0.8rem" }}>{rec.title}</h2>
-        <p style={{ fontSize: "0.97rem", fontWeight: 300, color: pal.ink2, lineHeight: 1.8,
-                    marginBottom: "1.5rem" }}>{rec.desc}</p>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "2rem" }}>
-          {rec.modules.map((n, i) => (
-            <motion.div key={n}
-              initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.07 }}
-              style={{ background: pal.bg2, border: `1px solid ${pal.bdr}`,
-                       borderLeft: `3px solid ${pal.warm}`, borderRadius: "0 8px 8px 0",
-                       padding: "0.45rem 0.9rem", fontSize: "0.85rem", color: pal.ink2 }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.6rem",
-                             color: pal.warm, marginRight: "0.4rem" }}>
-                {String(n).padStart(2,"0")}
-              </span>
-              {MODULE_NAMES[n]}
-            </motion.div>
-          ))}
-        </div>
-
-        <p style={{ fontSize: "0.88rem", color: pal.ink2, marginBottom: "1.5rem" }}>
-          You can always explore any chapter freely. This is just a starting suggestion.
-        </p>
-
-        <motion.button whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.97 }}
-          onClick={finish}
-          style={{ background: pal.warm, border: "none", borderRadius: 12,
-                   padding: "0.95rem 2.2rem", color: "#fff", fontSize: "1rem",
-                   fontWeight: 600, cursor: "pointer",
-                   boxShadow: "0 6px 20px rgba(200,96,42,0.3)" }}>
-          Start learning →
-        </motion.button>
-      </motion.div>
-    )
-  }
-
-  const q = QUESTIONS[step]
-  const pct = Math.round((step / QUESTIONS.length) * 100)
+  const q = QUESTIONS[Math.min(step, 2)]
 
   return (
-    <div style={{ maxWidth: 620, margin: "0 auto", padding: "2rem" }}>
-      {/* Progress */}
-      <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: onSkip ? "0.6rem" : "2.5rem" }}>
-        <div style={{ flex: 1, height: 5, background: pal.bdr, borderRadius: 3, overflow: "hidden" }}>
-          <motion.div animate={{ width: `${pct}%` }} transition={{ duration: 0.4 }}
-            style={{ height: "100%", background: pal.warm, borderRadius: 3 }} />
-        </div>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.6rem", color: pal.ink2 }}>
-          {step + 1} / {QUESTIONS.length}
-        </div>
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "2.2rem 1.5rem 4.5rem" }}>
+      {/* The hover tags are a pointer affordance and a phone has no pointer.
+          Below 620px they competed with the expression for the same line and
+          wrapped it, for the sake of a label no touch user can trigger. The
+          painted rail and the tint carry it there. */}
+      <style>{`
+        .onb-state { display: none }
+        @media (min-width: 620px) { .onb-state { display: flex } }
+      `}</style>
+
+      <div ref={topRef} style={{ scrollMarginTop: "1rem" }} />
+
+      {/* THE ANSWERED QUESTIONS NO LONGER STACK UP THE PAGE.
+          Each one used to collapse into a two line summary that stayed on
+          screen, so by the third question the reader was looking at a column
+          of their own old answers in six point type with the live question
+          somewhere below it. Simone: "e brutto dal punto di vista
+          organizzativo, tienitelo per te." It is kept, it is just not shown. */}
+      <Progress step={step} T={T} />
+
+      <AnimatePresence mode="wait">
+
+        {react && (
+          <Reaction key={`r${step}`} T={T} react={react} step={step} onGo={go} />
+        )}
+
+        {!react && step === 0 && (
+          <motion.div key="ladder" {...slide}>
+            <Head q={q} i={0} T={T} />
+            <PiPanel T={T} mood="thinking" text={q.pi} size={54} />
+            <Ladder T={T} hover={hover} setHover={setHover} onPick={v => answer(0, v)} />
+            <p style={{ fontSize: "1rem", color: pal.ink2, margin: "1.1rem 0 0",
+                        lineHeight: 1.6 }}>
+              There is no wrong place to stop, and nothing above it is ever locked.
+            </p>
+          </motion.div>
+        )}
+
+        {!react && step === 1 && (
+          <motion.div key="field" {...slide}>
+            <Head q={q} i={1} T={T} />
+            <PiPanel T={T} mood="exploring" text={q.pi} size={54} />
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
+                          marginTop: "1.7rem" }}>
+              {FIELDS.map((f, i) => (
+                <Choice key={f.id} i={i} T={T}
+                  col={textSafe(CAT_COLOR[f.cat] || pal.warm, dark)}
+                  icon={f.icon} onClick={() => answer(1, f.id)}
+                  label={f.name} note={f.line} />
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {!react && step === 2 && (
+          <motion.div key="goal" {...slide}>
+            <Head q={q} i={2} T={T} />
+            <PiPanel T={T} mood="challenge" text={q.pi} size={54} />
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
+                          marginTop: "1.7rem" }}>
+              {/* ONE COLOUR HERE, NOT FOUR. The six disciplines own the six
+                  hues, and giving the third question four of them made the
+                  violet mean "geometry" on one screen and "competitions" on
+                  the next. These four are not four territories, they are
+                  four versions of one thing, your reason, which is the
+                  coach's own colour. The icons carry the variety instead. */}
+              {GOALS.map((g, i) => (
+                <Choice key={g.id} i={i} T={T} col={warmT} icon={g.icon}
+                  onClick={() => answer(2, g.id)}
+                  label={g.label} note={g.does} mono />
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {!react && step === 3 && season && (
+          <Season key="season" season={season} T={T} pending={pending} onStart={finish}
+            rung={rung} field={field} goal={goal} onRedo={() => { setStep(0); setHover(null) }} />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+const slide = {
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -10 },
+  transition: { duration: 0.25 },
+}
+
+// ── the one button in the project ───────────────────────────────────────────
+// Every button on this screen was its own hand-rolled object with its own
+// padding, radius, weight and arrow, and Simone said so: "di tutti i tasti
+// qui, non me ne piace uno". One component, three tones, one shape. The
+// arrow lives in its own span so it can move on hover without dragging the
+// label with it, which is the whole of what makes a button feel pressable.
+function Btn({ T, tone = "warm", onClick, children, wide }) {
+  const { pal, warmT, sageT } = T
+  const [on, setOn] = useState(false)
+  const solid = tone !== "quiet"
+  const base = tone === "sage" ? sageT : tone === "warm" ? warmT : pal.ink2
+  const raw  = tone === "sage" ? pal.sage : pal.warm
+  return (
+    <motion.button whileTap={{ scale: 0.975 }}
+      onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}
+      onFocus={() => setOn(true)} onBlur={() => setOn(false)}
+      onClick={onClick}
+      style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem",
+               justifyContent: wide ? "center" : "flex-start",
+               background: solid ? base : "transparent",
+               color: solid ? "#fff" : pal.ink2,
+               borderStyle: "solid", borderWidth: solid ? 0 : 1.5,
+               borderColor: solid ? "transparent" : pal.bdr,
+               borderRadius: 15, padding: "1rem 1.85rem",
+               fontFamily: SERIF, fontWeight: 700,
+               fontSize: "clamp(1.02rem,3.4vw,1.1rem)", cursor: "pointer",
+               minHeight: 56, width: wide ? "100%" : "auto",
+               letterSpacing: "-0.01em", lineHeight: 1.3, textAlign: "center",
+               boxShadow: solid ? (on ? `0 10px 28px ${raw}55` : `0 6px 18px ${raw}38`)
+                                : "none",
+               transform: on ? "translateY(-2px)" : "translateY(0)",
+               transition: "box-shadow 0.18s, transform 0.18s, background 0.18s" }}>
+      <span>{children}</span>
+      <span aria-hidden="true"
+            style={{ display: "inline-block", transform: on ? "translateX(3px)" : "none",
+                     transition: "transform 0.18s" }}>
+        &rarr;
+      </span>
+    </motion.button>
+  )
+}
+
+// ── a line from the coach ───────────────────────────────────────────────────
+// Simone liked the avatar-and-rule shape and asked for one thing on top of
+// it: "un piccolo sfondo sfumato del colore dei messaggi di pi". So every
+// line he says, anywhere on this screen, is the same object: a warm wash
+// fading out to the right, a rule down the left edge, his name above it, and
+// him beside it. He speaks all of them out loud.
+function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }) {
+  const { pal, warmT, dark } = T
+  if (!text && !children) return null
+  // SPEAKING AND BEING ON SCREEN ARE NOT THE SAME GATE, AND USING ONE FOR
+  // BOTH PUT PI A SENTENCE BEHIND HIMSELF.
+  // `speakOnVisible` also means "do not interrupt": a coach the reader has
+  // just scrolled to has no business cutting off a line already in the air.
+  // That is right at the bottom of a long page and wrong here, where there
+  // is exactly one panel on screen at a time and answering replaces it. A
+  // reader who answered quickly heard Pi finish the previous question while
+  // looking at the reply to it. Every panel in the question flow speaks at
+  // once and takes priority; the one at the foot of the season, which can
+  // sit unseen for a while, still waits.
+  return (
+    <div style={{ display: "flex", gap: "0.9rem", alignItems: "flex-start" }}>
+      <div style={{ flexShrink: 0, marginTop: "0.1rem" }}>
+        <Coach mood={mood} size={size} showBubble={false} message={text}
+               autoSpeak speakOnVisible={!!wait} dark={dark} />
       </div>
-      {onSkip && (
-        <div style={{ textAlign: "right", marginBottom: "1.9rem" }}>
-          <button onClick={onSkip}
+      <div style={{ flex: 1, minWidth: 0, borderRadius: "0 16px 16px 0",
+                    borderStyle: "solid",
+                    borderTopWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
+                    borderTopColor: `${pal.warm}2b`, borderRightColor: `${pal.warm}2b`,
+                    borderBottomColor: `${pal.warm}2b`,
+                    borderLeftWidth: 3, borderLeftColor: warmT,
+                    background: `linear-gradient(100deg, ${pal.warm}1f 0%, ${pal.warm}0d 48%, ${pal.warm}00 100%)`,
+                    padding: big ? "1.15rem 1.4rem 1.25rem" : "0.95rem 1.25rem 1rem" }}>
+        {/* 0.63rem was ten pixels: the one line that says who is talking,
+            set smaller than everything he says. */}
+        <div style={{ fontFamily: MONO, fontSize: "0.86rem", letterSpacing: "0.17em",
+                      textTransform: "uppercase", color: warmT, fontWeight: 700,
+                      marginBottom: "0.5rem" }}>
+          {label}
+        </div>
+        {text && (
+          <p style={{ margin: 0, fontSize: big ? "clamp(1.1rem,3.7vw,1.22rem)" : "1.05rem",
+                      color: pal.ink, lineHeight: 1.7 }}>
+            {text}
+          </p>
+        )}
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// ── how far in ──────────────────────────────────────────────────────────────
+function Progress({ step, T }) {
+  const { pal, warmT, sageT } = T
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem",
+                  marginBottom: "2.4rem" }}>
+      {[0, 1, 2].map(i => (
+        <div key={i} style={{ height: 4, flex: 1, borderRadius: 3,
+          background: i < step ? sageT : i === step ? warmT : pal.bdr,
+          opacity: i > step ? 0.5 : 1, transition: "background 0.3s" }} />
+      ))}
+      <span style={{ fontFamily: MONO, fontSize: "0.86rem", color: pal.ink2,
+                     marginLeft: "0.4rem", letterSpacing: "0.06em" }}>
+        {Math.min(step + 1, 3)} / 3
+      </span>
+    </div>
+  )
+}
+
+// ── a question's heading ────────────────────────────────────────────────────
+function Head({ q, i, T }) {
+  const { pal, sandT } = T
+  return (
+    <div style={{ marginBottom: "1.6rem" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
+                    marginBottom: "1rem" }}>
+        <span style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
+                       color: sandT, fontWeight: 600 }}>
+          {String(i + 1).padStart(2, "0")}
+        </span>
+        <span aria-hidden="true"
+              style={{ height: 2, width: "1.8rem", background: sandT, opacity: 0.6,
+                       borderRadius: 2 }} />
+        <span style={{ fontFamily: MONO, fontSize: "0.88rem", letterSpacing: "0.17em",
+                       textTransform: "uppercase", color: sandT, fontWeight: 600 }}>
+          {q.kicker}
+        </span>
+      </div>
+      <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.82rem,6.2vw,2.45rem)",
+                   fontWeight: 400, color: pal.ink, lineHeight: 1.16,
+                   letterSpacing: "-0.03em", margin: "0 0 0.75rem",
+                   textWrap: "balance" }}>
+        {q.title}
+      </h2>
+      <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
+                  lineHeight: 1.7, margin: 0, maxWidth: "36rem" }}>
+        {q.sub}
+      </p>
+    </div>
+  )
+}
+
+// ── the ladder ──────────────────────────────────────────────────────────────
+function Ladder({ T, hover, setHover, onPick }) {
+  const { pal, dark, warmT, sageT } = T
+  return (
+    <div role="radiogroup" aria-label="Where does it stop being easy"
+         style={{ borderStyle: "solid", borderWidth: 1.5, borderColor: pal.bdr,
+                  borderRadius: 20, overflow: "hidden", background: pal.card,
+                  marginTop: "1.7rem" }}>
+      {LADDER.map((r, i) => {
+        const cleared = hover != null && hover !== "all" && i < hover
+        const stopper = hover === i
+        const allIn   = hover === "all"
+        const done    = cleared || allIn
+        const last    = i === LADDER.length - 1
+        const cat     = textSafe(CAT_COLOR[r.cat] || pal.warm, dark)
+        // The rail above a node is climbed when the node itself is climbed or
+        // is the one being pointed at; the rail below it only when the climb
+        // carried on past it. That is what makes the line stop at the finger.
+        const railUp   = done || stopper ? sageT : pal.bdr
+        const railDown = done ? sageT : pal.bdr
+        return (
+          <button key={i} role="radio" aria-checked={false}
+            onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)}
+            onPointerDown={() => setHover(i)}
+            onMouseLeave={() => setHover(h => (h === i ? null : h))}
+            onClick={() => onPick(i)}
+            style={{ display: "flex", alignItems: "stretch", gap: "1rem",
+                     width: "100%", textAlign: "left", cursor: "pointer",
+                     borderStyle: "solid",
+                     borderRightWidth: 0, borderBottomWidth: 0, borderLeftWidth: 0,
+                     borderTopWidth: i ? 1 : 0, borderTopColor: pal.bdr,
+                     padding: "0 1.2rem 0 1rem", minHeight: 86,
+                     background: stopper ? `${pal.warm}16`
+                               : done ? `${pal.sage}0d` : "transparent",
+                     transition: "background 0.14s" }}>
+
+            {/* THE RAIL. A list of nine boxes is a list; a line with nodes on
+                it is a climb, and the screen is asking the reader how far up
+                one they are. The two segments are flex children so the rail
+                joins cleanly however many lines an expression wraps to. */}
+            <span aria-hidden="true"
+              style={{ width: "1.8rem", flexShrink: 0, display: "flex",
+                       flexDirection: "column", alignItems: "center" }}>
+              <span style={{ flex: 1, width: 2, background: i ? railUp : "transparent",
+                             transition: "background 0.14s" }} />
+              <span style={{ width: 28, height: 28, borderRadius: "50%",
+                             display: "flex", alignItems: "center",
+                             justifyContent: "center", flexShrink: 0,
+                             fontFamily: MONO, fontSize: "0.86rem", fontWeight: 600,
+                             borderStyle: "solid", borderWidth: 1.5,
+                             borderColor: stopper ? warmT : done ? sageT : pal.bdr,
+                             background: stopper ? warmT : done ? sageT : pal.card,
+                             color: stopper || done ? "#fff" : pal.ink2,
+                             transition: "background 0.14s, border-color 0.14s" }}>
+                {i + 1}
+              </span>
+              <span style={{ flex: 1, width: 2,
+                             background: last ? (allIn ? sageT : pal.bdr) : railDown,
+                             transition: "background 0.14s" }} />
+            </span>
+
+            <span style={{ flex: 1, minWidth: 0, alignSelf: "center",
+                           padding: "1rem 0" }}>
+              {/* THE INSTRUCTION WAS NINE PIXELS OF GREY AND NOBODY READ IT.
+                  It is the half of the rung that says what is being asked, so
+                  it now carries the discipline's colour at a size that can be
+                  read across a room, and the mathematics sits under it. */}
+              <span style={{ display: "block", fontFamily: MONO,
+                             fontSize: "0.8rem", letterSpacing: "0.1em",
+                             textTransform: "uppercase", fontWeight: 600,
+                             color: stopper ? warmT : cat,
+                             marginBottom: "0.42rem" }}>
+                {r.ask}
+              </span>
+              <span style={{ display: "block", fontFamily: MONO,
+                             fontSize: "clamp(1.12rem,4vw,1.38rem)",
+                             color: stopper ? warmT : pal.ink, lineHeight: 1.4 }}>
+                {r.expr}
+              </span>
+            </span>
+
+            <span className="onb-state" aria-hidden="true"
+                  style={{ flexShrink: 0, alignSelf: "center", textAlign: "right",
+                           flexDirection: "column",
+                           alignItems: "flex-end", gap: "0.4rem" }}>
+              <span
+                style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.12em",
+                         textTransform: "uppercase", fontWeight: 600, color: cat,
+                         background: `${cat}18`, borderRadius: 999,
+                         padding: "0.26rem 0.62rem", whiteSpace: "nowrap" }}>
+                {r.cat}
+              </span>
+              <span aria-hidden="true"
+                style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.12em",
+                         textTransform: "uppercase", fontWeight: 600,
+                         color: stopper ? warmT : sageT,
+                         opacity: stopper || done ? 1 : 0,
+                         transition: "opacity 0.14s", whiteSpace: "nowrap" }}>
+                {stopper ? "stops here" : "can do"}
+              </span>
+            </span>
+          </button>
+        )
+      })}
+
+      {/* The top of the ladder, on the same rail as the rungs so it reads as
+          one more step rather than as a footnote under them. */}
+      <button role="radio" aria-checked={false}
+        onMouseEnter={() => setHover("all")} onFocus={() => setHover("all")}
+        onPointerDown={() => setHover("all")}
+        onMouseLeave={() => setHover(h => (h === "all" ? null : h))}
+        onClick={() => onPick("all")}
+        style={{ display: "flex", alignItems: "center", gap: "1rem",
+                 width: "100%", textAlign: "left", cursor: "pointer",
+                 borderStyle: "solid",
+                 borderRightWidth: 0, borderBottomWidth: 0, borderLeftWidth: 0,
+                 borderTopWidth: 1.5, borderTopColor: pal.bdr,
+                 background: hover === "all" ? `${pal.sage}18` : pal.bg2,
+                 padding: "1.15rem 1.2rem 1.15rem 1rem", minHeight: 68,
+                 transition: "background 0.14s" }}>
+        <span aria-hidden="true"
+          style={{ width: "1.8rem", flexShrink: 0, display: "flex",
+                   flexDirection: "column", alignItems: "center",
+                   alignSelf: "stretch" }}>
+          <span style={{ flex: 1, width: 2,
+                         background: hover === "all" ? sageT : pal.bdr,
+                         transition: "background 0.14s" }} />
+          <span style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                         display: "flex", alignItems: "center",
+                         justifyContent: "center",
+                         borderStyle: "solid", borderWidth: 1.5,
+                         borderColor: hover === "all" ? sageT : pal.bdr,
+                         background: hover === "all" ? sageT : pal.card,
+                         color: hover === "all" ? "#fff" : pal.ink2,
+                         fontSize: "0.82rem", lineHeight: 1,
+                         transition: "background 0.14s, border-color 0.14s" }}>
+            &#10003;
+          </span>
+          <span style={{ flex: 1 }} />
+        </span>
+        <span style={{ fontFamily: SERIF, fontSize: "1.16rem", fontWeight: 600,
+                       color: hover === "all" ? sageT : pal.ink }}>
+          I could do all nine
+        </span>
+      </button>
+    </div>
+  )
+}
+
+// ── one option ──────────────────────────────────────────────────────────────
+function Choice({ i, T, col, label, note, onClick, icon, mono }) {
+  const { pal } = T
+  const [on, setOn] = useState(false)
+  return (
+    <motion.button
+      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: i * 0.05 }}
+      whileTap={{ scale: 0.985 }}
+      onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}
+      onFocus={() => setOn(true)} onBlur={() => setOn(false)}
+      onClick={onClick}
+      style={{ background: on ? `${col}14` : pal.card,
+               borderStyle: "solid",
+               borderTopWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
+               borderTopColor: on ? col : pal.bdr,
+               borderRightColor: on ? col : pal.bdr,
+               borderBottomColor: on ? col : pal.bdr,
+               borderLeftWidth: 5, borderLeftColor: col,
+               borderRadius: 16, padding: "1.15rem 1.3rem",
+               textAlign: "left", cursor: "pointer", minHeight: 76, width: "100%",
+               display: "flex", alignItems: "flex-start", gap: "1.05rem",
+               transform: on ? "translateX(4px)" : "none",
+               transition: "background 0.15s, border-color 0.15s, transform 0.15s" }}>
+      {icon && (
+        <span aria-hidden="true"
+              style={{ fontSize: "1.45rem", flexShrink: 0, width: "2.7rem", height: "2.7rem",
+                       borderRadius: 13, background: `${col}18`, display: "flex",
+                       alignItems: "center", justifyContent: "center",
+                       marginTop: "0.05rem" }}>
+          {icon}
+        </span>
+      )}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontFamily: SERIF,
+                       fontSize: "clamp(1.12rem,3.8vw,1.26rem)", fontWeight: 600,
+                       color: pal.ink, lineHeight: 1.35, marginBottom: "0.35rem",
+                       letterSpacing: "-0.015em" }}>
+          {label}
+        </span>
+        <span style={{ display: "block",
+                       fontFamily: mono ? MONO : "inherit",
+                       fontSize: mono ? "0.8rem" : "0.98rem",
+                       letterSpacing: mono ? "0.03em" : "0",
+                       color: mono ? col : pal.ink2, lineHeight: 1.6 }}>
+          {mono ? <>&rarr; {note}</> : note}
+        </span>
+      </span>
+    </motion.button>
+  )
+}
+
+// ── what Pi makes of the answer ─────────────────────────────────────────────
+// A paragraph floating beside a figure with a button under it, and nothing
+// around any of it. Simone: "questo messaggio del coach presentato cosi e
+// orrendo." It is the standard coach panel now, and when the reader named a
+// rung it is followed by the thing the old screen was missing entirely: the
+// line they said they could not do, worked. Telling somebody they cannot do
+// something and then moving on is the behaviour this whole project argues
+// against, and it was happening on our own screen.
+function Reaction({ T, react, step, onGo }) {
+  const { pal, dark } = T
+  // The question vanishes and a different thing takes its place, which a
+  // screen reader has no way of noticing on its own.
+  const r = react.rung != null ? LADDER[react.rung]
+          : react.top ? TOP : null
+  const cat = r ? textSafe(CAT_COLOR[r.cat] || pal.warm, dark) : null
+  return (
+    <motion.div {...slide} role="status" aria-live="polite">
+      <PiPanel T={T} mood={react.mood} text={react.says} size={70} big />
+
+      {r && (
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          style={{ marginTop: "1.7rem", borderRadius: 20, background: pal.card,
+                   borderStyle: "solid", borderWidth: 1.5, borderColor: `${cat}3d`,
+                   overflow: "hidden",
+                   boxShadow: `0 10px 30px ${pal.ink}0a` }}>
+
+          {/* THE FACE OF THE CARD. The question, set the way the ladder set
+              it, so the reader recognises the thing they just pointed at
+              rather than reading it again from scratch. */}
+          <div style={{ padding: "1.25rem 1.45rem 1.35rem",
+                        background: `linear-gradient(135deg, ${cat}1f 0%, ${cat}0d 55%, ${cat}05 100%)`,
+                        borderBottomStyle: "solid", borderBottomWidth: 1,
+                        borderBottomColor: `${cat}2e` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
+                          flexWrap: "wrap", marginBottom: "0.8rem" }}>
+              <span style={{ fontFamily: MONO, fontSize: "0.84rem", letterSpacing: "0.16em",
+                             textTransform: "uppercase", fontWeight: 600, color: cat }}>
+                {react.top ? "Nothing on that ladder stopped you" : "The one you pointed at"}
+              </span>
+              <span style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.12em",
+                             textTransform: "uppercase", fontWeight: 600, color: cat,
+                             borderStyle: "solid", borderWidth: 1, borderColor: `${cat}55`,
+                             borderRadius: 999, padding: "0.24rem 0.62rem" }}>
+                {r.cat}
+              </span>
+            </div>
+            <div style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
+                          textTransform: "uppercase", fontWeight: 600, color: cat,
+                          marginBottom: "0.45rem" }}>
+              {r.ask}
+            </div>
+            <div style={{ fontFamily: MONO, fontSize: "clamp(1.18rem,4.2vw,1.5rem)",
+                          color: pal.ink, lineHeight: 1.4 }}>
+              {r.expr}
+            </div>
+          </div>
+
+          {react.top ? (
+            <div style={{ padding: "1.35rem 1.45rem 1.5rem" }}>
+              <Lbl col={cat}>One nudge, and no more than one</Lbl>
+              <p style={{ margin: "0 0 1.2rem", fontSize: "1.08rem", color: pal.ink,
+                          lineHeight: 1.7 }}>
+                {r.nudge}
+              </p>
+              <p style={{ margin: 0, fontSize: "1.04rem", color: pal.ink2,
+                          lineHeight: 1.7 }}>
+                {r.home}
+              </p>
+            </div>
+          ) : (
+            <div style={{ padding: "1.35rem 1.45rem 1.5rem" }}>
+              {/* THE WORKING IS A CLIMB, ON THE SAME RAIL AS THE LADDER.
+                  It was one paragraph of prose with the answer in a box under
+                  it: correct, and flat. A derivation is a sequence of moves,
+                  each one leaving something behind, and the screen already
+                  has a way of drawing a sequence that the reader met two
+                  taps ago. Each step says what you do on the left of the
+                  rail and what you are left with underneath it, and the last
+                  node is filled because that one is the arrival. */}
+              <Lbl col={cat}>How it goes</Lbl>
+              <div style={{ marginBottom: "1.5rem" }}>
+                {r.steps.map((st, i) => {
+                  const last = i === r.steps.length - 1
+                  return (
+                    <div key={i} style={{ display: "flex", alignItems: "stretch",
+                                          gap: "0.95rem" }}>
+                      <span aria-hidden="true"
+                        style={{ width: "1.6rem", flexShrink: 0, display: "flex",
+                                 flexDirection: "column", alignItems: "center" }}>
+                        <span style={{ flex: "0 0 0.35rem", width: 2,
+                                       background: i ? `${cat}59` : "transparent" }} />
+                        <span style={{ width: 24, height: 24, borderRadius: "50%",
+                                       flexShrink: 0, display: "flex",
+                                       alignItems: "center", justifyContent: "center",
+                                       fontFamily: MONO, fontSize: "0.82rem", fontWeight: 600,
+                                       borderStyle: "solid", borderWidth: 1.5,
+                                       borderColor: cat,
+                                       background: last ? cat : `${cat}16`,
+                                       color: last ? "#fff" : cat }}>
+                          {i + 1}
+                        </span>
+                        <span style={{ flex: 1, width: 2,
+                                       background: last ? "transparent" : `${cat}59` }} />
+                      </span>
+                      <span style={{ flex: 1, minWidth: 0,
+                                     padding: last ? "0.1rem 0 0" : "0.1rem 0 1.05rem" }}>
+                        <span style={{ display: "block", fontSize: "1.04rem",
+                                       color: pal.ink, lineHeight: 1.6,
+                                       marginBottom: "0.4rem" }}>
+                          {st.do}
+                        </span>
+                        <span style={{ display: "inline-block",
+                                       fontFamily: st.word ? SERIF : MONO,
+                                       fontStyle: st.word ? "italic" : "normal",
+                                       fontWeight: st.word ? 500 : 400,
+                                       fontSize: last ? "clamp(1.1rem,3.9vw,1.3rem)"
+                                                      : "clamp(0.98rem,3.4vw,1.1rem)",
+                                       color: pal.ink, lineHeight: 1.45,
+                                       background: last ? `${cat}1a` : `${pal.ink}08`,
+                                       borderStyle: "solid", borderWidth: last ? 1.5 : 0,
+                                       borderColor: `${cat}4d`,
+                                       borderRadius: 11,
+                                       padding: last ? "0.6rem 0.95rem" : "0.38rem 0.7rem" }}>
+                          {st.get}
+                        </span>
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <Lbl col={cat}>Why it is that</Lbl>
+              <p style={{ margin: 0, fontSize: "1.04rem", color: pal.ink2,
+                          lineHeight: 1.7 }}>
+                {r.idea}
+              </p>
+            </div>
+          )}
+        </motion.div>
+      )}
+
+      <div style={{ marginTop: "2rem" }}>
+        <Btn T={T} tone="warm" onClick={onGo}>
+          {step === 2 ? "Show me the season" : "Go on"}
+        </Btn>
+      </div>
+    </motion.div>
+  )
+}
+
+function Lbl({ col, children }) {
+  return (
+    <div style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.16em",
+                  textTransform: "uppercase", fontWeight: 600, color: col,
+                  marginBottom: "0.45rem" }}>
+      {children}
+    </div>
+  )
+}
+
+// ── the season ──────────────────────────────────────────────────────────────
+function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
+  const { pal, warmT, sageT, sandT } = T
+  const { opening, build, match, first, order, weakLine } = season
+  const matchMeta = CHAPTERS[match] || { name: "", short: "", cat: "Foundations", icon: "" }
+  const firstMeta = CHAPTERS[first] || { name: "", short: "", cat: "Algebra", icon: "" }
+  const pendingMeta = pending && pending !== first ? CHAPTERS[pending] : null
+
+  const skills = season.modules.reduce((t, n) => t + (CHAPTER_SIZE[n] || 0), 0)
+  const fields = new Set(season.modules.map(n => (CHAPTERS[n] || {}).cat).filter(Boolean)).size
+  const stats = [
+    { k: "chapters", n: season.modules.length, col: sageT, raw: pal.sage },
+    { k: "skills to earn", n: skills, col: sandT, raw: pal.sand },
+    { k: "of the six disciplines", n: fields, col: warmT, raw: pal.warm },
+  ]
+
+  // WHERE THE OPENING CAME FROM, SAID OUT LOUD.
+  // The ladder decides the first three chapters and the season never
+  // mentioned it, so the one question that took the most thought was the
+  // one with no visible consequence anywhere in the result.
+  const fromLadder = rung === "all"
+    ? "Nothing on the ladder stopped you, so the opening starts at the deep end."
+    : typeof rung === "number"
+      ? `You stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}, and that is what sets the opening.`
+      : null
+  const fieldName = (FIELDS.find(f => f.id === field) || {}).name
+  const back = [
+    rung === "all" ? "nothing on that ladder stopped you"
+                   : `you stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}`,
+    fieldName ? `you want ${fieldName.toLowerCase()}` : null,
+    GOAL_CLAUSE[goal] || null,
+  ].filter(Boolean)
+  const closing = back.length === 3
+    ? `So: ${back[0]}, ${back[1]}, and ${back[2]}. This is what those three add up to. Nothing in it is locked, and I am in every chapter of it with you.`
+    : "Nothing in here is locked and nothing is a wall. This is the road I would take, and I am in every chapter of it with you."
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}>
+      <div style={{ fontFamily: MONO, fontSize: "0.88rem", letterSpacing: "0.22em",
+                    textTransform: "uppercase", color: sandT, fontWeight: 600,
+                    marginBottom: "0.9rem" }}>
+        Your season
+      </div>
+      <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.95rem,6.6vw,2.6rem)",
+                   fontWeight: 400, color: pal.ink, lineHeight: 1.14,
+                   letterSpacing: "-0.03em", margin: "0 0 0.85rem", textWrap: "balance" }}>
+        {season.modules.length === 8 ? "Eight" : season.modules.length} chapters, and{" "}
+        <span style={{ color: warmT, fontStyle: "italic",
+                       whiteSpace: "nowrap" }}>{matchMeta.name}</span>{" "}
+        at the end of them.
+      </h2>
+      <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
+                  lineHeight: 1.7, margin: "0 0 1.5rem", maxWidth: "38rem" }}>
+        {fromLadder ? `${fromLadder} ` : ""}{order}{weakLine ? ` And ${weakLine}.` : ""}{" "}
+        The other fourteen stay open the whole time; this is the order I would
+        take them in, not a gate.
+      </p>
+
+      {/* THREE FACTS, COUNTED RATHER THAN CLAIMED.
+          A plan that says only "eight chapters" is a number the reader cannot
+          weigh. How many skills it actually contains and how much of the
+          catalogue it crosses are both known exactly, so they are printed:
+          a season you can size is a season you can decide about. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.55rem",
+                    marginBottom: "2.2rem" }}>
+        {stats.map(st => (
+          <span key={st.k}
+            style={{ display: "inline-flex", alignItems: "baseline", gap: "0.42rem",
+                     fontFamily: MONO, fontSize: "0.86rem", letterSpacing: "0.1em",
+                     textTransform: "uppercase", fontWeight: 600,
+                     color: st.col, background: `${st.raw}14`,
+                     borderStyle: "solid", borderWidth: 1, borderColor: `${st.raw}33`,
+                     borderRadius: 999, padding: "0.5rem 0.9rem" }}>
+            <b style={{ fontSize: "0.92rem", fontWeight: 700 }}>{st.n}</b>
+            {st.k}
+          </span>
+        ))}
+      </div>
+
+      <Block label="The opening" note="three that start where you stopped"
+             col={sageT} T={T} ns={opening} start={0} />
+      <Block label="The build" note="four that stand on the opening"
+             col={sandT} T={T} ns={build} start={opening.length} />
+      <Block label="The match" note="what the other seven are for"
+             col={warmT} T={T} ns={[match]} start={opening.length + build.length} big />
+
+      {/* A PLAN WITH NO END CONDITION IS A LIST WITH A FULL STOP.
+          The season said where to start and what order to go in and never
+          said how anybody would know they had arrived, which is the one
+          thing that turns eight chapters into a season. */}
+      <p style={{ margin: "-1.1rem 0 2.1rem", paddingLeft: "0.1rem",
+                  fontSize: "1.04rem", color: pal.ink2, lineHeight: 1.7,
+                  maxWidth: "36rem" }}>
+        The season is over the day you can open{" "}
+        <b style={{ color: warmT, fontWeight: 700 }}>{matchMeta.name}</b>{" "}
+        and not be out of your depth.
+      </p>
+
+      {/* The one thing that is reachable tonight. A season with no first move
+          is a wish, and the gap between a plan and a first session is where
+          almost every plan dies. */}
+      <div style={{ borderStyle: "solid",
+                    borderTopWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
+                    borderTopColor: pal.bdr, borderRightColor: pal.bdr,
+                    borderBottomColor: pal.bdr,
+                    borderLeftWidth: 5, borderLeftColor: warmT,
+                    borderRadius: 18,
+                    background: `linear-gradient(100deg, ${pal.warm}18 0%, ${pal.warm}08 60%, ${pal.warm}00 100%)`,
+                    padding: "1.3rem 1.45rem", margin: "0.6rem 0 2rem" }}>
+        <div style={{ fontFamily: MONO, fontSize: "0.86rem", letterSpacing: "0.2em",
+                      textTransform: "uppercase", color: warmT, fontWeight: 600,
+                      marginBottom: "0.6rem" }}>
+          Tonight
+        </div>
+        <p style={{ margin: 0, fontFamily: SERIF, fontWeight: 400,
+                    fontSize: "clamp(1.18rem,4vw,1.4rem)", color: pal.ink,
+                    lineHeight: 1.45, letterSpacing: "-0.015em" }}>
+          Open <b style={{ fontWeight: 700 }}>{firstMeta.name}</b> and reach the end
+          of it. One sitting, and the first target is done.
+        </p>
+      </div>
+
+      <PiPanel T={T} mood="challenge" size={62} wait text={closing} />
+
+      {/* TWO DOORS, THE SAME SIZE, IN TWO COLOURS.
+          It was one filled button, one outlined button and an underlined
+          link, which is three weights for what are really two choices.
+          Simone asked for two equal doors, and the only thing that separates
+          them now is which colour they are. */}
+      <div style={{ display: "grid", gap: "0.8rem", marginTop: "2.2rem",
+                    gridAutoRows: "1fr",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(17rem, 100%), 1fr))" }}>
+        <Btn T={T} tone="warm" wide onClick={() => onStart(first)}>
+          Start with {firstMeta.name}
+        </Btn>
+        <Btn T={T} tone="sage" wide onClick={() => onStart(null)}>
+          Take me to the chapters
+        </Btn>
+      </div>
+      <div style={{ marginTop: "1.2rem", display: "flex", justifyContent: "center",
+                    gap: "1.4rem", flexWrap: "wrap" }}>
+        <button onClick={onRedo}
+          style={{ background: "none", border: "none", color: pal.ink2,
+                   fontSize: "0.98rem", cursor: "pointer", textDecoration: "underline",
+                   textUnderlineOffset: "3px", fontFamily: "inherit",
+                   minHeight: 46, padding: "0.5rem 0.6rem" }}>
+          Change an answer
+        </button>
+      </div>
+      {pendingMeta && (
+        <div style={{ marginTop: "0.2rem", textAlign: "center" }}>
+          <button onClick={() => onStart(pending)}
             style={{ background: "none", border: "none", color: pal.ink2,
-                     fontSize: "0.78rem", cursor: "pointer", textDecoration: "underline",
-                     textUnderlineOffset: "3px", fontFamily: "inherit" }}>
-            Skip for now
+                     fontSize: "0.98rem", cursor: "pointer", textDecoration: "underline",
+                     textUnderlineOffset: "3px", fontFamily: "inherit",
+                     minHeight: 46, padding: "0.5rem 0.6rem" }}>
+            Or open {pendingMeta.name}, the one you pressed
           </button>
         </div>
       )}
+    </motion.div>
+  )
+}
 
-      <AnimatePresence mode="wait">
-        <motion.div key={step}
-          initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.25 }}>
-          <p style={{ fontFamily: "'Fraunces',serif", fontSize: "1.5rem", fontWeight: 400,
-                      color: pal.ink, lineHeight: 1.5, marginBottom: "0.5rem" }}>
-            {q.q}
-          </p>
-          <p style={{ fontSize: "0.9rem", color: pal.ink2, marginBottom: "1.5rem" }}>{q.sub}</p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-            {q.options.map((opt, i) => (
-              <motion.button key={opt.id}
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.07 }}
-                whileHover={{ scale: 1.015, x: 5 }} whileTap={{ scale: 0.98 }}
-                onClick={() => pick(opt.id)}
-                style={{ background: pal.card, border: `1.5px solid ${pal.bdr}`,
-                         borderRadius: 12, padding: "1rem 1.3rem",
-                         textAlign: "left", cursor: "pointer",
-                         display: "flex", alignItems: "center", gap: "1rem",
-                         transition: "border-color 0.15s" }}>
-                <div style={{ width: 36, height: 36, borderRadius: "50%",
-                              background: pal.bg2, border: `1px solid ${pal.bdr}`,
-                              display: "flex", alignItems: "center", justifyContent: "center",
-                              fontFamily: "'DM Mono',monospace", fontSize: "0.75rem",
-                              color: pal.warm, flexShrink: 0, fontWeight: 600 }}>
-                  {String.fromCharCode(65 + i)}
-                </div>
-                <div>
-                  <div style={{ fontSize: "0.97rem", fontWeight: 500, color: pal.ink,
-                                marginBottom: "0.15rem" }}>{opt.label}</div>
-                  <div style={{ fontSize: "0.82rem", color: pal.ink2 }}>{opt.desc}</div>
-                </div>
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-      </AnimatePresence>
+function Block({ label, note, col, T, ns, big, start = 0 }) {
+  const { pal, dark } = T
+  return (
+    <div style={{ marginBottom: big ? "2.1rem" : "1.8rem" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
+                    marginBottom: "0.85rem", flexWrap: "wrap" }}>
+        <span style={{ fontFamily: MONO, fontSize: "0.88rem", letterSpacing: "0.17em",
+                       textTransform: "uppercase", color: col, fontWeight: 600 }}>
+          {label}
+        </span>
+        <span aria-hidden="true"
+              style={{ height: 2, width: "1.5rem", background: col, opacity: 0.6,
+                       borderRadius: 2 }} />
+        <span style={{ fontSize: "0.98rem", color: pal.ink2 }}>{note}</span>
+      </div>
+
+      {/* One column, not a grid. Two columns put chapter three under chapter
+          one and left a hole beside it, and more than that: a plan read left
+          to right and then wrapped does not say in which order the chapters
+          come, which is the only thing a plan is for. */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+        {ns.map((n, i) => {
+          const m = CHAPTERS[n]
+          if (!m) return null
+          const c = textSafe(CAT_COLOR[m.cat] || "#8b5e3c", dark)
+          return (
+            <motion.div key={n}
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.06 * i }}
+              style={{ display: "flex", alignItems: "center", gap: "1rem",
+                       background: big
+                         ? `linear-gradient(100deg, ${pal.warm}1c 0%, ${pal.warm}0a 65%, ${pal.warm}00 100%)`
+                         : pal.card,
+                       borderStyle: "solid",
+                       borderTopWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
+                       borderTopColor: pal.bdr, borderRightColor: pal.bdr,
+                       borderBottomColor: pal.bdr,
+                       borderLeftWidth: 5, borderLeftColor: c,
+                       borderRadius: 15, padding: big ? "1.4rem 1.35rem" : "1rem 1.1rem" }}>
+
+              {/* The position in the season, not the chapter number. Those are
+                  two different numbers and the card carries both: this one
+                  says when, the mono line underneath says which.
+                  Outlined rather than filled: a filled node puts white on
+                  sand and white on warm at ten pixels, which measures 2.6:1
+                  and 3.9:1, and a number nobody can read is not a number. */}
+              <span aria-hidden="true"
+                style={{ width: big ? 42 : 32, height: big ? 42 : 32, borderRadius: "50%",
+                         flexShrink: 0, display: "flex", alignItems: "center",
+                         justifyContent: "center", color: col,
+                         borderStyle: "solid", borderWidth: 1.5, borderColor: col,
+                         background: `${col}16`, fontWeight: 600,
+                         fontFamily: MONO, fontSize: big ? "1rem" : "0.88rem" }}>
+                {big ? "⚑" : start + i + 1}
+              </span>
+
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontFamily: SERIF,
+                               fontSize: big ? "clamp(1.4rem,4.6vw,1.62rem)" : "1.16rem",
+                               fontWeight: 600, color: pal.ink, lineHeight: 1.28,
+                               letterSpacing: "-0.015em" }}>
+                  {m.name}
+                </span>
+                <span style={{ display: "block", fontFamily: MONO, fontSize: "0.82rem",
+                               letterSpacing: "0.13em", textTransform: "uppercase",
+                               fontWeight: 600, color: c, marginTop: "0.3rem" }}>
+                  {String(n).padStart(2, "0")} &middot; {m.cat}
+                </span>
+              </span>
+
+              <span aria-hidden="true"
+                    style={{ fontSize: big ? "2rem" : "1.35rem", flexShrink: 0 }}>
+                {m.icon}
+              </span>
+            </motion.div>
+          )
+        })}
+      </div>
     </div>
   )
 }

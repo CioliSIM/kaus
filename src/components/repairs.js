@@ -72,6 +72,14 @@ export const REPAIRS = {
       kind: "signline",
       expr: "(x − 2)²",
       factors: [{ text: "x − 2", root: 2 }, { text: "x − 2", root: 2 }],
+      // THE TASK ASKED FOR A PLACE THE LINE DID NOT HAVE.
+      // The line is drawn from the roots, which here are both 2, so it ran
+      // from −0.4 to 4.4 while the first sentence of the task says to drag
+      // x to −2. The reader could push the dot to the end of the line and
+      // never reach the number they were told to stand on, which is the
+      // worst thing a machine can do: it makes the instruction look wrong
+      // when the instruction is the whole point of the belief.
+      domain: [-3.6, 4.6],
       task: {
         want: "zero",
         say: "Drag x to −2 first and read the value. Then find where it is really zero.",
@@ -104,7 +112,7 @@ export const REPAIRS = {
       "You find where the expression is positive, spot one stretch, and stop.",
       "The answer you give is true, and it is half the solution.",
     ],
-    watch: "Outside the roots is two pieces joined by 'or', not one.",
+    watch: "Outside the roots is two pieces joined by ‘or’, not one.",
     machine: {
       kind: "signline",
       expr: "(x + 1)(x − 4)",
@@ -112,7 +120,7 @@ export const REPAIRS = {
       task: {
         want: "positive",
         say: "Find a positive value. Then find a second one that is nowhere near the first.",
-        then: "There are two separate regions, x < −1 and x > 4, and no single interval contains both without also containing the dip in the middle. That is why the answer needs an 'or'.",
+        then: "There are two separate regions, x < −1 and x > 4, and no single interval contains both without also containing the dip in the middle. That is why the answer needs an ‘or’.",
       },
     },
   },
@@ -130,17 +138,17 @@ export const REPAIRS = {
       task: {
         want: "zero",
         say: "Stand exactly on a root and read the product.",
-        then: "It is 0. Not 'nearly 0', not 'the edge of positive'. So > 0 cannot have it and ≥ 0 can. The root marks the edge of the region rather than living inside it.",
+        then: "It is 0. Not ‘nearly 0', not ‘the edge of positive’. So > 0 cannot have it and ≥ 0 can. The root marks the edge of the region rather than living inside it.",
       },
     },
   },
 
   "nonneg-confused-with-nonpos": {
     chain: [
-      "A square is never negative, so you treat 'square ≤ 0' as a condition nothing can fail.",
+      "A square is never negative, so you treat ‘square ≤ 0' as a condition nothing can fail.",
       "The answer comes back as all real numbers, when it is a single point.",
     ],
-    watch: "Never negative means always at or above zero, so 'at or below zero' can only be met where the two meet.",
+    watch: "Never negative means always at or above zero, so ‘at or below zero’ can only be met where the two meet.",
     machine: {
       kind: "signline",
       expr: "(x − 2)²",
@@ -148,7 +156,7 @@ export const REPAIRS = {
       task: {
         want: "zero",
         say: "Find every x where this is at or below zero. Try a few first.",
-        then: "Everywhere except x = 2 it is strictly positive, so 'at or below zero' is satisfied at exactly one point. 'Never negative' and 'always ≤ 0' are opposite claims, and only one of them is about this expression.",
+        then: "Everywhere except x = 2 it is strictly positive, so ‘at or below zero’ is satisfied at exactly one point. ‘Never negative’ and ‘always ≤ 0' are opposite claims, and only one of them is about this expression.",
       },
     },
   },
@@ -230,7 +238,7 @@ export const REPAIRS = {
 
   "delta-zero-vs-negative": {
     chain: [
-      "Δ = 0 and Δ < 0 both read as 'no useful roots', so they collapse into one case.",
+      "Δ = 0 and Δ < 0 both read as ‘no useful roots’, so they collapse into one case.",
       "The answer then loses, or keeps, exactly one value more than it should.",
     ],
     watch: "Δ = 0 reaches zero at one point. Δ < 0 never reaches it.",
@@ -241,7 +249,7 @@ export const REPAIRS = {
       task: {
         kind: "delta", want: "=0",
         say: "Find the exact c where the curve just kisses the axis, and hold it there.",
-        then: "Here the expression is 0 at one single x, so 'never positive' and 'never zero' stop agreeing. One more nudge of c and that point disappears. The two cases differ by one number, and one number is enough to change the answer.",
+        then: "Here the expression is 0 at one single x, so ‘never positive’ and ‘never zero’ stop agreeing. One more nudge of c and that point disappears. The two cases differ by one number, and one number is enough to change the answer.",
       },
     },
   },
@@ -266,10 +274,10 @@ export const REPAIRS = {
 
   "delta-condition-reversed": {
     chain: [
-      "'Always positive' sounds like a strong condition, so it gets the strong-looking Δ > 0.",
+      "‘Always positive’ sounds like a strong condition, so it gets the strong-looking Δ > 0.",
       "But Δ > 0 is exactly the case that crosses, and anything that crosses goes negative somewhere.",
     ],
-    watch: "Never touching the axis is Δ < 0, and that is what 'always positive' asks for.",
+    watch: "Never touching the axis is Δ < 0, and that is what ‘always positive’ asks for.",
     machine: {
       kind: "parabola",
       start: { a: 1, b: 2, c: -2 },
@@ -278,7 +286,7 @@ export const REPAIRS = {
       task: {
         kind: "region", want: "everything",
         say: "Make the shaded band cover the whole axis: positive for every single x.",
-        then: "Check Δ now. It is negative, and it had to be: the moment Δ is positive the curve crosses, and on one side of that crossing the expression is negative. 'Always positive' and 'no real roots' are the same sentence.",
+        then: "Check Δ now. It is negative, and it had to be: the moment Δ is positive the curve crosses, and on one side of that crossing the expression is negative. ‘Always positive’ and ‘no real roots’ are the same sentence.",
       },
     },
   },
@@ -326,7 +334,7 @@ export const REPAIRS = {
       "x² + 1 < 0 is treated as an ordinary inequality with an interval waiting at the end.",
       "An interval gets invented, because the question looked like it had one.",
     ],
-    watch: "A square is never below zero, so x² + 1 is never below one. 'No solution' is a real answer.",
+    watch: "A square is never below zero, so x² + 1 is never below one. ‘No solution’ is a real answer.",
     machine: {
       kind: "parabola",
       start: { a: 1, b: 0, c: -4 },
@@ -343,7 +351,7 @@ export const REPAIRS = {
   "minimum-counts-as-below": {
     chain: [
       "The smallest value of the expression is found correctly.",
-      "Smallest gets read as 'small enough', and the point where it happens is handed back as the solution.",
+      "Smallest gets read as ‘small enough’, and the point where it happens is handed back as the solution.",
     ],
     watch: "Smallest is not the same as small enough. The minimum of x² + 4 is 4.",
     machine: {
@@ -361,7 +369,7 @@ export const REPAIRS = {
 
   "confuses-x-with-y": {
     chain: [
-      "'The expression is positive' is read as a statement about x.",
+      "‘The expression is positive’ is read as a statement about x.",
       "Negative inputs get ruled out of an answer they belong to.",
     ],
     watch: "x is the input and the expression is the output. They are free to disagree.",
@@ -435,7 +443,7 @@ export const REPAIRS = {
 
   "vieta-swaps-sum-and-product": {
     chain: [
-      "Sum and product are both recalled as 'something to do with the coefficients'.",
+      "Sum and product are both recalled as ‘something to do with the coefficients’.",
       "Whichever one is needed gets taken off whichever coefficient is nearest.",
     ],
     watch: "The sum comes from b, the product from c. They sit in different places because they do different jobs.",

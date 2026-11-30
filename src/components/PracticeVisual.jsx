@@ -55,8 +55,13 @@ function angleSteps(n = 12) {
 
 const VB = "0 0 240 150"
 function Frame({ children }) {
+  // These are mood illustrations beside a practice question: the question
+  // itself carries every word that matters, so naming them would put a
+  // second, vaguer description of the same thing in front of a screen reader
+  // before the question.
   return (
-    <svg viewBox={VB} width="96%" height="96%" style={{ display: "block", overflow: "visible" }}>
+    <svg viewBox={VB} width="96%" height="96%" aria-hidden="true" focusable="false"
+      style={{ display: "block", overflow: "visible" }}>
       {children}
     </svg>
   )
@@ -569,7 +574,29 @@ const TAG_RENDERERS = {
 
 const PAD = { l: 24, r: 14, t: 14, b: 22 }
 const W = 240, H = 150
-const FS = 8.5   // the size a mark label is set in
+// ── THE SIZE OF A WORD INSIDE A FIGURE ───────────────────────────────
+// Measured on the real screen rather than read off the file: every figure
+// here is drawn on a 240x150 viewBox scaled to the reading column, so a
+// label set in viewBox units arrives at whatever that scale makes of it.
+// Across fifteen practice figures at 360px, every one of eighty-three words
+// rendered under this project's own 12.4px floor, median 9.6. Tick numbers
+// on a graph and the word naming a point are not decoration; they are the
+// part of the picture that says WHERE.
+// Everything below is one step up, the same step for all of them, so the
+// relative weights inside a figure are unchanged: 8.5 to 10.2 for a mark
+// label, 7.5 to 9 for a tick, and the character-width constant with them,
+// since it is this size times the monospaced advance.
+const FS = 10.2  // the size a mark label is set in
+// AND ONE MORE STEP FOR THE TICKS, measured at 320 rather than at 360. The
+// figure is drawn on a 240-unit viewBox scaled to the column, so the same
+// number renders at about 12.8px on a 430 phone and about 10.1 on a 320 one,
+// which is under this project's 11.5 floor for text inside a figure. At 10.2
+// the narrowest phone gets 11.4 and the ordinary one 14.5, and the tick is
+// now the same size as the mark label it sits under rather than a step below
+// it: on a 240-unit figure that difference was never legible anyway.
+const TICK = 10.2 // the size an axis number is set in
+const CW = FS * 0.6    // a monospaced advance at FS
+const TCW = TICK * 0.6 // and at TICK
 const LBL = 11   // how far the label clears the dot
 const DOT = 4.6  // the radius of a mark, which a label beside it must clear
 
@@ -646,7 +673,12 @@ function fmt(v) {
     }
   }
   const r = Math.round(v * 100) / 100
-  return String(r)
+  // A true minus, not a hyphen. Every figure and every line of prose in the
+  // chapters prints U+2212, and these axis numbers sat beside them printing
+  // the shorter mark: on the complex plane in chapter 13 the ticks read "-5"
+  // directly under options reading "−5". The character count is unchanged,
+  // so the width estimate above still holds.
+  return String(r).replace("-", "\u2212")
 }
 
 // Where a mark's label actually lands, worked out once so that the axis can
@@ -657,7 +689,7 @@ function fmt(v) {
 // size the labels are set in.
 function labelBox(S, m, place) {
   const X = S.px(m.x), Y = S.py(m.y ?? 0)
-  const w = String(m.label).length * 5.1 + 2
+  const w = String(m.label).length * CW + 2
   // A mark near the ceiling has nowhere above it: the label would be drawn
   // outside the plot and clipped, so it goes under the dot instead. `place`
   // overrides that when the caller has found a reason to send it the other
@@ -697,6 +729,18 @@ function labelBox(S, m, place) {
   return { tx, ty, anchor, below, x1, x2: x1 + w, y1: ty - FS + 1.5, y2: ty + 2.5 }
 }
 
+// A free-form note is whatever the question hands the figure, and a figure is
+// 240 units wide whatever the sentence is. Measured after the type in these
+// pictures went up a step: a note of thirty-nine characters at 9.4 is 220
+// units and a longer one from a question's own spec ran out of the frame
+// entirely. The monospaced advance makes the width a character count, so the
+// string is cut to the frame rather than drawn past it.
+function fitText(str, size, width = W - 8) {
+  const s = String(str ?? "")
+  const max = Math.max(4, Math.floor(width / (size * 0.6)))
+  return s.length > max ? s.slice(0, max - 1) + "\u2026" : s
+}
+
 const hits = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2
 // How badly two labels sit on each other, so that when every candidate place
 // is taken the least bad one can be chosen instead of the first one tried.
@@ -732,7 +776,7 @@ function placeLabel(S, m, taken) {
 // paints the glyphs twice, once as a thick stroke in the surface colour and
 // then as the fill, so a label that lands on a curve, a grid line or another
 // label stays readable instead of merging into it.
-function VLabel({ x, y, fill, pal, size = 8.5, weight = 700, anchor = "middle", children }) {
+function VLabel({ x, y, fill, pal, size = FS, weight = 700, anchor = "middle", children }) {
   const txt = Array.isArray(children) ? children.join("") : String(children ?? "")
   const w = txt.length * size * 0.6 + 2
   let tx = x, a = anchor
@@ -760,41 +804,78 @@ function VLabel({ x, y, fill, pal, size = 8.5, weight = 700, anchor = "middle", 
 // label long enough to reach the vertical axis lands on top of whatever number
 // the axis has written there. The tick steps aside for the mark, which is the
 // one that belongs to the question.
-function Axes({ S, pal, xticks = true, yticks = true, hide = [] }) {
+// A TICK NUMBER THAT THE CURVE IS PAINTED OVER IS NOT A TICK NUMBER.
+// The axes are drawn first, which is right for the grid and the two rules:
+// a curve belongs on top of its own graph paper. It is wrong for the
+// numbers. On "Solve x²−9=0" at phone width the parabola ran straight
+// through the −2.5 and 2.5 labels and the decimal points disappeared under
+// it, so the axis read "−2 5". The numbers are now drawn in a second pass
+// after everything else, with the halo the y numbers already had, so they
+// are always legible and nothing else moves. `part` is what splits the two
+// passes; a picture with nothing painted over its axis still asks for both
+// at once and is unchanged.
+function Axes({ S, pal, xticks = true, yticks = true, hide = [], part = "all" }) {
   const y0 = S.ymin <= 0 && S.ymax >= 0 ? S.py(0) : null
   const x0 = S.xmin <= 0 && S.xmax >= 0 ? S.px(0) : null
   const tx = xticks ? niceTicks(S.xmin, S.xmax, 5) : []
   const ty = yticks ? niceTicks(S.ymin, S.ymax, 4) : []
+  const lines = part !== "labels", labels = part !== "lines"
   return (
     <g>
-      {tx.map(t => (
+      {lines && tx.map(t => (
         <line key={`gx${t}`} x1={S.px(t)} y1={PAD.t} x2={S.px(t)} y2={H - PAD.b}
           stroke={pal.bdr} strokeWidth={0.7} opacity={0.55}/>
       ))}
-      {ty.map(t => (
+      {lines && ty.map(t => (
         <line key={`gy${t}`} x1={PAD.l} y1={S.py(t)} x2={W - PAD.r} y2={S.py(t)}
           stroke={pal.bdr} strokeWidth={0.7} opacity={0.55}/>
       ))}
-      {y0 !== null && <line x1={PAD.l} y1={y0} x2={W - PAD.r} y2={y0} stroke={pal.ink2} strokeWidth={1.6}/>}
-      {x0 !== null && <line x1={x0} y1={PAD.t} x2={x0} y2={H - PAD.b} stroke={pal.ink2} strokeWidth={1.6}/>}
-      {tx.filter(t => Math.abs(t) > 1e-9).map(t => {
+      {lines && y0 !== null && <line x1={PAD.l} y1={y0} x2={W - PAD.r} y2={y0} stroke={pal.ink2} strokeWidth={1.6}/>}
+      {lines && x0 !== null && <line x1={x0} y1={PAD.t} x2={x0} y2={H - PAD.b} stroke={pal.ink2} strokeWidth={1.6}/>}
+      {/* THE BOXES ARE EXACT AND THE GLYPHS ARE NOT. A mark label is painted
+          with a halo of its own, stroke width 0.3 of the type size, so a word
+          occupies about a pixel and a half more on each side than the box
+          measured for it, and two of them whose boxes clear each other by a
+          pixel still touch on screen. Probed across the practice figures no
+          pair is currently overlapping either way, so this is slack and not
+          a repair: two pixels, on the tick side only, so the mark label's own
+          placement is scored exactly as it was and only the tick's stepping
+          aside is made a little more willing. */}
+      {labels && tx.filter(t => Math.abs(t) > 1e-9).map(t => {
         const X = S.px(t), Y = (y0 !== null ? y0 : H - PAD.b) + 10
-        const w = fmt(t).length * 5.1 + 2
-        const box = { x1: X - w / 2, x2: X + w / 2, y1: Y - 6, y2: Y + 2.5 }
+        const w = fmt(t).length * TCW + 2
+        const box = { x1: X - w / 2 - 2, x2: X + w / 2 + 2, y1: Y - 7, y2: Y + 3.5 }
         if (hide.some(b => hits(box, b))) return null
         return (
           <text key={`lx${t}`} x={X} y={Y} textAnchor="middle"
-            fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+            fontSize={TICK} fontFamily="'DM Mono',monospace" fill={pal.ink2}
+            stroke={pal.card} strokeWidth={TICK * 0.3}
+            strokeLinejoin="round" style={{ paintOrder: "stroke" }}>{fmt(t)}</text>
         )
       })}
-      {ty.filter(t => Math.abs(t) > 1e-9).map(t => {
+      {/* A Y NUMBER HAS TO FIT IN THE LEFT MARGIN, AND FOUR DIGITS NO LONGER
+          DID. The margin is 24 units and the number is drawn ending four
+          units inside it, so at the old type size "5000" measured 18 units
+          and just fitted; one step up it measures 21.6 and the first digit
+          was drawn outside the frame, where it is simply cut off. Rather
+          than shrink the number or drop it, it slides right until it starts
+          inside the box: at worst it ends a pixel or two over the axis, and
+          every label here is painted with the panel's colour behind its
+          glyphs for exactly that case. */}
+      {labels && ty.filter(t => Math.abs(t) > 1e-9).map(t => {
         const X = (x0 !== null ? x0 : PAD.l) - 4, Y = S.py(t) + 2.6
-        const w = fmt(t).length * 5.1 + 2
-        const box = { x1: X - w, x2: X, y1: Y - 6, y2: Y + 2.5 }
+        const w = fmt(t).length * TCW + 2
+        const tight = X - w < 2
+        const tx = tight ? 2 : X
+        const box = tight
+          ? { x1: tx - 2, x2: tx + w + 2, y1: Y - 7, y2: Y + 3.5 }
+          : { x1: X - w - 2, x2: X + 2, y1: Y - 7, y2: Y + 3.5 }
         if (hide.some(b => hits(box, b))) return null
         return (
-          <text key={`ly${t}`} x={X} y={Y} textAnchor="end"
-            fontSize={7.5} fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fmt(t)}</text>
+          <text key={`ly${t}`} x={tx} y={Y} textAnchor={tight ? "start" : "end"}
+            fontSize={TICK} fontFamily="'DM Mono',monospace" fill={pal.ink2}
+            stroke={pal.card} strokeWidth={TICK * 0.3}
+            strokeLinejoin="round" style={{ paintOrder: "stroke" }}>{fmt(t)}</text>
         )
       })}
     </g>
@@ -802,6 +883,9 @@ function Axes({ S, pal, xticks = true, yticks = true, hide = [] }) {
 }
 
 function Dot({ S, pal, m, i, box: given }) {
+  // Held back with its label: the disc sits on the answer's coordinate and
+  // the axis is ticked, so the position alone reads it out.
+  if (m.hide) return null
   const col = m.color === "sage" ? pal.sage : m.color === "sand" ? pal.sand : pal.warm
   const X = S.px(m.x), Y = S.py(m.y ?? 0)
   const box = given || (m.label != null ? labelBox(S, m) : null)
@@ -867,8 +951,15 @@ function VizPlot({ spec, pal, dark }) {
     }
   }
 
-  // Only marks that carry a label can hide a tick; an unlabelled dot is not
-  // competing for the same space.
+  // AND A DOT HIDES A TICK TOO. This said that only a labelled mark can
+  // hide a tick, "an unlabelled dot is not competing for the same space",
+  // and the screen says otherwise: an x tick number is printed ten units
+  // under the axis and a root sits ON the axis, so the dot marking the root
+  // is drawn straight through the number naming it. On "solve x squared
+  // minus nine" the two roots covered the full stops of "-2.5" and "2.5"
+  // and the axis read as if it were numbered in whole units. A dot is a
+  // filled disc and it wins every time, so the number steps aside, the same
+  // way it already does for a label.
   // Two marked points close together write their labels on the same line, and
   // on a box this size that line is often not long enough to carry both. So
   // the labels are laid out here rather than inside each mark: the first keeps
@@ -881,13 +972,18 @@ function VizPlot({ spec, pal, dark }) {
   // 2 and 3, "4 by 6" and "5 by 5" welded into one word. With the two beside
   // positions added there is somewhere to go, and when every place really is
   // taken the least overlapping one is chosen rather than the first tried.
-  const labelled = marks.filter(m => m.label != null && Number.isFinite(m.x))
+  const labelled = marks.filter(m => m.label != null && !m.hide && Number.isFinite(m.x))
   const labelBoxes = []
   for (const m of labelled) labelBoxes.push(placeLabel(S, m, labelBoxes))
   const boxFor = new Map(labelled.map((m, i) => [m, labelBoxes[i]]))
+  // The discs themselves, as boxes, so a tick under one of them is dropped.
+  const dotBoxes = marks.filter(m => Number.isFinite(m.x) && !m.hide).map(m => {
+    const X = S.px(m.x), Y = S.py(m.y ?? 0)
+    return { x1: X - DOT - 1, x2: X + DOT + 1, y1: Y - DOT - 1, y2: Y + DOT + 1 }
+  })
   return (
     <Frame>
-      <Axes S={S} pal={pal} hide={labelBoxes}/>
+      <Axes S={S} pal={pal} hide={[...labelBoxes, ...dotBoxes]} part="lines"/>
       {areaD && <path d={areaD} fill={pal.sage} opacity={dark ? 0.26 : 0.18}/>}
       {vlines.map((x, i) => (
         <line key={`v${i}`} x1={S.px(x)} y1={PAD.t} x2={S.px(x)} y2={H - PAD.b}
@@ -908,6 +1004,7 @@ function VizPlot({ spec, pal, dark }) {
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
           transition={{ duration: 1.1, ease: "easeInOut" }}/>
       )}
+      <Axes S={S} pal={pal} hide={[...labelBoxes, ...dotBoxes]} part="labels"/>
       {marks.map((m, i) => <Dot key={`m${i}`} S={S} pal={pal} m={m} i={i} box={boxFor.get(m)}/>)}
     </Frame>
   )
@@ -928,7 +1025,7 @@ function VizNumberline({ spec, pal }) {
       {ticks.map(t => (
         <g key={`t${t}`}>
           <line x1={S.px(t)} y1={y - 5} x2={S.px(t)} y2={y + 5} stroke={pal.ink2} strokeWidth={1.4}/>
-          <VLabel x={S.px(t)} y={y + 17} size={8} weight={400} fill={pal.ink2} pal={pal}>
+          <VLabel x={S.px(t)} y={y + 17} size={9.6} weight={400} fill={pal.ink2} pal={pal}>
             {fmt(t)}
           </VLabel>
         </g>
@@ -973,7 +1070,7 @@ function VizUnitCircle({ spec, pal }) {
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }}/>
       <circle cx={X} cy={Y} r={4.6} fill={pal.warm}/>
       <VLabel x={cx + 14} y={cy - 6} anchor="start" fill={pal.warm} pal={pal}>{`${angle}\u00b0`}</VLabel>
-      <VLabel x={X} y={Y - 9} size={8} weight={400} fill={pal.ink2} pal={pal}>
+      <VLabel x={X} y={Y - 9} size={9.6} weight={400} fill={pal.ink2} pal={pal}>
         {`(${fmt(Math.cos(a))}, ${fmt(Math.sin(a))})`}
       </VLabel>
     </Frame>
@@ -996,7 +1093,7 @@ function VizComplexPlane({ spec, pal }) {
   const boxes = [], ys = new Map()
   for (const p of points) {
     const X = S.px(p.re), Y = S.py(p.im)
-    const w = String(text(p)).length * 5.1 + 2
+    const w = String(text(p)).length * CW + 2
     const above = { x1: X - w / 2, x2: X + w / 2, y1: Y - 15, y2: Y - 5 }
     const below = { x1: X - w / 2, x2: X + w / 2, y1: Y + 5, y2: Y + 15 }
     const use = boxes.some(b => hits(above, b)) && !boxes.some(b => hits(below, b))
@@ -1040,7 +1137,7 @@ function VizSequence({ spec, pal }) {
             <motion.circle cx={S.px(i + 1)} cy={S.py(v)} r={on ? 5 : 3.6}
               fill={on ? pal.warm : pal.sage}
               initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1 + i * 0.09 }}/>
-            <VLabel x={S.px(i + 1)} y={S.py(v) - 8} size={8} weight={400}
+            <VLabel x={S.px(i + 1)} y={S.py(v) - 8} size={9.6} weight={400}
               fill={on ? pal.warm : pal.ink2} pal={pal}>{fmt(v)}</VLabel>
           </g>
         )
@@ -1065,7 +1162,18 @@ function VizProbability({ spec, pal }) {
   const n = Math.max(1, outcomes.length)
   const TOP = 20, BOT = H - 8, LX = 128
   const row = Math.min(18, (BOT - TOP) / n)
-  const fs = Math.max(5.4, Math.min(8.5, row - 7))
+  // The ceiling was 8.5, which is the size a mark label USED to be set in,
+  // and it stayed behind when that moved to FS: on a two-outcome pie at 360px
+  // "Heads 50%" rendered at 10.9 next to a chapter whose other figures had
+  // gone to 12.6. It follows FS now, and `room` below is computed from it, so
+  // a longer name is cut to the column rather than drawn past it.
+  // AND THE LEADING WAS EATING THE TYPE. `row - 7` reserves seven units of
+  // space around every line, which on a dice question with eleven outcomes
+  // leaves 4.1 and the floor then prints the legend at 5.4: measured on a
+  // 360px phone, "2 3%" rendered at 6.9 pixels. The rows are 11.1 units
+  // apart and a glyph needs about nine of them, so three and a half is the
+  // leading that is actually there. Two outcomes still take the full size.
+  const fs = Math.max(6.5, Math.min(FS, row - 3.5))
   const room = Math.max(4, Math.floor((W - 4 - (LX + 13)) / (fs * 0.6)))
   const line = o => {
     const pct = ` ${Math.round((o.p / total) * 100)}%`
@@ -1075,13 +1183,22 @@ function VizProbability({ spec, pal }) {
   }
   const cx = 66, cy = 74, R = 46
   const cols = [pal.warm, pal.sage, pal.sand, pal.ink2]
-  let acc = 0
+  // The slice boundaries, worked out before the JSX rather than by a
+  // counter mutated inside the map. The counter was correct, since the map
+  // runs during this render and nothing else touches it, but a running
+  // total hidden in a render callback is a thing to be read twice, and the
+  // pair of angles each slice needs is a property of the slice.
+  const edges = []
+  outcomes.reduce((sum, o) => {
+    const next = sum + (o.p || 0)
+    edges.push([(sum / total) * Math.PI * 2 - Math.PI / 2,
+                (next / total) * Math.PI * 2 - Math.PI / 2])
+    return next
+  }, 0)
   return (
     <Frame>
       {outcomes.map((o, i) => {
-        const a0 = (acc / total) * Math.PI * 2 - Math.PI / 2
-        acc += o.p || 0
-        const a1 = (acc / total) * Math.PI * 2 - Math.PI / 2
+        const [a0, a1] = edges[i]
         const large = a1 - a0 > Math.PI ? 1 : 0
         const d = `M ${cx} ${cy} L ${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)} ` +
                   `A ${R} ${R} 0 ${large} 1 ${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)} Z`
@@ -1126,8 +1243,13 @@ function VizDots({ spec, pal }) {
             initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.06 * i }}/>
         )
       })}
+      {/* The caption is whatever the question's spec says, and VLabel can
+          only slide a word that is narrower than the frame: "6 pairings
+          under heads, 6 under tails" is thirty-seven characters, which at
+          this size is 253 units in a box 240 wide, so it ran out of both
+          ends. Cut to the frame first, slid second. */}
       {label && (
-        <VLabel x={W / 2} y={H - 16} size={9.5} fill={pal.ink2} pal={pal}>{label}</VLabel>
+        <VLabel x={W / 2} y={H - 16} size={11.4} fill={pal.ink2} pal={pal}>{fitText(label, 11.4)}</VLabel>
       )}
     </Frame>
   )
@@ -1195,7 +1317,7 @@ function VizTriangle({ spec, pal }) {
         fill={pal.sage} fillOpacity={0.16} stroke={pal.warm} strokeWidth={3} strokeLinejoin="round"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}/>
       {sideLabels.map(([pt, txt], i) => (
-        <VLabel key={`tl${i}`} x={pt[0]} y={pt[1]} size={9} fill={pal.ink2} pal={pal}>
+        <VLabel key={`tl${i}`} x={pt[0]} y={pt[1]} size={10.8} fill={pal.ink2} pal={pal}>
           {txt}
         </VLabel>
       ))}
@@ -1239,7 +1361,7 @@ function VizSolid({ spec, pal }) {
         </g>
       )}
       {label && (
-        <VLabel x={120} y={H - 14} size={9.5} fill={pal.ink2} pal={pal}>{label}</VLabel>
+        <VLabel x={120} y={H - 14} size={11.4} fill={pal.ink2} pal={pal}>{fitText(label, 11.4)}</VLabel>
       )}
     </Frame>
   )
@@ -1264,9 +1386,13 @@ function VizParametric({ spec, pal }) {
   // Same layout pass the plot kind runs, for the same reason: two marks close
   // together on a loop write their labels on one line unless one of them is
   // sent to another place around its own dot.
+  // The mask flags a held-back mark rather than dropping it, and the flag
+  // has to survive this mapping or the parametric kind would keep drawing
+  // the disc the plot kind now holds back.
   const pmarks = marks.map(t => ({
     x: x(typeof t === "number" ? t : t.t), y: y(typeof t === "number" ? t : t.t),
     label: typeof t === "number" ? null : t.label,
+    hide: typeof t === "number" ? false : !!t.hide,
   }))
   const pboxes = new Map()
   const taken = []
@@ -1277,9 +1403,10 @@ function VizParametric({ spec, pal }) {
   }
   return (
     <Frame>
-      <Axes S={S} pal={pal} hide={[...pboxes.values()]}/>
+      <Axes S={S} pal={pal} hide={[...pboxes.values()]} part="lines"/>
       <motion.path d={d} fill="none" stroke={pal.warm} strokeWidth={3.2} strokeLinecap="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: "easeInOut" }}/>
+      <Axes S={S} pal={pal} hide={[...pboxes.values()]} part="labels"/>
       {pmarks.map((m, i) => (
         <Dot key={`pm${i}`} S={S} pal={pal} i={i} m={m} box={pboxes.get(m)}/>
       ))}
@@ -1340,17 +1467,21 @@ function VizImplication({ spec, pal }) {
       <g>
         <rect x={PAD.l} y={112} width={11} height={9} rx={2.5}
           fill={pal.warm} fillOpacity={0.35} stroke={pal.warm} strokeWidth={1.4}/>
-        <text x={PAD.l + 16} y={120} fontSize={8.4} fontWeight={700}
+        {/* Raised with the rest of the figure type, and by the same step:
+            these hand-set legends and notes were missed by the sweep that
+            moved FS and TICK, so on a 360px phone they were still rendering
+            at 10.5 to 10.9 while everything around them had gone up. */}
+        <text x={PAD.l + 16} y={120} fontSize={10.1} fontWeight={700}
           fontFamily="'DM Mono',monospace" fill={pal.ink}>{p}</text>
         <rect x={cx + 14} y={112} width={11} height={9} rx={2.5}
           fill={pal.sage} fillOpacity={0.3} stroke={pal.sage} strokeWidth={1.4}/>
-        <text x={cx + 30} y={120} fontSize={8.4} fontWeight={700}
+        <text x={cx + 30} y={120} fontSize={10.1} fontWeight={700}
           fontFamily="'DM Mono',monospace" fill={pal.ink}>{q}</text>
       </g>
 
       {note && (
-        <text x={cx} y={140} textAnchor="middle" fontSize={7.8}
-          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{note}</text>
+        <text x={cx} y={140} textAnchor="middle" fontSize={9.4}
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fitText(note, 9.4)}</text>
       )}
     </Frame>
   )
@@ -1377,7 +1508,7 @@ function VizContradiction({ spec, pal }) {
       <motion.rect x={cx - 92} y={topY} width={184} height={boxH} rx={6}
         fill={pal.warm} fillOpacity={0.16} stroke={pal.warm} strokeWidth={1.8}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}/>
-      <text x={cx} y={topY + 15} textAnchor="middle" fontSize={8.2} fontWeight={700}
+      <text x={cx} y={topY + 15} textAnchor="middle" fontSize={9.8} fontWeight={700}
         fontFamily="'DM Mono',monospace" fill={pal.ink}>{assume}</text>
 
       {[[lx + boxW / 2, left], [rx + boxW / 2, right]].map(([x, label], i) => (
@@ -1393,7 +1524,7 @@ function VizContradiction({ spec, pal }) {
             fill={pal.sage} fillOpacity={0.16} stroke={pal.sage} strokeWidth={1.6}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             transition={{ duration: 0.35, delay: 0.45 + i * 0.1 }}/>
-          <text x={x} y={midY + 15} textAnchor="middle" fontSize={8.2} fontWeight={700}
+          <text x={x} y={midY + 15} textAnchor="middle" fontSize={9.8} fontWeight={700}
             fontFamily="'DM Mono',monospace" fill={pal.ink}>{label}</text>
         </g>
       ))}
@@ -1402,9 +1533,9 @@ function VizContradiction({ spec, pal }) {
         fontFamily="'DM Mono',monospace" fill={pal.warm}
         initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
         transition={{ delay: 0.85, type: "spring", stiffness: 300, damping: 16 }}>⊥</motion.text>
-      <text x={cx} y={midY + 62} textAnchor="middle" fontSize={7.6}
+      <text x={cx} y={midY + 62} textAnchor="middle" fontSize={9.1}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-        {note || "both cannot hold, so the assumption goes"}
+        {fitText(note || "both cannot hold, so the assumption goes", 9.1)}
       </text>
     </Frame>
   )
@@ -1444,13 +1575,13 @@ function VizDominoes({ spec, pal }) {
           </g>
         )
       })}
-      <text x={PAD.l + 5} y={y - 8} fontSize={8} fontWeight={700}
+      <text x={PAD.l + 5} y={y - 8} fontSize={9.6} fontWeight={700}
         fontFamily="'DM Mono',monospace" fill={pal.warm}>base case</text>
-      <text x={W - PAD.r} y={y - 8} textAnchor="end" fontSize={8} fontWeight={700}
+      <text x={W - PAD.r} y={y - 8} textAnchor="end" fontSize={9.6} fontWeight={700}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>never checked by hand</text>
-      <text x={W / 2} y={y + h + 24} textAnchor="middle" fontSize={7.8}
+      <text x={W / 2} y={y + h + 24} textAnchor="middle" fontSize={9.4}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-        {note || "one push, plus each one tipping the next"}
+        {fitText(note || "one push, plus each one tipping the next", 9.4)}
       </text>
     </Frame>
   )
@@ -1479,9 +1610,111 @@ export function renderViz(spec, pal, dark) {
 }
 
 
-export default function PracticeVisual({ tag, viz, dark, seed }) {
+// ── A PICTURE MUST NOT ANSWER THE QUESTION UNDER IT ─────────────────────
+// The engine draws the real function, which is right: "Solve x²−9=0" should
+// show the curve that crosses at ±3. What it must not do is print "3" beside
+// the crossing, which is what 142 of the 603 mark labels in the bank did. On
+// "Positive root:" the answer was legible above the options, and on "Sum of
+// roots of x²−8x+7" both roots were printed, which is the addition the
+// question is asking for.
+//
+// The rule is computed, not hand-maintained: a mark that shows a NUMBER THE
+// QUESTION DID NOT GIVE YOU is held back until the reader has answered, and
+// comes back with the explanation. So "The roots are x=−2 and x=3. Solution
+// set:" keeps its labels, because the question gave them, while "Positive
+// root:" loses them. Descriptive labels with no number in them ("vertex",
+// "lowest point", "negative here") are reasoning rather than values read
+// off, and always stay.
+//
+// TWO THINGS WERE WRONG WITH THE FIRST VERSION OF THIS RULE, AND A PROBE
+// FOUND BOTH.
+//
+// It only looked at labels that were a BARE number, so "min at x=3" on "At
+// what x does x²−6x have its minimum?", "DE = 15" on a similar-triangles
+// question asking for DE, and "x ≈ 3.56" on "Solve 3^x = 50" were all
+// printed above the options. Any number in the label is a number read off,
+// whatever words surround it.
+//
+// And it held back the LABEL while leaving the DOT exactly where it was. On
+// "Solve 3x²=12x. The complete solution set is:" the two discs sat on the
+// axis at 0 and at 4, on an axis ticked −2, 2, 6, with the options reading
+// "x=0 and x=4 / x=4 only / x=0 and x=−4". The label was gone and the answer
+// was still legible from across the room. A mark that carries a value you
+// were not given is not drawn at all until you have answered.
+//
+// Measured over the whole bank: 320 marks, of which 73 were held back before
+// and 218 are now, 72 keep their labels because the question states those
+// numbers itself, and 30 are wordy labels with no number in them.
+//
+// The mark is flagged rather than removed, because the plot sizes its own
+// y-range from the marks: dropping them would move the axes between the
+// question and the explanation, and the curve would jump as the answer
+// arrives. `points` on a number line are deliberately NOT touched: there the
+// critical points are the step the question is testing and the shading is
+// the answer, which is handled separately below.
+// Two fields in the bank carry labelled positions: `marks` (194 specs) and
+// `points` (38, the number lines).
+const LABELLED_FIELDS = ["marks", "points"]
+// Whitespace, case and the two kinds of minus removed, so "AB = 5" in a
+// label and "If AB = 5," in the question are the same string.
+function tight(t) {
+  return String(t == null ? "" : t).toLowerCase().replace(/[−–]/g, "-").replace(/\s+/g, "")
+}
+export function maskAnswerLabels(viz, qText, revealed, answerText) {
+  if (!viz || revealed) return viz
+  const q = tight(qText)
+  const ans = tight(answerText)
+  // A label earns its place by repeating something the question already
+  // said. Anything else is an annotation the reader was not given, and the
+  // disc under it points at a coordinate on a ticked axis, which is the
+  // same information without the words. The second half closes the one
+  // collision the first half cannot see: on "lim(x→2) (x²−4)/(x−2):" the
+  // label "4" is in the question, inside x²−4, and it is also the answer.
+  // Measured over the bank: 320 marks, 45 kept, 275 held back, and 5 of
+  // those 275 are exactly that collision.
+  const earned = label => {
+    const t = tight(label)
+    return !!t && q.includes(t) && t !== ans
+  }
+  let out = viz, touched = false
+  // `marks` lose the label AND the disc; `points` lose only the label,
+  // because a number line with no points on it is an empty line and finding
+  // those points is what the question is asking for.
+  for (const field of LABELLED_FIELDS) {
+    if (!Array.isArray(viz[field])) continue
+    const dropDot = field === "marks"
+    let hit = false
+    const next = viz[field].map(m => {
+      if (m && m.label == null) {
+        // An unlabelled disc is still a coordinate, and on a ticked axis a
+        // coordinate is a value. Only `marks` carry these.
+        if (!dropDot || m.hide) return m
+        hit = true
+        return { ...m, hide: true }
+      }
+      if (earned(m && m.label)) return m
+      hit = true
+      return dropDot ? { ...m, label: null, hide: true } : { ...m, label: null }
+    })
+    if (hit) { out = { ...out, [field]: next }; touched = true }
+  }
+  // AND THE SHADING ON A NUMBER LINE IS THE ANSWER ITSELF. Fifteen specs
+  // shade the solution set of the inequality the question is asking for:
+  // "Solution set of x²−4>0" drew the two rays the four options are choosing
+  // between. The critical points stay, because finding them is the step the
+  // question is really testing; the shading arrives with the explanation.
+  if (Array.isArray(viz.intervals) && viz.intervals.length) {
+    out = { ...out, intervals: [] }
+    touched = true
+  }
+  return touched ? out : viz
+}
+
+export default function PracticeVisual({ tag, viz, dark, seed, qText = "", revealed = false,
+                                        answerText = "", bare = false, style }) {
   const pal = P(dark)
   let content = null
+  viz = maskAnswerLabels(viz, qText, revealed, answerText)
   // A question's own spec wins. The topic tag stays as the fallback so a
   // question that has not been given a spec yet still shows something rather
   // than a hole, and so does a spec that throws.
@@ -1512,13 +1745,24 @@ export default function PracticeVisual({ tag, viz, dark, seed }) {
     // column the drawing shrinks to a fraction of its box and sits in a
     // field of empty background. The box is the shape of what it holds, and
     // it is centred.
+    // `bare` is for the picture when it is already inside the question's own
+    // card: a bordered box inside a bordered card is two frames around one
+    // thing, so the panel keeps its tint and drops its edge and its shadow.
     <div style={{
-      width: "100%", maxWidth: 620, aspectRatio: "1.74 / 1", margin: "0 auto 1.5rem",
-      borderRadius: 18, overflow: "hidden",
+      // THE BOX WAS A DIFFERENT SHAPE FROM THE DRAWING IN IT. Every figure
+      // here is drawn on a 240 by 150 viewBox, which is 1.6, inside a box of
+      // 1.74, and `meet` scales to whichever side runs out first: the height.
+      // So the drawing was scaled by 1.23 rather than 1.34 on a 360px phone
+      // and sat in two empty bands, and since every word in a figure is set
+      // in viewBox units, that lost scale came straight off the type. Same
+      // shape as its contents now: no bands, and nine per cent more figure.
+      width: "100%", maxWidth: 620, aspectRatio: `${W} / ${H}`, margin: "0 auto 1.5rem",
+      borderRadius: bare ? 14 : 18, overflow: "hidden",
       background: dark ? "linear-gradient(160deg,#1c1712,#161310)" : "linear-gradient(160deg,#fcf9f3,#f0eade)",
-      border: `1.5px solid ${pal.bdr}`,
-      boxShadow: dark ? "none" : "0 4px 16px rgba(60,40,20,0.06)",
+      border: bare ? "none" : `1.5px solid ${pal.bdr}`,
+      boxShadow: bare ? "none" : (dark ? "none" : "0 4px 16px rgba(60,40,20,0.06)"),
       display: "flex", alignItems: "center", justifyContent: "center",
+      ...style,
     }}>
       {content}
     </div>

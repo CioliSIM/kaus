@@ -1,14 +1,58 @@
 import { useState, useEffect, useRef, createContext, useContext } from "react"
+import { scrollPageToTop } from "../pageTop"
+import Path from "../SlidePath"
 import { motion, AnimatePresence } from "framer-motion"
-import { piPresence, piSilence } from "../CoachOverlay"
+import { coachSay, piPresence, piSilence } from "../CoachOverlay"
+import { noteRep } from "../trainingLog"
 import { stopSpeaking, CoachRead } from "../Coach"
 import Coach from "../Coach"
-import ChapterVoice from "../ChapterVoice"
-import { CoachGuide } from "../CoachCompanion"
+import { CoachGuide, useCoachCompanion, CoachTakeover } from "../CoachCompanion"
 import AskBlock from "../AskBlock"
 import { checkNumeric } from "../checkNumeric"
+import { litText, figHalo, whiteOn, mutedText } from "../textSafe"
+import { sliderKeys, sliderAria, say } from "../sliderA11y"
+import { useFigK, figPx, neg } from "../slideKit"
+import { ChapterTitle, ChapterDoors } from "../ChapterLanding"
+import SlideAside from "../SlideAside"
+import { sharedAudioCtx } from "../audio"
+// Superscript for exponents built at run time. Everything the reader sees
+// writes a power as a real superscript; a caret in the middle of a worked
+// line reads as a different notation from the one beside it.
+const TO_SUP={"0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074","5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079","-":"\u207b","\u2212":"\u207b","n":"\u207f","k":"\u1d4f","x":"\u02e3","(":"\u207d",")":"\u207e","+":"\u207a"}
+const sup=(v)=>String(v).split("").map(c=>TO_SUP[c]||c).join("")
 
-const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d4703a":"#b3541f",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#569182":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#7f6626"})
+const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d97f4f":"#a24c1c",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#5b9a8a":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#786024",
+
+  // The hue as a FILLED SURFACE: a third job beside the fill-and-glow hue and
+  // its text-safe partner. A chip or a button that carries white type is a
+  // surface, and the dark theme's hues are lifted precisely so they can be
+  // read AS text against a dark page, which is what makes them too light to
+  // be read ON. One value serves both themes here, because a filled button
+  // is its own surface and has no reason to change with the page behind it.
+  // Each is dark enough to hold white at 90% opacity, the faintest the app
+  // ever sets it, so a dimmed label on a filled header stays readable too.
+  warmF: "#ab5224",
+  sageF: "#2d5a4e",
+  sandF: "#816930",
+})
+
+// An accent handed back as the colour it has to be when used as TEXT. The raw
+// hues are fills, borders and glows; several of them measured under 4.5:1 as
+// type, so every label that takes a slide's accent goes through here. Only
+// type changes; no surface does.
+const _TXT = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["warm", "sage", "sand"]) if (p[k] && p[k + "T"]) m[dk ? "d" : "l"][p[k]] = p[k + "T"] }
+  return m })()
+// An accent handed back as the colour it has to be when used as TEXT, for the
+// surface it is read on. The raw hues are fills, borders and glows; several
+// of them measure under 4.5:1 as type, and which ones depends on the theme:
+// sage reads at 7.25 on the cream page and 2.28 on the dark card. A hue whose
+// literal is written the same in both themes cannot be answered by a map
+// keyed on the hue at all, so those come from the shared table. Leaving
+// `dark` out still answers for the light surface, which is what every call
+// site meant before the dark surface was measured.
+const TXT = (c, dark) => litText(c, dark) || (dark ? _TXT.d : _TXT.l)[c] || _TXT.l[c] || c
 // Multi-digit unicode superscript exponents (e.g. "2³⁰") render with digits
 // at inconsistent heights in most fonts, because the single-digit superscript
 // codepoints are drawn from different Unicode blocks. Any run of 2+
@@ -25,50 +69,91 @@ function fixExp(text){if(typeof text!=="string")return text;return text.split(/(
 // say why. Eight or nine answered questions is enough to reach that cap if a
 // context is built per call, so one shared context is kept and resumed when
 // the browser has suspended it.
-let _audioCtx=null
-function audioCtx(){
-  if(!_audioCtx){
-    const AC=window.AudioContext||window.webkitAudioContext
-    if(!AC)return null
-    _audioCtx=new AC()
-  }
-  if(_audioCtx.state==="suspended"){try{_audioCtx.resume()}catch{}}
-  return _audioCtx
-}
-function playSound(t){try{const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);if(t==="discover"){o.frequency.value=523;g.gain.setValueAtTime(0.18,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.4)}else{o.frequency.value=200;g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25)};o.start();o.stop(c.currentTime+0.5);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}}}catch(e){}}
-
-
+// The context is shared with every other sound in the app. See audio.js:
+// each file solving the cap on its own is what put the application past it.
+function audioCtx() { return sharedAudioCtx() }
+function playSound(t){try{const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);if(t==="discover"){o.frequency.value=523;g.gain.setValueAtTime(0.18,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.4)}else if(t==="tick"){o.frequency.value=880;g.gain.setValueAtTime(0.05,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.08)}else{o.frequency.value=200;g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25)};o.start();o.stop(c.currentTime+0.5);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}}}catch(e){}}
 
 // Coach Pi's inline reaction pools: warm, varied correct-answer lines and
 // never-scolding wrong-answer lines, picked with an anti-repeat helper so the
 // exact same line never lands twice in a row at any one call site. One short
 // sentence each, nothing the reader does not need.
+// Both pools are drawn from at random at every call site in the chapter, so no
+// line may name the question it landed on. Earlier revisions had praise lines
+// about scales, about change of base and about straightening a curve, and they
+// turned up on the e question and on the cancellation question, where they were
+// simply untrue. Every line below says only what is true of any log question:
+// a log is an exponent, and the reader went looking for it.
 const CORRECT_LINES=[
-  "You turned a hard multiplication into easy addition, exactly like Napier.",
   "You read the exponent as the answer, not the mystery.",
-  "That's the log-and-exponent flip clicking into place.",
-  "You counted the multiplications instead of doing them.",
+  "That’s the log-and-exponent flip clicking into place.",
   "Logs are exponents in disguise, and you saw through the disguise.",
-  "This is why calculators, scientists and engineers lean on logs.",
-  "You treated it as a scale, not an ordinary number line.",
-  "One formula, any base, and you used it like it was nothing.",
+  "Yes. A log asks what power, and you answered what power.",
+  "You read it backwards, which is the whole of what a log does.",
+  "Right. You went for the exponent first, and the exponent was the question.",
+  "That is the habit this chapter is for: find the power, not the product.",
+  "Correct, and you got there by thinking rather than by reaching for a calculator.",
+  "You kept the base and the exponent in their own jobs, which is where people slip.",
+  "Right. Nothing here is a trick once a log is a count to you.",
+  "That is the reading Napier was selling: the exponent is the useful number.",
+  "Good. It looked like arithmetic and it was really about a power.",
 ]
+// Drawn at random on every wrong answer in the chapter, so none of these may
+// assume a grid, a scale, a law or a pair of numbers that only some of the
+// questions have. What they can rely on is the one thing every question here
+// is about: a log is an exponent, and something is being read backwards.
+// A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
+// every wrong pick in the module, so no line in it can know which question it
+// landed on. Lines that asserted what the reader had just done were therefore
+// bluffing on most of the questions they reached, and a line that asserted how
+// many options the card held was false wherever a question has fewer. A line
+// may ask, or name something worth checking; the sentence that says what
+// actually went wrong is the per-question note, written for its own question,
+// and it is the only thing allowed to diagnose.
 const LOG_WRONG_LINES=[
-  "Base and exponent got swapped. Happens constantly. Look again.",
-  "Check which quantity is doing the counting here.",
-  "Nothing lost. Check which of the three laws applies.",
-  "Try rewriting it in exponential form and see what falls out.",
-  "A reasonable first guess. Have another look.",
-  "Right track. Check the base again.",
-  "Close in spirit. One more look before you lock it in.",
+  "Not it. Check which quantity is doing the counting here, because a log counts multiplications.",
+  "No. Put what you picked back into the question. Most of the wrong answers in this chapter die on that substitution.",
+  "Not that one. Go back to what is actually written and read it again before deciding what it means.",
+  "No. Say in words what each symbol stands for, then pick. A log is a question in words before it is an operation.",
+  "Not it. Which is the base, and which is the thing being taken apart.",
+  "Close. A log of a product is a sum of logs. A log of a sum is nothing in particular, and that is where people lose hours.",
+  "No. Rewrite it as a power first, and the question usually answers itself.",
+  "Not that. Ask what power of the base gives that number, out loud, and then pick.",
+  "No. Multiplying inside a log turns into adding outside it, and that one swap is the reason logs were invented at all.",
+  "Close. The exponent and the coefficient are the pair that swap places here, so trace both.",
 ]
-function randomVariant(arr,ref){
-  if(!arr||arr.length===0)return""
-  if(arr.length===1)return arr[0]
-  let idx=Math.floor(Math.random()*arr.length)
-  if(idx===ref.current)idx=(idx+1)%arr.length
-  ref.current=idx
-  return arr[idx]
+// A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
+// This used to draw an index at random and refuse only the one immediately
+// before it, remembered in a ref owned by the call site. Most call sites own
+// their own ref and a question is answered once, so the guard almost never
+// had anything to compare against: across a chapter the draws were
+// independent, and with six lines in a pool two questions in a row landing on
+// the same sentence is a one in six event. It happened, and a coach who says
+// the same sentence twice running stops sounding like anybody.
+// Each pool is now dealt from a shuffled bag held for the whole chapter, so
+// every line is used once before any line is used twice, and a fresh bag
+// never opens with the line the last one closed on. The ref is still written
+// for any caller that reads it.
+const _variantBags = new Map()
+function randomVariant(arr, ref) {
+  if (!arr || arr.length === 0) return ""
+  if (arr.length === 1) return arr[0]
+  let bag = _variantBags.get(arr)
+  if (!bag || bag.left.length === 0) {
+    const left = arr.slice()
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = left[i]; left[i] = left[j]; left[j] = t
+    }
+    const last = bag ? bag.last : null
+    if (left[0] === last && left.length > 1) { const t = left[0]; left[0] = left[1]; left[1] = t }
+    bag = { left, last }
+    _variantBags.set(arr, bag)
+  }
+  const out = bag.left.shift()
+  bag.last = out
+  if (ref) ref.current = arr.indexOf(out)
+  return out
 }
 
 // There is no generic pool of challenge intros: a question either carries a
@@ -97,9 +182,53 @@ function niceStep(pxPerUnit, minPx = 26) {
   for (const m of [1, 2, 2.5, 5, 10]) if (pow * m >= raw) return pow * m
   return pow * 10
 }
-function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 26, fontSize = 11.5 }) {
+// `part`: an SVG has no z-index, so a figure that draws its axes first and
+// its curves second ends with the curve painted across the numbers.
+// Splitting the component lets a caller lay the rules and ticks down early,
+// where they belong, and come back for the numbers once the drawing is
+// finished. `bg` is the panel colour the numbers are outlined in, so a line
+// that crosses one passes behind it instead of through it.
+// 12.2 rather than 11.5. The number is in VIEWBOX units and these plots are
+// drawn in a box a little wider than the card they land in, so 11.5 arrived
+// on the page at 11.2px, just under the floor this project holds figure type
+// to. Measured across the chapters, the scale sits near 0.97, so 12.2 lands
+// at about 11.8.
+function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 26, fontSize = 12.2, part = "all", bg }) {
+  // THE SAME NUMBER IS A DIFFERENT SIZE ON EVERY SCREEN. fontSize here is
+  // in VIEWBOX units and these plots are width:100%, so one value cannot be
+  // right twice: measured, 12.2 units arrived at 11.8px on a 430px phone and
+  // at 9.9px on a 360px one, well under the floor this project holds figure
+  // type to. The group measures itself once it is on the page, and the size
+  // is computed back from that so a tick number is about 12px wherever it is
+  // read. The ratio is bbox-over-rect, which is the scale whatever the font
+  // is currently set to, so there is no feedback loop.
+  const axRef = useRef(null)
+  const [axK, setAxK] = useState(1)
+  useEffect(() => {
+    const el = axRef.current
+    if (!el) return
+    const read = () => {
+      try {
+        const b = el.getBBox(), r = el.getBoundingClientRect()
+        if (b.width > 1 && r.width > 1) {
+          const k = b.width / r.width
+          setAxK(p => (Math.abs(p - k) > 0.02 ? k : p))
+        }
+      } catch {}
+    }
+    read()
+    if (typeof ResizeObserver === "undefined") return
+    const svg = el.ownerSVGElement
+    if (!svg) return
+    const ro = new ResizeObserver(read)
+    ro.observe(svg)
+    return () => ro.disconnect()
+  }, [])
+  const axFS = Math.max(fontSize, Math.min(fontSize * 2.2, 12 * axK))
   const line = dark ? "#5f574c" : "#b5aca1"
   const lab  = dark ? "#9e9080" : "#6b6258"
+  const rules = part !== "labels", nums = part !== "lines"
+  const halo = figHalo(bg || (dark ? "#110e06" : "#fdf8f0"))
   const fmt  = v => (Math.round(v * 100) / 100).toString().replace("-", "−")
   const stepX = niceStep(sx, minPx), stepY = niceStep(sy, minPx)
   const xs = [], ys = []
@@ -117,27 +246,32 @@ function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 
   const leftOk  = ox > 24
   const belowOk = oy < H - (fontSize + 8)
   return (
-    <g aria-hidden="true" fontFamily="'DM Mono',monospace" fontSize={fontSize}>
-      {showX && <line x1={0} y1={oy} x2={W} y2={oy} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
-      {showY && <line x1={ox} y1={0} x2={ox} y2={H} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
-      {showX && xs.map(v => (
-        <g key={`x${v}`}>
-          <line x1={ox + v * sx} y1={oy - 3.5} x2={ox + v * sx} y2={oy + 3.5} stroke={line} strokeWidth={1.1}/>
-          <text x={ox + v * sx} y={belowOk ? oy + fontSize + 4 : oy - 6} textAnchor="middle" fill={lab} opacity={0.9}>{fmt(v)}</text>
-        </g>
+    <g ref={axRef} aria-hidden="true" fontFamily="'DM Mono',monospace" fontSize={axFS}>
+      {rules && showX && <line x1={0} y1={oy} x2={W} y2={oy} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
+      {rules && showY && <line x1={ox} y1={0} x2={ox} y2={H} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
+      {rules && showX && xs.map(v => (
+        <line key={`xt${v}`} x1={ox + v * sx} y1={oy - 3.5} x2={ox + v * sx} y2={oy + 3.5} stroke={line} strokeWidth={1.1}/>
       ))}
-      {showY && ys.map(v => (
-        <g key={`y${v}`}>
-          <line x1={ox - 3.5} y1={oy - v * sy} x2={ox + 3.5} y2={oy - v * sy} stroke={line} strokeWidth={1.1}/>
-          <text x={leftOk ? ox - 6 : ox + 6} y={oy - v * sy + fontSize * 0.36}
-            textAnchor={leftOk ? "end" : "start"} fill={lab} opacity={0.9}>{fmt(v)}</text>
-        </g>
+      {rules && showY && ys.map(v => (
+        <line key={`yt${v}`} x1={ox - 3.5} y1={oy - v * sy} x2={ox + 3.5} y2={oy - v * sy} stroke={line} strokeWidth={1.1}/>
       ))}
-      {showX && showY && leftOk && belowOk && (
-        <text x={ox - 6} y={oy + fontSize + 4} textAnchor="end" fill={lab} opacity={0.75}>0</text>
+      {nums && showX && xs.map(v => (
+        <text {...halo} key={`x${v}`} x={ox + v * sx} y={belowOk ? oy + fontSize + 4 : oy - 6} textAnchor="middle" fill={lab} opacity={0.9}>{fmt(v)}</text>
+      ))}
+      {nums && showY && ys.map(v => (
+        <text {...halo} key={`y${v}`} x={leftOk ? ox - 6 : ox + 6} y={oy - v * sy + fontSize * 0.36}
+          textAnchor={leftOk ? "end" : "start"} fill={lab} opacity={0.9}>{fmt(v)}</text>
+      ))}
+      {nums && showX && showY && leftOk && belowOk && (
+        <text {...halo} x={ox - 6} y={oy + fontSize + 4} textAnchor="end" fill={lab} opacity={0.75}>0</text>
       )}
-      {showX && <text x={W - 3} y={oy - 6} textAnchor="end" fill={lab} opacity={0.75} fontStyle="italic">{xLabel}</text>}
-      {showY && <text x={ox + 6} y={fontSize + 1} textAnchor="start" fill={lab} opacity={0.75} fontStyle="italic">{yLabel}</text>}
+      {/* The axis letter sits above the axis at its right end, which is
+          also where the LAST number goes whenever there is no room for
+          the numbers below the axis: on Logarithms#9 the "10" and the
+          "t" printed as one word. When the numbers come up, the letter
+          goes up a line further. */}
+      {nums && showX && <text {...halo} x={W - 3} y={belowOk ? oy - 6 : oy - fontSize - 11} textAnchor="end" fill={lab} opacity={0.75} fontStyle="italic">{xLabel}</text>}
+      {nums && showY && <text {...halo} x={ox + 6} y={fontSize + 1} textAnchor="start" fill={lab} opacity={0.75} fontStyle="italic">{yLabel}</text>}
     </g>
   )
 }
@@ -146,14 +280,24 @@ function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 
 // words, which reads as "new section" before a word of it has been read, plus
 // slightly larger and more widely tracked type. `center` mirrors the one
 // centered hero (S0).
+
+// ── Sym ─────────────────────────────────────────────────────────────────────
+// One lowercase mathematical symbol inside a label the house style sets in
+// uppercase. Every eyebrow, pill and card heading in this project is
+// uppercased, which is right for words and wrong for a letter that IS a
+// number: the chapter teaches that e is a number and k is a rate, and the label then shows it in
+// capitals, where it is a different symbol or an English word.
+// The style stays; the letter is exempted.
+const Sym = ({children}) => <span style={{textTransform:"none"}}>{children}</span>
+
 function SlideEyebrow({dark,color,children,center}){
   const pal=P(dark)
   const col=color||pal.sand
-  return <div style={{display:"flex",alignItems:"center",justifyContent:center?"center":"flex-start",
-    gap:"0.55rem",marginBottom:"0.6rem"}}>
+  return <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",justifyContent:center?"center":"flex-start",
+    gap:"0.55rem",marginBottom:"1.3rem"}}>
     <div style={{width:20,height:3,borderRadius:2,background:col,flexShrink:0}}/>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-      color:col,textTransform:"uppercase",letterSpacing:"0.16em"}}>{children}</div>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      color:TXT(col, dark),textTransform:"uppercase",letterSpacing:"0.16em"}}>{children}</div>
   </div>
 }
 
@@ -190,13 +334,13 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",
       gap:"0.5rem",marginBottom:"0.7rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
+        <span aria-hidden="true" style={{fontSize:"1.12rem",display:"inline-block",
             lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark)}}>{FLAV.label}</span>
       </div>
-      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
+      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+        letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(col, dark),
         background:"transparent",border:`1px solid ${col}55`,
         padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
     </div>
@@ -210,16 +354,23 @@ function ChallengeBanner({col,label,dark,flavour="work"}){
   </>
 }
 
-// Pi hands over from the lesson to the test, ABOVE the question, because it
-// is about what you have just read rather than about a question you have not
-// reached yet.
-function CoachBridge({dark,bridge,answered}){
+// THE SET-UP IS THE FIRST LINE OF THE QUESTION, NOT A SPEECH ABOVE IT.
+// This was a bubble with an avatar, then a bare line with an avatar and a
+// speaker button, sitting above the challenge banner, with the question in
+// its own card underneath: one question drawn as three separate things.
+// Simone, about several slides: "voglio che la compatti alla domanda e che la
+// scrivi come la stessa, cosi organizzi anche meglio lo spazio."
+// It now renders exactly like AskBlock's own set-up line, directly above the
+// ask inside the same card, so the two read as one block. Pi still reads the
+// question aloud from the card's own controls.
+function CoachBridge({dark,bridge,answered,onDone}){
   if(answered||!bridge)return null
-  return<div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-    <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible dark={dark}/>
-  </div>
+  const pal=P(dark)
+  return(
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
+      color:pal.ink,lineHeight:1.5,marginBottom:"0.1rem"}}>{bridge}</div>
+  )
 }
-
 
 // The scoped rule below turns every <strong> already written into these
 // explanation strings into a tinted monospace value in ITS OWN inline colour,
@@ -236,61 +387,60 @@ function ExplainPanel({children,dark,col}){
   return<div className="mcq-explain">
     <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.05rem"}}>📐</span>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col||pal.sageT}}>How it follows</span>
+      <span style={{fontSize:"1.12rem"}}>📐</span>
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>How it follows</span>
     </div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
   </div>
 }
 
-// `takeaway` is the one generalisable sentence worth carrying past this
-// question, on its own tinted strip so it is never just the last clause of a
-// paragraph. It leads, at heading size, and on a wrong answer too: the reader
-// who has just missed the question is the one who most needs the point stated
-// outright before the working explains where it comes from.
-function Takeaway({dark,children}){
-  const pal=P(dark)
-  if(!children)return null
-  return<motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
-    style={{padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
-      border:`2px solid ${pal.sand}`,
-      background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-      letterSpacing:"0.13em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
-      The point
-    </div>
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
-      fontWeight:700,color:pal.ink,lineHeight:1.5}}>{children}</div>
-  </motion.div>
+// THE ONE THING THE READER IS MEANT TO LEAVE WITH, and it is sized like it.
+// Simone, on chapter 1: "rendila piu bella e importante, cosi e brutta e
+// sottovalutata." It used to be a quiet card with a small mono label, which
+// read as a footnote to the slide rather than its conclusion. It is one
+// block in all twenty two chapters now: a filled band with a key, then the
+// sentence at heading size. The band fill is the hue's F-surface, which is
+// the only version of it that can carry white type at 4.5:1; the raw hue was
+// tuned to be read AS text on a light page and measures under 3:1 as a
+// surface.
+function Takeaway({ dark, children, col }) {
+  const pal = P(dark)
+  if (!children) return null
+  const c = col || pal.sand
+  const band = (() => { for (const k of ["warm","sage","sand","blue","viol","teal",
+    "bronze","rose","gold","plum","olive","sky","clay"])
+    if (pal[k] === c && pal[k + "F"]) return pal[k + "F"]
+    return c })()
+  return (
+    <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+      transition={{delay:0.3,duration:0.4,ease:"easeOut"}}
+      style={{borderRadius:16,overflow:"hidden",
+        border:`2px solid ${c}`,
+        background:dark?`${c}1e`:`${c}10`,
+        boxShadow:dark?`0 10px 30px ${c}26`:`0 8px 24px ${c}1f`}}>
+      <div style={{background:band,padding:"0.62rem 1.1rem",
+        display:"flex",alignItems:"center",gap:"0.6rem"}}>
+        <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          the one thing to keep
+        </div>
+      </div>
+      <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
+        <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
+          fontSize:"clamp(1.42rem,5vw,1.68rem)",
+          fontWeight:700,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.01em",
+          overflowWrap:"anywhere"}}>{children}</div>
+      </div>
+    </motion.div>
+  )
 }
 
 // Every interactive element states, in one short line each: what it lets you
 // change, what to watch while you change it, and what it proves. A playground
 // that cannot answer the third one is a toy. Three chips, the third carrying
 // the weight.
-function PlayNote({dark,col,change,watch,proves}){
-  const pal=P(dark)
-  return<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
-    gap:"0.4rem",marginTop:"0.55rem"}}>
-    {[
-      {k:"you change",v:change,strong:false},
-      {k:"watch",v:watch,strong:false},
-      {k:"it proves",v:proves,strong:true},
-    ].map(({k,v,strong})=>(
-      <div key={k} style={{borderRadius:10,padding:"0.5rem 0.7rem",
-        border:`1.5px solid ${strong?col:pal.bdr}`,
-        background:strong?(dark?`${col}16`:`${col}0b`):"transparent"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.76rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",
-          color:strong?col:pal.ink2,opacity:strong?1:0.75,marginBottom:"0.18rem"}}>{k}</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:strong?"1.12rem":"1.02rem",
-          color:strong?pal.ink:pal.ink2,lineHeight:1.5,fontWeight:strong?700:500}}>{v}</div>
-      </div>
-    ))}
-  </div>
-}
-
 
 // Per-slide narration that blocks nothing. Pi never speaks on mount: it
 // silently waits for the reader's own first move on the slide (a pointerdown
@@ -309,22 +459,32 @@ function SlideIntro({dark,beats}){
   // A slide hidden with display:none has no offsetParent; one merely scrolled
   // past still has one. That is the distinction this needs.
   const onScreen=()=>{const el=anchorRef.current;return !!el&&el.offsetParent!==null}
-  useEffect(()=>{
-    let fired=false
-    function trigger(){
-      if(fired||!onScreen())return   // off-screen slide: stay armed
-      fired=true
-      setOpen(true)
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
+  // ARRIVING IS THE TRIGGER, NOT TOUCHING.
+  //
+  // This used to arm a listener and wait for the reader's first tap, which
+  // on a slide people read before they touch anything means Pi introducing
+  // the slide when the slide is already behind them. The line belongs at
+  // the top, so it goes out as soon as this slide is the one on screen.
+  //
+  // It still cannot simply fire on mount: every visited slide stays mounted
+  // and hidden, so a slide that mounts behind the current one would speak
+  // from off screen and fight for the voice. The poll below asks the one
+  // question that tells them apart, and keeps asking, so coming back with
+  // Previous also gets its line. The short delay lets the slide's entrance
+  // settle, so the guide does not land on a card still sliding in.
+  useEffect(() => {
+    let taken = false
+    let openTimer = null
+    function take() {
+      if (taken || !onScreen()) return
+      taken = true
+      clearInterval(poll)
+      openTimer = setTimeout(() => setOpen(true), 260)
     }
-    window.addEventListener("pointerdown",trigger)
-    window.addEventListener("scroll",trigger,true)
-    return()=>{
-      window.removeEventListener("pointerdown",trigger)
-      window.removeEventListener("scroll",trigger,true)
-    }
-  },[])
+    const poll = setInterval(take, 200)
+    take()
+    return () => { clearInterval(poll); if (openTimer) clearTimeout(openTimer) }
+  }, [])
   // Moving on while this intro is still talking hides the slide but keeps
   // this component mounted, so the guide would hold the voice channel and
   // fight the next slide's intro for it. Close it instead.
@@ -339,7 +499,7 @@ function SlideIntro({dark,beats}){
   </>)
 }
 
-function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)",border:`1.5px solid ${pal.sage}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.sageT,fontWeight:700,textAlign:"center"}}>{label}</div>}
+function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700,textAlign:"center"}}>{label}</div>}
 
 // Custom drag-based slider: rounded filled track, larger draggable thumb,
 // clear readout. Pointer-driven, with no native <input type="range">, so
@@ -348,7 +508,7 @@ function LevelBadge({dark,label}){const pal=P(dark);return<div style={{backgroun
 // halo around the thumb until the first touch and a slide can trade its
 // sentence of stage directions for a pill while the grab target still
 // announces itself.
-function RangeSlider({value,min,max,step=1,onChange,color,dark,pulse}){
+function RangeSlider({value,min,max,step=1,onChange,color,dark,pulse,ariaLabel,valueText}){
   const trackRef=useRef(null)
   const[dragging,setDragging]=useState(false)
   const[touched,setTouched]=useState(false)
@@ -367,20 +527,22 @@ function RangeSlider({value,min,max,step=1,onChange,color,dark,pulse}){
   const pct=Math.max(0,Math.min(100,(value-min)/(max-min)*100))
   const trackBg=dark?"rgba(255,255,255,0.12)":"rgba(0,0,0,0.08)"
   return <div ref={trackRef}
+      {...sliderKeys({value, min, max, step: step, onChange: onChange, disabled: undefined})}
+      {...sliderAria({value, min, max, label: ariaLabel, valueText, disabled: undefined})}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
     style={{position:"relative",display:"flex",alignItems:"center",width:"100%",
       height:34,touchAction:"none",cursor:dragging?"grabbing":"pointer"}}>
     <div style={{position:"absolute",left:0,right:0,height:8,borderRadius:999,
       background:`linear-gradient(to right, ${color} 0%, ${color} ${pct}%, ${trackBg} ${pct}%, ${trackBg} 100%)`}}/>
-    {pulse&&!touched&&<motion.div animate={{left:`${pct}%`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420,damping:30}}
-      style={{position:"absolute",top:"50%",width:24,height:24,borderRadius:"50%",
+    {pulse&&!touched&&<motion.div animate={{left:`calc(${pct}% + ${(12 - pct*24/100).toFixed(2)}px)`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420,damping:30}}
+      style={{position:"absolute",top:"50%",width:24,height:24,borderRadius:"50%",boxSizing:"border-box",
         transform:"translate(-50%,-50%)",pointerEvents:"none"}}>
       <motion.div animate={{scale:[1,2.1,1],opacity:[0.7,0,0.7]}}
         transition={{duration:1.8,repeat:Infinity,ease:"easeOut"}}
         style={{width:"100%",height:"100%",borderRadius:"50%",border:`2.5px solid ${color}`}}/>
     </motion.div>}
-    <motion.div animate={{left:`${pct}%`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420,damping:30}}
-      style={{position:"absolute",top:"50%",width:24,height:24,borderRadius:"50%",
+    <motion.div animate={{left:`calc(${pct}% + ${(12 - pct*24/100).toFixed(2)}px)`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420,damping:30}}
+      style={{position:"absolute",top:"50%",width:24,height:24,borderRadius:"50%",boxSizing:"border-box",
         background:color,border:`3px solid ${dark?"#1a1510":"#ffffff"}`,
         boxShadow:"0 2px 8px rgba(0,0,0,0.35)",transform:"translate(-50%,-50%)",
         pointerEvents:"none"}}/>
@@ -392,8 +554,8 @@ function RangeSlider({value,min,max,step=1,onChange,color,dark,pulse}){
 function DoPill({dark,col,icon="↔",children,center}){
   return<div style={{display:"flex",justifyContent:center?"center":"flex-start"}}>
     <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-      fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-      letterSpacing:"0.08em",textTransform:"uppercase",color:col,
+      fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+      letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark),
       background:dark?`${col}22`:`${col}12`,border:`1.5px solid ${col}`,
       borderRadius:20,padding:"0.4rem 1rem"}}>
       <motion.span animate={(icon==="↕"||icon==="↓")?{y:[0,4,0]}:{x:[0,4,0]}}
@@ -410,14 +572,14 @@ function DoPill({dark,col,icon="↔",children,center}){
 function Hero({dark,children,sub,subCol}){
   const pal=P(dark)
   return<div style={{textAlign:"center",marginBottom:"1rem"}}>
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.25rem",fontWeight:800,
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
       color:pal.ink,lineHeight:1.24,letterSpacing:"-0.02em"}}>{children}</div>
     {sub&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
-      color:subCol||pal.ink2,marginTop:"0.32rem"}}>{sub}</div>}
+      color:TXT(subCol||pal.ink2, dark),marginTop:"0.32rem"}}>{sub}</div>}
   </div>
 }
 
-function Next({dark,onClick}){const pal=P(dark);return<motion.button whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={onClick} style={{width:"100%",padding:"0.9rem",background:pal.sage,border:"none",borderRadius:12,color:"#fff",fontSize:"1.05rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.sage}44`}}>Got it →</motion.button>}
+function Next({dark,onClick,label}){const pal=P(dark);return<motion.button data-kaus-next="" data-hold="" whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }} style={{width:"100%",padding:"0.9rem",background:pal.sageF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.sage}44`}}>{label || "Continue →"}</motion.button>}
 
 // Four hues that identify the four option slots in a challenge, so A, B, C
 // and D are told apart by colour and not only by a letter. They are
@@ -426,7 +588,20 @@ function Next({dark,onClick}){const pal=P(dark);return<motion.button whileHover=
 // look like it is already giving the answer away before it has been picked.
 const OPT_HUES=(dark)=>dark
   ? ["#d4703a","#5b8fb9","#b89848","#8f6bb0"]
+
   : ["#c8602a","#3f7296","#a8893e","#75579b"]
+
+// The same four identities, deepened just enough to be legible AS TEXT on
+// their own 12% tint. Measured across 195 slides: the raw hues give 3.27,
+// 4.11, 2.74 and 4.61 against that tint, so three of the four option letters
+// sat under the bar and the gold one was badly under. Fills, borders and
+// glows keep the raw hues, so no option changes colour; only its letter does.
+// The option letter sits in a chip washed with its own hue at 12%, not on the
+// card, so these are measured against that chip and not against the page.
+// Three of the dark four were a tenth or two short of 4.5 there.
+const OPT_HUES_T = (dark) => dark
+  ? ["#d67744","#6093bc","#b89848","#a27dc4"]
+  : ["#a24e22","#3b6a8c","#7b642d","#75579b"]
 
 // ── EXPLANATION KIT ───────────────────────────────────
 // One paragraph per explanation gives every explanation in the project the
@@ -439,24 +614,36 @@ const OPT_HUES=(dark)=>dark
 //   ExSteps    an argument that has to be walked in order
 //   ExFormula  the one expression the whole thing reduces to
 //   ExNote     the aside, the trap, the "watch out"
-export function ExFacts({dark,items=[],accent}){
-  const pal=P(dark)
-  const col=accent||pal.sand
-  return<div style={{display:"grid",gap:"0.6rem",marginTop:"0.2rem",
-    gridTemplateColumns:`repeat(auto-fit,minmax(${items.length>2?150:200}px,1fr))`}}>
-    {items.map((it,i)=>{
-      const c=it.color||col
-      return<motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-        transition={{delay:0.1+i*0.11,type:"spring",stiffness:300,damping:24}}
-        style={{borderRadius:14,padding:"0.75rem 0.85rem 0.85rem",
-          border:`1.5px solid ${c}4d`,background:dark?`${c}14`:`${c}0d`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-          color:c,lineHeight:1.1,marginBottom:"0.3rem"}}>{it.term}</div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,fontWeight:700,lineHeight:1.35}}>{it.does}</div>
-        {it.note&&<div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.25rem"}}>{it.note}</div>}
-      </motion.div>
-    })}
-  </div>
+export function ExFacts({ dark, items = [], accent }) {
+  const pal = P(dark)
+  const col = accent || pal.sand
+  // One reading per line, each a sentence that begins at its own term.
+  // This was a grid of cards holding a term, a verb phrase and a trailing
+  // grey fragment in three different sizes, which read as a summary table
+  // of everything that mattered rather than as somebody noticing
+  // something. `read` carries the whole clause now, so the term stays
+  // inside the sentence that gives it its meaning instead of being lifted
+  // out of it into a heading.
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"0.62rem", marginTop:"0.3rem" }}>
+      {items.map((it,i)=>{
+        const c = it.color || col
+        return (
+          <motion.div key={i} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+            transition={{delay:0.1+i*0.09,duration:0.3}}
+            style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start" }}>
+            <span aria-hidden="true" style={{ width:7, height:7, borderRadius:"50%",
+              background:c, flexShrink:0, marginTop:"0.64rem" }}/>
+            <span style={{ flex:1, minWidth:0, fontSize:"1.3rem", color:pal.ink, lineHeight:1.6 }}>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontWeight:800, color:TXT(c, dark),
+                borderBottom:`2.5px solid ${c}61`, padding:"0 0.06em 0.06em" }}>{it.term}</span>{" "}
+              {it.read}
+            </span>
+          </motion.div>
+        )
+      })}
+    </div>
+  )
 }
 
 // Numbered boxes make every argument look like an assembly manual, and the
@@ -492,29 +679,74 @@ export function ExFormula({dark,formula,caption,accent}){
   const col=accent||pal.sand
   return<motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
     transition={{delay:0.18,type:"spring",stiffness:280,damping:22}}
-    style={{marginTop:"0.75rem",borderRadius:14,overflow:"hidden",border:`1.5px solid ${col}59`}}>
+    style={{marginTop:"0.75rem",borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}59`}}>
     <div style={{background:dark?`${col}20`:`${col}12`,padding:"0.85rem 1rem",textAlign:"center"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,
-        color:col,lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
+      {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
+        color:TXT(col, dark),lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
     </div>
-    {caption&&<div style={{padding:"0.7rem 1rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,
+    {caption&&<div style={{padding:"0.7rem 1rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,
       background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.55)"}}>{caption}</div>}
   </motion.div>
 }
 
-export function ExNote({dark,children,accent,label="Watch out"}){
+export // THE WARNING GLYPH USED TO STAND BESIDE THE TEXT, NOT ABOVE IT.
+// A 1.3rem emoji plus its 0.7rem gutter is about 31px, and this note is
+// usually three or four cards deep by the time it renders, so the body came
+// out at 117px on a phone: ten characters a line, which is a column of word
+// fragments rather than a paragraph. Three modules already set the mark as an
+// absolute bar with the label on its own row; this is that shape, so every
+// note in the project now reads the same and the text gets the full width.
+// BEATS WITH THEIR OWN NAMES.
+//
+// ExSteps draws a chain where the ORDER is the point. Some notes are not a
+// chain: they are two or three separate things said about one idea, and
+// numbering them implies a sequence that is not there. Those used to be one
+// paragraph with <br/><br/> in it, which is a block pretending to be three,
+// and measured on a phone it printed as thirty-eight lines with no landing
+// place in them.
+//
+// So: each beat carries a short name in mono above it, and a hairline
+// separates it from the next. The names are the argument in four words each.
+// A reader who only reads the names has still read the shape of the note,
+// which is the thing a paragraph can never offer.
+function ExBeats({dark,accent,beats=[]}){
+  const pal=P(dark)
+  const col=accent||pal.sand
+  return <div style={{marginTop:"0.15rem"}}>
+    {beats.filter(b=>b&&b.read).map((b,i)=>(
+      <div key={i} style={{minWidth:0,marginTop:i?"0.62rem":0,paddingTop:i?"0.58rem":0,
+        borderTop:i?`1px solid ${col}2e`:"none"}}>
+        {b.k&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),
+          marginBottom:"0.28rem"}}>{b.k}</div>}
+        <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.62}}>{b.read}</div>
+      </div>
+    ))}
+  </div>
+}
+
+function ExNote({dark,children,accent,label="Watch out"}){
   const pal=P(dark)
   const col=accent||pal.warm
-  return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
-    style={{marginTop:"0.85rem",display:"flex",gap:"0.7rem",alignItems:"flex-start",
-      borderRadius:12,padding:"0.8rem 1rem",borderLeft:`5px solid ${col}`,
-      background:dark?`${col}16`:`${col}0c`}}>
-    <span style={{fontSize:"1.2rem",lineHeight:1.4,flexShrink:0}}>⚠️</span>
-    <div style={{minWidth:0}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{label}</div>
-      <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
+  return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
+    className="kaus-notex" style={{marginTop:"0.85rem",position:"relative",overflow:"hidden",
+      borderRadius:12,padding:"0.78rem 1rem 0.88rem 1.15rem",
+      border:`1px solid ${col}33`,
+      background:dark?`${col}16`:`${col}0d`}}>
+    <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,width:5,
+      background:col}}/>
+    <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.3rem"}}>
+      <span aria-hidden="true" style={{fontSize:"1.03rem",lineHeight:1,flexShrink:0}}>⚠️</span>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:0}}>{label}</div>
     </div>
+    <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
   </motion.div>
 }
 
@@ -535,25 +767,33 @@ function HintButton({hint,dark,accent, onOpen}){
       onClick={()=>{setShown(true);onOpen&&onOpen()}}
       style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",
         border:`1.5px solid ${col}`,borderRadius:12,padding:"0.6rem 1.15rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:col,fontWeight:700,letterSpacing:"0.04em"}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink,fontWeight:700,letterSpacing:"0.04em"}}>
       <motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
-        style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
+        style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
       <span>Need a hint?</span>
     </motion.button>:<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
       transition={{type:"spring",stiffness:300,damping:20}}>
-      <div style={{borderRadius:14,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
-        <div style={{background:`linear-gradient(120deg, ${col}, ${col}bb)`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
+      <div style={{borderRadius:12,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
+        <div style={{background:dark
+              ? `linear-gradient(120deg, ${col}, ${col}bb)`
+              // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
+              // page is LIGHTER than the accent, so the white "HINT" ran
+              // over a washed-out tail and measured 4.07:1, and 3.33:1 on
+              // the palest accent. Two solid stops, each walked down by
+              // whiteOn until white clears the bar, keep the run and lose
+              // the hole in it.
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
           <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
             transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
-            style={{fontSize:"1.12rem",display:"inline-block"}}>💡</motion.span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
         </div>
         {/* The hint payload gets as much attention as the button that opens
             it: the text is at 1.25rem, it arrives one sentence at a time, and
             anything an author marked with strong gets the tinted monospace
             treatment the explanation panel already uses, so a log law inside
             a hint reads as a law. */}
-        <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
+        <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,padding:"1.15rem 1.3rem",borderRight: `1.5px solid ${col}`, borderBottom: `1.5px solid ${col}`, borderLeft: `1.5px solid ${col}`,borderTop:"none"}}>
           <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
           {/* Pi hands the hint over himself, and each sentence is a separate
               beat, so a two-sentence hint reads as the two moves it is. Pi is
@@ -587,7 +827,7 @@ function HintButton({hint,dark,accent, onOpen}){
             const parts=(Array.isArray(hint)
               ? hint.filter(Boolean)
               : typeof hint==="string"
-              ? hint.split(/(?<=[.!?])\s+/).filter(Boolean)
+              ? hint.replace(/([.!?])\s+/g,"$1\u0000").split("\u0000").filter(Boolean)
               : [hint])
             const many=parts.length>1
             const LINE="2.07rem"   // 1.23rem type at 1.68 line-height
@@ -616,7 +856,7 @@ function HintButton({hint,dark,accent, onOpen}){
                         background:col,display:"block",
                         boxShadow:lastOne?`0 0 0 3.5px ${col}2e`:"none"}}/>
                     </span>}
-                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.23rem",color:pal.ink,
+                    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                       lineHeight:1.68,display:"block",flex:1,minWidth:0}}>{part}</span>
                   </motion.div>
                 })}
@@ -654,6 +894,18 @@ function record(id, meta){
   if (meta && meta.firstTry) t.first += 1
   if (meta && meta.usedHint) t.hints += 1
   t.tries += (meta && meta.tries) || 1
+  // ── AND THE REP LEAVES THE CHAPTER ───────────────────────────────────────
+  // Everything above this line has been running in all twenty-two chapters
+  // for rounds and the number went nowhere: SlideVerdict, the one thing that
+  // ever read SLIDE_TALLY, was neutered to `return null`, so every check a
+  // reader answered inside a slide was counted and thrown away when they left
+  // the chapter. The work was being done and not written down.
+  //
+  // One line, in the one function every check in this chapter already funnels
+  // through, so no question and no slide has to know the diary exists.
+  // trainingLog keeps counts and nothing else: not which question, not which
+  // answer, not which chapter.
+  try { noteRep({ firstTry: !!(meta && meta.firstTry) && !(meta && meta.usedHint) }) } catch {}
   fireTally()
 }
 function SlideScope({ id, children }){
@@ -680,144 +932,49 @@ function useSlideTally(explicit){
 // Reads its own slide's tally and says one true thing about it. Every branch
 // is a fact about what just happened; none of them is praise for its own
 // sake.
-function SlideVerdict({ dark, accent, id }){
-  const ctx = useContext(SlideCtx)
-  const key = id || ctx
-  const cur = SLIDE_TALLY[key]
-  const n = cur ? cur.n : 0
-  const [, bump] = useState(0)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const f = () => bump(x => x + 1)
-    TALLY_SUBS.add(f)
-    return () => { TALLY_SUBS.delete(f) }
-  }, [])
-  useEffect(() => {
-    if (!n){ setShown(false); return }
-    const r = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(r)
-  }, [n])
-  const pal = P(dark)
-  if (!cur || n === 0) return null
-  const ks = String(key)
-  // A stable pick, not a random one: the same slide always says the same
-  // thing, but two slides in a row never say it the same way.
-  let h = 0
-  for (let i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) % 9973
-  const one = (arr) => arr[h % arr.length]
-  const ring = [pal.warm, pal.sage, pal.sand].filter(Boolean)
-  const col = accent || ring[h % (ring.length || 1)] || pal.ink2
-  const first = cur.first, hints = cur.hints
-  const missed = n - first
-  const s = hints === 1 ? "" : "s"
-  let mood = "idle", line = null
-  if (n === 1 && first && !hints){
-    mood = "correct"
-    line = one([
-      <>First time, no hint. Nothing on this slide was new to you.</>,
-      <>One question, one answer, hint untouched. This slide asked you something you already had.</>,
-      <>Straight through. Worth noticing which slides cost you nothing, because those are the ones
-        you can move faster through next time.</>,
-    ])
-  } else if (n === 1 && first){
-    mood = "correct"
-    line = one([
-      <>Straight through, with the hint open. Asking what a question means is not the same as not
-        knowing the answer.</>,
-      <>Right first time, after reading the hint. The hint told you what was being asked. The
-        answer was still yours.</>,
-    ])
-  } else if (n === 1 && hints){
-    mood = "thinking"
-    line = one([
-      <>Hint open, and it still took {cur.tries === 2 ? "a second go" : cur.tries + " goes"}. That
-        is the most useful shape this can take: the hint was not the missing piece, so now you know
-        which step was.</>,
-      <>You read the hint and were still wrong first time, so the gap was not in the wording. It
-        was in the step underneath it, and you have just found out where.</>,
-    ])
-  } else if (n === 1){
-    mood = "thinking"
-    line = one([
-      <>You came back to it. Coming back is the part that counts: the answer you get after being
-        wrong is the only one you can be sure is yours.</>,
-      <>It took you more than one go, so this is the version of the slide you will still have next
-        week. The ones that go straight through are the ones that fade.</>,
-    ])
-  } else if (missed === 0 && hints === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time and you never opened a hint. This slide had nothing to teach you, which
-        is worth knowing before you spend an afternoon on the next one.</>,
-      <><b style={{ color: col }}>{n}</b> for {n}, no hints. Nothing here was new, so the useful
-        thing you just learned is that you can move quicker through this part than you thought.</>,
-      <>All {n} landed first time with the hints untouched. Take the free pass, and spend what you
-        saved on the slide that fights back.</>,
-    ])
-  } else if (missed === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, with {hints} hint{s} opened. Opening a hint is asking a question, and
-        asking a question is the entire activity here.</>,
-      <>{n} out of {n}, with {hints} hint{s} read along the way, and{" "}
-        {hints === 1 ? "it cost you nothing" : "not one of them cost you an attempt"}. A hint you
-        open before answering is a question you asked, not one you failed.</>,
-    ])
-  } else if (first === 0){
-    mood = "thinking"
-    line = one([
-      <>Not one of those {n} landed first time, and nothing has gone wrong. You have just found out
-        precisely which step you do not have yet, which is more than most people get out of an hour
-        of reading.</>,
-      <>{n} questions, {cur.tries} attempts in all, and not one of them went in first time. That is
-        not a bad slide. That is the slide where the thing you were missing finally showed
-        itself.</>,
-    ])
-  } else {
-    mood = "thinking"
-    line = one([
-      <><b style={{ color: col }}>{first}</b> of {n} first time. {missed === 1
-        ? <>The one you had to come back to is the one that will still be here next week, so it is
-            worth a second look before you move on.</>
-        : <>The {missed} you had to come back to are the ones that will still be here next week, so
-            they are the ones worth a second look before you move on.</>}</>,
-      <><b style={{ color: col }}>{first}</b> landed straight away and {missed} did not. The {missed === 1
-        ? "one that fought back is the only part" : "ones that fought back are the only part"} of
-        this slide worth re-reading.</>,
-    ])
-  }
-  return (
-    <div style={{ display:"flex", alignItems:"flex-start", gap:"0.85rem", flexWrap:"wrap",
-      margin:"1.1rem 0 0.2rem", padding:"0.9rem 1.05rem", borderRadius:15,
-      border:`1.5px solid ${col}55`, background: dark ? `${col}12` : `${col}0a`,
-      opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)",
-      transition:"opacity 0.45s ease, transform 0.45s ease" }}>
-      <div style={{ flexShrink:0, marginTop:"-0.2rem" }}>
-        <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark}/>
-      </div>
-      <div style={{ flex:"1 1 230px", minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", fontWeight:800,
-          letterSpacing:"0.16em", textTransform:"uppercase", color:col, marginBottom:"0.25rem" }}>
-          how that went
-        </div>
-        <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.65 }}>{line}</div>
-      </div>
-    </div>
-  )
+function SlideVerdict(){
+  // DRAWS NOTHING, DELIBERATELY. This card used to sit at the foot of
+  // every slide and remark on how the reader had done on it. Simone:
+  // "perche sono futili". It also broke this project's own rule that Pi
+  // teaches rather than comments, and it was spending the last word of
+  // all 196 slides doing it. It was first neutered to `return null` with
+  // the body left unreachable below; the body is now gone from all
+  // sixteen chapters that carried a copy. The tally machinery above is
+  // still live, because the slides still record their answers.
+  return null
 }
-
-
-
-
-// Every question goes through here, so the slide it sits on knows how it
-// went. The card itself is untouched: this only watches.
 function MCQ(props){
   const tally = useSlideTally(props.slide)
   const outer = props.onAnswer
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,flavour,bridge,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+// WHERE IT WENT. A wrong pick used to be answered only by the coach's short
+// line and by material about the question itself, so the same words came back
+// whichever wrong option the reader chose. This band carries the sentence
+// written for THAT option, and it never names the answer: the card stays open.
+function WrongNote({ dark, children }) {
+  const pal = P(dark)
+  if (!children) return null
+  return (
+    <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+      style={{marginTop:"0.2rem", marginBottom:"0.75rem", position:"relative",
+        borderRadius:12, overflow:"hidden",
+        background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)",
+        border:"1.5px solid rgba(163,45,45,0.35)",
+        padding:"0.7rem 0.95rem 0.75rem 1.15rem"}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,
+        width:5,background:"#A32D2D"}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
+        overflowWrap:"anywhere"}}>{children}</div>
+    </motion.div>
+  )
+}
+
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,flavour,bridge,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const col=accent||pal.sand
   const[sel,setSel]=useState(null)
@@ -848,8 +1005,8 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   // with a corner glow, the question in a card of its own at 1.55rem, and the
   // options in a responsive grid with one hue per letter, dealt in one at a
   // time. See _EXPLANATION_STANDARD.md.
-  return<div style={{position:"relative",overflow:"hidden",borderRadius:20,
-    border:`2px solid ${col}4d`,padding:"1.25rem 1.35rem 1.35rem",marginTop:"1.2rem",
+  return<div className="kaus-challenge" style={{position:"relative",overflow:"hidden",borderRadius:20,
+    border:`2px solid ${col}4d`,padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",marginTop:"1.2rem",
     background:dark?`linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
       :`linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
     boxShadow:dark?`0 10px 34px ${col}22`:`0 10px 30px ${col}1a`}}>
@@ -858,13 +1015,12 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     <div style={{position:"relative"}}>
       {/* The hand-over sits above the banner: it is about the slide just
           read, so it has to arrive before the moment turns into a test. */}
-      <CoachBridge dark={dark} bridge={bridge} answered={sel!==null}/>
       <ChallengeBanner col={col} label={topic} dark={dark} flavour={flavour}/>
     </div>
-    <div style={{position:"relative",borderRadius:15,padding:"0.95rem 1.1rem",
+    <div className="kaus-cardx" style={{position:"relative",borderRadius:16,padding:"0.95rem 1.1rem",
       border:`1.5px solid ${col}45`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
       marginBottom:"1rem"}}>
-      <AskBlock node={q} col={col} dark={dark}/>
+      <AskBlock lead={(sel!==null)?null:(bridge)} node={q} given={given} col={col} dark={dark}/>
       {/* Pi's read of the question has to arrive after the question itself,
           inside the card, in a block of its own, as a quiet line rather than
           a second portrait with a second voice. */}
@@ -874,39 +1030,40 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.74rem",fontWeight:800,
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
         {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
     <div style={{position:"relative",display:"grid",gap:"0.65rem",
-      gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))"}}>
+      gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))"}}>
       {shuffled.map((origIdx,i)=>{
         const opt=options[origIdx]
         const hue=OPT_HUES(dark)[i%4]
+          const hueT=OPT_HUES_T(dark)[i%4]
         const isSelected=sel===i
         const isCorrectPick=isSelected&&ok
         const isWrongPick=isSelected&&!ok
-        const dimmed=sel!==null&&!isSelected&&!ok
+        const dimmed=ok&&!isSelected   // Dim only once the question is solved. Fading the alternatives after a wrong pick makes them look disabled exactly when the reader should be trying another one.
         let bg=dark?"rgba(255,255,255,0.03)":"#fff",brd=`${hue}55`,txt=pal.ink,fw=600,sh="none"
         if(isCorrectPick){bg=dark?"rgba(45,90,78,0.24)":"rgba(45,90,78,0.1)";brd="#2D5A4E";txt=pal.sage;fw=800;sh="0 6px 20px rgba(45,90,78,0.28)"}
-        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.08)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
+        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.11)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
         return<motion.button key={i}
           initial={{opacity:0,y:14,scale:0.97}}
           animate={isWrongPick?{opacity:1,y:0,scale:1,x:[0,-7,7,-5,5,0]}:{opacity:dimmed?0.55:1,y:0,scale:1,x:0}}
           transition={isWrongPick?{x:{duration:0.42}}:{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}} whileTap={!ok?{scale:0.975}:{}}
           onClick={()=>{if(ok)return;setSel(i);const right=i===newCorrect;setReaction(right?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(LOG_WRONG_LINES,wrongMsgRef));if(right){playSound("discover");onAnswer(true)}else{playSound("wrong");onAnswer(false)}}}
-          style={{padding:"0.95rem 1.05rem",borderRadius:15,border:`2px solid ${brd}`,textAlign:"left",
-            fontFamily:"'Fraunces',serif",fontSize:"1.18rem",lineHeight:1.4,cursor:ok?"default":"pointer",
-            background:bg,color:txt,fontWeight:fw,display:"flex",alignItems:"center",gap:"0.8rem",
+          style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",
+            fontFamily:"'Fraunces',serif",fontSize:"1.3rem",lineHeight:1.4,cursor:ok?"default":"pointer",
+            background:bg,color:TXT(txt, dark),fontWeight:fw,display:"flex",alignItems:"center",gap:"0.8rem",
             width:"100%",boxShadow:sh}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",width:36,height:36,flexShrink:0,
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",width:"clamp(30px, 8.4vw, 36px)",height:"clamp(30px, 8.4vw, 36px)",flexShrink:0,
             fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",borderRadius:12,
             background:isCorrectPick?"#2D5A4E":isWrongPick?"#A32D2D":`${hue}1f`,
             border:`1.5px solid ${isCorrectPick?"#2D5A4E":isWrongPick?"#A32D2D":`${hue}80`}`,
-            color:(isCorrectPick||isWrongPick)?"#fff":hue}}>
+            color:TXT((isCorrectPick||isWrongPick)?"#fff":hueT, dark)}}>
             {isCorrectPick?"✓":isWrongPick?"✗":String.fromCharCode(65+i)}
           </span>
           <span style={{minWidth:0}}>{opt}</span>
@@ -915,12 +1072,17 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     </div>
     {sel!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
       transition={{type:ok?"spring":"tween",stiffness:350,duration:0.35}}
-      style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,
-        background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
+      className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
+        background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That’s the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
+          back through the order before it can index a source-ordered list. */}
+      {!ok && <WrongNote dark={dark}>
+        {(wrongNotes && sel!==null && wrongNotes[shuffled[sel]]) || wrongNote}
+      </WrongNote>}
       </div>
       {/* The worked explanation shows on a wrong pick too, since nothing
           locks and another pick is always allowed. Both branches go through
@@ -942,7 +1104,7 @@ function NumQ(props){
   return <NumQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",accent,coachTip,flavour,bridge,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",accent,coachTip,flavour,bridge,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
   const col=accent||pal.sand
   const[val,setVal]=useState("")
@@ -965,8 +1127,8 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
 // `res` to null and make the already-shown feedback disappear. A wrong answer
 // still clears on edit so another attempt costs nothing; only a CORRECT
 // answer is permanent.
-  return<div style={{position:"relative",overflow:"hidden",borderRadius:20,
-    border:`2px solid ${col}4d`,padding:"1.25rem 1.35rem 1.35rem",marginTop:"1.2rem",
+  return<div className="kaus-challenge" style={{position:"relative",overflow:"hidden",borderRadius:20,
+    border:`2px solid ${col}4d`,padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",marginTop:"1.2rem",
     background:dark?`linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
       :`linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
     boxShadow:dark?`0 10px 34px ${col}22`:`0 10px 30px ${col}1a`}}>
@@ -974,13 +1136,12 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
       borderRadius:"50%",background:col,opacity:dark?0.14:0.09,filter:"blur(60px)",pointerEvents:"none"}}/>
     <div style={{position:"relative"}}>
       {/* The hand-over from the lesson, above the banner. */}
-      <CoachBridge dark={dark} bridge={bridge} answered={res!==null}/>
       <ChallengeBanner col={col} label={topic} dark={dark} flavour={flavour}/>
     </div>
-    <div style={{position:"relative",borderRadius:15,padding:"0.95rem 1.1rem",
+    <div className="kaus-cardx" style={{position:"relative",borderRadius:16,padding:"0.95rem 1.1rem",
       border:`1.5px solid ${col}45`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
       marginBottom:"1rem"}}>
-      <AskBlock node={q} col={col} dark={dark}/>
+      <AskBlock lead={(res!==null)?null:(bridge)} node={q} given={given} col={col} dark={dark}/>
       {/* The read of the question, inside the card in a block of its own. */}
       {/* Pi's read of the question, under the ask. Without this render the
           `coachTip` destructured above is written and never seen. */}
@@ -988,27 +1149,32 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
     </div>
     {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.74rem",fontWeight:800,
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
         {res===null?"Type your answer":res?"Solved":"Try another"}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
     <div style={{position:"relative",display:"flex",gap:"0.6rem"}}>
-      <input value={val} disabled={res===true} onChange={e=>{if(res===true)return;setVal(e.target.value);setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()} autoFocus placeholder="Type your answer..."
-        style={{flex:1,padding:"0.8rem 1.1rem",borderRadius:12,border:`2px solid ${res===true?"#2D5A4E":res===false?"#A32D2D":pal.bdr}`,
-          background:pal.card,color:pal.ink,fontSize:"1.08rem",fontFamily:"'DM Mono',monospace",outline:"none",opacity:res===true?0.75:1}}/>
+      <input value={val} aria-label="Type your answer" disabled={res===true} onChange={e=>{if(res===true)return;setVal(e.target.value);setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}
+        /* The field shrinks with the Check button beside it, and at phone
+           width "Type your answer" was cut off mid-word. The label above the
+           row already carries that instruction in full, so the placeholder
+           only has to name what goes in. */
+        placeholder="Your answer"
+        style={{flex:"1 1 230px",minWidth:0,padding:"0.8rem 1.1rem",borderRadius:12,border:`2px solid ${res===true?"#2D5A4E":res===false?"#A32D2D":pal.bdr}`,
+          background:pal.card,color:pal.ink,fontSize:"1.2rem",fontFamily:"'DM Mono',monospace",outline:"none",opacity:res===true?0.75:1}}/>
       <motion.button whileHover={res===true?{}:{scale:1.04,boxShadow:`0 6px 18px ${pal.warm}33`}} whileTap={res===true?{}:{scale:0.97}} onClick={check} disabled={res===true}
-        style={{background:res===true?pal.sage:pal.warm,border:"none",borderRadius:12,padding:"0.8rem 1.5rem",color:"#fff",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:700,letterSpacing:"0.04em",cursor:res===true?"default":"pointer"}}>{res===true?"✓ Locked in":"Check"}</motion.button>
+        style={{background:res===true?pal.sageF:pal.warmF,border:"none",borderRadius:12,padding:"0.8rem 1.5rem",color:"#fff",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,letterSpacing:"0.04em",cursor:res===true?"default":"pointer"}}>{res===true?"✓ Locked in":"Check"}</motion.button>
     </div>
     <AnimatePresence>{res!==null&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}
-      style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,
-        background:res?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
+      className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
+        background:res?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
         boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That's the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That’s the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <div style={{marginTop:takeaway?"0.9rem":0}}>
@@ -1023,7 +1189,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
 // feel for free, so any exponent-merge widget can change `n` and get the
 // visual payoff.
 function TickBar({n,color,dark,unit=24,height=30}){
-  return <div style={{display:"flex",height,borderRadius:8,overflow:"hidden",
+  return <div style={{display:"flex",height,borderRadius:6,overflow:"hidden",
     boxShadow:`inset 0 0 0 2px ${color}55`}}>
     <AnimatePresence initial={false}>
       {Array.from({length:Math.max(0,n)}).map((_,i)=>(
@@ -1040,20 +1206,41 @@ function TickBar({n,color,dark,unit=24,height=30}){
 // A draggable pill pulled left, past a threshold, to trigger a merge. Bounded
 // drag, with no elastic or momentum, means it physically cannot leave the
 // track; a failed release remounts it back at the start via `attempt`.
-function DragToCombine({label,color,onTrigger}){
+//
+// AND THE MERGE IS THE SLIDE. The three rules on this slide each keep their
+// payoff behind one of these pills, and a drag of 84 pixels was the only way
+// to ask for it: no role, no focus, no keys, so a reader working without a
+// mouse could set both exponents with the sliders above and then never see
+// what adding them proves. The gesture is kept, because pulling the second
+// power INTO the first is the picture of the rule, and a press is added
+// beside it, which is what src/components/sliderA11y.js means by not letting
+// the twenty-one controls drift apart. The pill carries role="button" rather
+// than a slider's role: it has no value, it has one thing it does.
+// `say` is what a screen reader is given in place of the chip's own face.
+// The faces here are 2³, ÷2⁵ and ^3: a superscript digit is read out as an
+// ordinary digit, so the first was announced as "twenty-three" and the last
+// as a caret, which is the one control on the slide a reader has to act on.
+// The visible chip is unchanged.
+function DragToCombine({label,say,color,onTrigger}){
   const[attempt,setAttempt]=useState(0)
   const fired=useRef(false)
   useEffect(()=>{fired.current=false},[attempt])
+  // One guard for both ways in, so a drag that has already merged cannot be
+  // merged again by a key still held down.
+  const fire=()=>{if(fired.current)return;fired.current=true;onTrigger()}
   return <motion.div key={attempt}
     drag="x" dragConstraints={{left:-92,right:0}} dragElastic={0} dragMomentum={false}
     whileDrag={{scale:1.07}}
-    onDrag={(e,info)=>{if(!fired.current&&info.offset.x<=-84){fired.current=true;onTrigger()}}}
+    onDrag={(e,info)=>{if(!fired.current&&info.offset.x<=-84){fire()}}}
     onDragEnd={()=>{if(!fired.current)setAttempt(a=>a+1)}}
+    role="button" tabIndex={0}
+    aria-label={`${say||label}, drag it left to merge it in, or press Enter`}
+    onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();fire()}}}
     style={{cursor:"grab",touchAction:"none",display:"inline-flex",alignItems:"center",gap:"0.4rem",
-      padding:"0.5rem 0.85rem",borderRadius:10,background:color,color:"#fff",
-      fontFamily:"'DM Mono',monospace",fontWeight:700,fontSize:"0.92rem",
+      padding:"0.5rem 0.85rem",borderRadius:12,background:whiteOn(color),color:"#fff",
+      fontFamily:"'DM Mono',monospace",fontWeight:700,fontSize:"1.03rem",
       boxShadow:`0 3px 12px ${color}55`,userSelect:"none",whiteSpace:"nowrap"}}>
-    {label}<span style={{fontSize:"0.84rem",opacity:0.85}}>⇠ drag</span>
+    {label}<span style={{fontSize:"0.93rem",opacity:0.85}}>⇠ drag</span>
   </motion.div>
 }
 
@@ -1068,6 +1255,16 @@ function DragToCombine({label,color,onTrigger}){
 // scale IS that reflection doing its job, and the core definition sitting on
 // the seam between the two instead of in three separate card rows.
 function Log_S0({next,dark}){
+  // THIS SLIDE ENDED ON "No lectures. You move something first, and I tell
+  // you what it proved after", and there was nothing on it to move: two
+  // drawn curves and a mirror between them. Measured across the twenty two
+  // chapters, three opened by promising exactly that and then doing the
+  // opposite on their own first screen. So the claim at the top of the
+  // slide, that a logarithm is growth read backwards, is now something the
+  // reader does to a number rather than something they are told about one.
+  // Base two, because the chain has to be readable at a glance and 1 2 4 8
+  // is the only one everybody can check in their head.
+  const [reps,setReps]=useState(0)
   const pal=P(dark)
   const W=150,H=170,m=14
   // One family of normalized points, reused for both curves: the log curve is
@@ -1088,15 +1285,10 @@ function Log_S0({next,dark}){
     {icon:"🔊",label:"Sound",sub:"decibels",at:0.55},
     {icon:"🧪",label:"Acidity",sub:"pH",at:0.80},
   ]
-  const PREVIEW=[
-    {icon:"➕",text:"Why adding two logs multiplies the numbers"},
-    {icon:"🌱",text:"e, and where it actually comes from"},
-    {icon:"📏",text:"Decibels, pH and Richter, read without flinching"},
-  ]
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"Earthquakes, sound, acidity. Three unrelated things, one idea underneath, and it is growth read backwards."},
+       text:"Multiplying over and over is one question. How many times did I multiply is the other one, and that is all a logarithm asks."},
     ]}/>
 
     <div style={{marginBottom:"0.7rem"}}>
@@ -1106,23 +1298,35 @@ function Log_S0({next,dark}){
     <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
       style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.ink,lineHeight:1.25,marginBottom:"1.2rem",textAlign:"center"}}>
-      A logarithm is growth held up to a mirror. That is the whole of it.
+      A logarithm is growth held up to a mirror. Start there and nothing else is strange.
     </motion.div>
 
     {/* The mirror: two panels, one seam. The right curve is the left curve
         with its axes swapped, a genuine reflection drawn from the same
         points. */}
     <div style={{position:"relative",display:"flex",alignItems:"stretch",
-      gap:0,marginBottom:"0.9rem",borderRadius:18,overflow:"hidden",
+      gap:0,marginBottom:"0.9rem",borderRadius:16,overflow:"hidden",
       border:`1.5px solid ${pal.bdr}`}}>
 
+      {/* FLEX ITEMS DEFAULT TO min-width:auto, so neither of these two
+          panels could ever be narrower than its own content. On a phone the
+          right one holds a chip reading "Earthquakes Richter", which is
+          about 170px of unbreakable row inside a 150px share, so the pair
+          pushed past the frame and the frame's own overflow:hidden cut the
+          curve and the chips off. minWidth:0 lets them shrink, and the chips
+          below wrap inside themselves rather than overflowing. */}
       {/* left: growth */}
       <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.1,duration:0.5}}
-        style={{flex:1,padding:"1rem 0.7rem 0.8rem",textAlign:"center",
+        style={{flex:1,minWidth:0,padding:"1rem 0.7rem 0.8rem",textAlign:"center",
           background:dark?`linear-gradient(135deg, ${pal.warm}1c 0%, #1a1510 80%)`:`linear-gradient(135deg, ${pal.warm}12 0%, #fffdf8 80%)`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,color:pal.warmT,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.warmT,
           textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.3rem"}}>Growth</div>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{maxWidth:210,display:"block",margin:"0 auto"}}>
+        {/* The caption under this panel says what the curve DOES. The curve
+            itself is the left half of a mirror pair, and the pair is the
+            whole claim of the slide, so each half says what it looks like
+            and the right half names the reflection. */}
+        <svg role="img" aria-label="A small frame with two plain axes. A curve leaves the bottom left almost flat along the floor, then bends upward and climbs faster and faster until it is nearly vertical at the top right of the frame."
+          viewBox={`0 0 ${W} ${H}`} width="100%" style={{maxWidth:210,display:"block",margin:"0 auto"}}>
           <line x1={m} y1={H-m} x2={W-4} y2={H-m} stroke={pal.bdr} strokeWidth={1}/>
           <line x1={m} y1={H-m} x2={m} y2={4} stroke={pal.bdr} strokeWidth={1}/>
           <motion.path d={growthPath} fill="none" stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
@@ -1131,7 +1335,7 @@ function Log_S0({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,marginTop:"0.3rem"}}>
           <span style={{color:pal.warmT}}>b</span><sup>y</sup> = x
         </div>
-        <div style={{fontSize:"1.02rem",color:pal.ink2,marginTop:"0.3rem",lineHeight:1.45}}>
+        <div style={{fontSize:"1.12rem",color:pal.ink2,marginTop:"0.3rem",lineHeight:1.45}}>
           Keep multiplying by b. Watch it run away.
         </div>
       </motion.div>
@@ -1139,98 +1343,188 @@ function Log_S0({next,dark}){
       {/* seam */}
       <div style={{position:"relative",width:2,background:pal.bdr,flexShrink:0}}>
         <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",
-          fontSize:"1.1rem",background:dark?"#181510":"#fdfcf7",padding:"0.25rem",borderRadius:"50%",
+          fontSize:"1.2rem",background:dark?"#181510":"#fdfcf7",padding:"0.25rem",borderRadius:"50%",
           border:`1.5px solid ${pal.bdr}`}}>🪞</div>
       </div>
 
       {/* right: unwind, the mirrored curve, with the real-world examples
           pinned directly onto it */}
       <motion.div initial={{opacity:0,x:16}} animate={{opacity:1,x:0}} transition={{delay:0.1,duration:0.5}}
-        style={{flex:1,padding:"1rem 0.7rem 0.8rem",textAlign:"center",position:"relative",
+        style={{flex:1,minWidth:0,padding:"1rem 0.7rem 0.8rem",textAlign:"center",position:"relative",
           background:dark?`linear-gradient(225deg, ${pal.sage}1c 0%, #10140f 80%)`:`linear-gradient(225deg, ${pal.sage}12 0%, #fafdf9 80%)`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,color:pal.sageT,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.sageT,
           textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.3rem"}}>Unwind</div>
         <div style={{position:"relative",maxWidth:210,margin:"0 auto"}}>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+          <svg role="img" aria-label="The same frame on the other side of the mirror. The curve climbs steeply out of the bottom left and then bends over and flattens, running on almost level to the right edge: it is the curve in the left panel with its two axes swapped."
+            viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             <line x1={m} y1={H-m} x2={W-4} y2={H-m} stroke={pal.bdr} strokeWidth={1}/>
             <line x1={m} y1={H-m} x2={m} y2={4} stroke={pal.bdr} strokeWidth={1}/>
             <motion.path d={logPath} fill="none" stroke={pal.sage} strokeWidth={3} strokeLinecap="round"
               initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:1.1,delay:0.3}}/>
           </svg>
-          {/* real-world examples, pinned onto the exact spot on the curve
-              where each one "lives" */}
-          {EXAMPLES.map((ex,i)=>{
-            const idx=Math.round(ex.at*steps)
-            const [px,py]=toLog(raw[idx])
-            const leftPct=(px/W)*100, topPct=(py/H)*100
-            return (
-              <motion.div key={ex.label}
-                initial={{opacity:0,scale:0.5}} animate={{opacity:1,scale:1}}
-                transition={{delay:0.8+i*0.15,type:"spring",stiffness:280}}
-                style={{position:"absolute",left:`${leftPct}%`,top:`${topPct}%`,
-                  transform:"translate(-50%,-115%)",display:"flex",flexDirection:"column",
-                  alignItems:"center",width:"3.6rem"}}>
-                <div style={{width:"1.7rem",height:"1.7rem",borderRadius:"50%",display:"flex",
-                  alignItems:"center",justifyContent:"center",fontSize:"0.85rem",
-                  background:pal.card,border:`1.5px solid ${pal.sage}`}}>
-                  {ex.icon}
-                </div>
-                <div style={{fontSize:"0.8rem",color:pal.ink,fontWeight:700,marginTop:"0.12rem",lineHeight:1.15}}>{ex.label}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.75rem",color:pal.sageT}}>{ex.sub}</div>
-              </motion.div>
-            )
-          })}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,marginTop:"1.6rem"}}>
-          log<sub style={{fontSize:"0.8rem",color:pal.sageT}}>b</sub>(x) = y
+        {/* These three were pinned onto the curve at the parameter values
+            0.30, 0.55 and 0.80. On a phone this half of the panel is about
+            150px wide and the log curve climbs almost all of its height in
+            its first third, so all three pins landed inside one small patch:
+            they covered each other, they covered the curve, and the top one
+            was pushed up over the word UNWIND, which read "UNW🧪D". Nothing
+            in the lesson depends on where along the curve each example sits,
+            only that all three are logarithmic, so they sit under it in a
+            row that cannot collide with anything. */}
+        <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",
+          gap:"0.35rem",marginTop:"0.55rem"}}>
+          {/* THE THREE CHIPS THAT SAT HERE — 🌍 Earthquakes · Richter,
+              🔊 Sound · decibels, 🧪 Acidity · pH — named three scales and
+              explained none of them, inside a figure already carrying the
+              mirror and both curves. One of the three is told properly at
+              the foot of the slide instead, where a sentence has room to
+              be a sentence. */}
         </div>
-        <div style={{fontSize:"1.02rem",color:pal.ink2,marginTop:"0.3rem",lineHeight:1.45}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,marginTop:"0.9rem"}}>
+          log<sub style={{fontSize:"0.93rem",color:pal.sageT}}>b</sub>(x) = y
+        </div>
+        {/* "multiplications" IS ONE WORD AND THE PANEL IS HALF A PHONE.
+            At 1.12rem it is about 128px and this panel gives 103 at 320,
+            so the word could not break and painted out through the
+            frame's own overflow:hidden. A word is not allowed to be
+            hyphenated here, so the line scales until the longest word in
+            it fits; it is back at full size by 390. */}
+        <div style={{fontSize:"clamp(0.85rem,3.6vw,1.12rem)",color:pal.ink2,
+          marginTop:"0.3rem",lineHeight:1.45}}>
           Asks back: how many multiplications got me here?
         </div>
       </motion.div>
     </div>
 
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.1}}
-      style={{textAlign:"center",fontSize:"1.15rem",color:pal.ink2,marginBottom:"1.1rem"}}>
+      style={{textAlign:"center",fontSize:"1.2rem",color:pal.ink,marginBottom:"1.1rem"}}>
       One relationship, <strong style={{color:pal.warmT}}>read backwards</strong>. Nobody said that to me for two years.
+    </motion.div>
+
+    {/* The mirror, done by hand. One button, one chain, and the count is
+        the logarithm: not stated, pressed. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:1.15}}
+      style={{border:`1.5px solid ${pal.bdr}`,borderRadius:16,padding:"1.1rem 1rem 1.2rem",
+        marginBottom:"1.1rem",textAlign:"center",
+        background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.45)"}}>
+      <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",alignItems:"baseline",
+        gap:"0.3rem 0.55rem",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,4.6vw,1.6rem)",
+        fontWeight:800,color:pal.ink,lineHeight:1.3,minHeight:"2.2em"}}>
+        {Array.from({length:reps+1},(_,i)=>(
+          <span key={i} style={{display:"inline-flex",alignItems:"baseline",gap:"0.5rem"}}>
+            {i>0 && <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              color:pal.ink2,fontWeight:700}}>&times;2</span>}
+            <span style={{color:i===reps&&reps>0?pal.warmT:pal.ink}}>{Math.pow(2,i)}</span>
+          </span>
+        ))}
+      </div>
+
+      <div style={{display:"flex",gap:"0.6rem",justifyContent:"center",flexWrap:"wrap",
+        margin:"0.9rem 0 0.8rem"}}>
+        <button type="button" onClick={()=>setReps(r=>Math.min(10,r+1))}
+          disabled={reps>=10}
+          style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.04em",borderRadius:999,padding:"0.62rem 1.25rem",minHeight:44,
+            cursor:reps>=10?"default":"pointer",color:"#fff",opacity:reps>=10?0.5:1,
+            // WHITE ON A FILL IS whiteOn's JOB, NOT TXT's. TXT moves a
+            // colour so it can be READ ON the page, which in the dark theme
+            // means lifting the warm towards the light, and white on the
+            // lifted warm measured 2.96. whiteOn walks the fill the other
+            // way, until white clears the bar on it.
+            background:whiteOn(pal.warm),border:`1.5px solid ${pal.warm}`}}>
+          multiply by 2
+        </button>
+        {reps>0 && (
+          <button type="button" onClick={()=>setReps(0)}
+            style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              letterSpacing:"0.04em",borderRadius:999,padding:"0.62rem 1.25rem",minHeight:44,
+              cursor:"pointer",color:pal.ink,background:"transparent",
+              border:`1.5px solid ${pal.bdr}`}}>
+            back to 1
+          </button>
+        )}
+      </div>
+
+      <div role="status" aria-live="polite"
+        style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.6,maxWidth:"46ch",
+          margin:"0 auto",minHeight:"3.2em"}}>
+        {reps===0
+          ? <>Press it. Each press doubles what is there, and the chain writes itself.</>
+          : <>You pressed it <strong style={{color:pal.warmT}}>{reps}</strong>{" "}
+              {reps===1?"time":"times"} and landed on{" "}
+              <strong style={{color:pal.warmT}}>{Math.pow(2,reps)}</strong>. Asked the other
+              way round, <strong style={{color:TXT(pal.sage,dark)}}>how many presses got me
+              to {Math.pow(2,reps)}</strong>, the answer is the number you already know you
+              pressed. That question is the logarithm, and you have just answered one.</>}
+      </div>
     </motion.div>
 
     {/* the definition: where both sides agree, stated once and plainly */}
     <motion.div initial={{opacity:0,scale:0.94}} animate={{opacity:1,scale:1}}
       transition={{delay:1.2,type:"spring",stiffness:240}}
-      style={{textAlign:"center",padding:"1.2rem 1.1rem",borderRadius:18,marginBottom:"1.1rem",
+      className="kaus-cardx" style={{textAlign:"center",padding:"1.2rem 1.1rem",borderRadius:16,marginBottom:"1.1rem",
         background:dark?`linear-gradient(135deg, ${pal.warm}20 0%, #1a1510 50%, ${pal.sage}20 100%)`:`linear-gradient(135deg, ${pal.warm}14 0%, #fffdf8 50%, ${pal.sage}14 100%)`,
         border:`2px solid ${pal.sand}55`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.25rem",fontWeight:800,color:pal.ink,letterSpacing:"-0.02em",lineHeight:1.25}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,color:pal.ink,letterSpacing:"-0.02em",lineHeight:1.25}}>
         log<sub style={{fontSize:"1.3rem",color:pal.sageT}}>b</sub>(x) = y &nbsp;⟺&nbsp; <span style={{color:pal.warmT}}>b</span><sup style={{fontSize:"1.3rem"}}>y</sup> = x
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink2,marginTop:"0.6rem",letterSpacing:"0.02em"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.6rem",letterSpacing:"0.02em"}}>
         one fact, written twice
+      </div>
+      {/* The equivalence is false at b = 1 and undefined for b &lt; 0 or
+          x ≤ 0, and the condition costs one line, so it goes where the
+          equivalence is stated rather than nowhere. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,
+        marginTop:"0.5rem",lineHeight:1.6}}>
+        for b &gt; 0 with b ≠ 1, and x &gt; 0. Base 1 is barred because 1 to any power is 1,
+        so the question “what power?” would have every answer at once.
       </div>
     </motion.div>
 
-    {/* What is ahead: a loose row of tags, not equal-width matching cards */}
-    <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.4}}
-      style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"0.5rem",marginBottom:"0.9rem"}}>
-      {PREVIEW.map((c,i)=>(
-        <motion.div key={i} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:1.45+i*0.1}}
-          style={{display:"flex",alignItems:"center",gap:"0.5rem",padding:"0.5rem 0.9rem",
-            borderRadius:999,border:`1.5px solid ${pal.bdr}`,background:pal.card}}>
-          <span style={{fontSize:"1.1rem"}}>{c.icon}</span>
-          <span style={{fontSize:"1.05rem",color:pal.ink,lineHeight:1.35}}>{c.text}</span>
-        </motion.div>
-      ))}
+    {/* ONE SCALE, TOLD PROPERLY. The figure above used to carry three
+        names; this is what one of them is worth when it is actually
+        explained. It is also the first place in the chapter where the
+        reader can feel why anybody would build a scale this way. */}
+    <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.3}}
+      style={{marginBottom:"1.1rem"}}>
+      <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
+        margin:"0 0 0.7rem"}}>
+        You have met this idea before without being told. An earthquake is reported as
+        magnitude 6, or 7, and those sound like neighbouring numbers, a bad one and a
+        slightly worse one. They are not.
+      </p>
+      <ExBeats dark={dark} accent={pal.sage} beats={[
+        {k:"What the number actually counts", read:<>The Richter number is{" "}
+          <strong style={{color:pal.sageT}}>how many times you multiplied by ten</strong>, so a 7
+          shakes the ground ten times as far as a 6, and a 9 shakes it a thousand times as
+          far.</>},
+        {k:"So a step is a factor", read:<>Not an amount.</>},
+      ]}/>
+      <div style={{height:"0.7rem"}}/>
+      <ExBeats dark={dark} accent={pal.sage} beats={[
+        {k:"Why the scale fits on a bulletin", read:<>Real earthquakes range over something like
+          a million to one, and <b style={{color:pal.sandT,fontWeight:800}}>no honest bar chart of them is readable</b>: the small ones are invisible and the big one is off the page.</>},
+        {k:"So count the multiplications", read:<>That turns the million into the numbers 0 to
+          6.</>},
+        {k:"And every such scale is this one", read:<>Decibels for sound, pH for acidity: the same
+          compression, and the logarithm is the thing that does the counting.</>},
+      ]}/>
     </motion.div>
 
-    {/* Two of the eight slides do not open on something to drag: the e slide
-        opens on a slider that is pushed, and the equation slide opens on
-        three questions answered before revealing. What every slide does keep
-        is the order: act first, be told second. */}
-    <div style={{textAlign:"center",fontSize:"1.15rem",color:pal.ink2,fontStyle:"italic",marginBottom:"0.4rem"}}>
-      No lectures. You move something first, and I tell you what it proved after.
-    </div>
-
-    <Next dark={dark} onClick={next}/>
+    {/* THE PREVIEW TAGS AND THE CLOSING SLOGAN ARE GONE. Three pills — ➕
+        "Why adding two logs multiplies the numbers", 🌱 "e, and where it
+        actually comes from", 📏 "Decibels, pH and Richter, read without
+        flinching" — followed by "No lectures. You move something first, and
+        I tell you what it proved after."
+        The first is a table of contents for slides that each introduce
+        themselves when they arrive, and the second is the page describing
+        its own manner. Simone's standard for this project is that a screen
+        earns its length by making one thing understood, not by listing
+        things. The reader has just pressed a doubling button and been shown
+        that the question "how many presses?" is the logarithm. That is the
+        slide. */}
+    <Next dark={dark} onClick={next} label="Counting the counting →"/>
   </>
 }
 
@@ -1238,21 +1532,35 @@ function Log_S0({next,dark}){
 function Log_S1({next,dark}){
   const pal=P(dark)
   const[phase,setPhase]=useState(0)
+  // Set by the count question. Phase 0 advances on a press rather than
+  // inside onAnswer, so the explanation stays on screen to be read.
+  const[s1Counted,setS1Counted]=useState(false)
   const[base,setBase]=useState(2)
   const[exp,setExp]=useState(3)
-  const[ans,setAns]=useState(null)
-  const ok=ans
   useEffect(()=>{return piPresence("exploring",8000)},[])
   const result=Math.pow(base,exp)
 
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"All a logarithm does is count how many times you multiplied. That is the whole job."},
+       /* WAS "All a logarithm does is count how many times you multiplied.
+          That is the job." which is the PREVIOUS slide's coach line again
+          ("how many times did I multiply is the other one, and that is all a
+          logarithm asks"). This slide hands over the notation for a count the
+          reader has already made by hand, so that is what it says. */
+       text:"You have already done the counting. All that is missing is the symbol people write it with."},
     ]}/>
 
+    {/* THE DEFINITION OF A LOGARITHM WAS BEHIND THIS SWAP. Written as
+        {phase===0} / {phase===1}, pressing the way on unmounted Napier, the
+        chain of twos and the counting question, and what it brought in was
+        the slide's own definition: log₂(1024) = 10, and "log₂(x) asks how
+        many times must I multiply 2 to get x". A reader who would not
+        answer the count never read what a logarithm is, on the slide that
+        defines it. The two phases append now, so the chain the definition
+        is about stays above it. */}
     {/* ── PHASE 0: the hook ─────────────────────────────────────────── */}
-    {phase===0&&(
+    {phase>=0&&(
       <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
         transition={{duration:0.55,ease:[0.25,0.46,0.45,0.94]}}>
 
@@ -1263,7 +1571,11 @@ function Log_S1({next,dark}){
 
         {/* The provocative opening: full width, no box */}
         <div style={{marginBottom:"1.4rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"3rem",fontWeight:800,letterSpacing:"-0.015em",
+          {/* "Multiplication" is 338px of Fraunces at a fixed 3rem and the
+              column is 311, so the opening line of the chapter ran off the
+              side of the phone. The size follows the width now; it is still
+              3rem everywhere there is room for it. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2.05rem, 8.8vw, 3rem)",fontWeight:800,letterSpacing:"-0.015em",
             color:pal.ink,lineHeight:1.14,marginBottom:"0.9rem"}}>
             Multiplication is counting, and logarithms count the counting.
           </div>
@@ -1273,17 +1585,33 @@ function Log_S1({next,dark}){
               figure that makes it remarkable, and the closing line steps up a
               size because it is the hand-over into the exercise rather than
               another clause of the paragraph. No claim changes. */}
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.ink2,lineHeight:1.9}}>
+          {/* THE THREAD: one quiet line saying where the reader has just come from.
+              Every chapter wears the same shape for it, so it reads as a hand-off
+              rather than as the first sentence of the lesson. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+            fontWeight:500,color:pal.ink,lineHeight:1.6,
+            marginTop:"0.75rem",marginBottom:"1rem",
+            padding:"0.85rem 1rem",borderRadius:14,
+            borderLeft:`5px solid ${pal.sand}`,
+            background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+            You pressed a button and the chain wrote itself; the log asked back how many presses
+            that took. <b style={{color:pal.sandT,fontWeight:800}}>On its own that is a toy.</b> Here is what happened when somebody took it seriously.
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            color:pal.ink,lineHeight:1.9}}>
             In 1614 John Napier published a table that turned{" "}
             <b style={{color:pal.warmT}}>weeks of multiplication into hours of addition</b>.
             Fleets navigated by his numbers. Scientists used his method for{" "}
             <b style={{color:pal.sageT}}>350 years</b>, and only the pocket calculator retired it.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.6,marginTop:"0.6rem"}}>
-            The idea underneath is almost insulting in how simple it is.
-          </div>
+          {/* THREE PROMISES IN A ROW, AND ONLY ONE OBJECT. The hand-off above
+              ends on "here is what happened when somebody took it seriously",
+              then Napier arrives, and then this line said the idea underneath
+              was almost insulting in how simple it is, and the line after it
+              said "here is the bit that got me". The reader was told twice
+              more that something good was coming, with nothing in between,
+              and "simple" is an adjective they cannot check yet. The one
+              hinge that sits directly on the object is the one that stays. */}
         </div>
 
         {/* The visual question: stark, typographic */}
@@ -1291,8 +1619,8 @@ function Log_S1({next,dark}){
           borderLeft:`4px solid ${pal.sage}`,
           paddingLeft:"1.4rem",
           marginBottom:"1.6rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.ink2,marginBottom:"0.4rem",fontStyle:"italic"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            color:pal.ink,marginBottom:"0.4rem",fontStyle:"italic"}}>
             Here is the bit that got me.
           </div>
           {/* The mathematical object of the hook is at hero size, clamped,
@@ -1305,36 +1633,57 @@ function Log_S1({next,dark}){
             letterSpacing:"-0.015em",overflowWrap:"anywhere"}}>
             2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = <span style={{color:pal.sageT}}>1024</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.ink2,lineHeight:1.7}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            fontWeight:600,color:pal.ink,lineHeight:1.7}}>
             How many 2s is that? Count them by hand, like I did, or use the number
             Napier invented and have it in one step.
           </div>
         </div>
 
-        <motion.button
-          whileHover={{x:6}} whileTap={{scale:0.97}}
-          onClick={()=>setPhase(1)}
-          style={{
-            display:"flex",alignItems:"center",gap:"0.6rem",
-            background:"none",border:`2px solid ${pal.sage}`,
-            borderRadius:12,padding:"0.85rem 1.6rem",
-            color:pal.sageT,fontSize:"1.1rem",fontWeight:700,
-            cursor:"pointer",fontFamily:"'Fraunces',serif",
-            letterSpacing:"0.01em"}}>
-          <span>Go on, show me</span>
-          <span style={{fontSize:"1.3rem"}}>→</span>
-        </motion.button>
+        <NumQ dark={dark} topic="Count them" accent={pal.sage} flavour="predict"
+          coachTip="You are not being asked what 1024 is. You are being asked how many twos it took."
+          q={<>Count the 2s in the chain above.
+            <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
+              How many are there?
+            </span></>}
+          answer={10}
+          hint="Count them in pairs if it is easier: four 2s make 16, eight 2s make 256, and there are a couple left after that."
+          takeaway={<>That count is the logarithm. Nothing was computed that you did not already do with your eyes.</>}
+          explanation={<>
+            <ExFormula dark={dark} accent={pal.sage} formula="log₂(1024) = 10"
+              caption={<>Read it as the question you just answered: how many 2s multiply up to 1024.</>}/>
+            <ExNote dark={dark} accent={pal.sage} label="What you just did">
+              Counting them by hand works at ten. It stops working at a thousand, and it never
+              worked at all for the numbers Napier was dealing with, which is why the count got a
+              name and a notation of its own.
+            </ExNote>
+          </>}
+          onAnswer={v=>{if(v)setS1Counted(true)}}/>
+        {/* Phase 0 advances on a press, not on the answer: advancing inside
+            onAnswer unmounted this whole subtree in the same commit and took
+            the explanation the reader had just earned with it. */}
+        {/* AND IT HAS TO SAY WHAT IT OPENS. With no label this renders the
+            chapter's way-on badge reading "Continue →": the same button, in
+            the same place, as the control that LEAVES the slide, so a reader
+            who presses it expecting the next screen gets the rest of this
+            one. The label names the block below it, which is the name the
+            count was given. ux/lastdoor.py finds this class: a <Next> whose
+            onClick is not the deck's `next`. */}
+        {s1Counted&&phase<1&&<Next dark={dark} onClick={()=>setPhase(1)}
+          label="The name that count was given →"/>}
       </motion.div>
     )}
 
     {/* ── PHASE 1: the answer ───────────────────────────────────────── */}
-    {phase===1&&(
+    {phase>=1&&(
       <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
         transition={{duration:0.5,ease:[0.25,0.46,0.45,0.94]}}>
 
         <div style={{marginBottom:"0.8rem"}}>
-          <SlideEyebrow dark={dark} color={pal.sage}>The Logarithm</SlideEyebrow>
+          {/* This said "The Logarithm", which is the slide's own eyebrow said
+              a second time a screen further down. A label that repeats the
+              label above it is not a label. */}
+          <SlideEyebrow dark={dark} color={pal.sage}>The name it was given</SlideEyebrow>
         </div>
 
         {/* The answer: big, clean, satisfying */}
@@ -1350,8 +1699,8 @@ function Log_S1({next,dark}){
             10
           </motion.div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-          color:pal.ink2,lineHeight:1.85,marginBottom:"1.6rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+          color:pal.ink,lineHeight:1.85,marginBottom:"1.6rem"}}>
           Ten multiplications, and you never did one of them, because{" "}
           <strong style={{color:pal.ink}}>log₂(x) asks: how many times must I multiply 2 to get x?</strong>
           <br/>
@@ -1376,16 +1725,17 @@ function Log_S1({next,dark}){
                 border:`1.5px solid ${col}33`,borderRadius:12,padding:"0.7rem 0.85rem"}}>
                 <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",
                   marginBottom:"0.5rem"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                     color:pal.ink2,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em"}}>
                     {label}
                   </span>
                   <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",
-                    color:col,fontWeight:700,lineHeight:1}}>
+                    color:TXT(col, dark),fontWeight:700,lineHeight:1}}>
                     {val}
                   </span>
                 </div>
-                <RangeSlider value={val} min={min} max={max} step={1} onChange={set} color={col} dark={dark} pulse/>
+                <RangeSlider value={val} min={min} max={max} step={1} onChange={set} color={col} dark={dark} pulse
+                  ariaLabel={label} valueText={`${label}: ${val}`}/>
               </div>
             ))}
           </div>
@@ -1409,14 +1759,14 @@ function Log_S1({next,dark}){
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink2}}>⇄</div>
                   {/* This is the claim that joins the two cards, so it cannot
                       sit below the caption floor. */}
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",fontWeight:800,
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                     color:pal.ink2,textAlign:"center",lineHeight:1.4}}>same<br/>fact</div>
                 </div>
               : <div key={i} style={{padding:"0.85rem 0.9rem",borderRadius:12,minWidth:0,
                   background:dark?`${item.col}14`:`${item.col}08`,
                   border:`2px solid ${item.col}55`,textAlign:"center"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",
-                    color:item.col,fontWeight:700,marginBottom:"0.4rem",
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                    color:TXT(item.col, dark),fontWeight:700,marginBottom:"0.4rem",
                     textTransform:"uppercase",letterSpacing:"0.08em"}}>{item.label}</div>
                   {/* A grid track of `1fr` will not shrink below its
                       content's min-content width, so at base 10 and exponent
@@ -1427,11 +1777,11 @@ function Log_S1({next,dark}){
                       wrap instead of breaking mid-number. */}
                   <div style={{fontFamily:"'Fraunces',serif",
                     fontSize:String(result).length>5?"1.06rem":"1.3rem",
-                    color:item.col,fontWeight:700,marginBottom:"0.3rem",
+                    color:TXT(item.col, dark),fontWeight:700,marginBottom:"0.3rem",
                     lineHeight:1.25,overflowWrap:"anywhere"}}>
                     {item.node}
                   </div>
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1rem",
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
                     color:pal.ink2,lineHeight:1.45}}>{item.sub}</div>
                 </div>
             )}
@@ -1439,19 +1789,15 @@ function Log_S1({next,dark}){
 
           {/* Two sliders and a pill saying to move them need a line saying
               what moving them settles. */}
-          <PlayNote dark={dark} col={pal.sage}
-            change="The base you are multiplying by, and how many times you do it."
-            watch="Both cards. The number after the equals on the right is always the exponent on the left. Always."
-            proves="These are not two facts to learn. One fact, with the unknown moved to the other side."/>
 
           {/* Live insight */}
           <motion.div key={exp}
             initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.1}}
             style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",
-              fontSize:"1.15rem",color:pal.ink2,lineHeight:1.75,
+              fontSize:"1.2rem",color:pal.ink2,lineHeight:1.75,
               borderLeft:`3px solid ${pal.sage}`,paddingLeft:"0.9rem"}}>
             {exp===0
-              ? <>Anything to the power 0 is 1. So the log of 1 is 0, whatever base you are in.</>
+              ? <>Anything to the power 0 is 1. So the log of 1 is 0, in any base but 1.</>
               : exp===1
               ? <>{base}¹ = {base}. The log of the base itself is always 1, because you multiply just once.</>
               : <>Right side equals the exponent on the left: <strong style={{color:pal.sageT}}>{exp}</strong>. Every time. Counting multiplications is all it ever does.</>}
@@ -1471,8 +1817,8 @@ function Log_S1({next,dark}){
           shrinking IS is named instead of promising a later slide. */}
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         fontFamily:"'Fraunces',serif",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         <b style={{color:pal.sageT}}>log₂(64) = 6 because 2⁶ = 64.</b> One fact, two directions.
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",margin:"0.6rem 0 0.55rem"}}>
           {[["64","6"],["1024","10"]].map(([big,small])=>(
@@ -1481,21 +1827,20 @@ function Log_S1({next,dark}){
               border:`1.5px solid ${pal.sand}`,background:dark?`${pal.sand}1a`:`${pal.sand}10`,
               fontFamily:"'DM Mono',monospace",fontWeight:800}}>
               <span style={{fontSize:"1.5rem",color:pal.ink}}>{big}</span>
-              <span style={{fontSize:"1.05rem",color:pal.ink2}}>→</span>
+              <span style={{fontSize:"1.12rem",color:pal.ink2}}>→</span>
               <span style={{fontSize:"1.5rem",color:pal.sandT}}>{small}</span>
             </span>
           ))}
         </div>
         A logarithm hands back the <b style={{color:pal.sandT}}>count</b>, and a count is always
-        tiny beside the size it counts. That shrinking is what the laws on the next slide run on.
+        tiny beside the size it counts.
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="logb(bˣ) = x · log and exponent undo each other"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Three laws, or one used twice →"/>
     </motion.div>}
   </>
 }
-
 
 function Log_S2({next,dark}){
   const pal=P(dark)
@@ -1503,7 +1848,9 @@ function Log_S2({next,dark}){
   const[everMerged,setEverMerged]=useState(false)
 
   // Product: two independent tiles; dragging B onto the running bar grows it.
-  const[pA,setPA]=useState(3), [pB,setPB]=useState(3), [pMerged,setPMerged]=useState(false)
+  // NOT 3 and 3. The one thing this playground has to show is two
+  // DIFFERENT chains merging, and it opened with both bars reading 2³ = 8.
+  const[pA,setPA]=useState(3), [pB,setPB]=useState(2), [pMerged,setPMerged]=useState(false)
   // Quotient: B gets dragged in and "eats" pB ticks off the end of A's bar.
   const[qA,setQA]=useState(7), [qB,setQB]=useState(3), [qMerged,setQMerged]=useState(false)
   useEffect(()=>{if(qB>=qA)setQB(Math.max(1,qA-1))},[qA])
@@ -1540,23 +1887,50 @@ function Log_S2({next,dark}){
 
   const tabs=[{key:"prod",label:"Product",col:pal.warm},{key:"quot",label:"Quotient",col:pal.sage},{key:"pow",label:"Power",col:pal.sand}]
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <SlideIntro dark={dark} beats={[
+      { mood:"thinking", eyebrow:"Coach Pi",
+        text:"There are not three log laws. There is one, used twice, and seeing that is the difference between remembering them and never needing to." },
+    ]}/>
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    <Path stack dark={dark} col={pal.warm} beats={[
+      {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sage}>The Three Log Laws</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginBottom:"0.4rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,marginBottom:"0.4rem"}}>
         Three laws. One idea underneath all of them:
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.6rem"}}>
         logs are exponents in disguise.
       </div>
       {/* The teaching sentence stays and the stage directions are a pill: the
           payoff panel under each merge already puts the two sides side by
-          side. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+          side. The algebra that used to close this paragraph now sits under
+          the bars instead: in front of them it announced the very thing the
+          merge exists to show. */}
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Counting the 2s in 1024 by hand is fine once. What Napier was selling is what that count lets you do: <b style={{color:pal.sandT,fontWeight:800}}>a multiplication becomes an addition</b>. Seen that way the three laws below are
+        not three facts to learn. They are that one observation, turned round three times.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.8,marginBottom:"0.7rem"}}>
-        Each block below is one 2 in a chain of multiplications. Blocks are the
-        thing a log counts.
+        Each block is one 2 in a chain of multiplications, and blocks are the thing a log counts.
       </div>
       <div style={{marginBottom:"0.9rem"}}>
         <DoPill dark={dark} col={pal.warm} icon="⇠">Drag to merge</DoPill>
@@ -1567,11 +1941,11 @@ function Log_S2({next,dark}){
       {tabs.map(({key,label,col})=>(
         <motion.button key={key} whileTap={{scale:0.97}}
           onClick={()=>setTab(key)}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,cursor:"pointer",
+          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:12,cursor:"pointer",
             border:`2px solid ${tab===key?col:pal.bdr}`,
             background:tab===key?dark?`${col}28`:`${col}12`:"transparent",
-            fontFamily:"'Fraunces',serif",fontSize:"1rem",fontWeight:tab===key?700:400,
-            color:tab===key?col:pal.ink2,transition:"all 0.2s"}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:tab===key?700:400,
+            color:TXT(tab===key?col:pal.ink2, dark),transition:"all 0.2s"}}>
           {label}
         </motion.button>
       ))}
@@ -1580,49 +1954,50 @@ function Log_S2({next,dark}){
     {tab==="prod"&&(
       <motion.div key="prod" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
         style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",border:`2px solid ${pal.warm}44`}}>
-        <div style={{background:dark?"rgba(200,80,20,0.13)":"rgba(200,80,20,0.07)",padding:"0.6rem 1.1rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,color:pal.warmT,
+        <div style={{background:dark?"rgba(200,80,20,0.13)":"rgba(200,80,20,0.11)",padding:"0.6rem 1.1rem",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.warmT,
           textTransform:"uppercase",letterSpacing:"0.06em"}}>Product rule</div>
-        <div style={{padding:"1.1rem 1.2rem"}}>
+        <div className="kaus-cardx" style={{padding:"1.1rem 1.2rem"}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.8rem",marginBottom:"1.1rem",
             opacity:pMerged?0.4:1,pointerEvents:pMerged?"none":"auto",transition:"opacity 0.2s"}}>
             {[{label:"a",val:pA,set:setPA,min:2,max:5,col:pal.warm},{label:"b",val:pB,set:setPB,min:2,max:4,col:pal.sage}].map(o=>(
               <div key={o.label}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",color:o.col,fontWeight:700,marginBottom:"0.3rem"}}>exponent {o.label} = {o.val}</div>
-                <RangeSlider value={o.val} min={o.min} max={o.max} step={1} onChange={o.set} color={o.col} dark={dark}/>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(o.col, dark),fontWeight:700,marginBottom:"0.3rem"}}>exponent {o.label} = {o.val}</div>
+                <RangeSlider value={o.val} min={o.min} max={o.max} step={1} onChange={o.set} color={o.col} dark={dark}
+                  ariaLabel={o.label} valueText={`${o.label} = ${o.val}`}/>
               </div>
             ))}
           </div>
           <div style={{display:"flex",alignItems:"center",gap:"0.9rem",justifyContent:"center",flexWrap:"wrap",minHeight:110}}>
             <div style={{textAlign:"center"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,
-                color:pMerged?pal.sandT:pal.warmT,marginBottom:"0.35rem"}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                color:TXT(pMerged?pal.sandT:pal.warmT, dark),marginBottom:"0.35rem"}}>
                 2<sup>{pMerged?pA+pB:pA}</sup> = {Math.pow(2,pMerged?pA+pB:pA)}
               </div>
               <TickBar n={pMerged?pA+pB:pA} color={pMerged?pal.sand:pal.warm} dark={dark}/>
             </div>
             {!pMerged&&<>
-              <div style={{fontSize:"1.6rem",color:pal.ink2,fontFamily:"'Fraunces',serif"}}>×</div>
+              <div style={{fontSize:"1.7rem",color:pal.ink2,fontFamily:"'Fraunces',serif"}}>×</div>
               <div style={{textAlign:"center"}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.sageT,marginBottom:"0.35rem"}}>2<sup>{pB}</sup> = {Math.pow(2,pB)}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.sageT,marginBottom:"0.35rem"}}>2<sup>{pB}</sup> = {Math.pow(2,pB)}</div>
                 <TickBar n={pB} color={pal.sage} dark={dark}/>
-                <div style={{marginTop:"0.55rem"}}><DragToCombine label={`2^${pB}`} color={pal.sage} onTrigger={triggerProd}/></div>
+                <div style={{marginTop:"0.55rem"}}><DragToCombine label={`2${sup(pB)}`} say={`2 to the power ${pB}`} color={pal.sage} onTrigger={triggerProd}/></div>
               </div>
             </>}
           </div>
           {pMerged&&(
             <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.5}}
               style={{marginTop:"1rem",padding:"0.85rem 1rem",borderRadius:12,textAlign:"center",
-                background:dark?"rgba(168,137,62,0.12)":"rgba(168,137,62,0.07)",border:`1.5px solid ${pal.sand}55`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sandT,fontWeight:700,lineHeight:1.7}}>
+                background:dark?"rgba(168,137,62,0.12)":"rgba(168,137,62,0.11)",border:`1.5px solid ${pal.sand}55`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sandT,fontWeight:700,lineHeight:1.7}}>
                 log₂({Math.pow(2,pA)}) + log₂({Math.pow(2,pB)}) = log₂({Math.pow(2,pA)}×{Math.pow(2,pB)}) = log₂({Math.pow(2,pA+pB)}) = {pA}+{pB} = {pA+pB}
               </div>
-              <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
+              <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
                 The bar grew by {pB} blocks. The logs grew by {pB}. One merge, told from both sides.
               </div>
               <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.96}} onClick={resetProd}
                 style={{marginTop:"0.6rem",background:"none",border:`1.5px solid ${pal.sand}`,borderRadius:9,
-                  padding:"0.4rem 1rem",color:pal.sandT,fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.95rem"}}>
+                  padding:"0.4rem 1rem",color:pal.sandT,fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem"}}>
                 ↺ Try new numbers
               </motion.button>
             </motion.div>
@@ -1634,49 +2009,50 @@ function Log_S2({next,dark}){
     {tab==="quot"&&(
       <motion.div key="quot" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
         style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",border:`2px solid ${pal.sage}44`}}>
-        <div style={{background:dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.08)",padding:"0.6rem 1.1rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,color:pal.sageT,
+        <div style={{background:dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.11)",padding:"0.6rem 1.1rem",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.sageT,
           textTransform:"uppercase",letterSpacing:"0.06em"}}>Quotient rule</div>
-        <div style={{padding:"1.1rem 1.2rem"}}>
+        <div className="kaus-cardx" style={{padding:"1.1rem 1.2rem"}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.8rem",marginBottom:"1.1rem",
             opacity:qMerged?0.4:1,pointerEvents:qMerged?"none":"auto",transition:"opacity 0.2s"}}>
             {[{label:"a",val:qA,set:setQA,min:4,max:8,col:pal.warm},{label:"b",val:qB,set:setQB,min:1,max:qA-1,col:pal.sage}].map(o=>(
               <div key={o.label}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",color:o.col,fontWeight:700,marginBottom:"0.3rem"}}>exponent {o.label} = {o.val}</div>
-                <RangeSlider value={o.val} min={o.min} max={o.max} step={1} onChange={o.set} color={o.col} dark={dark}/>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(o.col, dark),fontWeight:700,marginBottom:"0.3rem"}}>exponent {o.label} = {o.val}</div>
+                <RangeSlider value={o.val} min={o.min} max={o.max} step={1} onChange={o.set} color={o.col} dark={dark}
+                  ariaLabel={o.label} valueText={`${o.label} = ${o.val}`}/>
               </div>
             ))}
           </div>
           <div style={{display:"flex",alignItems:"center",gap:"0.9rem",justifyContent:"center",flexWrap:"wrap",minHeight:110}}>
             <div style={{textAlign:"center"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,
-                color:qMerged?pal.sandT:pal.warmT,marginBottom:"0.35rem"}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                color:TXT(qMerged?pal.sandT:pal.warmT, dark),marginBottom:"0.35rem"}}>
                 2<sup>{qMerged?qA-qB:qA}</sup> = {Math.pow(2,qMerged?qA-qB:qA)}
               </div>
               <TickBar n={qMerged?qA-qB:qA} color={qMerged?pal.sand:pal.warm} dark={dark}/>
             </div>
             {!qMerged&&<>
-              <div style={{fontSize:"1.6rem",color:pal.ink2,fontFamily:"'Fraunces',serif"}}>÷</div>
+              <div style={{fontSize:"1.7rem",color:pal.ink2,fontFamily:"'Fraunces',serif"}}>÷</div>
               <div style={{textAlign:"center"}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.sageT,marginBottom:"0.35rem"}}>2<sup>{qB}</sup> = {Math.pow(2,qB)}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.sageT,marginBottom:"0.35rem"}}>2<sup>{qB}</sup> = {Math.pow(2,qB)}</div>
                 <TickBar n={qB} color={pal.sage} dark={dark}/>
-                <div style={{marginTop:"0.55rem"}}><DragToCombine label={`÷2^${qB}`} color={pal.sage} onTrigger={triggerQuot}/></div>
+                <div style={{marginTop:"0.55rem"}}><DragToCombine label={`÷2${sup(qB)}`} say={`divide by 2 to the power ${qB}`} color={pal.sage} onTrigger={triggerQuot}/></div>
               </div>
             </>}
           </div>
           {qMerged&&(
             <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.5}}
               style={{marginTop:"1rem",padding:"0.85rem 1rem",borderRadius:12,textAlign:"center",
-                background:dark?"rgba(168,137,62,0.12)":"rgba(168,137,62,0.07)",border:`1.5px solid ${pal.sand}55`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sandT,fontWeight:700,lineHeight:1.7}}>
+                background:dark?"rgba(168,137,62,0.12)":"rgba(168,137,62,0.11)",border:`1.5px solid ${pal.sand}55`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sandT,fontWeight:700,lineHeight:1.7}}>
                 log₂({Math.pow(2,qA)}) − log₂({Math.pow(2,qB)}) = log₂({Math.pow(2,qA)}/{Math.pow(2,qB)}) = log₂({Math.pow(2,qA-qB)}) = {qA}−{qB} = {qA-qB}
               </div>
-              <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
+              <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
                 {qB} blocks fell off the end of the bar, and the logs shrank by {qB}. Same event, two accounts.
               </div>
               <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.96}} onClick={resetQuot}
                 style={{marginTop:"0.6rem",background:"none",border:`1.5px solid ${pal.sand}`,borderRadius:9,
-                  padding:"0.4rem 1rem",color:pal.sandT,fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.95rem"}}>
+                  padding:"0.4rem 1rem",color:pal.sandT,fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem"}}>
                 ↺ Try new numbers
               </motion.button>
             </motion.div>
@@ -1688,23 +2064,24 @@ function Log_S2({next,dark}){
     {tab==="pow"&&(
       <motion.div key="pow" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
         style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",border:`2px solid ${pal.sand}44`}}>
-        <div style={{background:dark?"rgba(168,137,62,0.16)":"rgba(168,137,62,0.08)",padding:"0.6rem 1.1rem",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:700,color:pal.sandT,
+        <div style={{background:dark?"rgba(168,137,62,0.16)":"rgba(168,137,62,0.11)",padding:"0.6rem 1.1rem",
+          fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.sandT,
           textTransform:"uppercase",letterSpacing:"0.06em"}}>Power rule</div>
-        <div style={{padding:"1.1rem 1.2rem"}}>
+        <div className="kaus-cardx" style={{padding:"1.1rem 1.2rem"}}>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.8rem",marginBottom:"1.1rem",
             opacity:wMerged?0.4:1,pointerEvents:wMerged?"none":"auto",transition:"opacity 0.2s"}}>
             {[{label:"x",val:wx,set:setWx,min:1,max:3,col:pal.warm},{label:"n",val:wm,set:setWm,min:2,max:4,col:pal.sand}].map(o=>(
               <div key={o.label}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",color:o.col,fontWeight:700,marginBottom:"0.3rem"}}>{o.label} = {o.val}</div>
-                <RangeSlider value={o.val} min={o.min} max={o.max} step={1} onChange={o.set} color={o.col} dark={dark}/>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(o.col, dark),fontWeight:700,marginBottom:"0.3rem"}}>{o.label} = {o.val}</div>
+                <RangeSlider value={o.val} min={o.min} max={o.max} step={1} onChange={o.set} color={o.col} dark={dark}
+                  ariaLabel={o.label} valueText={`${o.label} = ${o.val}`}/>
               </div>
             ))}
           </div>
           <div style={{display:"flex",alignItems:"center",gap:"0.9rem",justifyContent:"center",flexWrap:"wrap",minHeight:110}}>
             <div style={{textAlign:"center"}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,
-                color:wMerged?pal.sandT:pal.warmT,marginBottom:"0.35rem"}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                color:TXT(wMerged?pal.sandT:pal.warmT, dark),marginBottom:"0.35rem"}}>
                 2<sup>{wMerged?wx*wMult:wx}</sup> = {Math.pow(2,wMerged?wx*wMult:wx)}
               </div>
               <TickBar n={wMerged?wx*wMult:wx} color={pal.warm} dark={dark}/>
@@ -1712,24 +2089,24 @@ function Log_S2({next,dark}){
             {!wMerged&&<>
               <div style={{fontSize:"1.4rem",color:pal.ink2,fontFamily:"'Fraunces',serif"}}>raised to the</div>
               <div style={{textAlign:"center"}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,color:pal.sandT,marginBottom:"0.35rem"}}>{wm}</div>
-                <DragToCombine label={`^${wm}`} color={pal.sand} onTrigger={triggerPow}/>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.sandT,marginBottom:"0.35rem"}}>{wm}</div>
+                <DragToCombine label={`^${wm}`} say={`raise it to the power ${wm}`} color={pal.sand} onTrigger={triggerPow}/>
               </div>
             </>}
           </div>
           {wMerged&&(
             <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:wm*0.17+0.2}}
               style={{marginTop:"1rem",padding:"0.85rem 1rem",borderRadius:12,textAlign:"center",
-                background:dark?"rgba(200,80,20,0.1)":"rgba(200,80,20,0.06)",border:`1.5px solid ${pal.warm}55`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.warmT,fontWeight:700,lineHeight:1.7}}>
+                background:dark?"rgba(200,80,20,0.1)":"rgba(200,80,20,0.11)",border:`1.5px solid ${pal.warm}55`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.warmT,fontWeight:700,lineHeight:1.7}}>
                 log₂(2<sup>{wx}</sup>) = {wx}, so log₂((2<sup>{wx}</sup>)<sup>{wm}</sup>) = {wx}·{wm} = {wx*wm}
               </div>
-              <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.65}}>
+              <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
                 The bar stacked {wm} copies of itself, and the log scaled by {wm}. Same factor, both sides.
               </div>
               <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.96}} onClick={resetPow}
                 style={{marginTop:"0.6rem",background:"none",border:`1.5px solid ${pal.warm}`,borderRadius:9,
-                  padding:"0.4rem 1rem",color:pal.warmT,fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"0.95rem"}}>
+                  padding:"0.4rem 1rem",color:pal.warmT,fontWeight:700,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem"}}>
                 ↺ Try new numbers
               </motion.button>
             </motion.div>
@@ -1739,11 +2116,22 @@ function Log_S2({next,dark}){
     )}
 
     {/* One note covers all three merge playgrounds at once. */}
-    <PlayNote dark={dark} col={pal.warm}
-      change="The two exponents, and which of the three laws you merge under."
-      watch="The length of the bar, then the line of logs that shows up after the merge."
-      proves="Multiplying the numbers only ever adds blocks to the bar. The laws are not three rules, they are three readings of that one fact."/>
 
+    {/* The proof goes after the bars, never in front of them, and it is not
+        gated: an untapped reader still reads the whole argument, they just
+        read it once the thing it describes is on screen. It is written in the
+        letters the sliders use, where a and b are the two exponents and the
+        base is 2: stated as a = bᵐ and c = bⁿ it made b the base four lines
+        under a slider calling b an exponent. */}
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+      color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+      And the algebra tells it the same way: the two bars are 2ᵃ and 2ᵇ, so
+      2ᵃ · 2ᵇ = 2ᵃ⁺ᵇ and log₂ of that product is a + b. Merging two chains is
+      adding two counts.
+    </div>
+
+      </>},
+      {cue:"The one fact all three laws hang from", node:<>
     {/* ── The spine this whole module hangs from ──────────────────────────────
         The three laws are not three things to remember: quotient and power
         both fall out of the product rule in one line apiece, and the product
@@ -1755,17 +2143,17 @@ function Log_S2({next,dark}){
     <div style={{borderRadius:16,overflow:"hidden",margin:"0.95rem 0",
       border:`2px solid ${pal.warm}`,
       boxShadow:dark?`0 8px 30px ${pal.warm}22`:`0 6px 22px ${pal.warm}18`}}>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?`${pal.warm}16`:`${pal.warm}0b`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?`${pal.warm}16`:`${pal.warm}0b`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.12em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.4rem"}}>
           There are not three laws
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
           color:pal.ink,lineHeight:1.3}}>
           There is one, and the other two are it, used twice.
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{textAlign:"center",padding:"0.9rem",borderRadius:12,marginBottom:"0.85rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,border:`1.5px solid ${pal.warm}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
@@ -1773,11 +2161,11 @@ function Log_S2({next,dark}){
             log(<span style={{color:pal.warmT}}>a</span>·<span style={{color:pal.sageT}}>b</span>) =
             log <span style={{color:pal.warmT}}>a</span> + log <span style={{color:pal.sageT}}>b</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.3rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.3rem"}}>
             multiplication goes in, addition comes out
           </div>
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:"0.5rem",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.85rem"}}>
           {[
             {col:pal.sage,h:"the quotient rule is it, once",
@@ -1785,7 +2173,28 @@ function Log_S2({next,dark}){
              why:<>That middle claim is not a new rule either: <b style={{color:pal.sageT}}>log b + log(b⁻¹) = log 1 = 0</b>, so the two must be opposites.</>},
             {col:pal.sand,h:"the power rule is it, n times",
              steps:["log(aⁿ) = log(a · a · … · a)","= log a + log a + … + log a","n copies of the same thing","so log(aⁿ) = n · log a"],
-             why:<>Which is why the exponent comes down <b style={{color:pal.sandT}}>as a multiplier</b>: repeated addition is multiplication, and that is all that happened.</>},
+             // The reason and the small print are two different thoughts, and
+             // run together they measured fourteen lines at twenty-eight
+             // characters inside this card. The small print keeps its own
+             // name, because a reader who skips it has still read the rule.
+             why:<>
+               <div>Which is why the exponent comes down{" "}
+                 <b style={{color:pal.sandT}}>as a multiplier</b>: repeated addition is
+                 multiplication, and that is all that happened.</div>
+               {/* FOUR LINES OF RIGOUR CAME OUT OF HERE. They explained that
+                   counting copies only covers positive integers, and then
+                   repaired the other three cases in one sentence each,
+                   including irrational exponents by squeezing between
+                   fractions, which is chapter 7. The honesty is worth
+                   keeping and the repair work is not: it is four cases
+                   nobody asked about on a card already carrying a
+                   derivation. */}
+               <div style={{marginTop:"0.5rem",paddingTop:"0.45rem",
+                 borderTop:`1px solid ${pal.sand}44`}}>
+                 Counting copies only covers a whole number of them. The rule holds for every
+                 exponent there is, and the other cases are all built back out of this one.
+               </div>
+             </>},
           ].map(({col,h,steps,why})=>(
             // "the quotient rule is it, once" is the claim each card exists
             // to make, so it is not an 0.88rem uppercase eyebrow, and the
@@ -1795,49 +2204,76 @@ function Log_S2({next,dark}){
             // than flat.
             <div key={h} style={{borderRadius:12,padding:"0.8rem 0.95rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-                letterSpacing:"0.05em",textTransform:"uppercase",color:col,marginBottom:"0.45rem"}}>{h}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                letterSpacing:"0.05em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.45rem"}}>{h}</div>
               {steps.map((st,i)=>(
-                <div key={st} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                <div key={st} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                   fontWeight:i===steps.length-1?800:600,
-                  color:i===steps.length-1?col:pal.ink,lineHeight:1.65}}>{st}</div>
+                  color:TXT(i===steps.length-1?col:pal.ink, dark),lineHeight:1.65}}>{st}</div>
               ))}
               <div style={{marginTop:"0.5rem",paddingTop:"0.45rem",borderTop:`1px solid ${col}44`,
-                fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>{why}</div>
+                fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>{why}</div>
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.75}}>
-          So there is one thing to hold on to and two things you can rebuild in ten seconds if you
-          ever doubt a sign. And that one thing is not a convenience: it is
-          <b style={{color:pal.warmT}}> the reason logarithms exist at all</b>.
-        </div>
+        <ExBeats dark={dark} accent={pal.warm} beats={[
+          {k:"One to hold, two to rebuild", read:<>There is one thing to hold on to and two things
+            you can rebuild in ten seconds if you ever doubt a sign. And that one thing is not a
+            convenience: it is{" "}
+            <b style={{color:pal.warmT}}>the reason logarithms exist at all</b>.</>},
+          /* AND THE MISSING SUBSCRIPT, WHICH A CAREFUL READER HAS SPOTTED.
+             One slide ago every logarithm on screen was base 2, and there is
+             not a single base written on this card. A reader notices that and
+             has nowhere to put it: either the base stopped mattering or
+             somebody got careless. It is the first, and saying so is the
+             whole point of the slide. The world's own inconsistency about a
+             bare log is worth the extra sentence, because it is a real trap
+             and nobody warns about it. _TEACHING_STANDARD rule 13. */
+          {k:"Nobody wrote a base on any of them", read:<>You may have noticed: one
+            slide ago everything was base 2, and there is not a subscript anywhere on this
+            card. That is not carelessness, it is the result.{" "}
+            <b style={{color:pal.warmT}}>Not one of the three laws ever asks what the base
+            is</b>, so writing one down would be claiming something the argument never used.
+            Out in the world a bare log does carry a base, mind, and not the same one
+            everywhere: on a calculator and in engineering it means 10, in mathematics and in
+            very nearly every programming language it means e, and in computer science it is
+            often 2. So a bare log in a law means <i>any base you like</i>, and a bare log in
+            front of a number is worth one second of checking whose convention you are
+            reading.</>},
+          {k:"The condition none of them writes down", read:<>Every quantity inside a log has to
+            be positive, because no power of a positive base ever lands on zero or below.</>},
+          {k:"Which is why you check back", read:<>log(a/b) = log a − log b can look as though it
+            solves an equation that has no solution, so checking the answers against the original
+            is not optional.</>},
+        ]}/>
       </div>
     </div>
 
+      </>},
+      {cue:"What that fact actually bought", node:<>
     {/* What the master fact actually bought, and still buys. Without the
         trade shown on screen, the product rule reads as a formula rather than
         as a discovery. */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.95rem",
       border:`2px solid ${pal.sage}`,
       boxShadow:dark?`0 8px 30px ${pal.sage}22`:`0 6px 22px ${pal.sage}18`}}>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
           The trade Napier made
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.62rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
           color:pal.ink,lineHeight:1.32}}>
           Multiplying is hard. Adding is easy. So stop multiplying.
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.75,
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
           marginBottom:"0.8rem"}}>
           To multiply two awkward numbers by hand, you never touch them. You take the logs, you
           <b style={{color:pal.sageT}}> add</b>, and you come back.
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:"0.5rem",
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
             {n:"①",col:pal.warm,t:"look up",b:"log of each number"},
@@ -1847,10 +2283,10 @@ function Log_S2({next,dark}){
             <div key={n} style={{borderRadius:12,padding:"0.72rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-                color:col,marginBottom:"0.15rem"}}>{n} {t}</div>
+                color:TXT(col, dark),marginBottom:"0.15rem"}}>{n} {t}</div>
               {/* The body floor is 1.15rem, and this line is what each
                   numbered step actually means. */}
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.55}}>{b}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{b}</div>
             </div>
           ))}
         </div>
@@ -1858,7 +2294,7 @@ function Log_S2({next,dark}){
             The slide rule keeps its sentence, the three later slides this
             trade pays for become three chips, and the closing claim is its
             own line instead of a trailing clause. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,
           paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`}}>
           That is what a slide rule is: two log scales sliding past each other, so that sliding one
           distance onto another <em>adds</em> the lengths and therefore multiplies the numbers.
@@ -1869,21 +2305,23 @@ function Log_S2({next,dark}){
             {c:pal.warm, t:<>change of base turns one base into another by <b style={{color:pal.warmT}}>a single division</b></>},
             {c:pal.sand, t:<>fitting an exponential model turns <b style={{color:pal.sandT}}>a curve into a straight line</b></>},
           ].map(({c,t},i)=>(
-            <span key={i} style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,
+            <span key={i} style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
               lineHeight:1.5,padding:"0.42rem 0.85rem",borderRadius:999,
               border:`1.5px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>{t}</span>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",fontWeight:700,color:pal.ink,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,
           lineHeight:1.6,marginTop:"0.65rem"}}>
           Every one of them is this same trade, in disguise.
         </div>
       </div>
     </div>
+      </>},
+    ]}/>
 
     {!everMerged
-      ? <div style={{padding:"0.8rem 1rem",borderRadius:10,background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
-          border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,textAlign:"center"}}>
+      ? <div style={{padding:"0.8rem 1rem",borderRadius:12,background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
+          border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,textAlign:"center"}}>
           Merge one bar up there and this unlocks.
         </div>
       /* The expression leads and the question names the move being tested,
@@ -1893,72 +2331,96 @@ function Log_S2({next,dark}){
           accent={pal.warm}
           flavour="trap"
           // One pointer, with no sentences of recap in front of it.
-          coachTip="The whole question is what a plus sign between two logs lets you do to the numbers inside."
+          coachTip="What does a plus between two logs let you do to the numbers inside?"
           q={<>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.1rem",fontWeight:800,
-              color:pal.warmT,lineHeight:1.25,marginBottom:"0.45rem"}}>log₂(32) + log₂(4)</div>
-            <div style={{fontSize:"1.25rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-              Fold this into <b style={{color:pal.warmT}}>one logarithm</b>, then evaluate it.
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
+              color:pal.warmT,lineHeight:1.25,marginBottom:"0.45rem"}}>log₂(1024) − log₂(8) + log₂(2)</div>
+            <div style={{fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+              Fold all three into <b style={{color:pal.warmT}}>one logarithm</b>, then evaluate it.
             </div>
           </>}
-          options={["log₂(128) = 7","log₂(128) = 8","log₂(36)","log₂(8) = 3"]}
+          options={["log₂(256) = 8","log₂(1018) = 9.99","log₂(256) = 7","log₂(64) = 6"]}
+      wrongNotes={[
+        null,
+        "The numbers inside were added and subtracted directly. A difference of logs divides the arguments and a sum multiplies them, so the three fold into log₂(1024 × 2 ÷ 8).",
+        "256 is right, so the folding worked. The count is the one that is off: 2⁷ is 128 and 2⁸ is 256.",
+        "The last term was taken away instead of added. log₂(2) is one more doubling, so 128 goes up to 256 rather than down to 64.",
+      ]}
           correct={0}
           explanation={<>
-            <ExFormula dark={dark} accent={pal.warm} formula="log₂(32) + log₂(4) = log₂(32 × 4) = log₂(128)"
-              caption={<>The product rule folds the sum into one log. Then count the doublings: <strong>2⁷ = 128</strong>, so the answer is <strong>7</strong>.</>}/>
+            <ExFormula dark={dark} accent={pal.warm} formula="log₂(1024) − log₂(8) + log₂(2) = log₂(1024 ÷ 8 × 2) = log₂(256)"
+              caption={<>A plus outside becomes a multiply inside and a minus outside becomes a divide inside, so the three fold into one: 1024 ÷ 8 = 128, times 2 is <strong>256</strong>. Then count the doublings: <strong>2⁸ = 256</strong>.</>}/>
             <ExNote dark={dark} accent={pal.sand} label="The trap">
-              <strong>log₂(36)</strong> adds the numbers inside instead of multiplying them. The addition lives outside the logs. Never inside.
+              <strong>log₂(1018)</strong> does the arithmetic outside the logs instead of inside them,
+              1024 − 8 + 2 rather than 1024 ÷ 8 × 2. Adding and subtracting live outside; inside,
+              they are always multiply and divide.
             </ExNote>
           </>}
           takeaway={<>Adding logs multiplies their arguments, and there is no rule at all for log(a + b). Every log law converts between one level of operation and the next, which is exactly why the whole subject works.</>}
           hint="Two logs, same base, plus sign between them. That is the exact shape one of the three laws was built for. Fold first. Count doublings only once the folding is done."
-          onAnswer={v=>{if(v){setAns(true)}}}
+          onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Adding two logs multiplies what is inside them. So first work out 32 × 4, then ask what power of 2 that is.")}}}
         />}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.22rem",color:pal.ink,lineHeight:1.8}}>
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
         <b style={{color:pal.sageT}}>log₂(32) + log₂(4) = log₂(128) = 7.</b> You never multiplied
-        128 by anything, and you never had to: the addition did it. That is Napier's whole method
+        128 by anything, and you never had to: the addition did it. That is Napier’s whole method
         in one line, and it is the fact the rest of this module keeps cashing in.
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="log(ab)=log a+log b is THE law · quotient and power fall out of it · multiplication → addition"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="The one base nobody chose →"/>
     </motion.div>}
   </>
 }
 
 // ── S3: The number e ──────────────────────────────────────────────────────────
 function Log_S3({next,dark}){
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal=P(dark)
   const[n,setN]=useState(10)
   const[ans,setAns]=useState(null)
-  const[step,setStep]=useState(0)
+  // A SET, NOT ONE INDEX. These cards were an exclusive accordion, so
+  // opening the next one unmounted the one just read. Rule: nothing on
+  // the page disappears once it has been shown.
+  const[step,setStep]=useState(()=>new Set([0]))
+  const toggleStep=k=>setStep(p=>{const n=new Set(p); n.has(k)?n.delete(k):n.add(k); return n})
   const ok=ans
   useEffect(()=>{return piPresence("exploring",7000)},[])
   const approx=Math.pow(1+1/n,n)
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
-       text:"e grows at exactly its own size. That is not a quirk, that is the definition."},
+      {mood:"thinking",eyebrow:"Coach Pi",
+       // Word for word the sentence the body arrives at two blocks later.
+       // Said first by the coach, the body was left restating it.
+       text:"Every base up to here was a choice. This one is not, and the reason is worth more than the number."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>The number e</SlideEyebrow>
-      {/* One line joins this slide to the two slides of base-2 counting
-          behind it, naming what changes: the base stops being a free
-          choice. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-        lineHeight:1.7,marginBottom:"0.35rem"}}>
-        Every log you have counted so far sat in base 2, because doublings are easy
-        to see, and not one of the three laws ever cared which base it was.
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <SlideEyebrow dark={dark} color={pal.sand}>The number <Sym>e</Sym></SlideEyebrow>
+      {/* One line joins this slide to the base-2 counting behind it, naming
+          what changes: the base stops being a free choice. It used to credit
+          the reader with choosing those bases on a playground, and there is
+          no such playground and no such choice: every base so far has been 2,
+          set by the page. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.15,marginBottom:"0.6rem"}}>
         One base was never ours to pick.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+        lineHeight:1.7,marginBottom:"0.9rem"}}>
+        Every log you have counted so far sat in base 2, and only because doublings are the
+        easiest thing in the world to count. It could have been 3, or 10, or 97: not one of
+        the three laws ever cared which.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.85,marginBottom:"0.9rem"}}>
         Most numbers are quantities. <strong style={{color:pal.sandT}}>e is defined by a
         behaviour</strong> instead: it is the one base that grows at exactly its own size,
@@ -1973,18 +2435,17 @@ function Log_S3({next,dark}){
           n:0,
           col:pal.warm,
           icon:"①",
-          title:"What 'rate of growth' actually means",
+          title:"What ‘rate of growth’ actually means",
           // That bacteria, populations and radioactive atoms all change this
           // way is the opening premise of the growth-and-decay slide, spelled
           // out there in three lines, so it is said once, there.
           body:<>
-            £100 growing at 5% a year gains £5. The same account, once it holds £1,000,
-            gains £50 in a year, and the rate has not changed at all. The{" "}
-            <strong style={{color:pal.warmT}}>rate is proportional to the current size</strong>,
-            so the gain accelerates while the percentage sits still.
+            €100 at 5% gains €5. The same account holding €1,000 gains €50, and the rate never
+            changed. The <strong style={{color:pal.warmT}}>rate is proportional to the current
+            size</strong>, so the gain accelerates while the percentage sits still.
             <br/><br/>
-            Which raises the question this whole slide answers: is there a base whose
-            exponential captures that behaviour <em>exactly</em>, with no constant hanging off it?
+            So: is there a base whose exponential does that <em>exactly</em>, with no constant
+            hanging off it?
           </>
         },
         {
@@ -2000,28 +2461,47 @@ function Log_S3({next,dark}){
           // the base that makes that constant 1, which turns "e is special"
           // from an assertion into a value that can be read off.
           body:<>
+            {/* THE PLOT IT PROMISED IS NOT THERE AND NEVER WAS, in this
+                shape. It said "the plot further down marks three of those
+                points and lays the tangent across each one, so you can read
+                the rise over the run yourself". The plot is on the NEXT
+                slide, not further down this one; it carries FOUR dots, not
+                three, and its own description says so; and there is no
+                tangent anywhere in it, because what it draws is the mirror
+                in y = x between e to the x and the log. The claim is left
+                standing on the derivation that follows it here, which is
+                what pays for it. */}
             For <strong style={{color:pal.sageT}}>f(x) = eˣ</strong>, the rate of growth
-            at any point equals the value at that point. The plot further down marks
-            three of those points, so it is checkable rather than claimed.
+            at any point equals the value at that point.
             <br/><br/>
-            Here is the part that makes e inevitable. <em>Every</em> exponential grows in
-            proportion to itself. They differ only in the constant, and that constant is{" "}
-            <strong style={{color:pal.sageT}}>ln(b)</strong>:
-            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(112px,1fr))",
+            Here is the part that makes e inevitable, and it falls straight out of the
+            exponent law from the laws slide. <strong style={{color:pal.sageT}}>bˣ⁺ʰ = bˣ·bʰ</strong>,
+            so moving a step h along changes the height by bˣ(bʰ − 1): whatever x is, the increase
+            is the <em>same multiple</em> of the height you were already at. That is what “grows in
+            proportion to itself” means, and it is now proved rather than asserted. The multiplier
+            (bʰ − 1)/h settles down as the step h shrinks, and what it settles on is the
+            constant of proportionality. It has a name:{" "}
+            <strong style={{color:pal.sageT}}>ln(b)</strong>, which is not a new kind of object:
+            ln is the logarithm in base e, so ln(b) means log<sub>e</sub>(b). The base is so
+            common that people stopped writing it, which is the only reason it looks different.
+            For b = 2 the quotient runs 1, 0.83,
+            0.72, 0.70 as h goes 1, 0.5, 0.1, 0.01, closing on 0.693. Every exponential differs only in
+            that number, and e is the base that makes it exactly 1:
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(112px, 100%),1fr))",
               gap:"0.45rem",margin:"0.75rem 0 0.7rem"}}>
               {[{sym:"2ˣ",m:"0.69 × value",n:"lags behind itself",c:pal.warm},
                 {sym:"eˣ",m:"1.00 × value",n:"exactly itself",c:pal.sage},
                 {sym:"3ˣ",m:"1.10 × value",n:"outruns itself",c:pal.sand}].map(({sym,m,n,c})=>(
-                <div key={sym} style={{borderRadius:11,padding:"0.6rem 0.65rem",textAlign:"center",
+                <div key={sym} style={{borderRadius:12,padding:"0.6rem 0.65rem",textAlign:"center",
                   border:`2px solid ${c}`,background:dark?`${c}1c`:`${c}0e`}}>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
-                    color:c,lineHeight:1.1}}>{sym}</div>
+                    color:TXT(c, dark),lineHeight:1.1}}>{sym}</div>
                   {/* "rate = 0.69 × value" IS the fact that makes e
                       inevitable, so it sits at the module's 1.15rem prose
                       floor. */}
-                  <div style={{fontSize:"1.15rem",fontWeight:700,color:pal.ink,lineHeight:1.35,
+                  <div style={{fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.35,
                     marginTop:"0.25rem"}}>rate = {m}</div>
-                  <div style={{fontSize:"1.06rem",color:pal.ink2,lineHeight:1.4}}>{n}</div>
+                  <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>{n}</div>
                 </div>
               ))}
             </div>
@@ -2041,35 +2521,33 @@ function Log_S3({next,dark}){
           // carries instead the thing nothing else on the slide says: why the
           // word natural is a claim about the world rather than a compliment
           // about notation.
-          body:<>
-            Nobody put e into compound interest, or radioactive decay, or a cooling cup
-            of coffee. It arrives on its own, every time a quantity changes{" "}
-            <strong style={{color:pal.sandT}}>continuously rather than in steps</strong>,
-            because a continuous version of "grow by a fixed fraction" has nowhere else
-            to land.
-            <br/><br/>
-            Which is the whole of why ln is called <em>natural</em>. It is not a tidier
-            notation for log: it is the logarithm whose base the world keeps choosing
-            without being asked.
-          </>
+          body:<ExBeats dark={dark} accent={pal.sand} beats={[
+            {k:"Nobody put it there", read:<>Not into compound interest, or radioactive decay, or
+              a cooling cup of coffee. It arrives on its own, every time a quantity changes{" "}
+              <strong style={{color:pal.sandT}}>continuously rather than in steps</strong>,
+              because a continuous version of <i>grow by a fixed fraction</i> has nowhere else to
+              land.</>},
+            {k:"Which is why ln is called natural", read:<>It is not a tidier notation for log: it
+              is the logarithm whose base the world keeps choosing without being asked.</>},
+          ]}/>
         }
       ].map(({n:sn,col,icon,title,body},i)=>(
         <motion.div key={sn}
           initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
           transition={{delay:0.15+i*0.08}}
-          style={{borderRadius:13,overflow:"hidden",
-            boxShadow:step===sn?(dark?`0 4px 20px ${col}44`:`0 4px 16px ${col}33`):"none",
+          style={{borderRadius:12,overflow:"hidden",
+            boxShadow:step.has(sn)?(dark?`0 4px 20px ${col}44`:`0 4px 16px ${col}33`):"none",
             transition:"box-shadow 0.3s"}}>
-          <button onClick={()=>setStep(step===sn?-1:sn)}
+          <button onClick={()=>toggleStep(sn)}
             style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",
               padding:0}}>
             <div style={{
-              background:step===sn
-                ?dark?`linear-gradient(135deg,${col}33,${col}18)`:col
+              background:step.has(sn)
+                ?dark?`linear-gradient(135deg,${col}33,${col}18)`:whiteOn(col)
                 :dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
-              border:`2px solid ${step===sn?col:pal.bdr}`,
-              borderBottom:step===sn?"none":"",
-              borderRadius:step===sn?"13px 13px 0 0":13,
+              borderTop: `2px solid ${step.has(sn)?col:pal.bdr}`, borderRight: `2px solid ${step.has(sn)?col:pal.bdr}`, borderLeft: `2px solid ${step.has(sn)?col:pal.bdr}`,
+              borderBottom:step.has(sn)?"none":"",
+              borderRadius:step.has(sn)?"13px 13px 0 0":13,
               padding:"0.8rem 1rem",
               display:"flex",alignItems:"center",gap:"0.8rem",
               transition:"all 0.2s"}}>
@@ -2080,26 +2558,26 @@ function Log_S3({next,dark}){
                   out in `col` itself and is invisible in light mode, which is
                   also the mode in which the ① ② ③ are the only thing saying
                   which of the three steps is being read. */}
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",
-                color:step===sn?"#fff":col,
-                fontWeight:700,flexShrink:0,opacity:step===sn?0.9:1}}>{icon}</span>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                color:step===sn?"#fff":pal.ink,
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
+                color:TXT(step.has(sn)?"#fff":col, dark),
+                fontWeight:700,flexShrink:0,opacity:step.has(sn)?0.9:1}}>{icon}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                color:TXT(step.has(sn)?"#fff":pal.ink, dark),
                 fontWeight:700,lineHeight:1.3}}>{title}</span>
             </div>
           </button>
-          {step===sn&&(
+          {step.has(sn)&&(
             <motion.div initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}}
-              style={{padding:"1rem 1.2rem",
+              className="kaus-cardx" style={{padding:"1rem 1.2rem",
                 background:dark?`${col}0e`:`${col}08`,
-                border:`2px solid ${col}`,borderTop:"none",
+                borderRight: `2px solid ${col}`, borderBottom: `2px solid ${col}`, borderLeft: `2px solid ${col}`,borderTop:"none",
                 borderRadius:"0 0 13px 13px",
                 fontFamily:"'Fraunces',serif",
                 color:pal.ink}}>
               {/* 1.08rem at line-height 2 is below the module's own 1.15rem
                   floor for slide prose, and this is the only place in the
                   module where the mathematics is carried by prose alone. */}
-              <div style={{fontSize:"1.15rem",lineHeight:1.8}}>{body}</div>
+              <div style={{fontSize:"1.2rem",lineHeight:1.8}}>{body}</div>
             </motion.div>
           )}
         </motion.div>
@@ -2108,26 +2586,27 @@ function Log_S3({next,dark}){
 
     {/* Playground: watch (1+1/n)^n converge to e as n grows */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
         border:`2px solid ${pal.sand}44`}}>
-      <div style={{background:dark?"rgba(168,137,62,0.15)":"rgba(168,137,62,0.08)",
-        padding:"0.7rem 1.1rem",fontFamily:"'Fraunces',serif",fontSize:"1rem",
+      <div style={{background:dark?"rgba(168,137,62,0.15)":"rgba(168,137,62,0.11)",
+        padding:"0.7rem 1.1rem",fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
         color:pal.sandT,fontWeight:700}}>
         Watch e get born out of a limit
       </div>
       <div style={{padding:"0.7rem 1.1rem 0",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
         <DoPill dark={dark} col={pal.sand}>Push n up</DoPill>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.9rem",marginBottom:"0.9rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:pal.sandT,fontWeight:700,flexShrink:0}}>n =</span>
           <div style={{flex:1}}>
-            <RangeSlider value={n} min={1} max={2000} step={1} onChange={setN} color={pal.sand} dark={dark} pulse/>
+            <RangeSlider value={n} min={1} max={2000} step={1} onChange={setN} color={pal.sand} dark={dark} pulse
+              ariaLabel="n, the number of steps" valueText={`n = ${n}`}/>
           </div>
           <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
             color:"#fff",fontWeight:700,minWidth:76,textAlign:"center",
-            background:pal.sand,borderRadius:9,padding:"0.25rem 0.6rem",flexShrink:0}}>{n}</span>
+            background:pal.sandF,borderRadius:9,padding:"0.25rem 0.6rem",flexShrink:0}}>{n}</span>
         </div>
         {/* The expression is hero-sized with the value live inside it, and
             the distance to e is its own number, shrinking as the slider
@@ -2135,9 +2614,9 @@ function Log_S3({next,dark}){
             will close leaves the gap itself off screen, with nothing to
             watch. */}
         <div style={{textAlign:"center"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:800,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,7.4vw,2.3rem)",fontWeight:800,
             color:pal.ink,lineHeight:1.25,letterSpacing:"-0.02em"}}>
-            (1 + 1/{n})<sup style={{fontSize:"1.2rem"}}>{n}</sup> ={" "}
+            (1 + 1/{n})<sup style={{fontSize:"1.3rem"}}>{n}</sup> ={" "}
             <motion.span key={approx.toFixed(4)} initial={{scale:1.18}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
               style={{display:"inline-block",color:pal.sandT}}>{approx.toFixed(6)}</motion.span>
@@ -2145,20 +2624,16 @@ function Log_S3({next,dark}){
           <div style={{display:"inline-flex",alignItems:"baseline",gap:"0.55rem",marginTop:"0.5rem",
             padding:"0.3rem 0.9rem",borderRadius:12,
             background:dark?`${pal.sage}20`:`${pal.sage}10`,border:`1.5px solid ${pal.sage}`}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink2}}>gap to e</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>gap to e</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>
               {(Math.E-approx).toFixed(6)}
             </span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginTop:"0.45rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.45rem"}}>
             e ≈ 2.718282. The gap keeps narrowing forever and never reaches zero.
           </div>
         </div>
         {/* What the convergence playground changes, shows and proves. */}
-        <PlayNote dark={dark} col={pal.sand}
-          change="n, the number of times a year the interest is added on."
-          watch="The gap to e, not the value itself."
-          proves="Compounding more often does not run away. The gap shrinks towards zero, so there is a ceiling, and e is it. Continuous growth is a limit, not an infinity."/>
       </div>
     </motion.div>
 
@@ -2168,7 +2643,7 @@ function Log_S3({next,dark}){
         boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
       <div style={{background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
         padding:"0.65rem 1rem",borderBottom:`1px solid ${pal.bdr}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.35rem",color:pal.ink,fontWeight:700}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,fontWeight:700}}>
         {/* The header carries only the function, at a size that lets it be
             the object it is, and the claim that value and growth rate are
             always equal is made once, at 1.15rem, under the picture that
@@ -2220,7 +2695,7 @@ function Log_S3({next,dark}){
         const tipX=Math.min(CX1+8,W-32)
         const tipY=Math.min(Math.max(sy(CVU)+15,20),H-MB-6)
 
-        const BW=84,BH=48
+        const BW=90,BH=56
         const overlap=(a,b,p)=>!(a.x1+p<=b.x0||b.x1+p<=a.x0||a.y1+p<=b.y0||b.y1+p<=a.y0)
         // The curve falls monotonically as px rises, so its whole y-range
         // over a rect's x-span is [curveY(right), curveY(left)]: one
@@ -2257,7 +2732,8 @@ function Log_S3({next,dark}){
         })
         chips.sort((a,b)=>a.xv-b.xv)
 
-        return <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+        return <svg ref={figRef} role="img" aria-label="The curve of e to the x on a numbered frame, climbing from near zero on the left to the top of the frame by x equals 2. Three dots sit on it, at x equals 0, 1 and 2, and each is labelled with two numbers that are the same: its height and its steepness. One and one, 2.72 and 2.72, 7.39 and 7.39. Everywhere on this curve the value and the rate of climb are the same number."
+          viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Grid */}
           {[2,4,6,8].map(u=><line key={u} x1={ML} y1={sy(u)} x2={W-MR} y2={sy(u)}
             stroke={dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)"} strokeWidth={1}/>)}
@@ -2267,10 +2743,10 @@ function Log_S3({next,dark}){
           <line x1={ML} y1={sy(0)} x2={W-MR} y2={sy(0)} stroke={dark?"#6a5a48":"#b0a090"} strokeWidth={1.5}/>
           <line x1={sx(0)} y1={MT} x2={sx(0)} y2={sy(0)} stroke={dark?"#6a5a48":"#b0a090"} strokeWidth={1.5}/>
           {/* X labels, on their own band under the axis */}
-          {[-1,0,1,2,3].map(v=><text key={v} x={sx(v)} y={sy(0)+15} fontSize={12} fontFamily="DM Mono"
-            fill={dark?"#7a6a58":"#9a8a78"} textAnchor="middle">{v}</text>)}
+          {[-1,0,1,2,3].map(v=><text key={v} x={sx(v)} y={sy(0)+15} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
+            fill={dark?"#7a6a58":"#9a8a78"} textAnchor="middle">{neg(v)}</text>)}
           {/* Y labels, right-aligned to x = 26 inside a 28px gutter */}
-          {[2,4,6,8].map(u=><text key={u} x={ML-8} y={sy(u)+4} fontSize={12} fontFamily="DM Mono"
+          {[2,4,6,8].map(u=><text key={u} x={ML-8} y={sy(u)+4} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
             fill={dark?"#7a6a58":"#9a8a78"} textAnchor="end">{u}</text>)}
 
           {/* Leaders are drawn first so the curve and the chips both paint
@@ -2283,13 +2759,36 @@ function Log_S3({next,dark}){
               stroke={pal.sage} strokeWidth={1.5} strokeDasharray="3,3" opacity={0.65}/>
           })}
 
+          {/* The tangent at each marked point, drawn with the slope the
+              chip claims: without it the chip simply prints the height twice,
+              once under "val" and once under "rate", and the reader has
+              nothing on the picture to measure a slope against. x runs at
+              (W−ML−MR)/4 px per unit and y at (H−MB−MT)/8, so a half-unit
+              either side of the dot is enough to read a rise over a run. */}
+          {/* The upper half is shortened where it would leave the frame,
+              rather than being drawn to x + 0.45 with its y clamped at YHI.
+              Clamping the height while keeping the width bent the x=2 tangent
+              to 1.65 px per px when the slope it claims is 2.78, on the one
+              line whose whole job is to be that slope, and ran it out to
+              (272, 14), straight through the superscript of the “eˣ” tag in
+              the corner. Capped at t = YHI/m − 1 the line keeps its slope and
+              stops at the top edge. */}
+          {chips.map(({xv,dx,dy})=>{
+            const m=Math.exp(xv), hw=0.45
+            const up=Math.min(hw,YHI/m-1)
+            return <line key={`t${xv}`}
+              x1={sx(xv-hw)} y1={sy(m-hw*m)}
+              x2={sx(xv+up)} y2={sy(m+up*m)}
+              stroke={pal.sage} strokeWidth={2} opacity={0.8} strokeLinecap="round"/>
+          })}
+
           {/* Curve */}
           <path d={toPath(pts)} fill="none" stroke={pal.warm} strokeWidth={2.8}
             strokeLinecap="round"/>
           {/* The curve's own name hangs off the last point that survives the
               top clip, which is where it really leaves the frame. */}
           <text x={tipX} y={tipY} fontSize={15}
-            fontFamily="Fraunces,serif" fill={pal.warm} fontWeight={700}>eˣ</text>
+            fontFamily="Fraunces,serif" fill={TXT(pal.warm, dark)} fontWeight={700}>eˣ</text>
 
           {/* The chips: at each key x, the height and the steepness, stacked
               so the two identical numbers sit one under the other. */}
@@ -2305,13 +2804,18 @@ function Log_S3({next,dark}){
                   at the 12px SVG floor rather than at 10px. The chip is 84
                   wide with 8px of padding each side, so "x = 2" at 12px mono
                   (~36px) still clears its own border by 40px. */}
-              <text x={r.x0+8} y={r.y0+14} fontSize={12} fontFamily="DM Mono"
+              <text x={r.x0+8} y={r.y0+15} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
                 fill={pal.ink2} fontWeight={700}>{`x = ${xv}`}</text>
-              <line x1={r.x0+8} y1={r.y0+19} x2={r.x0+BW-8} y2={r.y0+19}
+              <line x1={r.x0+8} y1={r.y0+21} x2={r.x0+BW-8} y2={r.y0+21}
                 stroke={pal.sage} strokeWidth={1} opacity={0.4}/>
-              {[["val",r.y0+32],["rate",r.y0+45]].map(([lab,ty])=>(
+              {/* THE THREE ROWS WERE SET 13 UNITS APART, which was exactly
+                  the height of the type, so once the labels asked for a
+                  readable size on a phone each row sat 3px inside the one
+                  below it. The chip is 8 units taller and the rows 5 units
+                  further apart: the same three facts, none of them touching. */}
+              {[["val",r.y0+36],["rate",r.y0+52]].map(([lab,ty])=>(
                 <g key={lab}>
-                  <text x={r.x0+8} y={ty} fontSize={12} fontFamily="DM Mono"
+                  <text x={r.x0+8} y={ty} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
                     fill={pal.ink2}>{lab}</text>
                   {/* sageT, not sage: on the chip's near-black dark-mode fill
                       #4a8070 sits at about 3.7:1 against 12px bold type, and
@@ -2320,8 +2824,8 @@ function Log_S3({next,dark}){
                   {/* The two identical numbers ARE the point of the chip, so
                       they outrank their own labels. 13px bold mono is ~37px
                       against a 68px inner width shared with a 22px label, and
-                      the y=45 baseline keeps its descenders inside BH=48. */}
-                  <text x={r.x0+BW-8} y={ty} fontSize={13} fontFamily="DM Mono"
+                      the y=52 baseline keeps its descenders inside BH=56. */}
+                  <text x={r.x0+BW-8} y={ty} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
                     fill={pal.sageT} fontWeight={800} textAnchor="end">{yv}</text>
                 </g>
               ))}
@@ -2330,7 +2834,7 @@ function Log_S3({next,dark}){
         </svg>
       })()}
       <div style={{padding:"0.7rem 1rem",borderTop:`1px solid ${pal.bdr}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         textAlign:"center",lineHeight:1.8}}>
         At every point on eˣ: <strong style={{color:pal.warmT}}>value = slope</strong>.
         The function is its own rate of change, always, exactly.
@@ -2347,30 +2851,40 @@ function Log_S3({next,dark}){
         "processes and behaviours" would hand over the correct option's
         category before the options are read. */}
     <MCQ dark={dark}
-      topic="Defining e"
+      topic={<>What <Sym>e</Sym> is</>}
       accent={pal.sand}
       flavour="listen"
       // Pi's tip stays on the mathematics: a sentence about the question
       // itself is a sentence Pi may not spend.
-      coachTip="Another digit of a number with no last digit gets you nearer and never gets you there. That gap is the whole question."
+      coachTip="One more digit gets you nearer and never gets you there. That gap is the question."
       q={<>
-        <div style={{fontSize:"1.35rem",fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>
+        <div style={{fontSize:"1.4rem",fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>
           Which of these gives <b style={{color:pal.sandT}}>exactly</b> e?
         </div>
-        <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>
+        <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.6}}>
           Not close to e. Not close enough to print. Equal, with no error left over.
         </div>
       </>}
-      options={["lim (1 + 1/n)ⁿ as n→∞","2.71828 exactly","10^0.4343","e is just a convention"]}
+      options={["lim (1 + 1/n)ⁿ as n→∞","2.71828 exactly","10⁰·⁴³⁴³","e is just a convention"]}
+      wrongNotes={[
+        null,
+        "That is e written out and then cut off. e is irrational, so no finite string of digits is ever equal to it, however many you keep.",
+        "0.4343 is log₁₀(e) with the end chopped off, so this is e rounded and then rebuilt out of the rounding. The error is still in there.",
+        "A convention could have been settled another way. e could not: it is the one base whose exponential grows at exactly its own size, and that is a fact about growth, not a choice.",
+      ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.sand} items={[
-          {term:"lim (1 + 1/n)ⁿ", does:"The process", note:"as n goes to infinity, which is what you just watched converge"},
-          {term:"1 + 1 + 1/2! + 1/3! + …", does:"The series", note:"the very same number, written as an endless sum"},
-          {term:"d/dx eˣ = eˣ", does:"The behaviour", note:"e is the unique base whose own derivative is itself", color:P(dark).sageT},
+          {term:"lim (1 + 1/n)ⁿ", read:"is the process, as n goes to infinity, which is what you just watched converge."},
+          // The mark in 2! and 3! is a factorial (chapter 11) and d/dx is the
+          // derivative (chapter 21), and both arrived here as bare notation.
+          // The slide has already drawn "value = slope" on the curve above,
+          // so the second only needs naming, and the first needs one clause.
+          {term:"1 + 1 + 1/2! + 1/3! + …", read:"is the series, the same number as an endless sum, where 2! means 2·1 and 3! means 3·2·1, so the bottoms grow fast enough for it to settle."},
+          {term:"d/dx eˣ = eˣ", read:"is the behaviour, written in the notation for a slope: it says that the slope of eˣ at every x equals its own height there, which is the reading you just took off the curve, and no other base does it.", color:TXT(P(dark).sageT, dark)},
         ]}/>
         <ExNote dark={dark} accent={pal.warm} label="Why both decimals fail">
-          The other two numerical options are approximations. e is irrational, so like π it has no finite decimal and no neat power of 10. Three descriptions, one number.
+          The other two numerical options are approximations. e is irrational, so like π its decimal never terminates, and 0.4343 is itself a rounding: the exponent that would hit e exactly is 1/ln 10 = 0.434294…, which never terminates either. Three descriptions, one number.
         </ExNote>
       </>}
       takeaway={<>Some numbers are defined by a value and some by a behaviour. e is the second kind, which is why it turns up uninvited in problems that never mentioned it: anything growing at its own rate has to land on it.</>}
@@ -2378,37 +2892,44 @@ function Log_S3({next,dark}){
         <>Cover everything but the word <strong>exactly</strong>.</>,
         <>Then take the options one at a time and ask of each: does this leave any error behind at all, however small?</>,
       ]}
-      onAnswer={v=>{if(v){setAns(true)}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("2.71828 is a number you could finish writing on a card. e is not, and anything you can finish writing has already stopped short of it.")}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.22rem",color:pal.ink,lineHeight:1.8}}>
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
         {/* This card carries the one thing neither the ExNote above it nor
             the third accordion says, which is what e buys the moment it is
             used, and hands over to the slide that draws it. */}
-        <b style={{color:pal.sageT}}>e is defined by a behaviour, not a value.</b> Of all the
-        bases you could count in, it is the one that makes the constant ln(b) equal to 1,
-        which is why physics, biology and finance write ln rather than log and never explain
-        themselves. The next slide is that same relationship drawn, with eˣ and ln folded
-        onto each other.
+        <div className="kaus-prose">
+          <b style={{color:pal.sageT}}>e is defined by a behaviour, not a value.</b>
+        </div>
+        <ExBeats dark={dark} accent={pal.sage} beats={[
+          {k:"What that behaviour is", read:<>Of all the bases you could count in, it is the one
+            that makes the constant ln(b) equal to 1. Physics, biology and finance write ln
+            rather than log for that reason, and never explain themselves.</>},
+        ]}/>
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="eˣ is its own derivative · the natural base for continuous growth"/>
-      <Next dark={dark} onClick={next}/>
+      <Next dark={dark} onClick={next} label="Two curves, one mirror →"/>
     </motion.div>}
   </>
 }
 
-
 function Log_S4({next,dark}){
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal=P(dark)
   const[ans,setAns]=useState(null)
   const[sel,setSel]=useState(null)
   const ok=ans
   useEffect(()=>{return piPresence("exploring",7000)},[])
 
-  const W=320, H=280
+  // Square pixels, or the mirror claim is false of the drawing: at H = 280
+  // the two scales were 83.03 and 72.73 px per unit, which drew "y = x" at
+  // 41.2° and every twin segment crossing it at 82.4° instead of 90°.
+  // H = 314 makes H − 40 equal W − 46, so both scales read 83.03.
+  const W=320, H=314
   const LO=-0.2, HI=3.1
   const sx=v=>36+(v-LO)/(HI-LO)*(W-46)
   const sy=v=>H-30-(v-LO)/(HI-LO)*(H-40)
@@ -2438,26 +2959,49 @@ function Log_S4({next,dark}){
 
   const sd=sel!==null?dots[sel]:null
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      {mood:"idle",eyebrow:"Coach Pi",
+      {mood:"thinking",eyebrow:"Coach Pi",
        text:"eˣ and ln(x) are one curve folded along y = x. See it once and you cannot unsee it."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sage}>Inverse Functions</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.3rem"}}>
         Two functions. One line of symmetry.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.64rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.7rem"}}>
         eˣ and ln(x) are perfect mirrors.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      {/* Both exponents in the closing sentence are written the same way. A
+          true superscript on one and a caret on the other read as two
+          different kinds of object, and the caret is the house form for an
+          exponent with more than a character in it, so the caret is the one
+          they share. */}
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        e arrived as the one base defined by how it grows, and ln is the count that belongs to it.
+        So there are two curves in play now, and they are not really two.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.85,marginBottom:"0.9rem"}}>
-        Fold the graph along y = x and the two curves land exactly on each other.
+        Fold the graph along y = x and they land exactly on each other.
         A point (a, b) on eˣ becomes (b, a) on ln(x): the{" "}
         <strong style={{color:pal.warmT}}>coordinates swap</strong>. That is what
-        ln(eˣ)=x and e^(ln x)=x mean <em>geometrically</em>.
+        ln(eˣ)=x and e<sup>ln x</sup>=x mean <em>geometrically</em>.
       </div>
     </motion.div>
 
@@ -2473,13 +3017,20 @@ function Log_S4({next,dark}){
         boxShadow:dark?"0 4px 28px rgba(0,0,0,0.45)":"0 4px 22px rgba(0,0,0,0.12)"}}>
       <div style={{background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
         padding:"0.7rem 1.1rem",borderBottom:`1px solid ${pal.bdr}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
         {sel===null
           ? <>Every dot on eˣ has a twin waiting on ln(x).</>
-          : <>Dot at <strong style={{color:sd.col}}>({sd.x}, {Math.exp(sd.x).toFixed(3)})</strong> on eˣ mirrors to <strong style={{color:sd.col}}>({Math.exp(sd.x).toFixed(3)}, {sd.x})</strong> on ln(x). Coordinates swapped.</>}
+          : <>Dot at <strong style={{color:TXT(sd.col, dark)}}>({sd.x}, {Math.exp(sd.x).toFixed(3)})</strong> on eˣ mirrors to <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3)}, {sd.x})</strong> on ln(x). Coordinates swapped.</>}
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+      {/* The strip above prints the two coordinate pairs and says they are
+          swapped. The picture holds the reason: the dashed y = x line
+          between the two curves, which is the mirror itself, and the fact
+          that the two dots stand the same distance from it on opposite
+          sides. Four radios live in here, so it is a group. */}
+      <svg ref={figRef} role="group" aria-label={`A numbered plane carrying three lines: a dashed diagonal y = x running corner to corner, the steeply rising curve of e to the x above it, and the flattening curve of the natural log below it, the two curves mirror images in the diagonal. Four coloured dots sit on e to the x.${
+          sd?` The dot at x equals ${say(sd.x)} is open, and its twin has appeared on the log curve on the other side of the diagonal, the same distance from it.`:" No dot is open yet, so no twin is showing."}`}
+        viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
         {[0,1,2,3].map(v=>[
           <line key={`gx${v}`} x1={sx(v)} y1={20} x2={sx(v)} y2={H-20}
             stroke={dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)"} strokeWidth={1}/>,
@@ -2488,18 +3039,25 @@ function Log_S4({next,dark}){
         ])}
         <line x1={26} y1={sy(0)} x2={W-8} y2={sy(0)} stroke={dark?"#6a5a48":"#b0a090"} strokeWidth={1.5}/>
         <line x1={sx(0)} y1={20} x2={sx(0)} y2={H-20} stroke={dark?"#6a5a48":"#b0a090"} strokeWidth={1.5}/>
+        {/* The y numbers end 16px left of the axis, not 7: the first dot on
+            eˣ is (0, 1), a radius of 10 centred ON the axis, and at 7 the dot
+            covered half the “1” it sits beside. */}
         {[1,2,3].map(v=><g key={v}>
-          <text x={sx(v)} y={sy(0)+17} fontSize={12} fontFamily="DM Mono"
+          <text x={sx(v)} y={sy(0)+17} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
             fill={dark?"#7a6a58":"#9a8a78"} textAnchor="middle">{v}</text>
-          <text x={sx(0)-7} y={sy(v)+4} fontSize={12} fontFamily="DM Mono"
+          <text x={sx(0)-16} y={sy(v)+4} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
             fill={dark?"#7a6a58":"#9a8a78"} textAnchor="end">{v}</text>
         </g>)}
 
         {/* y=x */}
         <line x1={sx(LO)} y1={sy(LO)} x2={sx(HI)} y2={sy(HI)}
           stroke={pal.sand} strokeWidth={1.5} strokeDasharray="7,4" opacity={0.65}/>
-        <text x={sx(2.7)} y={sy(2.9)} fontSize={14} fontFamily="Fraunces,serif"
-          fill={pal.sand} fontWeight={700} opacity={0.9}>y = x</text>
+        {/* Anchored at its right end and set above the diagonal rather than
+            growing rightwards across it: the frame is square, so the line
+            climbs a pixel for every pixel it runs and at x = 2.7 it went
+            through the “x” of its own name. */}
+        <text x={sx(2.78)} y={sy(2.98)} fontSize={figPx(12.2, figK, 14)} fontFamily="Fraunces,serif"
+          textAnchor="end" fill={TXT(pal.sand, dark)} fontWeight={700} opacity={0.9}>y = x</text>
 
         {/* curves */}
         {/* Each curve name sits on the empty side of its own curve and is
@@ -2507,11 +3065,11 @@ function Log_S4({next,dark}){
             Pinned where a dot sits, eˣ prints straight through the (1, e) dot
             and ln(x) lands on that dot's mirror twin. */}
         <path d={expPts} fill="none" stroke={pal.warm} strokeWidth={2.8} strokeLinecap="round"/>
-        <text x={sx(0.45)} y={sy(Math.exp(0.45))-14} fontSize={16} fontFamily="Fraunces,serif"
-          textAnchor="end" fill={pal.warm} fontWeight={700}>eˣ</text>
+        <text x={sx(0.45)} y={sy(Math.exp(0.45))-14} fontSize={figPx(12.2, figK, 16)} fontFamily="Fraunces,serif"
+          textAnchor="end" fill={TXT(pal.warm, dark)} fontWeight={700}>eˣ</text>
         <path d={lnPts} fill="none" stroke={pal.sage} strokeWidth={2.8} strokeLinecap="round"/>
-        <text x={sx(2.4)} y={sy(Math.log(2.4))+21} fontSize={16} fontFamily="Fraunces,serif"
-          fill={pal.sage} fontWeight={700}>ln(x)</text>
+        <text x={sx(2.4)} y={sy(Math.log(2.4))+21} fontSize={figPx(12.2, figK, 16)} fontFamily="Fraunces,serif"
+          fill={TXT(pal.sage, dark)} fontWeight={700}>ln(x)</text>
 
         {/* Mirror line when selected */}
         {sd&&(
@@ -2530,11 +3088,17 @@ function Log_S4({next,dark}){
           return <motion.circle initial={{r:sel===i?13:10}} key={i}
             cx={px} cy={py} r={sel===i?13:10}
             fill={d.col} stroke="#fff" strokeWidth={sel===i?3:2}
-            style={{cursor:"pointer"}}
+            style={{cursor:"pointer",outlineOffset:3}}
+            // Four dots on the curve and nothing else on the slide selects
+            // one, so without a tab stop the mirror never opens. Radios,
+            // because only one twin is shown at a time.
+            role="radio" aria-checked={sel===i} tabIndex={0}
+            aria-label={`The dot on e to the x at x equals ${say(d.x)}`}
+            onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setSel(sel===i?null:i)}}}
             whileHover={{scale:1.25}}
             whileTap={{scale:0.9}}
             animate={{r:sel===i?13:10}}
-            transition={{type:"spring",stiffness:300,damping:20}}
+            transition={{type:"tween",duration:0.18,ease:"easeOut"}}
             onClick={()=>setSel(sel===i?null:i)}/>
         })}
 
@@ -2557,23 +3121,23 @@ function Log_S4({next,dark}){
           style={{padding:"0.8rem 1.1rem",borderTop:`1px solid ${pal.bdr}`,
             display:"grid",gridTemplateColumns:"1fr auto 1fr",
             alignItems:"center",gap:"0.5rem"}}>
-          <div style={{textAlign:"center",padding:"0.6rem",borderRadius:10,
+          <div style={{textAlign:"center",padding:"0.6rem",borderRadius:12,
             background:dark?`${sd.col}20`:`${sd.col}10`,border:`2px solid ${sd.col}`}}>
             {/* These two labels are what says which curve each pair belongs
                 to, so they are not captions. */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-              color:sd.col,fontWeight:700,marginBottom:"0.2rem"}}>on eˣ</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",
-              color:sd.col,fontWeight:700}}>({sd.x}, {Math.exp(sd.x).toFixed(2)})</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+              color:TXT(sd.col, dark),fontWeight:700,marginBottom:"0.2rem"}}>on eˣ</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+              color:TXT(sd.col, dark),fontWeight:700}}>({sd.x}, {Math.exp(sd.x).toFixed(2)})</div>
           </div>
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
             fontSize:"1.5rem",color:pal.sandT}}>⇄</div>
-          <div style={{textAlign:"center",padding:"0.6rem",borderRadius:10,
+          <div style={{textAlign:"center",padding:"0.6rem",borderRadius:12,
             background:dark?`${sd.col}20`:`${sd.col}10`,border:`2px solid ${sd.col}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-              color:sd.col,fontWeight:700,marginBottom:"0.2rem"}}>on ln(x)</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",
-              color:sd.col,fontWeight:700}}>({Math.exp(sd.x).toFixed(2)}, {sd.x})</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+              color:TXT(sd.col, dark),fontWeight:700,marginBottom:"0.2rem"}}>on ln(x)</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+              color:TXT(sd.col, dark),fontWeight:700}}>({Math.exp(sd.x).toFixed(2)}, {sd.x})</div>
           </div>
         </motion.div>
       )}
@@ -2581,10 +3145,6 @@ function Log_S4({next,dark}){
 
     {/* The mirror graph is the proof of the question below it, so it says
         so. */}
-    <PlayNote dark={dark} col={pal.warm}
-      change="Which point on the exponential curve you are looking at."
-      watch="Its twin appearing on the other curve, and the two coordinate cards."
-      proves="Every point on one curve is a point on the other with its coordinates swapped. That swap IS ln(eˣ)=x, drawn rather than asserted."/>
 
     {/* The prompt names the structure being tested, which is the thing that
         transfers, rather than being four characters long. */}
@@ -2593,53 +3153,78 @@ function Log_S4({next,dark}){
       accent={pal.sage}
       flavour="prove"
       // One sentence, and the pointer is the whole of it.
-      coachTip="ln 5 is a power, not a number to look up. It is defined by what it does to e, and the rest follows from that alone."
+      coachTip="Nothing cancels while something is standing between the e and its ln. Deal with that first."
       q={<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:800,
-          color:pal.sageT,lineHeight:1.2,marginBottom:"0.45rem"}}>e<sup style={{fontSize:"1.3rem"}}>ln 5</sup> = ?</div>
-        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
-          One function, applied immediately after <b style={{color:pal.sageT}}>its own inverse</b>.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
+          color:pal.sageT,lineHeight:1.2,marginBottom:"0.45rem"}}>e<sup style={{fontSize:"1.3rem"}}>2 ln 5</sup> = ?</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
+          The inverse is in there, but it is not sitting <b style={{color:pal.sageT}}>immediately</b> under
+          the e this time.
         </div>
       </>}
-      options={["5","ln 5","e·5","1"]}
+      options={["25","10","5","e·25"]}
+      wrongNotes={[
+        null,
+        "That is 2 × 5, as though the 2 doubled the answer. The 2 is sitting on the exponent, so it squares what comes out.",
+        "The 2 went missing. e raised to ln 5 really is 5, and the exponent still carries a 2 after that.",
+        "An e survived that had already cancelled. The whole exponent is 2 ln 5, so the exponential collapses completely and nothing is left standing outside it.",
+      ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Read it inside out. <strong>ln 5</strong> is the power you must raise e to in order to get 5.</>,
-          <>The expression then raises e to precisely that power, so you get <strong>5</strong> back, by definition rather than by calculation.</>,
+          <>The two does not cancel anything on its own, so move it first: <strong>2 ln 5 = ln(5²) = ln 25</strong>, by the power rule from the laws slide.</>,
+          <>Now the inverse IS immediately under the e, and e<sup>ln 25</sup> hands back <strong>25</strong>.</>,
+          <>Running it the other way is the same answer: e<sup>2 ln 5</sup> = (e<sup>ln 5</sup>)² = 5² = 25. The cancellation is the easy half; recognising that a coefficient has to go inside first is the half that transfers.</>,
         ]}/>
         <ExNote dark={dark} accent={pal.sand} label="On the graph above">
-          Up on the graph, this is (ln 5, 5) on eˣ mirroring to (5, ln 5) on ln(x).
+          Up on the graph, the cancellation itself is (ln 5, 5) on eˣ mirroring to (5, ln 5) on
+          ln(x): one dot and its twin, which is all e<sup>ln 5</sup> = 5 ever meant.
         </ExNote>
       </>}
       // A takeaway is the line worth carrying away, so it does not end on a
       // trailer for the next slide.
       takeaway={<>Whenever a function meets its own inverse, the pair disappears and the input comes back untouched. That is the move that solves every exponential equation.</>}
-      hint="Cover the e with your thumb and look only at the exponent sitting on it. Ask what that exponent was built to do, then uncover the e and ask what is left of the job."
-      onAnswer={v=>{if(v){setAns(true)}}}
+      hint="An e cancels a ln only when the ln is sitting directly under it with nothing in front of it. There is a 2 in the way, so the first job is to get rid of the 2 without changing the value, which is what the power rule is for."
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The 2 has to move before anything cancels. A coefficient in front of a log goes inside it as a power, so 2 ln 5 is ln of something: work out what, and then let the e and the ln cancel.")}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>e^(ln 5) = 5.</b> Two inverse operations always hand the input
-        straight back, the way squaring and then rooting do. Which means that if a variable is stuck
-        somewhere algebra cannot reach it, applying the right inverse is not a trick, it is the only
-        move available.
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        <ExBeats dark={dark} accent={pal.sage} beats={[
+          {k:"The cancellation", read:<><b style={{color:pal.sageT}}>e<sup>ln 5</sup> = 5.</b>{" "}
+            Two inverse operations hand the input straight back, as long as the first one never
+            sends two different inputs to the same place.</>},
+          {k:"Squaring is the one that does", read:<>Which is why √(x²) comes back as |x| rather
+            than x.</>},
+          {k:"eˣ does not", read:<>It hits every positive number exactly once, so ln undoes it
+            cleanly, and ln(eˣ) = x for every x while e<sup>ln x</sup> = x needs x &gt; 0.</>},
+          {k:"And why it is the move to reach for", read:<>If a variable is stuck somewhere algebra cannot
+            reach it, applying the right inverse is not a trick, it is the only move
+            available.</>},
+        ]}/>
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="ln(eˣ)=x  ·  e^(ln x)=x  ·  inverses cancel"/>
-      <Next dark={dark} onClick={next}/>
+      <LevelBadge dark={dark} label="ln(e^x)=x  ·  e^(ln x)=x  ·  inverses cancel"/>
+      <Next dark={dark} onClick={next} label="When x is stuck in the exponent →"/>
     </motion.div>}
   </>
 }
 
-
 function Log_S5({next,dark}){
   const pal=P(dark)
-  const[ans,setAns]=useState(null)
   const[revealed,setRevealed]=useState([false,false,false])
-  const ok=ans
+  // The slide had three reveals, a worked example and nothing for the reader
+  // to do, which made it the only slide in the module where the honest answer
+  // to "what would you write in your notes" was nothing. The claim it makes,
+  // that no ordinary move reaches an exponent, is a claim you can hand someone
+  // and let them test. MOVES is that test: three of them genuinely fail.
+  const[tried,setTried]=useState([])
+  const[move,setMove]=useState(null)
+  // The first move the reader picks IS this slide's commitment, and until it
+  // was reported the SlideVerdict at the foot of the slide could never render.
+  const moveTally=useSlideTally()
+  const reported=useRef(false)
   useEffect(()=>{return piPresence("exploring",7000)},[])
 
   // Step 2 leads with the exponent ceasing to BE an exponent, which is the
@@ -2650,70 +3235,183 @@ function Log_S5({next,dark}){
   // dropped.
   const steps=[
     {
-      q:"1. What's blocking you?",
+      q:"1. What’s blocking you?",
       a:"x is sitting up in the exponent, where none of your usual moves can reach it. Divide, subtract, do your worst: none of it touches an exponent.",
       col:pal.warm,
     },
     {
-      q:"2. What does 'taking a log' do to an exponent?",
-      a:'It stops being an exponent. The power rule, log(aⁿ) = n·log(a), drags the n down to the front where it is an ordinary multiplier, and a multiplier is something algebra can move. That is the entire trick.',
+      q:"2. What would have to happen to the exponent?",
+      a:'It stops being an exponent. The power rule, log(aⁿ) = n·log(a), drags the n down to the front where it is an ordinary multiplier, and a multiplier is something algebra can move. The trick ends there.',
       col:pal.sage,
     },
     {
-      q:"3. Which log should I take?",
+      q:"3. Does it matter which tool does it?",
       a:"Any of them. Every base gives back the same x, so the only thing you are choosing is how much arithmetic to do afterwards. Match the base and one factor collapses to 1 and vanishes: log₂(2)=1 for a base of 2, ln(e)=1 for a base of e. No match? Take ln and divide.",
       col:pal.sand,
     },
   ]
+
+  // Every line here is what the move actually does to 3^x = 20, worked
+  // honestly. Dividing by 3 really does change the equation, it simply does
+  // not get x down: 3^x/3 is 3^(x-1), still an exponent.
+  const MOVES=[
+    { k:"div",  label:"\u00f7 3, both sides", became:"3\u02e3\u207b\u00b9 = 6.667",
+      free:false, col:pal.warm,
+      why:"Something happened, and none of it was progress. 3\u02e3\u00f73 is 3\u02e3\u207b\u00b9, so the x moved one step and stayed exactly where it was: upstairs." },
+    { k:"sub",  label:"\u2212 3, both sides", became:"3\u02e3 \u2212 3 = 17",
+      free:false, col:pal.warm,
+      why:"Worse than useless. The left side is no longer a single power of anything, so even the one rule that could have helped has nothing left to grip." },
+    { k:"sq",   label:"square both sides", became:"3\u00b2\u02e3 = 400",
+      free:false, col:pal.warm,
+      why:"Still upstairs, and now there are two of it. Whatever you do to both sides, an exponent stays an exponent." },
+    { k:"ln",   label:"take ln of both sides", became:"x \u00b7 ln 3 = ln 20",
+      free:true,  col:pal.sage,
+      why:"Down. The power rule drags the x out of the exponent and sets it in front as an ordinary multiplier, and a multiplier is something algebra has always been able to move. One division finishes it: x = ln20/ln3 \u2248 2.727." },
+  ]
+  const picked = MOVES.find(m=>m.k===move)
 
   const reveal = i => {
     const next2=[...revealed]; next2[i]=true; setRevealed(next2)
   }
 
   return <>
+    <SlideIntro dark={dark} beats={[
+      { mood:"idle", eyebrow:"Coach Pi",
+        text:"Every move you have ever learned was done TO a number. This one asks how many times it was done, and that question needed a new name." },
+    ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>Solving Exponentials</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.3rem"}}>
         The variable is in the exponent. Now what?
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.64rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.7rem"}}>
-        Think before you calculate.
+        {/* "Think before you calculate" could sit on any slide in the
+            project and tells a reader nothing about this one. The slide hands
+            them four legal moves and only one of them reaches an exponent,
+            so the headline names the difficulty instead of scolding. */}
+        The x is upstairs, and every move you know works downstairs.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      {/* THE SLIDE OPENED ON ITSELF. The page before this one folded eˣ and
+          ln onto each other and showed the two cancelling, which is the
+          only reason anything on this page works: the move that frees an x
+          upstairs is the mirror pair, used on purpose. Without that line
+          the reader meets "take the log of both sides" as a procedure
+          somebody chose, rather than as the one tool the previous page put
+          in their hands. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
+        You have just watched eˣ and ln cancel each other out on a graph. This is what that is
+        for: an x stuck in an exponent, and one tool in the room that can reach it.
         Every exponential equation is the same three thoughts. Every single one.
       </div>
-      {/* The whole mechanic of the cards below, answer each question first
-          and then reveal, in two words. */}
-      <div style={{marginBottom:"0.9rem"}}>
-        <DoPill dark={dark} col={pal.sand} icon="↓">Answer, then reveal</DoPill>
+    </motion.div>
+
+    {/* The reader tries to free x with ordinary algebra before anybody tells
+        them it cannot be done. Three of the four moves are real operations
+        that leave x exactly where it was. */}
+    <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.15,duration:0.45}}
+      style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
+        border:`2px solid ${pal.warm}`,
+        boxShadow:dark?`0 6px 26px ${pal.warm}22`:`0 6px 22px ${pal.warm}18`}}>
+      <div className="kaus-cardx" style={{background:dark?`${pal.warm}14`:`${pal.warm}09`,padding:"0.95rem 1.2rem"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.35rem"}}>
+          Before the method: try to get x out
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
+          letterSpacing:"-0.02em",color:TXT(pal.warm, dark),lineHeight:1.15,textAlign:"center",
+          margin:"0.3rem 0 0.15rem"}}>
+          3<sup style={{fontSize:"1.3rem"}}>x</sup> = 20
+        </div>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,textAlign:"center"}}>
+          Four legal moves. Do your worst.
+        </div>
+      </div>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"#0d0a07":"#fff"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px,100%),1fr))",
+          gap:"0.5rem",marginBottom:picked?"0.85rem":"0"}}>
+          {MOVES.map(m=>{
+            const on = move===m.k, done = tried.includes(m.k)
+            return <motion.button key={m.k} whileHover={{y:-2}} whileTap={{scale:0.97}}
+              onClick={()=>{
+                setMove(m.k); setTried(t=>t.includes(m.k)?t:[...t,m.k])
+                if(!reported.current){reported.current=true
+                  record(moveTally.id,{firstTry:m.free,tries:1})}
+                // Pi used to explain each move out loud while the panel
+                // underneath printed the same reasoning, word for word, in
+                // the same instant: "x is still upstairs" spoken and
+                // written at once. The panel is the better of the two,
+                // because it shows the algebra the move actually produced.
+                // So Pi reacts and gets out of the way, and the reading
+                // belongs to the panel alone.
+                coachSay(m.k==="ln"?"exploring":"thinking",
+                  m.k==="ln"  ? "There it is. Read what just happened to the x."
+                  : m.k==="div" ? "Legal, and it got you nowhere. Look at where x ended up."
+                  : m.k==="sub" ? "Nope. Check what the exponent did about it."
+                  :               "Try again. Count how many of it there are now.")
+              }}
+              style={{padding:"0.7rem 0.8rem",borderRadius:12,cursor:"pointer",textAlign:"left",
+                border:`2px solid ${on?m.col:pal.bdr}`,
+                background:on?(dark?`${m.col}1e`:`${m.col}0e`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.015)"),
+                fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                color:TXT(on?m.col:pal.ink, dark),lineHeight:1.4}}>
+              {m.label}
+              {done&&!on&&<span style={{marginLeft:"0.4rem",fontSize:"0.93rem",opacity:0.7}}>
+                {m.free?"\u2713":"\u2219"}</span>}
+            </motion.button>
+          })}
+        </div>
+        {picked&&<motion.div key={picked.k} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+          style={{borderRadius:12,padding:"0.85rem 1rem",
+            border:`2px solid ${picked.col}`,
+            background:dark?`${picked.col}14`:`${picked.col}09`}}>
+          <div style={{display:"flex",alignItems:"baseline",gap:"0.8rem",flexWrap:"wrap",
+            marginBottom:"0.5rem"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              color:TXT(picked.col, dark)}}>{picked.became}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(picked.col, dark),
+              border:`1.5px solid ${picked.col}`,borderRadius:999,padding:"0.15rem 0.6rem"}}>
+              {picked.free?"x is free":"x still upstairs"}
+            </div>
+          </div>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>{picked.why}</div>
+        </motion.div>}
       </div>
     </motion.div>
+
+    {/* No heading here names the move. The playground above asks the reader
+        to find it, and these three sit under it readable without a tap, so a
+        heading reading “which log should I take” handed the answer to
+        anybody scrolling. The answers inside still say everything. */}
+    <div style={{marginBottom:"0.9rem"}}>
+      <DoPill dark={dark} col={pal.sand} icon="↓">Answer, then reveal</DoPill>
+    </div>
 
     {/* Three questions to reason through */}
     <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"0.9rem"}}>
       {steps.map(({q,a,col},i)=>(
         <motion.div key={i} initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
           transition={{delay:0.1+i*0.08}}
-          style={{borderRadius:13,overflow:"hidden",
+          style={{borderRadius:12,overflow:"hidden",
             border:`2px solid ${revealed[i]?col:pal.bdr}`,
             transition:"border-color 0.3s"}}>
-          <div style={{padding:"0.85rem 1.1rem",
+          <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",
             background:revealed[i]
               ?dark?`${col}18`:`${col}09`
               :dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.01)"}}>
             {/* These three questions and their answers are the whole method
                 this slide teaches, so they sit at the module's own 1.15rem
                 floor for slide prose. */}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-              color:revealed[i]?col:pal.ink,fontWeight:700,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+              color:TXT(revealed[i]?col:pal.ink, dark),fontWeight:700,
               lineHeight:1.4,marginBottom:revealed[i]?"0.6rem":"0"}}>
               {q}
             </div>
             {revealed[i]&&(
               <motion.div initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}}
-                style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.8}}>
                 {a}
               </motion.div>
@@ -2725,10 +3423,16 @@ function Log_S5({next,dark}){
               // A button label says what the button DOES. The instruction is
               // already carried by the pill above the three cards ("Answer,
               // then reveal"), so the label does not repeat it.
-              style={{width:"100%",padding:"0.6rem",border:"none",
+              //
+              // THREE CARDS, THREE BUTTONS, ONE NAME. On screen each sits
+              // under its own question; by tab alone all three announced
+              // "reveal the answer" and nothing else. The question it
+              // belongs to goes into the name, and the visible text stays.
+              aria-label={`Reveal the answer to ${q}`}
+              style={{width:"100%",padding:"0.6rem",borderRight: "none", borderBottom: "none", borderLeft: "none",
                 borderTop:`1px solid ${pal.bdr}`,cursor:"pointer",
                 background:"transparent",
-                fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,
+                fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
                 color:pal.ink2}}>
               Reveal the answer →
             </motion.button>
@@ -2740,28 +3444,28 @@ function Log_S5({next,dark}){
     {/* One worked example, after reasoning is established */}
     {revealed[2]&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-        style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
+        style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
           boxShadow:dark?"0 4px 20px rgba(0,0,0,0.35)":"0 4px 16px rgba(0,0,0,0.1)"}}>
         {/* The equation the whole card works through is the hero and the
             instruction is an eyebrow: inside a 1.1rem sentence the equation
             would be smaller than the three lines of working beneath it. */}
-        <div style={{background:pal.warm,padding:"0.8rem 1.2rem"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",fontWeight:800,
+        <div style={{background:pal.warmF,padding:"0.8rem 1.2rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:"rgba(255,255,255,0.85)",
             marginBottom:"0.25rem"}}>
             Apply the method
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",color:"#fff",
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",color:"#fff",
             fontWeight:800,letterSpacing:"-0.02em",lineHeight:1.2}}>
-            3<sup style={{fontSize:"1.2rem"}}>x</sup> = 20
+            3<sup style={{fontSize:"1.3rem"}}>x</sup> = 20
           </div>
         </div>
-        <div style={{background:dark?"rgba(200,80,20,0.08)":"rgba(200,80,20,0.04)",
-          padding:"0.9rem 1.2rem",border:`2px solid ${pal.warm}`,borderTop:"none"}}>
+        <div className="kaus-cardx" style={{background:dark?"rgba(200,80,20,0.11)":"rgba(200,80,20,0.04)",
+          padding:"0.9rem 1.2rem",borderRight: `2px solid ${pal.warm}`, borderBottom: `2px solid ${pal.warm}`, borderLeft: `2px solid ${pal.warm}`,borderTop:"none"}}>
           {[
-            ["Base isn't 2 or e, so take ln of both sides:","ln(3ˣ) = ln(20)"],
+            ["Base isn’t 2 or e, so take ln of both sides:","ln(3ˣ) = ln(20)"],
             ["Power rule drags x down:","x · ln(3) = ln(20)"],
-            ["Divide to isolate x:","x = ln(20) / ln(3) ≈ 2.996/1.099 ≈ 2.727 ✓"],
+            ["Divide to isolate x:","x = ln(20) / ln(3) ≈ 2.9957/1.0986 ≈ 2.727 ✓"],
           ].map(([l,r],i)=>(
             <div key={i} style={{display:"grid",gridTemplateColumns:"1fr auto",
               gap:"0.8rem",alignItems:"baseline",
@@ -2772,36 +3476,39 @@ function Log_S5({next,dark}){
                   `auto` track would set the last line's column wider than a
                   phone and push the page sideways. Letting it wrap is what
                   buys the size. */}
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>{l}</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.warmT,fontWeight:700,textAlign:"right",minWidth:0,overflowWrap:"anywhere"}}>{r}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{l}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.warmT,fontWeight:700,textAlign:"right",minWidth:0,overflowWrap:"anywhere"}}>{r}</div>
             </div>
           ))}
         </div>
       </motion.div>
     )}
 
-    {/* The beat is a pill rather than a full bordered card: the challenge
-        panel directly below already announces itself with a banner. */}
-    <div style={{marginBottom:"0.5rem"}}>
-      <DoPill dark={dark} col={pal.sand} icon="✎">Your turn</DoPill>
-    </div>
-    {/* The slide closed on a question that asked the reader to use, once more and alone, what the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
+    {/* The closing question was removed in an earlier round and the pill
+        announcing it was left behind, so the slide promised the reader a turn
+        and then went straight to the summary. The turn is now at the top of
+        the slide, where the reader takes it before being told anything, so
+        the orphan pill goes.
+
+        This card and the badge under it are ungated, so they sit below three
+        unopened reveals: they name the three questions and stop there. The
+        old wording printed the second answer word for word ("it turned an
+        exponent into a multiplier"), in the past tense about a move nobody
+        on this slide has made yet. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>Three thoughts, every time:</b> what is blocking you, which rule
-        frees it, which log costs least. And notice what the power rule actually did here: it took
-        an exponent and turned it into a multiplier, which is the same multiplication-into-addition
-        trade the product rule makes, one level up.
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        <b style={{color:pal.sageT}}>Three thoughts, every time:</b> what is blocking you, what
+        a log does to it, which log to take. The numbers never change that order, and neither
+        does the base: those three questions open every exponential equation there is.
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="Method: take log → power rule → solve linearly"/>
-      <Next dark={dark} onClick={next}/>
+      <LevelBadge dark={dark} label="Method: the three thoughts first, the arithmetic second"/>
+      <Next dark={dark} onClick={next} label="Any base, on a calculator that knows two →"/>
     </motion.div>
   </>
 }
-
 
 function Log_S6({next,dark}){
   const pal=P(dark)
@@ -2815,8 +3522,14 @@ function Log_S6({next,dark}){
   // doublings. Dial `c` picks which base to route the ratio through.
   // Algebraically log_c(64)/log_c(2) is ALWAYS 6, whatever c is, and the
   // student finds that out by dragging rather than by being told.
-  const DIAL_MIN=1.5, DIAL_MAX=40
-  const[dialC,setDialC]=useState(20)
+  // The dial stops at 12, not 40. The three named bases are 2, 2.72 and 10,
+  // so a dial reaching 40 crams all three into its first fifth: log₂ and ln
+  // land 5px apart on a phone track, which is neither tellable apart nor
+  // reachable with a thumb, and the card below asks the reader to visit two
+  // of them. At 12 the same three sit at 5%, 12% and 81% of the travel, and
+  // every base a reader would want to route through is still on the dial.
+  const DIAL_MIN=1.5, DIAL_MAX=12
+  const[dialC,setDialC]=useState(7)
   const[visited,setVisited]=useState(()=>new Set())
   // There is no `slide` in this scope, so an effect adding `slide` to
   // `visited` here throws a ReferenceError on every render and takes the
@@ -2851,20 +3564,33 @@ function Log_S6({next,dark}){
 
   const nums=[8,16,32,64,100,128,256,1000,1024]
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <SlideIntro dark={dark} beats={[
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"Your calculator knows two bases out of infinitely many, and one ratio covers the rest. Watch which number on screen refuses to move." },
+    ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.warm}>Change of Base</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.3rem"}}>
         Your calculator only knows log₁₀ and ln.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.64rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.7rem"}}>
         Any base? One formula.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      {/* The dial's own readout is the one place the fixed value belongs, and
+          this line used to print it first: log₂(64)=6 handed over, in prose,
+          the number the whole playground exists to hold still. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
-        Or so the claim goes. You already know log₂(64)=6 from counting doublings,
-        so make the formula keep up with something you checked by hand.
+        Or so the claim goes. The dial below routes log₂(64) through whatever base you
+        hand it, so set the formula against a count you could do by hand.
       </div>
     </motion.div>
 
@@ -2872,7 +3598,11 @@ function Log_S6({next,dark}){
         is a pill, rather than the formula being a bolded phrase inside body
         text with the stage directions tacked on after it. */}
     <Hero dark={dark}>
-      <span style={{color:pal.warmT}}>log_b(x)</span> = ln(x) / ln(b)
+      {/* The module sets every numeric base as a real subscript (log₂,
+          log₁₀). A variable base has no subscript character to use, which is
+          how an ASCII underscore ended up in the one formula the slide is
+          built around, at 2rem, next to its own typeset siblings. */}
+      <span style={{color:pal.warmT}}>log<sub>b</sub>(x)</span> = ln(x) / ln(b)
     </Hero>
     <div style={{marginBottom:"0.9rem"}}>
       <DoPill dark={dark} col={pal.warm}>Sweep the dial</DoPill>
@@ -2887,85 +3617,96 @@ function Log_S6({next,dark}){
       {/* "route log₂(64) through any base c" is what the dial is FOR, so it
           is a line that can be read rather than an 0.8rem uppercase eyebrow
           sharing space with the dial's name. The name stays an eyebrow. */}
-      <div style={{background:dark?"rgba(200,80,20,0.13)":"rgba(200,80,20,0.07)",
+      <div style={{background:dark?"rgba(200,80,20,0.13)":"rgba(200,80,20,0.11)",
         padding:"0.65rem 1.1rem"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:pal.warmT,
           marginBottom:"0.2rem"}}>
           The translator dial
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.45}}>
           Route <span style={{color:pal.warmT}}>log₂(64)</span> through any base c
         </div>
       </div>
-      <div style={{padding:"1.1rem 1.2rem"}}>
+      <div className="kaus-cardx" style={{padding:"1.1rem 1.2rem"}}>
         <div style={{position:"relative",marginBottom:"1.3rem"}}>
-          {/* log₂ (v=2) and ln (v=e≈2.72) both sit near the low end of this
-              1.5-to-40 dial, so their pct positions land within ~2% of each
-              other and their labels would print on top of one another. Any
-              checkpoint that close to its predecessor is staggered onto a
-              second row instead: the dot stays at its true position, only the
-              text label drops down clear of its neighbour. */}
-          <div style={{position:"relative",height:44}}>
-            {checkpoints.map((cp,i)=>{
-              const pct=(cp.v-DIAL_MIN)/(DIAL_MAX-DIAL_MIN)*100
+          {/* The three names sit in one row of their own, each with the
+              colour of its mark and the base it stands on, and each lights up
+              as the dial reaches it. Hung over the track at their own
+              positions they did not fit: log₂ and ln are a tenth of the dial
+              apart, so the middle name was staggered onto a second row and
+              printed under its neighbour's marker, and no reader could tell
+              which mark was which. The marks themselves go ON the track. */}
+          <div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem 0.9rem",
+            marginBottom:"0.45rem"}}>
+            {checkpoints.map(cp=>{
               const hit=Math.abs(dialC-cp.v)<0.6
-              const prevPct=i>0?(checkpoints[i-1].v-DIAL_MIN)/(DIAL_MAX-DIAL_MIN)*100:null
-              const crowded=prevPct!==null&&(pct-prevPct)<6
-              return <div key={cp.label} style={{position:"absolute",left:`${pct}%`,top:crowded?18:0,
-                transform:"translateX(-50%)",
-                display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:700,
-                  color:hit?cp.col:pal.ink2}}>{cp.label}</div>
-                <div style={{width:8,height:8,borderRadius:"50%",background:hit?cp.col:"transparent",
-                  border:`1.5px solid ${cp.col}`}}/>
-              </div>
+              return <span key={cp.label} style={{display:"inline-flex",alignItems:"center",
+                gap:"0.4rem",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+                color:TXT(hit?cp.col:pal.ink2, dark)}}>
+                <span aria-hidden="true" style={{width:9,height:9,borderRadius:"50%",flexShrink:0,
+                  background:hit?cp.col:"transparent",border:`1.5px solid ${cp.col}`}}/>
+                {cp.label} at c = {cp.v===Math.E?"2.7":cp.v}
+              </span>
             })}
           </div>
-          <RangeSlider value={dialC} min={DIAL_MIN} max={DIAL_MAX} step={0.1} onChange={setDialC} color={pal.warm} dark={dark} pulse/>
+          <div style={{position:"relative"}}>
+            <RangeSlider value={dialC} min={DIAL_MIN} max={DIAL_MAX} step={0.1} onChange={setDialC} color={pal.warm} dark={dark} pulse
+              ariaLabel="the translator dial, the base c" valueText={`c = ${dialC.toFixed(1)}`}/>
+            {/* A mark has to use the thumb's own geometry to sit under it at
+                the same value: the thumb's centre is pct% plus (12 −
+                pct·0.24)px, the 24px of it held inside the track at either
+                end. The layer takes no pointer events, so the track it
+                covers is still draggable through it. */}
+            <div aria-hidden="true" style={{position:"absolute",inset:0,pointerEvents:"none"}}>
+              {checkpoints.map(cp=>{
+                const pct=(cp.v-DIAL_MIN)/(DIAL_MAX-DIAL_MIN)*100
+                return <div key={cp.label} style={{position:"absolute",top:"50%",
+                  left:`calc(${pct}% + ${(12-pct*24/100).toFixed(2)}px)`,
+                  transform:"translate(-50%,-50%)",
+                  width:3,height:18,borderRadius:2,background:cp.col,opacity:0.9}}/>
+              })}
+            </div>
+          </div>
         </div>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.7rem",marginBottom:"0.9rem"}}>
-          <div style={{textAlign:"center",padding:"0.65rem",borderRadius:10,
+          <div style={{textAlign:"center",padding:"0.65rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2}}>log_{dialC.toFixed(1)}(64)</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,color:pal.ink}}>{dialNumer.toFixed(3)}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>log<sub>{dialC.toFixed(1)}</sub>(64)</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{dialNumer.toFixed(3)}</div>
           </div>
-          <div style={{textAlign:"center",padding:"0.65rem",borderRadius:10,
+          <div style={{textAlign:"center",padding:"0.65rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2}}>log_{dialC.toFixed(1)}(2)</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,color:pal.ink}}>{dialDenom.toFixed(3)}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>log<sub>{dialC.toFixed(1)}</sub>(2)</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{dialDenom.toFixed(3)}</div>
           </div>
         </div>
 
-        <div style={{textAlign:"center",padding:"1rem",borderRadius:14,
-          background:discovered?(dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.09)"):(dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)"),
+        <div style={{textAlign:"center",padding:"1rem",borderRadius:12,
+          background:discovered?(dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.11)"):(dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)"),
           border:`2px solid ${discovered?pal.sage:pal.bdr}`,transition:"all 0.3s"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",color:discovered?pal.sageT:pal.ink2,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(discovered?pal.sageT:pal.ink2, dark),
             fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em"}}>the ratio, numerator ÷ denominator</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"3rem",fontWeight:700,color:discovered?pal.sageT:pal.ink}}>{dialRatio.toFixed(3)}</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"3rem",fontWeight:700,color:TXT(discovered?pal.sageT:pal.ink, dark)}}>{dialRatio.toFixed(3)}</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>
             {discovered
-              ? "Still 6. Whatever base you route it through, still 6."
+              ? "Still 6, and not by luck: let x = log_b(N), so bˣ = N. Take log_c of both sides and the power rule drags x out front: x·log_c(b) = log_c(N), so x = log_c(N)/log_c(b). The routing base cancels because it was never in the question."
               : `The two numbers above swing wildly. This one does not.`}
           </div>
         </div>
 
         {discovered&&(
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
-            style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
+            style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
               lineHeight:1.8,borderLeft:`3px solid ${pal.sage}`,paddingLeft:"0.9rem"}}>
             The base you route through cancels out of the ratio, which is why{" "}
-            <strong style={{color:pal.sageT}}>log_b(x) = log_c(x)/log_c(b)</strong> works for <em>any</em> c,
-            not just ln. Your calculator only ships ln and log₁₀, and now you can reach every other base.
+            <strong style={{color:pal.sageT}}>log<sub>b</sub>(x) = log<sub>c</sub>(x)/log<sub>c</sub>(b)</strong> works for <em>any</em> c
+            above 0 other than 1, not just ln. Your calculator only ships ln and log₁₀, and now you can reach every other base.
           </motion.div>
         )}
         {/* What the dial changes, what to watch, and what it proves. */}
-        <PlayNote dark={dark} col={pal.warm}
-          change="c, the base you route the calculation through."
-          watch="The two numbers on top and bottom, and then the ratio underneath them."
-          proves="Both parts swing wildly and their ratio does not move. So the base you pass through is scaffolding, and can be whichever one your calculator happens to have."/>
       </div>
     </motion.div>
 
@@ -2989,15 +3730,15 @@ function Log_S6({next,dark}){
               style={{padding:"0.4rem 0.75rem",borderRadius:9,cursor:"pointer",
                 border:`2px solid ${num===n?pal.warm:pal.bdr}`,
                 background:num===n?dark?`${pal.warm}25`:`${pal.warm}12`:"transparent",
-                fontFamily:"'Fraunces',serif",fontSize:"1rem",fontWeight:num===n?700:400,
-                color:num===n?pal.warmT:pal.ink2,transition:"all 0.18s"}}>
+                fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:num===n?700:400,
+                color:TXT(num===n?pal.warmT:pal.ink2, dark),transition:"all 0.18s"}}>
               {n}
             </motion.button>
           ))}
         </div>
       </div>
 
-      <div style={{padding:"1rem 1.1rem"}}>
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem"}}>
         {/* Three base cards */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.9rem"}}>
           {bases.map(({b,label,col,note})=>{
@@ -3011,8 +3752,8 @@ function Log_S6({next,dark}){
                 <div style={{padding:"0.7rem 1rem",
                   display:"grid",gridTemplateColumns:"auto 1fr auto",
                   alignItems:"center",gap:"0.8rem"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-                    color:col,fontWeight:700,minWidth:52}}>{label}({num})</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                    color:TXT(col, dark),fontWeight:700,minWidth:52}}>{label}({num})</div>
                   <div style={{height:12,borderRadius:6,overflow:"hidden",
                     background:dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.07)"}}>
                     <motion.div
@@ -3021,14 +3762,14 @@ function Log_S6({next,dark}){
                       style={{height:"100%",background:col,borderRadius:6,opacity:0.85}}/>
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-                    color:col,fontWeight:700,minWidth:52,textAlign:"right"}}>
+                    color:TXT(col, dark),fontWeight:700,minWidth:52,textAlign:"right"}}>
                     {result.toFixed(3)}
                   </div>
                 </div>
                 {/* This line is what each base MEANS plus the check that
                     makes it verifiable, not a caption. */}
                 <div style={{padding:"0.3rem 1rem 0.6rem",fontFamily:"'Fraunces',serif",
-                  fontSize:"1.15rem",color:pal.ink2,lineHeight:1.5}}>
+                  fontSize:"1.2rem",color:pal.ink2,lineHeight:1.5}}>
                   {note} · verify: {b===Math.E?"e":b}^{result.toFixed(3)} ≈ {num}
                 </div>
               </motion.div>
@@ -3038,13 +3779,13 @@ function Log_S6({next,dark}){
 
         {/* Key insight */}
         <motion.div key={num} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
-          style={{padding:"0.8rem 1rem",borderRadius:11,
-            background:dark?"rgba(200,80,20,0.1)":"rgba(200,80,20,0.06)",
+          style={{padding:"0.8rem 1rem",borderRadius:12,
+            background:dark?"rgba(200,80,20,0.1)":"rgba(200,80,20,0.11)",
             border:`1.5px solid ${pal.warm}44`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.8,textAlign:"center"}}>
           ln({num}) / ln(2) = {(Math.log(num)/Math.log(2)).toFixed(3)} = log₂({num}).
-          <strong style={{color:pal.warmT}}> The ratio of two natural logs gives any base's log.</strong>
+          <strong style={{color:pal.warmT}}> The ratio of two natural logs gives any base’s log.</strong>
         </motion.div>
       </div>
     </motion.div>}
@@ -3058,12 +3799,12 @@ function Log_S6({next,dark}){
           topic="Using change of base"
           accent={pal.warm}
           flavour="quick"
-          coachTip="The arithmetic is one keystroke. The real question is which level of the formula those two printed numbers sit on."
+          coachTip="The arithmetic is one keystroke. Which level of the formula do those two numbers sit on?"
           q={<>
             <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
               {["log(75) = 1.875","log(5) = 0.699"].map(t=>(
-                <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
-                  color:pal.warmT,padding:"0.32rem 0.8rem",borderRadius:10,
+                <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                  color:pal.warmT,padding:"0.32rem 0.8rem",borderRadius:12,
                   border:`1.5px solid ${pal.warm}`,background:dark?`${pal.warm}18`:`${pal.warm}0d`}}>{t}</span>
               ))}
             </div>
@@ -3071,7 +3812,13 @@ function Log_S6({next,dark}){
               Your calculator has no base-5 button. What is <b style={{color:pal.warmT}}>log₅(75)</b>?
             </div>
           </>}
-          options={["1.875/0.699 ≈ 2.68","1.875−0.699","1.875×0.699","log(75/5)"]}
+          options={["1.875/0.699","1.875−0.699","1.875×0.699","log(75/5)"]}
+      wrongNotes={[
+        null,
+        "Subtracting two logs divides the NUMBERS, so this is log(75 ÷ 5) = log(15), still in base 10. Changing the base divides the logs themselves.",
+        "Multiplying two logs is not a move any of the three laws makes. They trade multiplication inside for addition outside, and never the other way round.",
+        "That is log(15), and it is still base 10. Dividing inside the log changes the number being asked about, not the base it is being asked in.",
+      ]}
           correct={0}
           explanation={<>
             <ExFormula dark={dark} accent={pal.warm} formula="log₅(75) = log(75) / log(5) = 1.875 / 0.699 ≈ 2.68"
@@ -3083,30 +3830,71 @@ function Log_S6({next,dark}){
           takeaway={<>Dividing two logs changes the base. Subtracting two logs divides the numbers. They look alike on the page and mean entirely different things, so read which level the operation sits at before you reach for it.</>}
           hint={[
             <>The same two numbers turn up in option after option, so the arithmetic is not the test.</>,
-            <>Ask which combination could change a logarithm's <strong>base</strong> rather than the number sitting inside it.</>,
+            <>Ask which combination could change a logarithm’s <strong>base</strong> rather than the number sitting inside it.</>,
           ]}
-          onAnswer={v=>{if(v){setAns(true)}}}
+          onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Subtracting gives 1.176, and 5^1.176 is about 6.6. Raise 5 to whatever number you picked and see whether 75 comes back.")}}}
         />
-      : <div style={{padding:"0.8rem 1rem",borderRadius:10,background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
-          border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,textAlign:"center"}}>
-          Find the number the dial refuses to move and this unlocks.
+      /* The dial prints its ratio from the first frame, so asking the reader
+         to FIND that number was asking for something already on screen. The
+         card names the move the gate actually waits on: two of the dial's
+         marked bases. */
+      : <div style={{padding:"0.8rem 1rem",borderRadius:12,background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
+          border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,textAlign:"center"}}>
+          Take the dial to two of its marked bases and this unlocks.
         </div>}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+      {/* THE SLIDE PRINTED A FORMULA, HAD THE READER CHECK IT ON A DIAL,
+          AND NEVER SAID WHY IT IS TRUE. Its own opening calls it a claim
+          ("or so the claim goes"), so the reader arrives here having tested
+          the claim and still owed the reason. Three lines pay it, and every
+          one of them uses something this chapter has already handed over:
+          the definition of a logarithm from slide 2, and the power rule
+          from the laws slide. Nothing is taken on trust. */}
+      <div style={{padding:"0.95rem 1rem",borderRadius:12,marginBottom:"0.8rem",
+        border:`2px solid ${pal.sand}`,
+        background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sandT, dark),
+          marginBottom:"0.5rem"}}>
+          Why it has to be that ratio
+        </div>
+        {[
+          <>Call the answer you want <b style={{color:pal.sandT}}>y = log<sub>b</sub>(x)</b>. The
+            definition of a logarithm says that is the same sentence as{" "}
+            <b style={{color:pal.sandT}}>b<sup>y</sup> = x</b>.</>,
+          <>Take ln of both sides. Two equal numbers have equal logs, so{" "}
+            <b style={{color:pal.sandT}}>ln(b<sup>y</sup>) = ln(x)</b>, and the power rule from
+            the laws slide brings the y out in front: <b style={{color:pal.sandT}}>y·ln(b) = ln(x)</b>.</>,
+          <>Divide by ln(b), which is not zero as long as b is not 1, and the y you called for
+            at the start is <b style={{color:pal.sandT}}>ln(x) / ln(b)</b>.</>,
+        ].map((t,i)=>(
+          <div key={i} style={{display:"flex",gap:"0.65rem",alignItems:"flex-start",
+            marginBottom:i<2?"0.45rem":0}}>
+            <span style={{flexShrink:0,fontFamily:"'DM Mono',monospace",fontWeight:800,
+              fontSize:"0.93rem",color:TXT(pal.sand, dark),marginTop:"0.3rem"}}>{i+1}</span>
+            <span style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>{t}</span>
+          </div>
+        ))}
+        <div style={{marginTop:"0.6rem",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7}}>
+          Nothing about ln was needed for that. Put log₁₀ in its place and the same three lines
+          run, which is why the formula works with whichever of the two buttons your calculator
+          actually has.
+        </div>
+      </div>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         <b style={{color:pal.sageT}}>log₅(75) = log(75)/log(5) ≈ 2.68.</b> One formula, any base,
         any number. And notice what it really says: changing base only ever multiplies every
         logarithm by a fixed constant, so all logarithms are the same shape and differ by nothing
         but a choice of ruler.
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="log_b(x) = ln(x)/ln(b) · any base, one formula"/>
-      <Next dark={dark} onClick={next}/>
+      <LevelBadge dark={dark} label={<>log<sub>b</sub>(x) = ln(x)/ln(b) · any base, one formula</>}/>
+      <Next dark={dark} onClick={next} label="Taming numbers that are too big →"/>
     </motion.div>}
   </>
 }
-
 
 function fmtRatio(n){
   if(n>=1e12)return(n/1e12).toFixed(n>=1e13?0:1)+" trillion"
@@ -3159,7 +3947,7 @@ function Log_S7({next,dark}){
       reading:L=>10*L, readingUnit:"dB",
       physical:L=>({value:Math.pow(10,L),suffix:"× the quietest audible sound"}),
       explored:expDb,
-      conclusion:"Every +10 dB is another ×10 in intensity. A rock concert isn't \"a bit louder\" than a lawnmower: it carries about 100× the sound energy.",
+      conclusion:"Every +10 dB is another ×10 in intensity. A rock concert isn’t “a bit louder” than a lawnmower: it carries about 100× the sound energy.",
     },
     pH:{
       label:"pH", col:"#2060c0",
@@ -3178,7 +3966,7 @@ function Log_S7({next,dark}){
       physical:L=>({value:Math.pow(10,Math.abs(L)),
         suffix:L>0.05?"× more H⁺ ions than pure water":L<-0.05?"× fewer H⁺ ions than pure water":"· exactly neutral, pure water"}),
       explored:expPh,
-      conclusion:"Every pH unit down is another ×10 in acidity. Lemon juice at pH 2 against water at pH 7 isn't 5 units worse: it has 100,000× more hydrogen ions.",
+      conclusion:"Every pH unit down is another ×10 in acidity. Lemon juice at pH 2 against water at pH 7 isn’t 5 units worse: it has 100,000× more hydrogen ions.",
     },
     richter:{
       label:"Richter", col:"#805010",
@@ -3194,7 +3982,7 @@ function Log_S7({next,dark}){
       L:Lri, setL:setLri, lMin:0, lMax:10,
       controlLabel:"seismic amplitude ratio (A / A₀)",
       reading:L=>L, readingUnit:"magnitude",
-      physical:L=>({value:Math.pow(10,L),suffix:"× the ground movement of a barely-felt tremor"}),
+      physical:L=>({value:Math.pow(10,L),suffix:"× the ground movement of the smallest quake a standard seismograph registers (M = 0)"}),
       explored:expRi,
       conclusion:"Each whole magnitude point is ×10 amplitude, and energy scales even faster (about ×31.6 per point). That is why a magnitude-8 quake is catastrophic while a magnitude-6 only damages buildings.",
     },
@@ -3210,21 +3998,43 @@ function Log_S7({next,dark}){
   },null)
   const energyRi=scale==="richter"?Math.pow(10,1.5*sc.L):null
 
+
+  // Pi watched this question in silence before. A miss now brings a real
+  // hand on the first attempt, because a second blind guess teaches nothing.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
        text:"Decibels, pH, Richter. Three fields that never talk to each other, all squashing a huge range the same way."},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sage}>Log Scales</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.3rem"}}>
         Some things are too big for ordinary numbers.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.64rem",fontWeight:800,letterSpacing:"-0.015em",
+      {/* "TAMES THE INFINITE" is larger than what the slide does. The range
+          it handles is wide, not infinite, and the slide's own first example
+          is a factor of ten billion between a whisper and a jet engine. The
+          heading says the thing that is actually true and is the point. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.sageT,lineHeight:1.18,marginBottom:"0.7rem"}}>
-        The log scale tames the infinite.
+        A log scale makes them fit on one page.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+      {/* THE THREAD: one quiet line saying where the reader has just come from.
+          Every chapter wears the same shape for it, so it reads as a hand-off
+          rather than as the first sentence of the lesson. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Change of base let you carry a count from one base into another without losing it. Now put
+        the count to a different job altogether: squeezing a range too wide to draw.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
         A whisper and a jet engine differ in intensity by a factor of{" "}
         <strong style={{color:pal.sageT}}>10,000,000,000</strong>.
@@ -3243,11 +4053,11 @@ function Log_S7({next,dark}){
       {Object.entries(scales).map(([k,{label,col}])=>(
         <motion.button key={k} whileTap={{scale:0.97}}
           onClick={()=>setScale(k)}
-          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:11,cursor:"pointer",
+          style={{flex:1,padding:"0.65rem 0.5rem",borderRadius:12,cursor:"pointer",
             border:`2px solid ${scale===k?col:pal.bdr}`,
             background:scale===k?dark?`${col}28`:`${col}12`:"transparent",
-            fontFamily:"'Fraunces',serif",fontSize:"1rem",fontWeight:scale===k?700:400,
-            color:scale===k?col:pal.ink2,transition:"all 0.2s"}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:scale===k?700:400,
+            color:TXT(scale===k?col:pal.ink2, dark),transition:"all 0.2s"}}>
           {label}
         </motion.button>
       ))}
@@ -3261,16 +4071,16 @@ function Log_S7({next,dark}){
           at hero size with a small eyebrow saying which scale it defines,
           rather than sitting at 0.92rem under its own bar labels. */}
       <div style={{background:sc.col,padding:"0.8rem 1.2rem"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
-          letterSpacing:"0.13em",textTransform:"uppercase",color:"rgba(255,255,255,0.82)",
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.13em",textTransform:"uppercase",color:"#fff",
           marginBottom:"0.2rem"}}>how the reading is defined</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem, 5.6vw, 1.95rem)",
           color:"#fff",fontWeight:800,letterSpacing:"-0.015em",lineHeight:1.25,
           overflowWrap:"anywhere"}}>{sc.formula}</div>
       </div>
-      <div style={{padding:"1rem 1.1rem",
+      <div className="kaus-cardx" style={{padding:"1rem 1.1rem",
         background:dark?`${sc.col}0e`:`${sc.col}07`,
-        border:`2px solid ${sc.col}`,borderTop:"none"}}>
+        borderRight: `2px solid ${sc.col}`, borderBottom: `2px solid ${sc.col}`, borderLeft: `2px solid ${sc.col}`,borderTop:"none"}}>
         {/* Bar chart of scale items: the one nearest the dial lights up */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.9rem"}}>
           {sc.items.map(({name,val,icon})=>{
@@ -3279,22 +4089,22 @@ function Log_S7({next,dark}){
             return(
               <div key={name} style={{display:"grid",
                 gridTemplateColumns:"24px 1fr auto auto",
-                alignItems:"center",gap:"0.5rem",padding:"0.15rem 0.3rem",borderRadius:7,
+                alignItems:"center",gap:"0.5rem",padding:"0.15rem 0.3rem",borderRadius:6,
                 background:isNear?dark?`${sc.col}22`:`${sc.col}14`:"transparent",
                 transition:"background 0.2s"}}>
-                <span style={{fontSize:"1rem",textAlign:"center"}}>{icon}</span>
-                <div style={{height:18,borderRadius:5,overflow:"hidden",
+                <span style={{fontSize:"1.12rem",textAlign:"center"}}>{icon}</span>
+                <div style={{height:18,borderRadius:6,overflow:"hidden",
                   background:dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.07)"}}>
                   <motion.div
                     initial={{width:0}}
                     animate={{width:`${pct*100}%`}}
                     transition={{type:"spring",stiffness:80,damping:18,delay:0.05}}
-                    style={{height:"100%",background:sc.col,borderRadius:5,opacity:isNear?1:0.6}}/>
+                    style={{height:"100%",background:sc.col,borderRadius:6,opacity:isNear?1:0.6}}/>
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.05rem",
-                  color:isNear?sc.col:pal.ink,fontWeight:isNear?700:400,minWidth:96,textAlign:"right",lineHeight:1.3}}>{name}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                  color:sc.col,fontWeight:700,minWidth:38,textAlign:"right"}}>{val}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
+                  color:TXT(isNear?sc.col:pal.ink, dark),fontWeight:isNear?700:400,minWidth:96,textAlign:"right",lineHeight:1.3}}>{name}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                  color:TXT(sc.col, dark),fontWeight:700,minWidth:38,textAlign:"right"}}>{val}</div>
               </div>
             )
           })}
@@ -3304,42 +4114,49 @@ function Log_S7({next,dark}){
             keep pace */}
         <div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${sc.col}44`}}>
           <div style={{padding:"0.6rem 0.9rem",background:dark?`${sc.col}20`:`${sc.col}10`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:600,
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,
             color:pal.ink,lineHeight:1.5}}>
             {sc.controlLabel}
           </div>
           <div style={{padding:"1rem 0.9rem",background:dark?`${sc.col}0c`:`${sc.col}06`}}>
-            <RangeSlider value={sc.L} min={sc.lMin} max={sc.lMax} step={0.05} onChange={sc.setL} color={sc.col} dark={dark} pulse/>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.7rem",marginTop:"0.9rem"}}>
-              <div style={{textAlign:"center",padding:"0.6rem 0.4rem",borderRadius:10,
+            <RangeSlider value={sc.L} min={sc.lMin} max={sc.lMax} step={0.05} onChange={sc.setL} color={sc.col} dark={dark} pulse
+              ariaLabel={sc.controlLabel} valueText={`${sc.L.toFixed(2)}`}/>
+            {/* Two fixed columns gave each readout about 105px at 360, so
+                "THE LOG-SCALE READING" came out one word per line over the
+                number it belongs to. They sit side by side where there is
+                room and stack where there is not. */}
+            <div style={{display:"grid",
+              gridTemplateColumns:"repeat(auto-fit,minmax(min(140px,100%),1fr))",
+              gap:"0.7rem",marginTop:"0.9rem"}}>
+              <div style={{textAlign:"center",padding:"0.6rem 0.4rem",borderRadius:12,
                 background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.03)"}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2,fontWeight:700,
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,fontWeight:700,
                   textTransform:"uppercase",letterSpacing:"0.05em"}}>the raw number</div>
                 <motion.div key={fmtRatio(phys.value)} initial={{scale:1.14}} animate={{scale:1}}
                   transition={{type:"spring",stiffness:420,damping:18}}
-                  style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",fontWeight:800,color:pal.ink,lineHeight:1.2}}>
+                  style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:pal.ink,lineHeight:1.2}}>
                   {fmtRatio(phys.value)}
                 </motion.div>
                 {/* This line is what the raw number is measured AGAINST, so
                     without it the figure means nothing. */}
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink2,lineHeight:1.45}}>{phys.suffix}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.45}}>{phys.suffix}</div>
               </div>
-              <div style={{textAlign:"center",padding:"0.6rem 0.4rem",borderRadius:10,
+              <div style={{textAlign:"center",padding:"0.6rem 0.4rem",borderRadius:12,
                 background:dark?`${sc.col}22`:`${sc.col}12`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:sc.col,fontWeight:700,
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(sc.col, dark),fontWeight:700,
                   textTransform:"uppercase",letterSpacing:"0.05em"}}>the log-scale reading</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.8rem",fontWeight:800,color:sc.col,lineHeight:1.2}}>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:TXT(sc.col, dark),lineHeight:1.2}}>
                   {readingVal.toFixed(1)} {sc.readingUnit}
                 </div>
-                {/* The figure is measured against the same barely-felt tremor
-                    the card beside it uses as its baseline, and it says so.
-                    "the energy" with no second thing named leaves the figure
-                    with no referent at all. */}
-                {energyRi!==null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.02rem",color:pal.ink2,lineHeight:1.45}}>≈ {fmtRatio(energyRi)}× that tremor's energy</div>}
+                {/* The figure is measured against the same M = 0 quake the
+                    card beside it uses as its baseline, and it says so. "the
+                    energy" with no second thing named leaves the figure with
+                    no referent at all. */}
+                {energyRi!==null&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.45}}>≈ {fmtRatio(energyRi)}× that M = 0 quake’s energy</div>}
               </div>
             </div>
             <div style={{marginTop:"0.6rem",textAlign:"center",fontFamily:"'Fraunces',serif",
-              fontSize:"1.08rem",color:pal.ink2,minHeight:"1.4em"}}>
+              fontSize:"1.2rem",color:pal.ink2,minHeight:"1.4em"}}>
               {nearest&&nearest.d<maxVal*0.08
                 ? <>≈ {nearest.icon} {nearest.name}</>
                 : "Keep going. Familiar things are sitting in here somewhere."}
@@ -3349,7 +4166,7 @@ function Log_S7({next,dark}){
             <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
               style={{padding:"0.8rem 0.9rem",
                 background:dark?`${sc.col}18`:`${sc.col}0c`,borderTop:`1.5px solid ${sc.col}44`,
-                fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+                fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.75}}>
               💡 {sc.conclusion}
             </motion.div>
@@ -3359,12 +4176,8 @@ function Log_S7({next,dark}){
     </motion.div>
 
     {/* What the scale dial changes, what to watch, and what it proves. */}
-    <PlayNote dark={dark} col={sc.col}
-      change="The physical quantity: sound intensity, acidity or ground movement."
-      watch="Both cards at once, the raw number and the reading beside it."
-      proves="A short, even sweep of the reading drags the raw number through orders of magnitude. The scale is not compressing the truth, it is counting the zeros."/>
 
-    {/* ── The product rule from slide two in a different hat ───────────────────
+    {/* ── The product rule from the laws slide in a different hat ─────────────
         The question below is answered fastest by subtracting two readings and
         reading the result as a ratio, so that connection is taught here,
         before it is needed, rather than only after the question in the
@@ -3372,61 +4185,94 @@ function Log_S7({next,dark}){
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.95rem",
       border:`2px solid ${pal.sage}`,
       boxShadow:dark?`0 8px 30px ${pal.sage}22`:`0 6px 22px ${pal.sage}18`}}>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
           How to read any log scale
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.62rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
           color:pal.ink,lineHeight:1.32}}>
           A gap between two readings is a ratio between two realities.
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{textAlign:"center",padding:"0.85rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?`${pal.sage}14`:`${pal.sage}09`,border:`1.5px solid ${pal.sage}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.65rem",fontWeight:800,
+          <div className="kaus-nowrap-wide" style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,6.1vw,1.7rem)",fontWeight:800,
             color:pal.ink,lineHeight:1.35}}>
             log A − log B = log(<span style={{color:pal.sageT}}>A/B</span>)
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.08rem",color:pal.ink2,marginTop:"0.3rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.3rem"}}>
             the quotient rule with a day job
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.75,
-          marginBottom:"0.8rem"}}>
-          So you never need the two readings separately. Subtract them and you have the log of the
-          ratio directly, which means <b style={{color:pal.sageT}}>a difference of 2 always means a
-          factor of 100</b>, on every base-10 scale there is, regardless of where on the scale you
-          started.
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
+          marginBottom:"0.6rem"}}>
+          So you never need the two readings on their own. Subtract and you are holding the log
+          of the ratio, which is the only thing anybody wanted.
         </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:"0.5rem",
+        {/* THREE SCALES, THREE RULES, ONE PARAGRAPH. Richter, decibels and pH
+            each got a clause, and the reader had to hold all three in their
+            head to notice that they are the same rule with two small twists.
+            Side by side the twist is the whole point and takes no explaining:
+            one puts a 10 in front, one puts a minus. */}
+        <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.8rem"}}>
+          {[["Richter","🌍","the reading IS the base-10 log","a difference of 3 is a factor of 1000"],
+            ["Decibels","🔊","a 10 bolted in front","it takes 30 units to reach ×1000"],
+            ["pH","🧪","the same log with a minus sign","one step UP divides the hydrogen count by 10"]]
+            .map(([name,icon,twist,rule])=>(
+            <div key={name} style={{display:"flex",gap:"0.7rem",alignItems:"flex-start",
+              borderRadius:12,padding:"0.6rem 0.8rem",
+              border:`1.5px solid ${pal.sage}3a`,
+              background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.55)"}}>
+              <span aria-hidden="true" style={{fontSize:"1.2rem",lineHeight:1.2,flexShrink:0}}>{icon}</span>
+              <div style={{minWidth:0}}>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                  color:pal.sageT,lineHeight:1.25}}>
+                  {name} <span style={{fontWeight:400,color:pal.ink2}}>· {twist}</span>
+                </div>
+                <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,
+                  marginTop:"0.15rem"}}>{rule}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* One per row, step on the left and factor on the right. Three
+            chips auto-fitting at 150px give two on the first row and one
+            alone on the second with the right half of it empty, and the
+            three are a set that has to read as one. A full-width row also
+            lets "+2 steps" sit on one line at any width. */}
+        <div style={{display:"grid",gridTemplateColumns:"1fr",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
+            // "×10 the quantity" wrapped to three lines and left the first
+            // chip taller than the two beside it. All three carry the bare
+            // factor; what it is a factor OF is in the paragraph above.
             {col:pal.warm,g:"+1 step",r:"×10"},
             {col:pal.sage,g:"+2 steps",r:"×100"},
             {col:pal.sand,g:"+3 steps",r:"×1000"},
           ].map(({col,g,r})=>(
-            <div key={g} style={{borderRadius:12,padding:"0.7rem 0.9rem",textAlign:"center",
+            <div key={g} style={{borderRadius:12,padding:"0.6rem 1rem",
+              display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:"0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:700,
-                color:pal.ink2,marginBottom:"0.15rem"}}>{g}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",fontWeight:800,color:col}}>{r}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+                color:pal.ink2}}>{g}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:TXT(col, dark)}}>{r}</div>
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,
           paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`}}>
           This is why a log scale is worth the confusion it causes. Equal distances along it mean
-          equal multiplying factors, so a whisper and a jet engine can share one axis and the
+          equal multiplying factors, so <strong style={{color:pal.warmT}}>a whisper and a jet engine can share one axis</strong> and the
           whisper is still visible.
         </div>
       </div>
     </div>
 
     {!anyExplored
-      ? <div style={{padding:"0.8rem 1rem",borderRadius:10,background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
-          border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,textAlign:"center"}}>
+      ? <div style={{padding:"0.8rem 1rem",borderRadius:12,background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
+          border:`1px solid ${pal.bdr}`,fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,textAlign:"center"}}>
           Run one dial end to end and this unlocks.
         </div>
       /* The prompt separates the formula, the two amplitudes and the question
@@ -3438,55 +4284,67 @@ function Log_S7({next,dark}){
           // Pi's tip does not tell the reader to hand back the gap rather
           // than the ratio, which would separate the correct option from its
           // decoy before the options have been read.
-          coachTip="Both amplitudes arrive as multiples of the same A₀, which is the one cancellation this formula was built to hand you for free."
+          coachTip="Both amplitudes carry the same A₀. That cancellation is why the formula is shaped this way."
           q={<>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-              color:"#805010",lineHeight:1.25,marginBottom:"0.5rem"}}>M = log₁₀(A / A₀)</div>
+              color:TXT("#805010", dark),lineHeight:1.25,marginBottom:"0.5rem"}}>M = log₁₀(A / A₀)</div>
             <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
               {["quake A: 500 × A₀","quake B: 50,000 × A₀"].map(t=>(
-                <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,
+                <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
                   color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
                   border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{t}</span>
               ))}
             </div>
             <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-              What is the <b style={{color:"#805010"}}>difference in magnitude</b> between them?
+              What is the <b style={{color:TXT("#805010", dark)}}>difference in magnitude</b> between them?
             </div>
           </>}
-          options={["2","100","3","50,000/500"]}
+          options={["2","100","3","4.7"]}
+      wrongNotes={[
+        null,
+        "100 is the ratio between the two amplitudes, 50,000 against 500. The magnitude is the log of that ratio, and log₁₀(100) is 2.",
+        "A factor of 100 is two steps of ten, not three. Count them: 500 × 10 × 10 = 50,000.",
+        "That is roughly the magnitude of the bigger quake on its own. The question asks for the gap between the two readings, which is the log of their ratio.",
+      ]}
           correct={0}
           explanation={<>
             <ExFormula dark={dark} accent={"#805010"} formula="log₁₀(50,000 / 500) = log₁₀(100) = 2"
               caption={<>Subtracting the two magnitudes is the same as taking the log of their ratio, so you never needed either magnitude on its own.</>}/>
             <ExNote dark={dark} accent={pal.warm} label="Why 100 is on the list">
-              <strong>100</strong> is the ratio itself, left un-logged. That is precisely the confusion a log scale exists to prevent: 100 times the shaking is 2 points of magnitude.
+              <strong>100</strong> is the ratio itself, left un-logged. That is precisely the confusion a log scale exists to prevent: 100 times the shaking is 2 points of magnitude.{" "}
+              <strong>4.7</strong> is quake B’s own magnitude, log₁₀(50,000), which answers a question nobody asked.
             </ExNote>
           </>}
           takeaway={<>On any log scale, subtract the readings and you get the log of the ratio for free. That is the quotient rule doing real work, and it is why scientists quote differences rather than values.</>}
           hint="Some of these options are sizes of shaking. The rest are positions on the magnitude scale. Sort them into those two piles, then check which pile the question asked for."
-          onAnswer={v=>{if(v){setAns(true)}}}
+          onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("100 is how many times harder the ground shook, not how many points apart the two readings are. A log scale exists to keep those two numbers different.")}}}
         />}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         <b style={{color:pal.sageT}}>Differences on a log scale are ratios in reality.</b> +20 dB
         means ×100 in intensity, and a magnitude gap of 2 means 100 times the shaking. Every log
         scale ever built is the same trade you made on slide two, sold to the public as a unit.
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="log A − log B = log(A/B) · +1 step = ×base · equal distance means equal factor"/>
-      <Next dark={dark} onClick={next}/>
+{/* THE LONGEST BADGE IN THE APP, at 138 characters against a median of
+          65, and fifty of them were a parenthesis explaining the pH case
+          that the card above states in its own row: "pH, the same log with
+          a minus sign, one step UP divides the hydrogen count by 10". A
+          badge is the line you carry out of the slide, so the exception is
+          named and not re-argued. */}
+      <LevelBadge dark={dark} label="log A − log B = log(A/B) · +1 step = ×base (pH: ÷) · equal distance means equal factor"/>
+      <Next dark={dark} onClick={next} label="One formula for everything that grows →"/>
     </motion.div>}
   </>
 }
 
-
 function Log_S8({next,dark,onGoToPractice}){
   const pal=P(dark)
+  // See the note beside the card below this slide’s route.
+  const [walked, setWalked] = useState(false)
   const[type,setType]=useState("growth")
-  const[ans,setAns]=useState(null)
-  const ok=ans
   useEffect(()=>{return piPresence("exploring",7000)},[])
 
   // ── The growth/decay toggle asks before it answers ──────────────────────────
@@ -3495,15 +4353,21 @@ function Log_S8({next,dark,onGoToPractice}){
   // hidden: the picture confirms a sentence instead of settling a question.
   // The reader is dealt both settings, same A₀, same |k|, same straight line
   // through the start at the same starting rate, and has to say WHICH of the
-  // two ends up further from that line at t = 10 and by HOW MUCH, before
-  // either curve is drawn. The intuition worth getting wrong is symmetry: +k
-  // and −k look like mirror images and are not, because the curve going down
-  // is pinned between the line and zero while the curve going up has nothing
-  // above it. The toggle unlocks on commit and becomes the instrument that
-  // settles it.
+  // two ends up further from that line at t = 10 and by HOW MUCH. Both
+  // settings are theirs to look at while they decide, because the picture is
+  // the explanation and withholding it leaves the slide examining a reader
+  // on something it has not shown them. What the commitment opens is the
+  // MEASUREMENT: the bracket across the gap and the number under it. The
+  // intuition worth getting wrong is symmetry: +k and −k look like mirror
+  // images and are not, because the curve going down is pinned between the
+  // line and zero while the curve going up has nothing above it.
   const[pickWhich,setPickWhich]=useState(null)   // growth, decay or same
   const[pickGap,setPickGap]=useState(null)       // index into GAP_OPTS
   const[committed,setCommitted]=useState(false)
+  // The slide's closing summary and its Next used to be wrapped in a gate
+  // whose condition was the literal `true`. The gate the slide actually has
+  // is the commitment below, so that is what opens them.
+  const ok=committed
 
   const K=0.15, T=10
   const k = type==="growth"?K:-K
@@ -3543,9 +4407,14 @@ function Log_S8({next,dark,onGoToPractice}){
   const toPath=pts=>pts.map((p,i)=>`${i===0?"M":"L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")
   const doublingTime=(Math.log(2)/Math.abs(k)).toFixed(1)
 
+  const gate=useSlideTally()
   const commit=()=>{
     if(committed||pickWhich===null||pickGap===null)return
     setCommitted(true)
+    // The gate takes one commitment and locks, so it reports that one
+    // attempt whichever way it went; without this the SlideVerdict below is
+    // a component that can never render on this slide.
+    record(gate.id,{firstTry:callOk,tries:1})
     playSound(callOk?"discover":"wrong")
   }
 
@@ -3559,17 +4428,21 @@ function Log_S8({next,dark,onGoToPractice}){
     decay:[
       {icon:"☢️",label:"Carbon-14",desc:"Half-life 5,730 years. Used to date ancient artefacts."},
       {icon:"💊",label:"Medicine in body",desc:"Concentration halves every few hours, which is why you dose regularly."},
-      {icon:"🔊",label:"Sound with distance",desc:"Intensity falls as 1/r², which is exponential in log distance."},
+      {icon:"🔊",label:"Sound in a hall",desc:"Reverberation dies by a fixed fraction every second, so a hall is rated by how long 60 dB of it takes to fade."},
     ],
   }
 
   return <>
+    <SlideIntro dark={dark} beats={[
+      { mood:"idle", eyebrow:"Coach Pi",
+        text:"Growth proportional to what is already there. That one sentence is where e comes from, and it is why the same curve fits bacteria and money." },
+    ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>Exponential Models</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.3rem"}}>
         Whenever growth is proportional to current size,
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.64rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.7rem"}}>
         e appears. Always.
       </div>
@@ -3582,175 +4455,83 @@ function Log_S8({next,dark,onGoToPractice}){
 
     {/* Formula breakdown */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.15}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 18px rgba(0,0,0,0.1)"}}>
-      <div style={{background:pal.warm,padding:"1rem 1.3rem",textAlign:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-          color:"rgba(255,255,255,0.85)",fontWeight:700,letterSpacing:"0.1em",
+      <div className="kaus-cardx" style={{background:pal.warmF,padding:"1rem 1.3rem",textAlign:"center"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+          color:"#fff",fontWeight:700,letterSpacing:"0.1em",
           textTransform:"uppercase",marginBottom:"0.3rem"}}>one formula for all of it</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
           color:"#fff",fontWeight:800,letterSpacing:"-0.01em",lineHeight:1.2}}>
           A(t) = A₀ · e<sup style={{fontSize:"1.3rem"}}>kt</sup>
         </div>
       </div>
-      {/* These four cells say what every symbol in the model MEANS, so they
-          belong at the prose floor. Four hard columns give each one about
-          70px on a phone, where "rate (+ growth, − decay)" breaks a word a
-          line; auto-fit drops them to two rows there, which is what pays for
-          the size. */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(132px,1fr))",
-        background:dark?"rgba(200,80,20,0.07)":"rgba(200,80,20,0.04)",
-        border:`2px solid ${pal.warm}`,borderTop:"none"}}>
-        {[["A(t)","amount at time t","#e06020"],
-          ["A₀","starting amount",pal.warm],
-          ["k","rate (+ growth, − decay)",pal.sage],
-          ["t","time",pal.sand]].map(([sym,desc,col])=>(
-          <div key={sym} style={{padding:"0.65rem 0.5rem",
-            borderLeft:"1px solid rgba(200,80,20,0.15)",textAlign:"center"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.25rem",
-              color:col,fontWeight:700,marginBottom:"0.22rem"}}>{sym}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
-              color:pal.ink2,lineHeight:1.45}}>{desc}</div>
-          </div>
-        ))}
+      {/* A FOUR-CELL GLOSSARY SAT UNDER THE FORMULA — A(t) "amount at time
+          t", A₀ "starting amount", k "rate", t "time", four symbols to
+          file away before anything had been done with any of them. Simone's
+          rule for this project: no handing over, ask why first. The letters
+          are not hidden; they are named inside the sentence that says what
+          the formula is doing, which is also where the only interesting one
+          lives. Because three of the four are obvious once the fourth is
+          understood: k is the whole model. */}
+      {/* THE THREAD: a quiet hand-off from the slide before, kept out of the
+          paragraph below so neither of them reads as a wall. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Decibels, pH, Richter: each one was a logarithm of a ratio, a count standing in for a
+        quantity. Turn that round one last time.
+      </div>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
+        background:dark?"rgba(200,80,20,0.11)":"rgba(200,80,20,0.04)",
+        borderRight:`2px solid ${pal.warm}`, borderBottom:`2px solid ${pal.warm}`,
+        borderLeft:`2px solid ${pal.warm}`, borderTop:"none",
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <ExBeats dark={dark} accent={pal.warm} beats={[
+          {k:"Read it as a sentence", read:<>You start with{" "}
+            <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>A₀</b> of the stuff, you
+            wait <b style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>t</b> of time,
+            and <b style={{fontFamily:"'DM Mono',monospace",color:TXT("#e06020", dark)}}>A(t)</b>{" "}
+            is what is left or what has piled up.</>},
+          {k:"Only one letter carries information", read:<>
+            <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>k</b>: how
+            hard the thing pulls on itself. Positive and it grows, negative and it decays.</>},
+          {k:"And its size is how far the scale reaches", read:<>From bacteria doubling in twenty minutes to
+            uranium halving in four billion years. Same formula for both.</>},
+        ]}/>
       </div>
     </motion.div>
 
-    {/* ── The call, then the toggle ─────────────────────────────────────────
-        The reader is handed the setting rather than choosing it: same
-        starting amount, same size of rate, same straight line drawn through
-        the start at that same starting rate, ten time units. Two decisions,
-        both made before a curve exists: which of the two settings ends up
-        further from that line, and how far. Only then does the picture draw,
-        with the gap bracketed and measured, and only then does the toggle
-        become live, so flipping it is the verdict on the prediction rather
-        than a redraw of a stated fact. */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.28}}
-      style={{borderRadius:18,marginBottom:"0.9rem",padding:"1.05rem 1.05rem 1.15rem",
-        background:pal.card,border:`2px solid ${committed?pal.bdr:pal.warm}`,
-        boxShadow:dark?"0 6px 26px rgba(0,0,0,0.3)":"0 6px 26px rgba(0,0,0,0.07)"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-        letterSpacing:"0.13em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.55rem"}}>
-        Call it before the curve does
-      </div>
 
-      {/* the deal: dealt, not chosen */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(128px,1fr))",
-        gap:"0.55rem",marginBottom:"0.85rem"}}>
-        {[{lab:"going up",big:"k = +0.15",c:pal.sage,ct:pal.sageT},
-          {lab:"coming down",big:"k = −0.15",c:"#c83030",ct:"#c83030"},
-          {lab:"both, for ten units",big:"A₀ = 1",c:pal.sand,ct:pal.sandT}].map(({lab,big,c,ct})=>(
-          <div key={lab} style={{borderRadius:13,padding:"0.6rem 0.55rem",textAlign:"center",
-            border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.72rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-              marginBottom:"0.25rem"}}>{lab}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-              color:ct,lineHeight:1.15}}>{big}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,
-        lineHeight:1.7,marginBottom:"0.9rem"}}>
-        Beside each curve runs the straight line that leaves the same point at the same
-        starting rate: <strong style={{color:pal.ink2}}>1 + kt</strong>, the honest linear
-        stand-in for the model. At t = 10 the curve and its line have parted company by some
-        amount, and they have parted by a different amount in the two directions.
-      </div>
-
-      {/* decision 1: which */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.26rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>
-        Which one has pulled further from its own straight line?
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",
-        gap:"0.5rem",marginBottom:"0.95rem"}}>
-        {[{v:"growth",t:"📈 The one going up"},
-          {v:"decay",t:"📉 The one coming down"},
-          {v:"same",t:"= Neither. Same |k|, so the two gaps match."}].map(({v,t})=>{
-          const on=pickWhich===v
-          const right=committed&&v==="growth"
-          const wrong=committed&&on&&v!=="growth"
-          const c=right?pal.sage:wrong?"#A32D2D":on?pal.warm:pal.bdr
-          return <motion.button key={v}
-            whileHover={committed?{}:{y:-2}} whileTap={committed?{}:{scale:0.97}}
-            onClick={()=>{if(!committed){setPickWhich(v);playSound("tick")}}}
-            style={{padding:"0.75rem 0.85rem",borderRadius:13,textAlign:"left",
-              border:`2.5px solid ${c}`,cursor:committed?"default":"pointer",
-              background:on||right?(dark?`${c}22`:`${c}12`):pal.card,
-              fontFamily:"'Fraunces',serif",fontSize:"1.15rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.35}}>
-            {t}
-          </motion.button>
-        })}
-      </div>
-
-      {/* decision 2: how much */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.26rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>
-        And that bigger gap, measured in starting amounts?
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(132px,1fr))",
-        gap:"0.5rem"}}>
-        {GAP_OPTS.map(({v,note},i)=>{
-          const on=pickGap===i
-          const right=committed&&i===GAP_RIGHT
-          const wrong=committed&&on&&i!==GAP_RIGHT
-          const c=right?pal.sage:wrong?"#A32D2D":on?pal.warm:pal.bdr
-          return <motion.button key={v}
-            whileHover={committed?{}:{y:-2}} whileTap={committed?{}:{scale:0.97}}
-            onClick={()=>{if(!committed){setPickGap(i);playSound("tick")}}}
-            style={{padding:"0.7rem 0.6rem",borderRadius:13,textAlign:"center",
-              border:`2.5px solid ${c}`,cursor:committed?"default":"pointer",
-              background:on||right?(dark?`${c}22`:`${c}12`):pal.card,
-              fontFamily:"inherit"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,
-              color:right?pal.sageT:wrong?"#A32D2D":on?pal.warmT:pal.ink,lineHeight:1.15}}>
-              {v} × A₀
-            </div>
-            {/* This line is what "2 × A₀" MEANS, which is the whole of what
-                makes the three options separable. */}
-            <div style={{fontSize:"1.06rem",color:pal.ink2,lineHeight:1.35,
-              marginTop:"0.2rem"}}>{note}</div>
-          </motion.button>
-        })}
-      </div>
-
-      {!committed&&(
-        <motion.button
-          whileHover={pickWhich!==null&&pickGap!==null?{y:-2,scale:1.01}:{}}
-          whileTap={pickWhich!==null&&pickGap!==null?{scale:0.98}:{}}
-          onClick={commit} disabled={pickWhich===null||pickGap===null}
-          style={{width:"100%",marginTop:"1rem",padding:"0.95rem",borderRadius:14,border:"none",
-            cursor:pickWhich!==null&&pickGap!==null?"pointer":"default",
-            opacity:pickWhich!==null&&pickGap!==null?1:0.45,
-            background:pickWhich!==null&&pickGap!==null?pal.ink:pal.bdr,
-            color:pickWhich!==null&&pickGap!==null?(dark?pal.bg2:"#fff"):pal.ink2,
-            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800}}>
-          {pickWhich!==null&&pickGap!==null?"Commit to it":"Answer both, then commit"}
-        </motion.button>
-      )}
-    </motion.div>
-
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    <Path stack dark={dark} col={pal.sand} beats={[
+      {node:<>
     {/* Toggle + graph */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?`0 4px 24px ${col}30`:`0 4px 18px ${col}18`}}>
+      {/* Both settings are open from the first frame. Padlocked until a
+          commitment, these two were a control with no stated way to unlock
+          it, sitting over a frame that held nothing but a dashed comparison
+          line: the reader was shut out of the instrument the question below
+          is asked about. */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr"}}>
         {[{k:"growth",label:"📈 Growth"},
           {k:"decay",label:"📉 Decay"}].map(({k:kt,label})=>(
-          <button key={kt} onClick={()=>{if(committed&&type!==kt){setType(kt);playSound("tick")}}}
-            disabled={!committed}
-            style={{padding:"0.75rem",border:"none",
-              cursor:committed?"pointer":"not-allowed",
-              opacity:committed?1:0.5,
+          <button key={kt} onClick={()=>{if(type!==kt){setType(kt);playSound("tick")}}}
+            style={{padding:"0.75rem",borderTop: "none", borderRight: "none", borderLeft: "none",
+              cursor:"pointer",
               background:type===kt
                 ?dark?`${col}30`:`${col}15`
                 :dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
               borderBottom:`3px solid ${type===kt?col:pal.bdr}`,
-              fontFamily:"'Fraunces',serif",fontSize:"1rem",fontWeight:type===kt?700:400,
-              color:type===kt?col:pal.ink2,transition:"all 0.2s"}}>
-            {committed?label:`🔒 ${label}`}
+              fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:type===kt?700:400,
+              color:TXT(type===kt?col:pal.ink2, dark),transition:"all 0.2s"}}>
+            {label}
           </button>
         ))}
       </div>
@@ -3764,16 +4545,24 @@ function Log_S8({next,dark,onGoToPractice}){
         padding:"0.6rem 1rem",alignItems:"center",
         background:dark?"rgba(0,0,0,0.15)":"rgba(250,247,242,0.8)",
         borderBottom:`1px solid ${pal.bdr}`}}>
+        {/* Both lines on the frame are named here, the model curve included:
+            it is drawn from the first frame, and a key missing the one curve
+            the slide is about reads as though the frame were unfinished. */}
         {[{c:col,dash:false,t:<>A₀ · e<sup>kt</sup>, the model</>},
           {c:dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.35)",dash:true,
            t:<>1 + kt, the straight line through the same start</>}].map(({c,dash,t},i)=>(
           <span key={i} style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",
-            fontFamily:"'Fraunces',serif",fontSize:"1rem",color:pal.ink2,lineHeight:1.4}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>
             <svg width={26} height={8} style={{flexShrink:0}} aria-hidden="true">
               <line x1={1} y1={4} x2={25} y2={4} stroke={c} strokeWidth={dash?2:3}
                 strokeDasharray={dash?"5,3":"none"} strokeLinecap="round"/>
             </svg>
-            {t}
+            {/* The row is an inline-flex with a gap, so every text node and
+                every <sup> inside the label was its own flex item: the kt in
+                A₀ · e^kt came out unraised with the gap on both sides of it.
+                One span makes the label a single item and the exponent sits
+                where it belongs. */}
+            <span>{t}</span>
           </span>
         ))}
       </div>
@@ -3788,7 +4577,13 @@ function Log_S8({next,dark,onGoToPractice}){
           e^1.5 = 4.4817 (y = 19.9) and the lowest is 1 − 1.5 = −0.5
           (y = 136.9), against a drawing band of y from 12 to 152. Nothing is
           filtered, so no curve can silently vanish. */}
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%"
+      {/* The reader is asked to call the gap at t = 10 off this picture, so
+          the label carries the curve and its straight-line stand-in from the
+          start, and adds the two heights and the bracket between them once
+          the call is in. */}
+      <svg role="img" aria-label={`A plot of A over A nought against time t, from 0 to 10. A dashed straight line runs across it, the line 1 plus k t that leaves the same starting point with the same slope. The curve of A nought times e to the k t is drawn over it, ${k>0?"bending upward and away above the line":"bending downward and staying above the line as the line drops through the axis"}.${
+          committed?` At t equals 10 the curve is at ${say(expEndV)} and the line at ${say(linEndV)}, and a bracket between the two marks the gap, ${say(gapNow)}.`:""}`}
+        viewBox={`0 0 ${W} ${H}`} width="100%"
         style={{display:"block",background:dark?"rgba(0,0,0,0.15)":"rgba(250,247,242,0.8)"}}>
         {/* the straight line is part of the deal, so it is drawn from the
             start. It goes UNDER the axes rather than over them: in the decay
@@ -3804,36 +4599,45 @@ function Log_S8({next,dark,onGoToPractice}){
           sx={(W-PL-PR)/T} sy={(H-PT-PB)/(yHi-yLo)}
           // Axis numbers sit at 12px minimum, and this frame is the one the
           // whole prediction is read off.
-          dark={dark} xLabel="t" yLabel="A/A₀" fontSize={12}/>
+          dark={dark} xLabel="t" yLabel="A/A₀" fontSize={12} part="lines"/>
 
         <line x1={gx(T)} y1={PT} x2={gx(T)} y2={H-PB}
           stroke={pal.ink2} strokeWidth={1} strokeDasharray="2,4" opacity={0.5}/>
         <circle cx={gx(T)} cy={gy(linEndV)} r={3.5}
           fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.35)"}/>
 
-        {committed?(
-          <g>
-            <motion.path d={toPath(expPts)} fill="none"
-              stroke={col} strokeWidth={3} strokeLinecap="round"
-              initial={{pathLength:0}} animate={{pathLength:1}}
-              transition={{duration:0.85,ease:"easeOut"}}/>
-            <motion.g initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.8}}>
-              <circle cx={gx(T)} cy={gy(expEndV)} r={4.5}
-                fill={col} stroke={dark?"#1a1510":"#fff"} strokeWidth={2}/>
-              {/* the gap, bracketed at t = 10 and nowhere near the right
-                  edge: the caps run x from 281 to 291 in a 300-wide frame */}
-              <line x1={gx(T)} y1={gy(expEndV)} x2={gx(T)} y2={gy(linEndV)}
-                stroke={col} strokeWidth={2.5}/>
-              {[gy(expEndV),gy(linEndV)].map((yy,i)=>(
-                <line key={i} x1={gx(T)-5} y1={yy} x2={gx(T)+5} y2={yy}
-                  stroke={col} strokeWidth={2.5} strokeLinecap="round"/>
-              ))}
-            </motion.g>
-          </g>
-        ):(
-          <text x={gx(T)-10} y={PT+18} textAnchor="end" fontSize={17}
-            fontFamily="'DM Mono',monospace" fontWeight={800} fill={pal.ink2} opacity={0.6}>?</text>
+        {/* The curve is what this figure is OF, so it is drawn from the
+            first frame and drawn again whenever the toggle flips the sign of
+            k. Held back until a commitment, the frame under the words “e
+            appears, always” carried a dashed comparison line and a question
+            mark, which is the subject of the picture withheld. The
+            commitment adds the bracket, which is the measurement the call
+            was about. */}
+        <motion.path key={type} d={toPath(expPts)} fill="none"
+          stroke={col} strokeWidth={3} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}}
+          transition={{duration:0.85,ease:"easeOut"}}/>
+        {committed&&(
+          <motion.g initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.25}}>
+            <circle cx={gx(T)} cy={gy(expEndV)} r={4.5}
+              fill={col} stroke={dark?"#1a1510":"#fff"} strokeWidth={2}/>
+            {/* the gap, bracketed at t = 10 and nowhere near the right
+                edge: the caps run x from 281 to 291 in a 300-wide frame */}
+            <line x1={gx(T)} y1={gy(expEndV)} x2={gx(T)} y2={gy(linEndV)}
+              stroke={col} strokeWidth={2.5}/>
+            {[gy(expEndV),gy(linEndV)].map((yy,i)=>(
+              <line key={i} x1={gx(T)-5} y1={yy} x2={gx(T)+5} y2={yy}
+                stroke={col} strokeWidth={2.5} strokeLinecap="round"/>
+            ))}
+          </motion.g>
         )}
+        {/* The numbers go on last: an SVG has no z-index, so drawn
+            where the axes are they end up under the curve. */}
+        <Axes ox={gx(0)} oy={gy(0)} W={W} H={H}
+          sx={(W-PL-PR)/T} sy={(H-PT-PB)/(yHi-yLo)}
+          // Axis numbers sit at 12px minimum, and this frame is the one the
+          // whole prediction is read off.
+          dark={dark} xLabel="t" yLabel="A/A₀" fontSize={12} part="labels"/>
       </svg>
 
       {committed&&(
@@ -3841,22 +4645,22 @@ function Log_S8({next,dark,onGoToPractice}){
           style={{padding:"0.75rem 1.1rem",
             background:dark?`${col}18`:`${col}0a`,
             borderTop:`2px solid ${col}44`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.7,textAlign:"center"}}>
           <div style={{display:"inline-flex",alignItems:"baseline",gap:"0.55rem",
             marginBottom:"0.35rem"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.94rem",color:pal.ink2}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2}}>
               gap at t = 10
             </span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.55rem",fontWeight:800,
-              color:col}}>{gapNow.toFixed(2)} × A₀</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+              color:TXT(col, dark)}}>{gapNow.toFixed(2)} × A₀</span>
           </div>
           <div>
             {type==="growth"
-              ?<>Doubles every <strong style={{color:col,fontSize:"1.25rem"}}>{doublingTime}</strong> time units.
-                <span style={{color:pal.ink2,fontSize:"1.05rem"}}> Rule of 72: ≈ 72/rate.</span></>
-              :<>Halves every <strong style={{color:col,fontSize:"1.25rem"}}>{doublingTime}</strong> time units.
-                <span style={{color:pal.ink2,fontSize:"1.05rem"}}> Carbon-14: half-life = 5,730 years.</span></>}
+              ?<>Doubles every <strong style={{color:TXT(col, dark),fontSize:"1.2rem"}}>{doublingTime}</strong> time units.
+                <span style={{color:pal.ink2,fontSize:"1.12rem"}}> Rule of 72: ≈ 72/rate.</span></>
+              :<>Halves every <strong style={{color:TXT(col, dark),fontSize:"1.2rem"}}>{doublingTime}</strong> time units.
+                <span style={{color:pal.ink2,fontSize:"1.12rem"}}> Carbon-14: half-life = 5,730 years.</span></>}
           </div>
         </motion.div>
       )}
@@ -3865,18 +4669,18 @@ function Log_S8({next,dark,onGoToPractice}){
     {/* the verdict on what was called, and the chain that explains it */}
     {committed&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-        style={{borderRadius:16,marginBottom:"0.9rem",padding:"1.05rem 1.1rem",
+        className="kaus-cardx" style={{borderRadius:16,marginBottom:"0.9rem",padding:"1.05rem 1.1rem",
           border:`2px solid ${callOk?pal.sage:"#A32D2D"}`,
-          background:callOk?(dark?"rgba(45,90,78,0.14)":"rgba(45,90,78,0.07)")
-                           :(dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.07)")}}>
+          background:callOk?(dark?"rgba(45,90,78,0.14)":"rgba(45,90,78,0.11)")
+                           :(dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.11)")}}>
         <Coach mood={callOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
           message={callOk
-            ? "Growth, by about two whole starting amounts. You had that before the curve was drawn."
+            ? "Growth, by about two whole starting amounts. You read it off the curve before anything measured it for you."
             : "Not that. Flip the toggle now and read the two brackets against each other."}/>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.13em",textTransform:"uppercase",color:pal.ink2,
           margin:"0.85rem 0 0.3rem"}}>The point</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
+        <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
           fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
           The same rate read upwards and downwards is not a mirror. Up pulls away by
           1.98 × A₀; down manages 0.72.
@@ -3888,69 +4692,202 @@ function Log_S8({next,dark,onGoToPractice}){
           <>Going up there is nothing above the curve to hold it back. By t = 10 it has
             multiplied A₀ by <strong>e<sup>1.5</sup> = 4.48</strong> while the line has only added its
             way to 2.50, so the gap is <strong>1.98 × A₀</strong> and still opening.</>,
-          <>Coming down the curve is pinned between the line and zero, because a quantity
-            cannot fall past nothing: it is still worth <strong>0.22 × A₀</strong>. The line
-            is under no such obligation and reaches <strong>−0.5</strong>, which is less than
-            none at all, so the gap is only <strong>0.72 × A₀</strong>.</>,
+          <>Coming down the curve is held above zero, because a quantity cannot fall past
+            nothing: it is still worth <strong>0.22 × A₀</strong>. The line is under no such
+            obligation and reaches <strong>−0.5</strong>, which is less than none at all, so the
+            gap is <strong>0.72 × A₀</strong> and the line is now the one below.</>,
           <>So the straight line does not merely lose accuracy on the way down. It predicts
             an impossibility, and it gets there at t = 6.7, which is why a decay model needs
             the exponential even more badly than a growth model does.</>,
+          <>And notice both curves bend the same way, up, whether k is positive or negative.
+            The bend is <strong>k²A₀e<sup>kt</sup></strong>, and k² is positive whichever sign k
+            carries, so decay flattens out instead of accelerating
+            downward.</>,
         ]}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
           lineHeight:1.7,marginTop:"0.7rem",paddingTop:"0.7rem",
           borderTop:`1px solid ${pal.bdr}`}}>
-          The toggle is live now. Flip it and read the two brackets off the same frame.
+          The toggle is live now.
         </div>
       </motion.div>
     )}
 
-    {/* Real examples */}
+      </>},
+      {cue:"Where this shows up outside a textbook", node:<>
+    {/* Real examples. These used to sit OUTSIDE the logStep >= 2 fragment,
+        which was empty, so they were already on screen when the button
+        offering them appeared and pressing it revealed nothing. */}
     <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.9rem"}}>
       {examples[type].map(({icon,label,desc})=>(
         <motion.div key={label}
           initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
           style={{display:"flex",gap:"0.8rem",alignItems:"flex-start",
-            padding:"0.65rem 0.9rem",borderRadius:10,
+            padding:"0.65rem 0.9rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
             border:`1px solid ${pal.bdr}`}}>
           <span style={{fontSize:"1.3rem",flexShrink:0}}>{icon}</span>
           <div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-              color:col,fontWeight:700,marginBottom:"0.12rem"}}>{label}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+              color:TXT(col, dark),fontWeight:700,marginBottom:"0.12rem"}}>{label}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.6}}>{fixExp(desc)}</div>
           </div>
         </motion.div>
       ))}
+    {/* ── The toggle, then the call ─────────────────────────────────────────
+        This used to come first, and it held the curve shut until a guess
+        had been made. A slide whose job is to teach cannot open by examining
+        the reader on the thing it has not shown them yet, and the picture
+        was the explanation being withheld. The toggle and the graph lead
+        now; the card follows and asks which setting ran away from the line
+        and why, which the picture shows and never says. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.28}}
+      style={{borderRadius:16,marginBottom:"0.9rem",padding:"1.05rem 1.05rem 1.15rem",
+        background:pal.card,border:`2px solid ${committed?pal.bdr:pal.warm}`,
+        boxShadow:dark?"0 6px 26px rgba(0,0,0,0.3)":"0 6px 26px rgba(0,0,0,0.07)"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.55rem"}}>
+        Now say which it was, and why
+      </div>
+
+      {/* the deal: dealt, not chosen */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(128px, 100%),1fr))",
+        gap:"0.55rem",marginBottom:"0.85rem"}}>
+        {[{lab:"going up",big:"k = +0.15",c:pal.sage,ct:pal.sageT},
+          {lab:"coming down",big:"k = −0.15",c:"#c83030",ct:"#c83030"},
+          {lab:"both, for ten units",big:"A₀ = 1",c:pal.sand,ct:pal.sandT}].map(({lab,big,c,ct})=>(
+          <div key={lab} style={{borderRadius:12,padding:"0.6rem 0.55rem",textAlign:"center",
+            border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+              marginBottom:"0.25rem"}}>{lab}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              color:TXT(ct, dark),lineHeight:1.15}}>{big}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+        lineHeight:1.7,marginBottom:"0.9rem"}}>
+        Beside each curve runs the line leaving the same point at the same starting rate:{" "}
+        <strong style={{color:pal.ink2}}>1 + kt</strong>, the honest linear stand-in. By t = 10
+        the curve and its line have parted, and by different amounts in the two directions.
+      </div>
+
+      {/* decision 1: which */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+        color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>
+        Which one has pulled further from its own straight line?
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
+        gap:"0.5rem",marginBottom:"0.95rem"}}>
+        {[{v:"growth",t:"📈 The one going up"},
+          {v:"decay",t:"📉 The one coming down"},
+          {v:"same",t:"= Neither. Same |k|, so the two gaps match."}].map(({v,t})=>{
+          const on=pickWhich===v
+          const right=committed&&v==="growth"
+          const wrong=committed&&on&&v!=="growth"
+          const c=right?pal.sage:wrong?"#A32D2D":on?pal.warm:pal.bdr
+          return <motion.button key={v}
+            whileHover={committed?{}:{y:-2}} whileTap={committed?{}:{scale:0.97}}
+            onClick={()=>{if(!committed){setPickWhich(v);playSound("tick")}}}
+            style={{padding:"0.75rem 0.85rem",borderRadius:12,textAlign:"left",
+              border:`2.5px solid ${c}`,cursor:committed?"default":"pointer",
+              background:on||right?(dark?`${c}22`:`${c}12`):pal.card,
+              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+              color:pal.ink,lineHeight:1.35}}>
+            {t}
+          </motion.button>
+        })}
+      </div>
+
+      {/* decision 2: how much */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+        color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>
+        And that bigger gap, measured in starting amounts?
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(132px, 100%),1fr))",
+        gap:"0.5rem"}}>
+        {GAP_OPTS.map(({v,note},i)=>{
+          const on=pickGap===i
+          const right=committed&&i===GAP_RIGHT
+          const wrong=committed&&on&&i!==GAP_RIGHT
+          const c=right?pal.sage:wrong?"#A32D2D":on?pal.warm:pal.bdr
+          return <motion.button key={v}
+            whileHover={committed?{}:{y:-2}} whileTap={committed?{}:{scale:0.97}}
+            onClick={()=>{if(!committed){setPickGap(i);playSound("tick")}}}
+            style={{padding:"0.7rem 0.6rem",borderRadius:12,textAlign:"center",
+              border:`2.5px solid ${c}`,cursor:committed?"default":"pointer",
+              background:on||right?(dark?`${c}22`:`${c}12`):pal.card,
+              fontFamily:"inherit"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+              color:TXT(right?pal.sageT:wrong?"#A32D2D":on?pal.warmT:pal.ink, dark),lineHeight:1.15}}>
+              {v} × A₀
+            </div>
+            {/* This line is what "2 × A₀" MEANS, which is the whole of what
+                makes the three options separable. */}
+            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.35,
+              marginTop:"0.2rem"}}>{note}</div>
+          </motion.button>
+        })}
+      </div>
+
+      {!committed&&(
+        <motion.button
+          whileHover={pickWhich!==null&&pickGap!==null?{y:-2,scale:1.01}:{}}
+          whileTap={pickWhich!==null&&pickGap!==null?{scale:0.98}:{}}
+          onClick={commit} disabled={pickWhich===null||pickGap===null}
+          style={{width:"100%",marginTop:"1rem",padding:"0.95rem",borderRadius:12,border:"none",
+            cursor:pickWhich!==null&&pickGap!==null?"pointer":"default",
+            // ONE DIMMING, NOT TWO. This was a near-background colour with
+            // a 0.45 opacity on top of it, which measured 2.06:1, and the
+            // label is the only thing on the slide saying what unlocks the
+            // button. A disabled control is exempt from the contrast rule,
+            // but a sentence the reader has to act on is not furniture.
+            // On this button's own fill quietText comes to 2.83:1 and
+            // mutedText to 4.19, so mutedText is the one that clears the
+            // 3:1 that 20.8px at weight 800 needs, with room over. It still
+            // reads as off: grey type on a grey fill, no accent anywhere.
+            background:pickWhich!==null&&pickGap!==null?pal.ink:pal.bdr,
+            color:pickWhich!==null&&pickGap!==null
+              ? TXT(dark?pal.bg2:"#fff", dark)
+              : mutedText(dark),
+            fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800}}>
+          {pickWhich!==null&&pickGap!==null?"Commit to it":"Answer both, then commit"}
+        </motion.button>
+      )}
+    </motion.div>
     </div>
-
-    {/* No note here printing the verdict before the toggle is touched.
-        Telling the reader where to look, and that the gap between the two
-        lines keeps widening, is the whole of the question the gate above
-        asks, so it cannot also be stated here. */}
-
+      </>},
+    ]} onDone={()=>setWalked(true)}/>
+    {/* THIS CARD SAT BELOW THE ROUTE, FULLY READ, FROM THE FIRST FRAME.
+        The route's own note says nothing waits below the fold, and a
+        complete teaching card did: pressing the way on then inserted the
+        real-world examples ABOVE something the reader had already read.
+        It waits for the route now, which is where it belongs: it is the
+        last thing the slide has to say. */}
+    {walked && (<>
     {/* ── The module's last cash-in on its own master fact ───────────────────
         A(t)=A₀eᵏᵗ raises the obvious question of how anybody finds k from
         real data. Taking logs of both sides is the answer, and it is the same
-        multiplication-into-addition trade from slide two doing a job nobody
+        multiplication-into-addition trade from the laws slide doing a job nobody
         could do without it. The algebra is one line: A = A₀eᵏᵗ gives
         ln A = ln A₀ + kt, a straight line in t with slope k and intercept
         ln A₀. */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.95rem",
       border:`2px solid ${pal.sage}`,
       boxShadow:dark?`0 8px 30px ${pal.sage}22`:`0 6px 22px ${pal.sage}18`}}>
-      <div style={{padding:"0.85rem 1.1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
+      <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
-          How anyone finds k in the first place
+          How anyone finds <Sym>k</Sym> in the first place
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.62rem",fontWeight:800,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
           color:pal.ink,lineHeight:1.32}}>
           Take the log of the whole model, and the curve becomes a straight line.
         </div>
       </div>
-      <div style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(215px,1fr))",gap:"0.5rem",
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
             {c:pal.warm,h:"the model",e:"A = A₀ · eᵏᵗ",b:<>A curve. Nobody can read a growth rate off a curve by eye, and fitting one is real work.</>},
@@ -3958,93 +4895,56 @@ function Log_S8({next,dark,onGoToPractice}){
           ].map(({c,h,e,b})=>(
             <div key={h} style={{borderRadius:12,padding:"0.8rem 0.95rem",
               border:`2px solid ${c}`,background:dark?`${c}12`:`${c}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-                letterSpacing:"0.06em",textTransform:"uppercase",color:c,marginBottom:"0.3rem"}}>{h}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.45rem",fontWeight:800,
-                color:c,marginBottom:"0.35rem",lineHeight:1.3}}>{e}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.1rem",color:pal.ink,lineHeight:1.62}}>{b}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(c, dark),marginBottom:"0.3rem"}}>{h}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
+                color:TXT(c, dark),marginBottom:"0.35rem",lineHeight:1.3}}>{e}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.62}}>{b}</div>
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.75,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
           marginBottom:"0.6rem"}}>
-          The product rule split the product into a sum, and that is the entire manoeuvre: the
+          The product rule split the product into a sum, and that is the manoeuvre: the
           multiplying part of the model, <b style={{color:pal.warmT}}>eᵏᵗ</b>, becomes the adding
           part of a line, <b style={{color:pal.sageT}}>k·t</b>.
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,lineHeight:1.7,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,
           paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`}}>
-          It is also why so many charts in science use a log axis. Plot the data that way: if it
-          comes out straight the process is exponential, and the slope is the rate. Carbon-14
-          dating, epidemic curves and Moore's law were all read off lines that were not straight
-          until somebody took a logarithm.
+          It is also why science charts use log axes.{" "}
+          <strong style={{color:pal.sageT}}>Straight means exponential, and the slope is the
+          rate</strong>. Carbon-14 dating, epidemic curves and Moore’s law were all read off
+          lines that were not straight until somebody took a logarithm.
         </div>
       </div>
     </div>
 
-    {/* The prompt sets the given and the question at different weights
-        rather than running them together on one line. */}
-    <MCQ dark={dark}
-      topic="Counting doublings"
-      accent={pal.sage}
-      flavour="last"
-      // The pointer alone, with no inventory of the slide in front of it:
-      // only the pointer does any work.
-      coachTip="Short enough to do in your head, which is what makes it dangerous. A slightly off instinct for doubling gives a very plausible number."
-      q={<>
-        <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["doubles every 3 hours","9 hours have passed"].map(t=>(
-            <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,
-              color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
-              border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{t}</span>
-          ))}
-        </div>
-        <div style={{fontSize:"1.35rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          How many times <b style={{color:pal.sageT}}>larger</b> is the colony now?
-        </div>
-      </>}
-      options={["8×","6×","9×","3×"]}
-      correct={0}
-      explanation={<>
-        <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Three doubling periods fit into nine hours, so the colony doubles <strong>3</strong> times: <strong>2³ = 8</strong>.</>,
-          <>In the model this is A(t) = A₀·e^(kt) with <strong>k = ln(2)/3</strong>, and it agrees exactly.</>,
-        ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="The wrong answer worth naming">
-          <strong>6×</strong> multiplies 2 by 3 instead of doubling three times. Repeated doubling is a power. Never a product.
-        </ExNote>
-      </>}
-      takeaway={<>Doublings add while sizes multiply, which is exactly the swap a logarithm performs. Counting periods is not a shortcut around the exponential model, it is the model read on the log side.</>}
-      hint="Count how many whole doubling periods fit inside the nine hours. Then apply that many doublings one after another, rather than hunting for a single multiplication."
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
+    {/* THE CLOSING DRILL IS GONE. One more multiple choice after the
+        slide had already shown the thing, and the reader is several
+        screens from where the idea was. The question now lives in
+        practice, which is where a drill earns its keep. */}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.06)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.15rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>3 doublings, so 2³ = 8×.</b> Exponential growth is deceptively
-        fast, e is the language it speaks, and the logarithm is the only thing that makes it
-        readable: it is what turns doubling into counting, a curve into a line, and a ratio into a
-        difference. One trade, every slide.
+        background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        <b style={{color:pal.sageT}}>Up pulls away by 1.98 × A₀, down by only 0.72.</b> Exponential growth is faster than
+        it looks, e is the language it speaks, and the logarithm is what makes it readable: it
+        turns doubling into counting, a curve into a line, a ratio into a difference.
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="A(t)=A₀·eᵏᵗ · ln A = ln A₀ + kt straightens it · slope is the rate"/>
       <motion.button onClick={()=>onGoToPractice?.()}
         whileHover={{y:-2}} whileTap={{scale:0.97}}
         style={{display:"block",width:"100%",padding:"1rem",
-          background:`linear-gradient(135deg,${pal.warm},#e07020)`,
-          border:"none",borderRadius:12,color:"#fff",fontSize:"1.1rem",fontWeight:700,
+          background:`linear-gradient(135deg,${pal.warmF},#e07020)`,
+          border:"none",borderRadius:12,color:"#fff",fontSize:"1.2rem",fontWeight:700,
           cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}55`,letterSpacing:"0.01em"}}>
         Go to Practice →
       </motion.button>
     </motion.div>}
+    </>)}
   </>
 }
-
-
-
-
-
 
 // ── No practice mode in this file ────────────────────────────────────────────
 // `view` is seeded from the `mode` prop, so it can hold "practice", but
@@ -4053,7 +4953,6 @@ function Log_S8({next,dark,onGoToPractice}){
 // learn render. The only practice that runs is PracticeSession; a second
 // question bank, scoring and set of coach lines in this file would drift away
 // from it with nobody able to see the drift.
-
 
 function buildSlides(dark){const pal=P(dark);return[
   {accent:pal.sand,content:({next,dark})=><Log_S0 next={next} dark={dark}/>},
@@ -4077,6 +4976,31 @@ export default function LogarithmsModule({sent,mode,darkMode,onComplete,onGoToPr
   // OWN landing page offering the same two choices again, and being sent
   // somewhere and then asked where to go is not a deep link.
   const pal=P(darkMode);const[view,setView]=useState(mode==="practice"?"practice":(sent?"learn":"landing"));const[slide,setSlide]=useState(startSlide||0)
+
+  // ── Entering Learn has to put the page back at the top ──────────────────
+  // Swapping the view does not touch the scroll position, and the landing
+  // page is long enough to scroll. A reader who had scrolled down to read
+  // the Learn card and then pressed it landed partway into the first
+  // slide, with the start of it above the fold and no sign of it.
+  // Keyed on `view`, not on the button, because the call sites across the
+  // modules are written three different ways. The 80ms lets the new view
+  // mount so the scroll lands against the real document height.
+  useEffect(() => {
+    if (view !== "learn") return
+    const t = setTimeout(() => {
+      try { window.scrollTo({ top: 0, behavior: "instant" }) }
+      catch { window.scrollTo(0, 0) }
+      try { document.documentElement.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+      try { document.body.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+    }, 80)
+    return () => clearTimeout(t)
+  }, [view])
+
+  // Any change of view is a new page for the reader, and a new page
+  // starts at the top of itself. Landing to slides, slides to practice
+  // and back again all change the page without changing the slide, so
+  // nothing else in the app was resetting the scroll for them.
+  useEffect(()=>{ scrollPageToTop() },[view])
   // Giving the visible slide's whole subtree a `key={slide}` inside
   // AnimatePresence makes React unmount it completely on leaving and build a
   // brand new one, with fresh useState everywhere, on coming back, so every
@@ -4089,6 +5013,15 @@ export default function LogarithmsModule({sent,mode,darkMode,onComplete,onGoToPr
   // of the reader.
   const[visited,setVisited]=useState(()=>new Set([startSlide||0]))
   const slides=buildSlides(darkMode)
+  // A SAVED RESUME POSITION CAN OUTLIVE THE CHAPTER IT POINTS INTO. The
+  // index and the chapter's length are both written to localStorage when the
+  // reader leaves, and neither is revalidated when they come back; every
+  // slide added or removed since then makes the stored pair a little more
+  // wrong. Left alone, an index past the end matches no slide in the render
+  // below, so the chapter paints as an empty page under a counter reading
+  // "10 / 9", with nothing on it and no way forward.
+  useEffect(()=>{ if(slide > slides.length-1) setSlide(Math.max(0, slides.length-1)) },
+    [slide, slides.length])
   useEffect(()=>{if(view==="landing"||view==="practice")return;onSlideChange?.(slide,slides.length)},[slide,view])
   useEffect(()=>{piSilence();stopSpeaking()},[])
   function goNext(){
@@ -4097,37 +5030,52 @@ export default function LogarithmsModule({sent,mode,darkMode,onComplete,onGoToPr
     const nextSlide=Math.min(slide+1,slides.length-1)
     setSlide(nextSlide)
     setVisited(v=>v.has(nextSlide)?v:new Set(v).add(nextSlide))
-    setTimeout(()=>{window.scrollTo({top:0,behavior:"smooth"});document.documentElement.scrollTo({top:0,behavior:"smooth"});document.body.scrollTo({top:0,behavior:"smooth"})},80)
+    scrollPageToTop()
   }
   function goToPractice(){onComplete?.();onGoToPractice?.()}
   function goPrevOrExit(){
     stopSpeaking();piSilence()
     if(slide>0){
       setSlide(s=>Math.max(s-1,0))
-      setTimeout(()=>{
-        window.scrollTo({top:0,behavior:"smooth"})
-        document.documentElement.scrollTo({top:0,behavior:"smooth"})
-        document.body.scrollTo({top:0,behavior:"smooth"})
-      },80)
+      scrollPageToTop()
     }else{
       setView("landing")
     }
   }
-  if(view==="landing")return<motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}><div style={{display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap",marginBottom:"1.3rem",paddingTop:"0.6rem"}}><div style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",fontWeight:500}}><span style={{color:pal.warmT}}>log</span><span style={{color:pal.sandT}}>ᵦ</span><span style={{color:pal.ink}}>(</span><span style={{color:pal.sageT}}>x</span><span style={{color:pal.ink}}>)</span></div><svg width="150" height="80" viewBox="0 0 150 80" style={{flexShrink:0,opacity:0.6}}><motion.path d="M 12 76 Q 40 76 65 42 T 142 8" fill="none" stroke={pal.warm} strokeWidth={3.5} strokeLinecap="round" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:1.2,ease:"easeInOut",delay:0.25}}/></svg></div><h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",fontWeight:700,color:pal.ink,marginBottom:"0.6rem",lineHeight:1.2}}>The mathematics of scale.</h1><p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.9,marginBottom:"1.6rem",maxWidth:560}}>From Napier's invention of logarithms to decibels and the Richter scale, logs are how anybody makes sense of quantities that span many orders of magnitude. They turn multiplication into addition, and explosive growth into a straight line.</p><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.6rem",marginBottom:"2rem"}}>{[{icon:"🔊",label:"Decibels (sound)"},{icon:"🌍",label:"Richter scale (earthquakes)"},{icon:"🧪",label:"pH scale (chemistry)"},{icon:"💾",label:"Binary search & compression"}].map((app,i)=><motion.div key={app.label} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5+i*0.08}} style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderRadius:12,padding:"0.7rem 0.4rem",textAlign:"center"}}><div style={{fontSize:"1.4rem",marginBottom:"0.25rem"}}>{app.icon}</div><div style={{fontSize:"0.95rem",color:pal.ink2,lineHeight:1.35}}>{app.label}</div></motion.div>)}</div>{/* the one strip on this screen that knows who is arriving. */}
-      <ChapterVoice n={10} dark={darkMode} style={{marginBottom:"1.8rem"}}
-        first={<>A logarithm answers exactly one question: <b style={{color:pal.ink}}>what exponent gets me there?</b> Every rule in this chapter is that question asked about a product, a power or a quotient.</>}/>
+  {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at 0.6 opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every one of the twenty-one chapters has the same one, so none of them is announced. */}
+  if(view==="landing")return<motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}><div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}><div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:500}}><span style={{color:pal.warmT}}>log</span><span style={{color:pal.sandT}}>ᵦ</span><span style={{color:pal.ink}}>(</span><span style={{color:pal.sageT}}>x</span><span style={{color:pal.ink}}>)</span></div><svg aria-hidden="true" focusable="false" width="150" height="80" viewBox="0 0 150 80" style={{flexShrink:0,opacity:0.6}}><motion.path d="M 12 76 Q 40 76 65 42 T 142 8" fill="none" stroke={pal.warm} strokeWidth={3.5} strokeLinecap="round" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:1.2,ease:"easeInOut",delay:0.25}}/></svg></div><ChapterTitle dark={darkMode} pal={pal}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  title={<>The mathematics of scale.</>}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  blurb={<>Napier spent twenty years building a table so that astronomers could multiply by adding, and the ones who used it said he had handed them back years of their lives. <strong style={{color:pal.warmT}}>The same trick turns growth that runs away from you into a straight line</strong>, which is the only reason anybody can read a scale that climbs by multiplying.</>}/>{/* The four application labels that used to stand here, and why they are gone, are in chapterOut.jsx. The block itself is below the two doors, so a reader who already knows they want in is not made to read past it. */}{/* the one strip on this screen that knows who is arriving. */}
+<ChapterDoors n={10} dark={darkMode} pal={pal}
+        learnDesc={"What a logarithm asks, and then the laws, e, the graphs, the equations, change of base, and why decibels and Richter exist."}
+        practiceDesc={"Points climb faster while a streak is alive."}
+        onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"1rem"}}>{[{key:"learn",icon:"📖",label:"Learn",accent:pal.warm,desc:"Log laws, e, graphs, equations, change of base, applications, growth and decay."},{key:"practice",icon:"⚡",label:"Practice",accent:pal.sage,desc:"Fourteen questions, three lives, no timer. Points climb faster while a streak is alive."}].map(({key,icon,label,desc,accent})=><motion.button key={key} whileHover={{y:-3,boxShadow:`0 12px 32px ${accent}33`}} whileTap={{scale:0.97}} onClick={()=>key==="learn"?setView("learn"):onGoToPractice?.()} style={{background:pal.card,border:`2px solid ${pal.bdr}`,borderTop:`4px solid ${accent}`,borderRadius:16,padding:"1.5rem 1.2rem",cursor:"pointer",textAlign:"left"}}><div style={{fontSize:"1.9rem",marginBottom:"0.5rem"}}>{icon}</div><div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{label}</div><div style={{fontSize:"1.03rem",color:pal.ink2,lineHeight:1.6}}>{desc}</div></motion.button>)}</div></motion.div>
+      </motion.div>
   
-  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:10,padding:"0.5rem 1rem",color:pal.warmT,fontSize:"0.72rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button><div style={{flex:1,height:1,background:`linear-gradient(90deg,transparent,${pal.bdr},transparent)`}}/><div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2,flexShrink:0}}>{slide+1} / {slides.length}</div></div><div style={{position:"relative",maxWidth:720,margin:"0 auto"}}>{slides.map((s,i)=>{
+  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+            before that a hairline doing nothing. Simone: "non mi piace
+            proprio la linea colorata che hai messo a sinistra di 4 / 10 per
+            far vedere a che punto siamo, non ha senso, lo si sa gia' con
+            solo il numero, levala". The counter says it, so the bar was the
+            same fact drawn twice. What is left is the space that pushes the
+            counter to the right-hand end of the row. */}
+        <div style={{flex:1,minWidth:0}}/>
+        <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,
+          fontFamily:"'DM Mono',monospace"}}>
+          <span style={{fontSize:"1.2rem",fontWeight:800,color:pal.warmT,
+            letterSpacing:"-0.01em"}}>{slide+1}</span>
+          <span style={{fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>/ {slides.length}</span>
+        </div></div><div style={{position:"relative",maxWidth:720,margin:"0 auto"}}>{slides.map((s,i)=>{
     if(!visited.has(i) && i!==slide) return null
     return <div key={i} style={{display:i===slide?"block":"none"}}>
       <motion.div
         initial={{opacity:0,y:24,scale:0.98}}
         animate={{opacity:1,y:0,scale:1}}
         transition={{duration:0.32,ease:[0.25,0.46,0.45,0.94]}}
-        style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderTop:`3px solid ${s.accent}`,borderRadius:18,padding:"2.2rem 2.4rem",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
+        className="kaus-slidepad" style={{background:pal.card,borderRight: `1px solid ${pal.bdr}`, borderBottom: `1px solid ${pal.bdr}`, borderLeft: `1px solid ${pal.bdr}`,borderTop:`3px solid ${s.accent}`,borderRadius:16,padding:"2.2rem clamp(1.15rem, 4.8vw, 2.4rem)",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
         <SlideScope id={"m10s"+i}>{s.content({next:goNext,onGoToPractice:goToPractice,onComplete,dark:darkMode})}</SlideScope>
+        <SlideAside n={10} i={i} dark={darkMode} />
       </motion.div>
     </div>
   })}</div></div>

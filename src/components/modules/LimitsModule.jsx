@@ -1,26 +1,74 @@
 import React, { useState, useEffect, useRef, createContext, useContext } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-// Only the presence and silence helpers from CoachOverlay are used in this
-// module, so nothing else is imported from it.
+import { scrollPageToTop } from "../pageTop"
+import Frac from "../Frac"
+import { motion } from "framer-motion"
+// piPresence/piSilence are the AMBIENT channel. coachSay is the reactive
+// one: a line fired at the moment the reader does something, which is the
+// only channel that can react to a choice. This module used to import the
+// ambient pair alone, so Pi narrated and never answered.
 import { piPresence, piSilence } from "../CoachOverlay"
-import { stopSpeaking, CoachRead } from "../Coach"
+import { noteRep } from "../trainingLog"
+import { stopSpeaking, SpeakThis } from "../Coach"
 import Coach from "../Coach"
-import ChapterVoice from "../ChapterVoice"
-import { CoachGuide } from "../CoachCompanion"
-import AskBlock from "../AskBlock"
+import { CoachGuide, useCoachCompanion, CoachTakeover } from "../CoachCompanion"
+import { askText, splitAsk, Given } from "../AskBlock"
+import { litText, figHalo, whiteOn, axisLabel } from "../textSafe"
+import { sliderKeys, sliderAria, say } from "../sliderA11y"
+import { Seam, useFigK, figPx, neg } from "../slideKit"
+import { ChapterTitle, ChapterDoors } from "../ChapterLanding"
+import SlideAside from "../SlideAside"
+import { sharedAudioCtx } from "../audio"
+const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d97f4f":"#a24c1c",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#5b9a8a":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#786024",
 
-const P=(dark)=>({ink:dark?"#e8e0d4":"#1a1814",ink2:dark?"#9e9080":"#4a4540",bg2:dark?"#181510":"#f2ede4",bdr:dark?"#2a2620":"#ddd5c8",card:dark?"#1a1714":"#ffffff",warm:dark?"#d4703a":"#c8602a", warmT:dark?"#d4703a":"#b3541f",sage:dark?"#4a8070":"#2d5a4e", sageT:dark?"#569182":"#2d5a4e",sand:dark?"#b89848":"#a8893e", sandT:dark?"#b89848":"#7f6626"})
+  // The hue as a FILLED SURFACE: a third job beside the fill-and-glow hue and
+  // its text-safe partner. A chip or a button that carries white type is a
+  // surface, and the dark theme’s hues are lifted precisely so they can be
+  // read AS text against a dark page, which is what makes them too light to
+  // be read ON. One value serves both themes here, because a filled button
+  // is its own surface and has no reason to change with the page behind it.
+  // Each is dark enough to hold white at 90% opacity, the faintest the app
+  // ever sets it, so a dimmed label on a filled header stays readable too.
+  warmF: "#ab5224",
+  sageF: "#2d5a4e",
+  sandF: "#816930",
+})
+
+// An accent handed back as the colour it has to be when used as TEXT. The raw
+// hues are fills, borders and glows; several of them measured under 4.5:1 as
+// type, so every label that takes a slide’s accent goes through here. Only
+// type changes; no surface does.
+const _TXT = (() => { const m = { d: {}, l: {} }
+  for (const dk of [true, false]) { const p = P(dk)
+    for (const k of ["warm", "sage", "sand"]) if (p[k] && p[k + "T"]) m[dk ? "d" : "l"][p[k]] = p[k + "T"] }
+  return m })()
+// An accent handed back as the colour it has to be when used as TEXT, for the
+// surface it is read on. The raw hues are fills, borders and glows; several
+// of them measure under 4.5:1 as type, and which ones depends on the theme:
+// sage reads at 7.25 on the cream page and 2.28 on the dark card. A hue whose
+// literal is written the same in both themes cannot be answered by a map
+// keyed on the hue at all, so those come from the shared table. Leaving
+// `dark` out still answers for the light surface, which is what every call
+// site meant before the dark surface was measured.
+const TXT = (c, dark) => litText(c, dark) || (dark ? _TXT.d : _TXT.l)[c] || _TXT.l[c] || c
 
 // Custom drag-based control for a single continuous value, in place of a
 // native <input type="range">. Dragging the knob along the track IS the value
 // being taught, as in x approaching a, so this is used wherever a slide has
 // the reader move a variable toward a target.
-function NumberDrag({dark, value, onChange, min, max, step=0.01, color, leftLabel, rightLabel, inverted=false, disabled=false}) {
+function NumberDrag({dark, value, onChange, min, max, step=0.01, color, leftLabel, rightLabel, inverted=false, disabled=false, ariaLabel, valueText}) {
   const trackRef = useRef(null)
   const [dragging, setDragging] = useState(false)
+  // The knob is 32px wide and centred on its position, so at either end half
+  // of it hangs outside the track and lands on the end label: at the start
+  // the lower bound was simply hidden under it. Both the knob and the reading
+  // of a pointer run over an inset range instead, one knob radius in from
+  // each end, so the knob always sits inside its own track and the two still
+  // agree about where a given x is.
+  const KNOB = 32, R = KNOB/2
   function valAt(clientX) {
     const rect = trackRef.current.getBoundingClientRect()
-    const t = Math.min(1, Math.max(0, (clientX-rect.left)/rect.width))
+    const span = Math.max(1, rect.width - KNOB)
+    const t = Math.min(1, Math.max(0, (clientX-rect.left-R)/span))
     const raw = min + t*(max-min)
     return Math.round(raw/step)*step
   }
@@ -35,17 +83,22 @@ function NumberDrag({dark, value, onChange, min, max, step=0.01, color, leftLabe
   const knobBdr = inverted ? `2.5px solid ${color}` : "2.5px solid #fff"
   return (
     <div style={{display:"flex",alignItems:"center",gap:"0.7rem",opacity:disabled?0.45:1,transition:"opacity 0.25s"}}>
-      {leftLabel!=null && <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",color:inverted?"rgba(255,255,255,0.9)":color,whiteSpace:"nowrap",fontWeight:700}}>{leftLabel}</span>}
+      {leftLabel!=null && <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(inverted?"rgba(255,255,255,0.9)":color, dark),whiteSpace:"nowrap",fontWeight:700}}>{leftLabel}</span>}
       <div ref={trackRef}
+      {...sliderKeys({value, min, max, step: step, onChange: onChange, disabled: disabled})}
+      {...sliderAria({value, min, max, label: ariaLabel, valueText, disabled: disabled})}
         onPointerDown={down} onPointerMove={move} onPointerUp={up}
-        style={{position:"relative",flex:1,height:42,borderRadius:14,touchAction:"none",
+        style={{position:"relative",flex:1,height:42,borderRadius:12,touchAction:"none",
           cursor:disabled?"default":"pointer",background:trackBg,border:`1.5px solid ${trackBdr}`}}>
-        <div style={{position:"absolute",left:0,top:0,bottom:0,width:`${pct}%`,borderRadius:"14px 0 0 14px",background:fillBg}}/>
-        <motion.div animate={{left:`${pct}%`}} transition={dragging?{duration:0}:{type:"spring",stiffness:420}}
-          style={{position:"absolute",top:"50%",width:32,height:32,borderRadius:"50%",background:knobBg,
+        <div style={{position:"absolute",left:0,top:0,bottom:0,
+          width:`calc(${pct}% + ${(R - pct*KNOB/100).toFixed(2)}px)`,
+          borderRadius:"14px 0 0 14px",background:fillBg}}/>
+        <motion.div animate={{left:`calc(${pct}% + ${(R - pct*KNOB/100).toFixed(2)}px)`}}
+          transition={dragging?{duration:0}:{type:"spring",stiffness:420}}
+          style={{position:"absolute",top:"50%",width:KNOB,height:KNOB,borderRadius:"50%",boxSizing:"border-box",background:knobBg,
             border:knobBdr,boxShadow:"0 3px 10px rgba(0,0,0,0.32)",transform:"translate(-50%,-50%)",pointerEvents:"none"}}/>
       </div>
-      {rightLabel!=null && <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",color:inverted?"rgba(255,255,255,0.9)":color,whiteSpace:"nowrap",fontWeight:700}}>{rightLabel}</span>}
+      {rightLabel!=null && <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(inverted?"rgba(255,255,255,0.9)":color, dark),whiteSpace:"nowrap",fontWeight:700}}>{rightLabel}</span>}
     </div>
   )
 }
@@ -58,55 +111,91 @@ function NumberDrag({dark, value, onChange, min, max, step=0.01, color, leftLabe
 // silent for the rest of the session with nothing in the console. One
 // context, created on first use and reused, has none of that. The oscillator
 // nodes stay per-call and are disconnected when they end.
-let _audioCtx = null
-function audioCtx() {
-  if (!_audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext
-    if (!AC) return null
-    _audioCtx = new AC()
-  }
-  if (_audioCtx.state === "suspended") { try { _audioCtx.resume() } catch {} }
-  return _audioCtx
-}
+// The context is shared with every other sound in the app. See audio.js:
+// each file solving the cap on its own is what put the application past it.
+function audioCtx() { return sharedAudioCtx() }
 function playSound(t){try{const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);if(t==="discover"){o.frequency.value=523;g.gain.setValueAtTime(0.18,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.4)}else{o.frequency.value=200;g.gain.setValueAtTime(0.12,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.25)};o.start();o.stop(c.currentTime+0.5);o.onended=()=>{try{o.disconnect();g.disconnect()}catch{}}}catch(e){}}
-
-
 
 // Anti-repeat picker for coach reaction lines. The caller passes a ref,
 // useRef(-1), local to its own call site, so the same sentence never lands
 // twice in a row at that spot. The other modules carry the same picker.
+// A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
+// This used to draw an index at random and refuse only the one immediately
+// before it, remembered in a ref owned by the call site. Most call sites own
+// their own ref and a question is answered once, so the guard almost never
+// had anything to compare against: across a chapter the draws were
+// independent, and with six lines in a pool two questions in a row landing on
+// the same sentence is a one in six event. It happened, and a coach who says
+// the same sentence twice running stops sounding like anybody.
+// Each pool is now dealt from a shuffled bag held for the whole chapter, so
+// every line is used once before any line is used twice, and a fresh bag
+// never opens with the line the last one closed on. The ref is still written
+// for any caller that reads it.
+const _variantBags = new Map()
 function randomVariant(arr, ref) {
   if (!arr || arr.length === 0) return ""
   if (arr.length === 1) return arr[0]
-  let idx = Math.floor(Math.random() * arr.length)
-  if (idx === ref.current) idx = (idx + 1) % arr.length
-  ref.current = idx
-  return arr[idx]
+  let bag = _variantBags.get(arr)
+  if (!bag || bag.left.length === 0) {
+    const left = arr.slice()
+    for (let i = left.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const t = left[i]; left[i] = left[j]; left[j] = t
+    }
+    const last = bag ? bag.last : null
+    if (left[0] === last && left.length > 1) { const t = left[0]; left[0] = left[1]; left[1] = t }
+    bag = { left, last }
+    _variantBags.set(arr, bag)
+  }
+  const out = bag.left.shift()
+  bag.last = out
+  if (ref) ref.current = arr.indexOf(out)
+  return out
 }
 
-// Coach Pi's reaction lines for every discrete question in this module: warm
+// Coach Pi’s reaction lines for every discrete question in this module: warm
 // and varied on a correct pick, encouraging and never scolding on a wrong
 // one. A coach line is one short sentence. It carries no explanation of why
 // the compliment is deserved, because that is already on screen in the
 // reasoning panel right below.
+// One pool serves every MCQ in the module, so every line here has to be
+// true of every one of them. Lines about which side you are approaching
+// from, about evaluating AT the point, or about factoring are false on the
+// slides that ask about x → ∞, about which of four moves to use, about
+// which axis ε lives on, and about a limit nothing factors.
 const CORRECT_LINES = [
-  "Approaching, not arriving. That's the whole subject.",
-  "Right. The value at the point never mattered.",
+  "Approaching and never arriving. Four words, and the subject is in them.",
   "That is the zoom-in instinct, and it is the one that pays.",
-  "You treated the hole as no big deal, because it isn't.",
-  "You're trusting the limit over the raw formula now.",
-  "Destination found, without ever arriving there.",
-  "That is the exact kind of close call limits were invented for.",
-  "You just did in your head what ε and δ do formally.",
+  "You are trusting the limit over the raw formula now, which is the harder habit and the right one.",
+  "Read, not guessed, and on this subject that is the difference.",
+  "That is exactly the close call limits were invented to settle.",
+  "You just did in your head what ε and δ do formally on paper.",
+  "Yes. What the function does AT the point and what it heads TOWARDS are different questions, and you answered the one asked.",
+  "Correct. You asked where the values are heading, which is all a limit ever reports.",
+  "Right. You looked at the behaviour rather than at the value, which is the move.",
+  "That one. Limits are how calculus gets away with dividing by something that is almost zero.",
+  "Yes, and the answer did not depend on reaching anything, which is the part that takes getting used to.",
+  "Got it. Two hundred years of argument about whether that was legal, and it is.",
 ]
+// A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
+// every wrong pick in the module, so no line in it can know which question it
+// landed on. Lines that asserted what the reader had just done were therefore
+// bluffing on most of the questions they reached, and a line that asserted how
+// many options the card held was false wherever a question has fewer. A line
+// may ask, or name something worth checking; the sentence that says what
+// actually went wrong is the per-question note, written for its own question,
+// and it is the only thing allowed to diagnose.
 const WRONG_LINES = [
-  "Easy trap: did you evaluate AT the point instead of approaching it?",
-  "Close. Re-check which side you're approaching from.",
-  "Not that one, no penalty. Try factoring.",
-  "Is this asking what f(a) equals, or where f(x) is heading?",
-  "Almost everybody picks that one first. Have another look.",
-  "Right instinct, wrong box. Ask what the function approaches, not what it reaches.",
-  "Look again at what happens next to the point, never at it.",
+  "Not that one. Go back to what is written and read it again. This chapter punishes speed more than any other.",
+  "Close. Something already on this slide rules that one out.",
+  "No. Say in words what the object in front of you actually is, then pick again.",
+  "Not it. Ask what the function approaches, not what it reaches. Those are not the same question.",
+  "No. Try it from the left and from the right separately. They do not always agree, and when they disagree, that is the answer.",
+  "Not it. Substituting straight in is the first thing to try and the first thing to go wrong here.",
+  "No. Does the function being undefined there actually stop the values from heading somewhere.",
+  "Close. Factor it first, and whatever cancels was never the problem.",
+  "Not that. A limit can exist exactly where the value does not, and this question is about one of the two.",
+  "No. Ask what happens as the input gets close, not what happens when it lands. Nothing ever lands in this chapter.",
 ]
 
 // There is no pool of rolled teases here. A line that is about neither the
@@ -123,11 +212,11 @@ const WRONG_LINES = [
 function SlideEyebrow({dark,color,children,center}){
   const pal=P(dark)
   const col=color||pal.sand
-  return <div style={{display:"flex",alignItems:"center",justifyContent:center?"center":"flex-start",
-    gap:"0.55rem",marginBottom:"0.6rem"}}>
+  return <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",justifyContent:center?"center":"flex-start",
+    gap:"0.55rem",marginBottom:"1.3rem"}}>
     <div style={{width:20,height:3,borderRadius:2,background:col,flexShrink:0}}/>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-      color:col,textTransform:"uppercase",letterSpacing:"0.14em"}}>{children}</div>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      color:TXT(col, dark),textTransform:"uppercase",letterSpacing:"0.14em"}}>{children}</div>
   </div>
 }
 
@@ -143,55 +232,19 @@ function SlideEyebrow({dark,color,children,center}){
 // eight times. `flavour` extends the one banner rather than adding a second
 // component: a call site that passes no flavour gets the "Put it to work"
 // default.
-const CHALLENGE_FLAVOURS = {
-  work:    { icon:"🛠",  label:"Put it to work",          rule:"solid"  },
-  quick:   { icon:"⚡",  label:"Quick one",               rule:"dotted" },
-  trap:    { icon:"🪤",  label:"Mind the trap",           rule:"dashed" },
-  predict: { icon:"🔮",  label:"Call it before you look", rule:"solid"  },
-  listen:  { icon:"👂",  label:"Were you listening?",     rule:"dotted" },
-  prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
-  last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
-}
+// `CHALLENGE_FLAVOURS` lived here: the icon and headline each question
+// wore above itself. The banner that read them is gone.
 
-function ChallengeBanner({col,label,dark,flavour="work"}){
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
-  return<>
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",
-      gap:"0.5rem",marginBottom:"0.7rem"}}>
-      <div style={{display:"flex",alignItems:"center",gap:"0.55rem"}}>
-        <span aria-hidden="true" style={{fontSize:"1.02rem",display:"inline-block",
-            lineHeight:1,opacity:0.85}}>{FLAV.icon}</span>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:col}}>{FLAV.label}</span>
-      </div>
-      {label&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:col,
-        background:"transparent",border:`1px solid ${col}55`,
-        padding:"0.18rem 0.55rem",borderRadius:20}}>{label}</span>}
-    </div>
-    {FLAV.rule==="solid"
-      ? <div style={{height:2,width:"100%",borderRadius:2,marginBottom:"0.9rem",
-          background:`linear-gradient(90deg, ${col}aa, ${col}00)`}}/>
-      : <div style={{height:0,width:"100%",marginBottom:"0.9rem",
-          borderTop:`${FLAV.rule==="double"?3:2}px ${FLAV.rule} ${col}`,opacity:0.5}}/>}
-  </>
-}
+// `ChallengeBanner` lived here. It drew the filled banner with its icon, flavour headline and topic pill above every question in
+// this chapter. A question is the ask and the answers now, the way
+// Combinatorics has it.
 
-// Pi hands over from the lesson to the test ABOVE the question, because the
-// hand-over is about what has just been read rather than about a question not
-// yet reached. One line per question, written for that question.
-function CoachBridge({ dark, bridge, answered, onDone }) {
-  if (answered || !bridge) return null
-  return (
-    <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.75rem"}}>
-      <Coach mood="challenge" message={bridge} bubbleIcon="↳" bubbleLabel="before you answer" size={36} showBubble autoSpeak speakOnVisible
-        onSpeechEnd={onDone} dark={dark}/>
-    </div>
-  )
-}
+// `CoachBridge` lived here. It drew the "before you answer" bubble above every question in
+// this chapter. A question is the ask and the answers now, the way
+// Combinatorics has it.
 
 // Nothing here renders a read of the question whose content is that the
-// options are options: a line like that earns none of the reader's attention
+// options are options: a line like that earns none of the reader’s attention
 // however well it is drawn, and a slide is judged by what it makes the reader
 // read. What stays is what pays for itself: the hand-over above the arena,
 // because it is about the lesson just left; the hint, because the reader asks
@@ -218,28 +271,43 @@ function ExplainPanel({children,dark,col,takeaway}){
   return<div className="mcq-explain">
     <style>{MCQ_EXPLAIN_CSS}</style>
     {takeaway&&(
-      <motion.div initial={{opacity:0,y:-5}} animate={{opacity:1,y:0}}
-        style={{marginBottom:"1.1rem",padding:"0.95rem 1.15rem 1.05rem",borderRadius:14,
+      <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
+        transition={{delay:0.3,duration:0.4,ease:"easeOut"}}
+        style={{marginBottom:"1.1rem",borderRadius:16,overflow:"hidden",
           border:`2px solid ${pal.sand}`,
-          background:dark?`${pal.sand}1e`:`${pal.sand}12`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-          letterSpacing:"0.13em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
-          The point
+          background:dark?`${pal.sand}1e`:`${pal.sand}10`,
+          boxShadow:dark?`0 10px 30px ${pal.sand}26`:`0 8px 24px ${pal.sand}1f`}}>
+        {/* THE SAME BLOCK AS THE OTHER TWENTY ONE CHAPTERS. It was a quiet
+            card under a small "The point" label, which read as a footnote to
+            the slide rather than its conclusion. The band fill is the hue's
+            F-surface, the only version of it that carries white type at
+            4.5:1. */}
+        <div style={{background:pal.sandF||pal.sand,padding:"0.62rem 1.1rem",
+          display:"flex",alignItems:"center",gap:"0.6rem"}}>
+          <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
+            letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+            the one thing to keep
+          </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.26rem,4.6vw,1.46rem)",
-          fontWeight:700,color:pal.ink,lineHeight:1.5}}>{takeaway}</div>
+        <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
+          <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
+            fontSize:"clamp(1.42rem,5vw,1.68rem)",
+            fontWeight:700,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.01em",
+            overflowWrap:"anywhere"}}>{takeaway}</div>
+        </div>
       </motion.div>
     )}
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.05rem"}}>📐</span>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col||pal.sageT}}>How it follows</span>
+      <span style={{fontSize:"1.12rem"}}>📐</span>
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>How it follows</span>
     </div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
   </div>
 }
 
-// Two shapes that turn out to be one: a slide's load-bearing idea with a line
+// Two shapes that turn out to be one: a slide’s load-bearing idea with a line
 // on WHEN you reach for it, and a playground that states what it lets you
 // change, what to watch and what it proves. One component backs both.
 function KeyIdea({dark,col,kicker,children,reach,reachLabel="When you reach for it"}){
@@ -247,20 +315,42 @@ function KeyIdea({dark,col,kicker,children,reach,reachLabel="When you reach for 
   const c=col||pal.sand
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
     transition={{type:"spring",stiffness:230,damping:24}}
-    style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
+    className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
       border:`2px solid ${c}`,background:dark?`${c}14`:`${c}0a`}}>
-    {kicker&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
-      letterSpacing:"0.12em",textTransform:"uppercase",color:c,marginBottom:"0.5rem"}}>{kicker}</div>}
+    {kicker&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(c, dark),marginBottom:"0.5rem"}}>{kicker}</div>}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
       color:pal.ink,lineHeight:1.45}}>{children}</div>
-    {reach&&<div style={{marginTop:"0.85rem",paddingTop:"0.7rem",borderTop:`1.5px dashed ${c}55`,
-      display:"flex",gap:"0.7rem",alignItems:"flex-start"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-        letterSpacing:"0.06em",textTransform:"uppercase",color:c,flexShrink:0,
-        paddingTop:"0.22rem",maxWidth:118,lineHeight:1.3}}>{reachLabel}</span>
-      <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.65}}>{reach}</span>
-    </div>}
+    {/* The label beside the note costs 118px of a 400px screen and the note
+        is left wrapping two or three words a line against a tall empty
+        column. Below 620px the label becomes a kicker above its own text,
+        which is the reading order anyway. A media query cannot live in an
+        inline style, so the row carries a class. */}
+    {reach&&<><style>{`
+      .ki-reach { display:flex; gap:0.7rem; align-items:flex-start; }
+      .ki-reach > :first-child { flex-shrink:0; max-width:118px; padding-top:0.22rem; }
+      .ki-reach > :last-child { min-width:0; }
+      @media (max-width:620px) {
+        .ki-reach { display:block; }
+        .ki-reach > :first-child { max-width:none; padding-top:0; display:block; margin-bottom:0.3rem; }
+      }
+    `}</style>
+    <div className="ki-reach" style={{marginTop:"0.85rem",paddingTop:"0.7rem",borderTop:`1.5px dashed ${c}55`}}>
+      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(c, dark),
+        lineHeight:1.3}}>{reachLabel}</span>
+      {/* A `reach` note may arrive as several beats. Two of these ran to
+          fourteen rendered lines on a phone, which is a paragraph standing
+          where a one-line instruction was promised, so each sentence that is
+          doing its own job gets its own line. */}
+      <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.65,display:"block"}}>
+        {(Array.isArray(reach)?reach:[reach]).map((r,i)=>(
+          <span key={i} className="kaus-prose"
+            style={{display:"block",marginTop:i?"0.45rem":0}}>{r}</span>
+        ))}
+      </span>
+    </div></>}
   </motion.div>
 }
 
@@ -268,35 +358,210 @@ function KeyIdea({dark,col,kicker,children,reach,reachLabel="When you reach for 
 // saying what you change, what to watch, and what it proves. The third is
 // what stops a control being a toy, so it wears the accent colour and the
 // heavier weight.
-function PlayContract({dark,col,change,watch,proves}){
-  const pal=P(dark)
-  const c=col||pal.sand
-  return <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(168px,1fr))",
-    gap:"0.5rem",marginBottom:"0.8rem"}}>
-    {[
-      {k:"You change", t:change, c:pal.ink2, strong:false},
-      {k:"Watch", t:watch, c:pal.ink2, strong:false},
-      {k:"What it proves", t:proves, c:c, strong:true},
-    ].map(({k,t,c:cc,strong})=>(
-      <div key={k} style={{borderRadius:11,padding:"0.6rem 0.75rem",
-        border:`${strong?2:1.5}px solid ${strong?c:pal.bdr}`,
-        background:strong?(dark?`${c}16`:`${c}0b`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)")}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.76rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:strong?c:pal.ink2,
-          marginBottom:"0.25rem"}}>{k}</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",lineHeight:1.5,
-          color:strong?pal.ink:cc,fontWeight:strong?700:400}}>{t}</div>
-      </div>
-    ))}
-  </div>
-}
 
 // Per-slide narration that never blocks: Pi has one short line about the
-// slide's topic and never speaks on mount. It waits silently for the reader's
+// slide’s topic and never speaks on mount. It waits silently for the reader’s
 // first interaction on the slide, a pointerdown or scroll caught by a
 // one-shot window listener, then speaks once and gets out of the way. It
 // never gates the content below it. The other modules carry the same
 // component.
+
+// ── ZENO'S ARROW: THE SAME PROBLEM, ALL THE WAY DOWN ────────────────────
+//
+// An earlier version drew one track with the halfway marks crowding toward
+// the target. It showed THAT the marks never run out; it did not show WHY,
+// and why is the whole of Zeno.
+//
+// The reason is that the thing left over is never a smaller kind of
+// problem. It is the same problem again. Cross half the flight and what
+// remains is a flight, with its own halfway point, and halving that leaves
+// a flight again. So the picture breaks the track at the halfway mark and
+// redraws the remainder underneath at full width, over and over. Every row
+// is a copy of the one above it, and the eye runs out of page long before
+// the mathematics runs out of rows.
+//
+// The arrow keeps one constant real speed through all of it, which is why
+// the rows flash past faster and faster: each row is half the distance of
+// the one above, so it takes half the time. Infinitely many rows, and the
+// clock that counts them adds up to something finite. That is the answer
+// Zeno was owed, drawn rather than asserted.
+// Labels were set in viewBox units against a 680-unit width, which on a
+// 430px phone renders at about 0.57 scale: a 14-unit label arrived as 8px,
+// below anything readable. The sizes below are chosen so the smallest one
+// lands at 11px at phone width.
+function ZenoCascade({ dark, pal }) {
+  // At 320 this 680-unit frame lands on a 223px card, a scale of 0.33, and
+  // type set at 33 units arrived at 10.8px. figPx asks for a size on screen,
+  // so the 390 reading is untouched and only the narrow phone grows the type.
+  const figRef = useRef(null), figK = useFigK(figRef)
+  const ROWS = 6
+  const [t, setT] = useState(0)
+  useEffect(() => {
+    const still = typeof window !== "undefined" && window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (still) { setT(1); return }
+    let raf = 0, start = null
+    const FLY = 7000, HOLD = 2200
+    const step = now => {
+      if (start === null) start = now
+      const e = now - start
+      if (e < FLY) setT(e / FLY)
+      else if (e < FLY + HOLD) setT(1)
+      else { start = now; setT(0) }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  const W = 680
+  // THE BOX HAS TO HOLD THE WORDS. Once the type stopped shrinking on a
+  // 320px phone, "still to go" grew to 243 units inside a 248-unit box and
+  // sat on the dashed border at both ends. The gutter only needs 118 for its
+  // longest label, so it gives 26 units back and the frame gives 24 more:
+  // each half-box is 273 units now and the words stand clear of the dashes.
+  const X0 = 124, X1 = W - 10
+  // The two header readings stay where they were, off the old right edge,
+  // so widening the boxes does not push them against the frame.
+  const HX = W - 34
+  // TOP is where the first row sits, and the two header readings are
+  // written above it. At the readable type size their glyph bands met the
+  // first row's, so the header moved up and the stack moved down.
+  // ROW_H WAS 46 AND THE ×2 HAD NOWHERE TO STAND.
+  // The boxes are 22 units tall, so a pitch of 46 leaves a 24-unit gap
+  // between one row and the next, and type set at 33 units needs 31 of
+  // them: the ×2 was printed across the tail of "still to go" in the row
+  // above it. At 62 the gap is 40 and the label sits in clear air.
+  const ROW_H = 62, TOP = 56
+  const H = TOP + ROWS * ROW_H + 108
+  const rowY = i => TOP + i * ROW_H + 15
+  const mid = (X0 + X1) / 2
+
+  // Row i is the magnified view of everything still unflown after i
+  // halvings: the real interval [1 − 2⁻ⁱ, 1], drawn at full width whatever
+  // its real length. The arrow crosses the left half of it and the right
+  // half becomes the row below.
+  const rowStart = i => 1 - Math.pow(0.5, i)
+  const rowEnd   = i => 1 - Math.pow(0.5, i + 1)
+  const active = Math.min(ROWS - 1, Math.max(0, Math.floor(-Math.log2(Math.max(1e-9, 1 - t)))))
+  const reached = i => t >= rowStart(i)
+  // Plain fractions. The precomposed glyphs for a sixteenth and a
+  // thirty-second are not in the face and came out as "1-16".
+  const FRACS = ["1", "1/2", "1/4", "1/8", "1/16", "1/32"]
+
+  // Where the arrow sits inside the row it is currently flying.
+  const localX = i => {
+    const lo = rowStart(i), span = Math.pow(0.5, i)
+    const f = Math.max(0, Math.min(0.5, (t - lo) / span))
+    return X0 + f * (X1 - X0)
+  }
+
+  return (
+    <svg ref={figRef} role="img" viewBox={`0 0 ${W} ${H}`} style={{ width:"100%", height:"auto", display:"block" }}
+      aria-label="The arrow’s flight, drawn as a stack of rows. Each row is the part of the journey still to go, magnified to full width, and it always has its own halfway point, so the stack never ends.">
+      {Array.from({ length: ROWS }, (_, i) => {
+        const y = rowY(i)
+        const on = reached(i)
+        const here = on && t < rowEnd(i) + 1e-9 && active === i
+        const done = t >= rowEnd(i)
+        const dim = on ? 1 : 0.28
+        return (
+          <g key={i} opacity={dim}>
+            {/* WHAT THIS ROW IS. Right-aligned at X0 − 16 these ran off the
+                left of the viewBox and lost their first letters: "whole
+                flight" rendered as "ole flight". Shortening the strings was
+                tried and was not enough, because the gutter is 134 units and
+                the longest label needs more. They are left-aligned in the
+                gutter now, so the frame cannot clip them whatever they say. */}
+            {/* THE WHOLE FIGURE WAS DRAWN TOO SMALL TO READ. The box is 680
+                units wide and lands on a card about 306px across, so every
+                size in here was multiplied by 0.45: type set at 19 arrived at
+                8.6px. The sizes below are the ones that clear the 11.5px
+                floor at that scale, and the gutter label loses the words it
+                does not need to carry, because "left: 1/16" at the new size
+                does not fit the 134-unit gutter and "1/16" does. */}
+            <text x={8} y={y + 5} textAnchor="start" fontFamily="'DM Mono',monospace"
+              fontSize={figPx(11.8, figK, 33)} fill={pal.ink2}>
+              {i === 0 ? "whole" : FRACS[i]}
+            </text>
+
+            {/* the half the arrow crosses in this row */}
+            <rect x={X0} y={y - 11} width={mid - X0} height={22} rx={6}
+              fill={pal.warm} opacity={done ? 0.3 : 0.12}
+              stroke={pal.warm} strokeWidth={done ? 2 : 1}/>
+            {/* the half that is about to become the row below */}
+            <rect x={mid} y={y - 11} width={X1 - mid} height={22} rx={6}
+              fill="none" stroke={pal.sand} strokeWidth={2} strokeDasharray="5,4"/>
+            <text x={(mid + X1) / 2} y={y + 5} textAnchor="middle" fontFamily="'DM Mono',monospace"
+              fontSize={figPx(11.8, figK, 33)} fontWeight="bold" fill={TXT(pal.sandT, dark)}>
+              still to go
+            </text>
+
+            {/* the magnifying drop: this row’s leftover, blown up to the
+                full width of the next one. The ×2 is the honest label. */}
+            {i < ROWS - 1 && (
+              <g opacity={reached(i + 1) ? 1 : 0.45}>
+                <path d={`M ${mid + 4} ${y + 13} L ${X0 + 8} ${y + ROW_H - 13}`}
+                  stroke={pal.sand} strokeWidth={1.6} strokeDasharray="4,4" fill="none"/>
+                <path d={`M ${X1 - 4} ${y + 13} L ${X1 - 4} ${y + ROW_H - 13}`}
+                  stroke={pal.sand} strokeWidth={1.6} strokeDasharray="4,4" fill="none"/>
+                {/* CENTRED IN THE CLEAR BAND BETWEEN THE TWO BOXES. The
+                    boxes are 22 tall on a pitch of 62, so the band they
+                    leave clear runs y + 11 to y + 51, and a baseline at
+                    y + ROW_H − 22 drops the glyph band into the middle of
+                    it, under "still to go" rather than across it. */}
+                <text x={X1 - 26} y={y + ROW_H - 22} textAnchor="end"
+                  fontFamily="'DM Mono',monospace" fontSize={figPx(11.8, figK, 33)} fontWeight="bold"
+                  fill={TXT(pal.sandT, dark)}>×2</text>
+              </g>
+            )}
+
+            {/* the arrow, drawn only in the row it is actually in */}
+            {here && (
+              <g transform={`translate(${localX(i)}, ${y})`}>
+                <line x1={-26} y1={0} x2={-4} y2={0} stroke={pal.warm} strokeWidth={3.5} strokeLinecap="round"/>
+                <path d="M -4 -7 L 9 0 L -4 7 Z" fill={pal.warm}/>
+              </g>
+            )}
+            {/* the halfway mark of THIS row, which is the whole point: a
+                leftover is never too small to have one */}
+            <line x1={mid} y1={y - 15} x2={mid} y2={y + 15}
+              stroke={done ? pal.sand : (dark ? "#5f574c" : "#b5aca1")} strokeWidth={2.5}/>
+          </g>
+        )
+      })}
+
+      {/* and it does not stop here, it stops because the page does */}
+      <text x={(X0 + X1) / 2} y={TOP + ROWS * ROW_H + 8} textAnchor="middle"
+        fontFamily="'DM Mono',monospace" fontSize={figPx(10, figK, 28)} fontWeight="bold"
+        fill={pal.ink2} opacity={t > 0.96 ? 1 : 0.4}>⋮</text>
+      {/* centred on the BOX, not on the rows: at the readable size this
+          line is 577 units wide and centring it on the rows pushed its last
+          letter past the right edge of the frame. */}
+      {/* Two lines, because at a size that is readable on the narrowest
+          phone the single line is wider than the frame. */}
+      <text x={W / 2} y={TOP + ROWS * ROW_H + 46} textAnchor="middle"
+        fontFamily="'DM Mono',monospace" fontSize={figPx(11.8, figK, 33)} fill={pal.ink2}>
+        the rows run out,
+      </text>
+      <text x={W / 2} y={TOP + ROWS * ROW_H + 88} textAnchor="middle"
+        fontFamily="'DM Mono',monospace" fontSize={figPx(11.8, figK, 33)} fill={pal.ink2}>
+        the halving does not
+      </text>
+
+      {/* the counter that runs away while the arrow keeps one speed. Left
+          aligned for the same reason the row labels are: right-aligned at
+          X0 − 16 this one rendered as "d: constant". */}
+      <text x={8} y={TOP - 26} textAnchor="start" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(11.8, figK, 33)} fill={pal.ink2}>speed: constant</text>
+      <text x={HX} y={TOP - 26} textAnchor="end" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(11.8, figK, 33)} fontWeight="bold" fill={TXT(pal.sandT, dark)}>
+        {t >= 1 ? "halvings: ∞" : `halvings: ${active}`}
+      </text>
+    </svg>
+  )
+}
+
 function SlideIntro({ dark, beats }) {
   const [open, setOpen] = useState(false)
   const anchorRef = useRef(null)
@@ -308,7 +573,7 @@ function SlideIntro({ dark, beats }) {
   // the slide being left opens ITS intro while hidden, and its Coach speaks
   // with priority, which by design interrupts whatever else is talking. Two
   // guides then advance their beats against each other, each killing the
-  // other's line, and the box on screen appears, dies mid sentence, and comes
+  // other’s line, and the box on screen appears, dies mid sentence, and comes
   // back. With eight or nine slides per module this compounds.
   //
   // An intro therefore has to know whether it is the one on screen. A slide
@@ -320,27 +585,36 @@ function SlideIntro({ dark, beats }) {
     return !!el && el.offsetParent !== null
   }
 
+  // ARRIVING IS THE TRIGGER, NOT TOUCHING.
+  //
+  // This used to arm a listener and wait for the reader’s first tap, which
+  // on a slide people read before they touch anything means Pi introducing
+  // the slide when the slide is already behind them. The line belongs at
+  // the top, so it goes out as soon as this slide is the one on screen.
+  //
+  // It still cannot simply fire on mount: every visited slide stays mounted
+  // and hidden, so a slide that mounts behind the current one would speak
+  // from off screen and fight for the voice. The poll below asks the one
+  // question that tells them apart, and keeps asking, so coming back with
+  // Previous also gets its line. The short delay lets the slide’s entrance
+  // settle, so the guide does not land on a card still sliding in.
   useEffect(() => {
-    let fired = false
-    function trigger() {
-      // A hidden slide stays armed and lets the visible one take it.
-      if (fired || !onScreen()) return
-      fired = true
-      setOpen(true)
-      window.removeEventListener("pointerdown", trigger)
-      window.removeEventListener("scroll", trigger, true)
+    let taken = false
+    let openTimer = null
+    function take() {
+      if (taken || !onScreen()) return
+      taken = true
+      clearInterval(poll)
+      openTimer = setTimeout(() => setOpen(true), 260)
     }
-    window.addEventListener("pointerdown", trigger)
-    window.addEventListener("scroll", trigger, true)
-    return () => {
-      window.removeEventListener("pointerdown", trigger)
-      window.removeEventListener("scroll", trigger, true)
-    }
+    const poll = setInterval(take, 200)
+    take()
+    return () => { clearInterval(poll); if (openTimer) clearTimeout(openTimer) }
   }, [])
 
   // If the reader moves on while this intro is still talking, the slide goes
   // display:none but this component stays mounted, so the guide would hold
-  // the voice channel and fight the next slide's intro for it. Close it
+  // the voice channel and fight the next slide’s intro for it. Close it
   // instead.
   useEffect(() => {
     if (!open) return
@@ -355,30 +629,47 @@ function SlideIntro({ dark, beats }) {
 }
 
 // A slide does not close with a box restating the explanation. By the time a
-// reader reaches the foot of a slide they have had Pi's reaction, THE POINT
+// reader reaches the foot of a slide they have had Pi’s reaction, THE POINT
 // at heading size, the working underneath it and often an aside, so a fourth
 // restating, and a fifth in symbols on the badge, is texture rather than
 // content. The slot carries the hand-off instead: what the next slide picks
 // up, and why this one deliberately leaves it unfinished. One component here
 // rather than eight hand-built boxes, so the shape is the same everywhere and
 // the words are not.
-function NextUp({dark,col,children}){
-  const pal=P(dark)
-  const c=col||pal.sand
-  return <div style={{display:"flex",gap:"0.85rem",alignItems:"flex-start",
-    padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.8rem",
-    borderLeft:`5px solid ${c}`,background:dark?`${c}18`:`${c}0c`}}>
-    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
-      letterSpacing:"0.12em",textTransform:"uppercase",color:c,flexShrink:0,
-      paddingTop:"0.35rem",width:52,lineHeight:1.3}}>Next up</span>
-    <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-      lineHeight:1.7,minWidth:0}}>{children}</span>
-  </div>
+// `where it went`, the block Systems, Inequalities, Complex and Function
+// put under a wrong pick.
+function WrongNote({ dark, children }) {
+  const pal = P(dark)
+  if (!children) return null
+  return (
+    <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+      style={{position:"relative", borderRadius:12, overflow:"hidden",
+        background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)",
+        border:"1.5px solid rgba(163,45,45,0.35)",
+        padding:"0.7rem 0.95rem 0.75rem 1.15rem"}}>
+      <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,
+        width:5,background:"#A32D2D"}}/>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.13em",textTransform:"uppercase",
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
+        overflowWrap:"anywhere"}}>{children}</div>
+    </motion.div>
+  )
 }
 
-function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)",border:`1.5px solid ${pal.sage}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.sageT,fontWeight:700,textAlign:"center"}}>{label}</div>}
+// THE "NEXT UP" BLOCK IS GONE FROM EVERY SLIDE IN THIS CHAPTER.
+// Each one previewed the slide after it: what tool was coming, what would
+// go wrong next, what was still waiting. Simone, on the same blocks in
+// Function: a slide is not a trailer for the next slide, and a reader who
+// has just finished a piece of work should be left holding that piece of
+// work, not told what they have not seen yet. The component went with the
+// last usage; the "Continue" button says where the reader is going, which
+// is all the hand-off anybody needed.
 
-function Next({dark,onClick}){const pal=P(dark);return<motion.button whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={onClick} style={{width:"100%",padding:"0.9rem",background:pal.sage,border:"none",borderRadius:12,color:"#fff",fontSize:"1.05rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.sage}44`}}>Got it →</motion.button>}
+function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700,textAlign:"center"}}>{label}</div>}
+
+function Next({dark,onClick,label}){const pal=P(dark);return<motion.button data-kaus-next="" data-hold="" whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }} style={{width:"100%",padding:"0.9rem",background:pal.sageF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.sage}44`}}>{label || "Continue →"}</motion.button>}
 
 // ── THE CARTESIAN FRAME ───────────────────────────────
 // A curve on two grey threads is a PICTURE of a curve; the same curve on a
@@ -386,7 +677,7 @@ function Next({dark,onClick}){const pal=P(dark);return<motion.button whileHover=
 //
 // Every module owns its own copy of this frame, and nothing here is adapted:
 //   - the axis lines are recessive ink, never an accent colour
-//   - the numbers wear a text token, not the curve's colour, so the eye still
+//   - the numbers wear a text token, not the curve’s colour, so the eye still
 //     reads the coloured thing as the subject
 //   - the tick step is CHOSEN, not fixed: a step is picked so ticks land no
 //     closer than about 26px apart. A plot that labels every unit is a ruler,
@@ -402,9 +693,53 @@ function niceStep(pxPerUnit, minPx = 26) {
   for (const m of [1, 2, 2.5, 5, 10]) if (pow * m >= raw) return pow * m
   return pow * 10
 }
-function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 26, fontSize = 11.5 }) {
+// `part`: an SVG has no z-index, so a figure that draws its axes first and
+// its curves second ends with the curve painted across the numbers.
+// Splitting the component lets a caller lay the rules and ticks down early,
+// where they belong, and come back for the numbers once the drawing is
+// finished. `bg` is the panel colour the numbers are outlined in, so a line
+// that crosses one passes behind it instead of through it.
+// 12.2 rather than 11.5. The number is in VIEWBOX units and these plots are
+// drawn in a box a little wider than the card they land in, so 11.5 arrived
+// on the page at 11.2px, just under the floor this project holds figure type
+// to. Measured across the chapters, the scale sits near 0.97, so 12.2 lands
+// at about 11.8.
+function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 26, fontSize = 12.2, part = "all", bg }) {
+  // THE SAME NUMBER IS A DIFFERENT SIZE ON EVERY SCREEN. fontSize here is
+  // in VIEWBOX units and these plots are width:100%, so one value cannot be
+  // right twice: measured, 12.2 units arrived at 11.8px on a 430px phone and
+  // at 9.9px on a 360px one, well under the floor this project holds figure
+  // type to. The group measures itself once it is on the page, and the size
+  // is computed back from that so a tick number is about 12px wherever it is
+  // read. The ratio is bbox-over-rect, which is the scale whatever the font
+  // is currently set to, so there is no feedback loop.
+  const axRef = useRef(null)
+  const [axK, setAxK] = useState(1)
+  useEffect(() => {
+    const el = axRef.current
+    if (!el) return
+    const read = () => {
+      try {
+        const b = el.getBBox(), r = el.getBoundingClientRect()
+        if (b.width > 1 && r.width > 1) {
+          const k = b.width / r.width
+          setAxK(p => (Math.abs(p - k) > 0.02 ? k : p))
+        }
+      } catch {}
+    }
+    read()
+    if (typeof ResizeObserver === "undefined") return
+    const svg = el.ownerSVGElement
+    if (!svg) return
+    const ro = new ResizeObserver(read)
+    ro.observe(svg)
+    return () => ro.disconnect()
+  }, [])
+  const axFS = Math.max(fontSize, Math.min(fontSize * 2.2, 12 * axK))
   const line = dark ? "#5f574c" : "#b5aca1"
   const lab  = dark ? "#9e9080" : "#6b6258"
+  const rules = part !== "labels", nums = part !== "lines"
+  const halo = figHalo(bg || (dark ? "#110e06" : "#fdf8f0"))
   const fmt  = v => (Math.round(v * 100) / 100).toString().replace("-", "−")
   const stepX = niceStep(sx, minPx), stepY = niceStep(sy, minPx)
   const xs = [], ys = []
@@ -422,27 +757,32 @@ function Axes({ ox, oy, W, H, sx, sy, dark, xLabel = "x", yLabel = "y", minPx = 
   const leftOk  = ox > 24
   const belowOk = oy < H - (fontSize + 8)
   return (
-    <g aria-hidden="true" fontFamily="'DM Mono',monospace" fontSize={fontSize}>
-      {showX && <line x1={0} y1={oy} x2={W} y2={oy} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
-      {showY && <line x1={ox} y1={0} x2={ox} y2={H} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
-      {showX && xs.map(v => (
-        <g key={`x${v}`}>
-          <line x1={ox + v * sx} y1={oy - 3.5} x2={ox + v * sx} y2={oy + 3.5} stroke={line} strokeWidth={1.1}/>
-          <text x={ox + v * sx} y={belowOk ? oy + fontSize + 4 : oy - 6} textAnchor="middle" fill={lab} opacity={0.9}>{fmt(v)}</text>
-        </g>
+    <g ref={axRef} aria-hidden="true" fontFamily="'DM Mono',monospace" fontSize={axFS}>
+      {rules && showX && <line x1={0} y1={oy} x2={W} y2={oy} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
+      {rules && showY && <line x1={ox} y1={0} x2={ox} y2={H} stroke={line} strokeWidth={1.1} opacity={0.75}/>}
+      {rules && showX && xs.map(v => (
+        <line key={`xt${v}`} x1={ox + v * sx} y1={oy - 3.5} x2={ox + v * sx} y2={oy + 3.5} stroke={line} strokeWidth={1.1}/>
       ))}
-      {showY && ys.map(v => (
-        <g key={`y${v}`}>
-          <line x1={ox - 3.5} y1={oy - v * sy} x2={ox + 3.5} y2={oy - v * sy} stroke={line} strokeWidth={1.1}/>
-          <text x={leftOk ? ox - 6 : ox + 6} y={oy - v * sy + fontSize * 0.36}
-            textAnchor={leftOk ? "end" : "start"} fill={lab} opacity={0.9}>{fmt(v)}</text>
-        </g>
+      {rules && showY && ys.map(v => (
+        <line key={`yt${v}`} x1={ox - 3.5} y1={oy - v * sy} x2={ox + 3.5} y2={oy - v * sy} stroke={line} strokeWidth={1.1}/>
       ))}
-      {showX && showY && leftOk && belowOk && (
-        <text x={ox - 6} y={oy + fontSize + 4} textAnchor="end" fill={lab} opacity={0.75}>0</text>
+      {nums && showX && xs.map(v => (
+        <text {...halo} key={`x${v}`} x={ox + v * sx} y={belowOk ? oy + fontSize + 4 : oy - 6} textAnchor="middle" fill={lab} opacity={0.9}>{fmt(v)}</text>
+      ))}
+      {nums && showY && ys.map(v => (
+        <text {...halo} key={`y${v}`} x={leftOk ? ox - 6 : ox + 6} y={oy - v * sy + fontSize * 0.36}
+          textAnchor={leftOk ? "end" : "start"} fill={lab} opacity={0.9}>{fmt(v)}</text>
+      ))}
+      {nums && showX && showY && leftOk && belowOk && (
+        <text {...halo} x={ox - 6} y={oy + fontSize + 4} textAnchor="end" fill={lab} opacity={0.75}>0</text>
       )}
-      {showX && <text x={W - 3} y={oy - 6} textAnchor="end" fill={lab} opacity={0.75} fontStyle="italic">{xLabel}</text>}
-      {showY && <text x={ox + 6} y={fontSize + 1} textAnchor="start" fill={lab} opacity={0.75} fontStyle="italic">{yLabel}</text>}
+      {/* The axis letter sits above the axis at its right end, which is
+          also where the LAST number goes whenever there is no room for
+          the numbers below the axis: on Logarithms#9 the "10" and the
+          "t" printed as one word. When the numbers come up, the letter
+          goes up a line further. */}
+      {nums && showX && <text {...halo} x={W - 3} y={belowOk ? oy - 6 : oy - fontSize - 11} textAnchor="end" fill={lab} opacity={0.75} fontStyle="italic">{xLabel}</text>}
+      {nums && showY && <text {...halo} x={ox + 6} y={fontSize + 1} textAnchor="start" fill={lab} opacity={0.75} fontStyle="italic">{yLabel}</text>}
     </g>
   )
 }
@@ -456,8 +796,8 @@ function ActionPill({dark,col,icon="↔",children,center=true,axis="x"}){
   const anim = axis==="y" ? {y:[0,4,0]} : axis==="in" ? {scale:[1,0.78,1]} : {x:[0,5,0]}
   return <div style={{display:"flex",justifyContent:center?"center":"flex-start",marginBottom:"0.75rem"}}>
     <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
-      fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-      letterSpacing:"0.08em",textTransform:"uppercase",color:c,
+      fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+      letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(c, dark),
       background:dark?`${c}22`:`${c}12`,border:`1.5px solid ${c}`,
       borderRadius:20,padding:"0.42rem 1rem"}}>
       <motion.span animate={anim} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
@@ -473,17 +813,28 @@ function ActionPill({dark,col,icon="↔",children,center=true,axis="x"}){
 // splitting.
 function LiveStat({dark,col,label,value,sub}){
   const pal=P(dark)
-  return <div style={{borderRadius:12,padding:"0.6rem 0.7rem",textAlign:"center",
-    border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
-    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2}}>{label}</div>
+  return <div style={{borderRadius:12,padding:"0.6rem 0.7rem",textAlign:"center",minWidth:0,
+    overflowWrap:"anywhere",border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
+    {/* THE LABEL AND THE NUMERAL BOTH HAVE TO SURVIVE A THREE-CARD ROW.
+        Three of these side by side on a 390px phone leave 104px of card, and
+        26px of that is padding and border. Measured there, the 1.12rem label
+        "|f(x) - 3|" needed 107px and broke after the minus, and the 1.9rem
+        numeral "0.0400" broke INSIDE the number, which overflowWrap below
+        permits: a four-decimal readout split across two lines is unreadable
+        as a quantity, which is the one job it has. Both now scale with the
+        viewport down to a floor and keep the size they always had on a wide
+        screen. The numeral additionally refuses to break at all, since it has
+        no word boundary worth breaking at. The label keeps its wrap, because
+        "epsilon you demand" is two words and SHOULD go on two lines. */}
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem, 3.4vw, 1.12rem)",
+      color:pal.ink2}}>{label}</div>
     <motion.div key={String(value)} initial={{scale:1.3}} animate={{scale:1}}
       transition={{type:"spring",stiffness:420,damping:17}}
-      style={{fontFamily:"'DM Mono',monospace",fontSize:"1.9rem",fontWeight:800,
-        color:col,lineHeight:1.15}}>{value}</motion.div>
-    {sub&&<div style={{fontSize:"1rem",color:pal.ink2,lineHeight:1.4}}>{sub}</div>}
+      style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.2rem, 5.4vw, 1.9rem)",fontWeight:800,
+        whiteSpace:"nowrap",color:TXT(col, dark),lineHeight:1.15}}>{value}</motion.div>
+    {sub&&<div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>{sub}</div>}
   </div>
 }
-
 
 // The closed hint button carries a slow looping pulse-ring, the cue that
 // reads as "there is something here", plus a periodic wiggle on the bulb, and
@@ -492,12 +843,25 @@ function LiveStat({dark,col,label,value,sub}){
 
 // Four hues that identify the four option slots in a challenge, so A, B, C
 // and D are told apart by colour and not only by a letter. They are
-// deliberately NOT the palette's sage or the wrong-answer red: those two mean
+// deliberately NOT the palette’s sage or the wrong-answer red: those two mean
 // "correct" and "incorrect" everywhere in this app, and an option must not
 // look like it is already telling you the answer before you have picked it.
 const OPT_HUES=(dark)=>dark
   ? ["#d4703a","#5b8fb9","#b89848","#8f6bb0"]
+
   : ["#c8602a","#3f7296","#a8893e","#75579b"]
+
+// The same four identities, deepened just enough to be legible AS TEXT on
+// their own 12% tint. Measured across 195 slides: the raw hues give 3.27,
+// 4.11, 2.74 and 4.61 against that tint, so three of the four option letters
+// sat under the bar and the gold one was badly under. Fills, borders and
+// glows keep the raw hues, so no option changes colour; only its letter does.
+// The option letter sits in a chip washed with its own hue at 12%, not on the
+// card, so these are measured against that chip and not against the page.
+// Three of the dark four were a tenth or two short of 4.5 there.
+const OPT_HUES_T = (dark) => dark
+  ? ["#d67744","#6093bc","#b89848","#a27dc4"]
+  : ["#a24e22","#3b6a8c","#7b642d","#75579b"]
 
 // ── EXPLANATION KIT ───────────────────────────────────
 // An `explanation` that is always ONE paragraph gives every explanation in
@@ -510,24 +874,36 @@ const OPT_HUES=(dark)=>dark
 //   ExSteps    an argument that has to be walked in order
 //   ExFormula  the one expression the whole thing reduces to
 //   ExNote     the aside, the trap, the "watch out"
-export function ExFacts({dark,items=[],accent}){
-  const pal=P(dark)
-  const col=accent||pal.sand
-  return<div style={{display:"grid",gap:"0.6rem",marginTop:"0.2rem",
-    gridTemplateColumns:`repeat(auto-fit,minmax(${items.length>2?150:200}px,1fr))`}}>
-    {items.map((it,i)=>{
-      const c=it.color||col
-      return<motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
-        transition={{delay:0.1+i*0.11,type:"spring",stiffness:300,damping:24}}
-        style={{borderRadius:14,padding:"0.75rem 0.85rem 0.85rem",
-          border:`1.5px solid ${c}4d`,background:dark?`${c}14`:`${c}0d`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-          color:c,lineHeight:1.1,marginBottom:"0.3rem"}}>{it.term}</div>
-        <div style={{fontSize:"1.22rem",color:pal.ink,fontWeight:700,lineHeight:1.35}}>{it.does}</div>
-        {it.note&&<div style={{fontSize:"1.1rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.3rem"}}>{it.note}</div>}
-      </motion.div>
-    })}
-  </div>
+export function ExFacts({ dark, items = [], accent }) {
+  const pal = P(dark)
+  const col = accent || pal.sand
+  // One reading per line, each a sentence that begins at its own term.
+  // This was a grid of cards holding a term, a verb phrase and a trailing
+  // grey fragment in three different sizes, which read as a summary table
+  // of everything that mattered rather than as somebody noticing
+  // something. `read` carries the whole clause now, so the term stays
+  // inside the sentence that gives it its meaning instead of being lifted
+  // out of it into a heading.
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"0.62rem", marginTop:"0.3rem" }}>
+      {items.map((it,i)=>{
+        const c = it.color || col
+        return (
+          <motion.div key={i} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+            transition={{delay:0.1+i*0.09,duration:0.3}}
+            style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start" }}>
+            <span aria-hidden="true" style={{ width:7, height:7, borderRadius:"50%",
+              background:c, flexShrink:0, marginTop:"0.64rem" }}/>
+            <span style={{ flex:1, minWidth:0, fontSize:"1.3rem", color:pal.ink, lineHeight:1.6 }}>
+              <span style={{ fontFamily:"'DM Mono',monospace", fontWeight:800, color:TXT(c, dark),
+                borderBottom:`2.5px solid ${c}61`, padding:"0 0.06em 0.06em" }}>{it.term}</span>{" "}
+              {it.read}
+            </span>
+          </motion.div>
+        )
+      })}
+    </div>
+  )
 }
 
 // No numbered boxes: the numeral carries nothing the order of the lines does
@@ -563,150 +939,173 @@ export function ExFormula({dark,formula,caption,accent}){
   const col=accent||pal.sand
   return<motion.div initial={{opacity:0,scale:0.96}} animate={{opacity:1,scale:1}}
     transition={{delay:0.18,type:"spring",stiffness:280,damping:22}}
-    style={{marginTop:"0.75rem",borderRadius:14,overflow:"hidden",border:`1.5px solid ${col}59`}}>
+    style={{marginTop:"0.75rem",borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}59`}}>
     <div style={{background:dark?`${col}20`:`${col}12`,padding:"0.85rem 1rem",textAlign:"center"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,
-        color:col,lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
+      {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
+        color:TXT(col, dark),lineHeight:1.2,letterSpacing:"0.01em"}}>{formula}</div>
     </div>
-    {caption&&<div style={{padding:"0.8rem 1rem",fontSize:"1.18rem",color:pal.ink2,lineHeight:1.6,
+    {caption&&<div style={{padding:"0.8rem 1rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,
       background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.55)"}}>{caption}</div>}
   </motion.div>
 }
 
+// THE ⚠️ COLUMN WENT, the same one that was squeezing Complex and Function.
+// These notes sit four boxes deep, inside the explanation panel inside the
+// question card inside a slide panel, so the glyph and its gap left the
+// words wrapping in a 199px column on a 430px screen. Combinatorics and
+// Systems put the accent bar in absolute position, where it costs the text
+// nothing, and a warning triangle was never carrying meaning the label was
+// not already carrying.
 export function ExNote({dark,children,accent,label="Watch out"}){
   const pal=P(dark)
   const col=accent||pal.warm
   return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
-    style={{marginTop:"0.85rem",display:"flex",gap:"0.7rem",alignItems:"flex-start",
-      borderRadius:12,padding:"0.8rem 1rem",borderLeft:`5px solid ${col}`,
-      background:dark?`${col}16`:`${col}0c`}}>
-    <span style={{fontSize:"1.2rem",lineHeight:1.4,flexShrink:0}}>⚠️</span>
-    <div style={{minWidth:0}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"0.25rem"}}>{label}</div>
-      <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
-    </div>
+    className="kaus-notex" style={{marginTop:"0.85rem",position:"relative",overflow:"hidden",
+      borderRadius:12,padding:"0.78rem 1rem 0.88rem 1.15rem",
+      border:`1px solid ${col}33`,
+      background:dark?`${col}16`:`${col}0d`}}>
+    <span aria-hidden="true" style={{position:"absolute",left:0,top:0,bottom:0,width:5,
+      background:col}}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark),
+      marginBottom:"0.3rem"}}>{label}</div>
+    <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62}}>{children}</div>
   </motion.div>
 }
 
-function HintButton({hint, dark, accent, onOpen}) {
+// THE HINT IS ONE READING WITH AN ORDER, NOT A LADDER OF STEPS.
+//
+// What stood here before: every sentence broken out as its own beat, each
+// with a dot of its own, strung on a vertical rail. Three sentences of
+// reasoning came out looking like three separate instructions to carry
+// out, which is not what a hint is. And when a question also carried a
+// coach tip, the tip and the hint were wrapped together in one JSX
+// fragment, which the splitter could not read at all, so those questions
+// got no order whatsoever: one grey block of four sentences.
+//
+// What stands here now: the way in comes first, set apart and in the
+// accent, and everything that follows from it reads underneath as ordinary
+// prose. The idea, then the mathematics the idea makes available. An order,
+// without the sentences being isolated from each other.
+function HintButton({hint, tip, dark, accent, onOpen}) {
   const pal = P(dark)
   const [shown, setShown] = useState(false)
-  if(!hint) return null
+  if (!hint && !tip) return null
   const col = accent || pal.sand
+  const ink = TXT(col, dark)
+  // A string arrives as its sentences, an array as its entries, and an
+  // entry that is itself a string still splits, so folding a tip in at the
+  // front costs the hint nothing.
+  const beats = h => (
+    h == null || h === false ? []
+    : Array.isArray(h) ? h.flatMap(x => beats(x))
+    : typeof h === "string" ? h.replace(/([.!?])\s+/g,"$1\u0000").split("\u0000").filter(Boolean)
+    : [h])
+  // The tip IS the idea, so the whole of it leads, however many sentences it
+  // runs to. Leading on its first sentence alone left three-word openings
+  // like "Do not solve anything." carrying the accent while the thought they
+  // belong to sat in the body underneath. With no tip the hint supplies its
+  // own opening and the rest follows it.
+  const tipParts = beats(tip)
+  const hintParts = beats(hint)
+  const lead = tipParts.length ? tipParts : hintParts.slice(0, 1)
+  const rest = tipParts.length ? hintParts : hintParts.slice(1)
+  const flow = xs => xs.map((part, i) => <span key={i}>{i ? " " : ""}{part}</span>)
   return (
     <div style={{marginBottom:"0.9rem"}}>
       {!shown ? (
-        <motion.button whileHover={{scale:1.05,y:-2}} whileTap={{scale:0.96}}
-          animate={{boxShadow:[`0 0 0 0 ${col}00`,`0 0 0 7px ${col}22`,`0 0 0 0 ${col}00`]}}
-          transition={{boxShadow:{duration:2.4,repeat:Infinity,ease:"easeInOut"}}}
-          onClick={()=>{setShown(true);onOpen&&onOpen()}}
-          style={{display:"flex",alignItems:"center",gap:"0.55rem",
-            background:dark?`${col}14`:`${col}0a`,cursor:"pointer",
-            border:`1.5px solid ${col}`,borderRadius:12,
-            padding:"0.6rem 1.15rem",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",
-            color:col,fontWeight:700,letterSpacing:"0.04em"}}>
-          <motion.span animate={{rotate:[0,-14,12,-8,0]}}
-            transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
-            style={{fontSize:"1.15rem",display:"inline-block"}}>💡</motion.span>
-          <span>Need a hint?</span>
+        // THE SAME SPECIES AS EVERY OTHER CONTROL IN THE APP. Two wrong
+        // answers came before this one: a lowercase monospace tag that read
+        // as marked-up text rather than a button, and then a full-width bar
+        // with a chevron that was neither a button nor a heading and had no
+        // colour of its own. Simone: "non ha un colore che lo faccia
+        // risaltare né lo stile che deve avere perché deve invogliare a
+        // premerlo, come lo hanno invece tasti tipo ← Chapters".
+        //
+        // So: BackPill’s shape exactly, which is the app’s one pressable
+        // capsule. Tinted fill, hairline border in the same hue, small caps
+        // in mono, a glyph that nudges on a slow loop, a soft shadow in the
+        // accent. Auto width, a notch larger than the back pill, and the
+        // label says what the press gives you rather than describing the
+        // reader’s state.
+        <motion.button whileHover={{y:-2,boxShadow:`0 8px 22px ${col}3d`}} whileTap={{scale:0.97}}
+          aria-expanded="false"
+          onClick={()=>{setShown(true);playSound("tick");onOpen&&onOpen()}}
+          style={{display:"inline-flex",alignItems:"center",gap:"0.55rem",
+            cursor:"pointer",textAlign:"left",
+            background:dark?`${col}24`:`${col}16`,
+            border:`1.5px solid ${col}99`,borderRadius:999,
+            padding:"0.6rem 1.25rem 0.6rem 1rem",color:ink,
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",
+            boxShadow:`0 3px 12px ${col}26`,transition:"box-shadow 0.2s"}}>
+          <motion.span aria-hidden="true"
+            animate={{rotate:[0,-12,10,-6,0]}}
+            transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
+            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
+          Give me a hint
         </motion.button>
       ) : (
-        <motion.div
-          initial={{opacity:0,y:-8,scale:0.94}}
-          animate={{opacity:1,y:0,scale:1}}
+        <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
           transition={{type:"spring",stiffness:300,damping:20}}>
-          <div style={{borderRadius:14,overflow:"hidden",
+          <div style={{borderRadius:12,overflow:"hidden",
             boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}>
-            <div style={{background:`linear-gradient(120deg, ${col}, ${col}bb)`,padding:"0.65rem 1.15rem",
-              display:"flex",alignItems:"center",gap:"0.6rem"}}>
+            <div style={{background:dark
+              ? `linear-gradient(120deg, ${col}, ${col}bb)`
+              // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
+              // page is LIGHTER than the accent, so the white "HINT" ran
+              // over a washed-out tail and measured 4.07:1, and 3.33:1 on
+              // the palest accent. Two solid stops, each walked down by
+              // whiteOn until white clears the bar, keep the run and lose
+              // the hole in it.
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,
+              padding:"0.65rem 1.15rem",display:"flex",alignItems:"center",gap:"0.6rem"}}>
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
-                style={{fontSize:"1.12rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",
-                color:"#fff",fontWeight:800,textTransform:"uppercase",
-                letterSpacing:"0.11em"}}>Hint</span>
+                style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
             </div>
-            {/* The hint body is the payload, so it gets the effort: the
-                body steps up to 1.25rem, a string hint arrives one sentence
-                at a time with a stagger instead of as a block, and any
-                <strong> an author wrote into a hint gets the tinted
-                monospace treatment the explanation panel already uses, so a
-                formula inside a hint reads as a formula. None of it requires
-                a call site to change. */}
-            <div className="hint-body" style={{background:dark?`${col}1c`:`${col}0d`,
+            <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
-              border:`1.5px solid ${col}`,borderTop:"none"}}>
+              borderRight:`1.5px solid ${col}`,borderBottom:`1.5px solid ${col}`,
+              borderLeft:`1.5px solid ${col}`,borderTop:"none"}}>
               <style>{`.hint-body strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
-              {/* Pi hands the hint over himself, and each sentence is a
-                  beat of its own, so a two-sentence hint reads as two moves
-                  that can be made. Pi is silent here on purpose: the text
-                  beside him IS the delivery, and a second voice over the
-                  challenge coach would be two Pis at once. */}
-              {/* The beats carry no numerals. A 0.72rem digit inside a 22px
-                  filled disc is too small to read comfortably and too heavy
-                  to ignore, so it does the worst of both: it pulls the eye
-                  off the sentence without being legible itself. It also
-                  carries no information, since two or three sentences read
-                  top to bottom are already in order.
-
-                  In its place, a thread: a hairline rail with a dot on each
-                  beat, the same sequence expressed by position instead of by
-                  notation. The last dot wears a soft ring, so the payoff line
-                  is marked as the landing point without a word. Each marker
-                  sits in a cell exactly one line-height tall and centres
-                  inside it, so it lands on the first line at any type size
-                  instead of being nudged there by a hand-tuned margin. */}
-              {(() => {
-                const parts = (Array.isArray(hint)
-                  ? hint
-                  : typeof hint === "string"
-                  ? hint.split(/(?<=[.!?])\s+/).filter(Boolean)
-                  : [hint])
-                const many = parts.length > 1
-                const LINE = "2.07rem"   // 1.23rem type at 1.68 line-height
-                return (
-                  <div style={{display:"flex",gap:"0.95rem",alignItems:"flex-start"}}>
-                    <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
-                      transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
-                      style={{flexShrink:0,marginTop:"-0.3rem"}}>
-                      <Coach mood="thinking" size={36} showBubble={false} autoSpeak={false} dark={dark}/>
-                    </motion.div>
-                    <div style={{flex:1,minWidth:0,position:"relative"}}>
-                      {many && (
-                        <motion.span aria-hidden="true"
-                          initial={{scaleY:0}} animate={{scaleY:1}}
-                          transition={{duration:0.5,delay:0.22,ease:"easeOut"}}
-                          style={{position:"absolute",left:5,width:2,borderRadius:2,
-                            top:`calc(${LINE} / 2)`,bottom:`calc(${LINE} / 2)`,
-                            background:col,opacity:0.3,transformOrigin:"top"}}/>
-                      )}
-                      {parts.map((part,i)=>{
-                        const lastOne = i === parts.length - 1
-                        return (
-                          <motion.div key={i}
-                            initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
-                            transition={{delay:0.24+i*0.24,type:"spring",stiffness:300,damping:24}}
-                            style={{display:"flex",gap:"0.8rem",alignItems:"flex-start",
-                              marginTop:i?"0.9rem":0}}>
-                            {many && (
-                              <span aria-hidden="true" style={{flexShrink:0,width:12,height:LINE,
-                                display:"flex",alignItems:"center",justifyContent:"center"}}>
-                                <span style={{width:lastOne?11:9,height:lastOne?11:9,borderRadius:"50%",
-                                  background:col,display:"block",
-                                  boxShadow:lastOne?`0 0 0 3.5px ${col}2e`:"none"}}/>
-                              </span>
-                            )}
-                            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.23rem",
-                              color:pal.ink,lineHeight:1.68,display:"block",flex:1,minWidth:0}}>{part}</span>
-                          </motion.div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })()}
+              {/* Pi hands the hint over and stays silent: the text beside him
+                  IS the delivery, and a second voice over the question coach
+                  would be two Pis at once. */}
+              {/* Pi stands beside the IDEA and nothing else. He used to own a
+                  column running the whole depth of the hint, which cost the
+                  working about fifty pixels of width at 430 and left him
+                  stranded at the top of six lines he was not next to. The
+                  lead is short, so the column costs it little, and the
+                  working underneath gets the full width of the card. */}
+              <div style={{display:"flex",gap:"0.85rem",alignItems:"flex-start"}}>
+                <motion.div initial={{opacity:0,scale:0.8,x:-8}} animate={{opacity:1,scale:1,x:0}}
+                  transition={{type:"spring",stiffness:320,damping:20,delay:0.1}}
+                  style={{flexShrink:0,marginTop:"-0.3rem"}}>
+                  <Coach mood="thinking" size={34} showBubble={false} autoSpeak={false} dark={dark}/>
+                </motion.div>
+                <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+                  transition={{delay:0.14,type:"spring",stiffness:300,damping:24}}
+                  style={{flex:1,minWidth:0,fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                    fontWeight:600,color:ink,lineHeight:1.62}}>
+                  {flow(lead)}
+                </motion.div>
+              </div>
+              {rest.length > 0 && (
+                <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
+                  transition={{delay:0.3,type:"spring",stiffness:300,damping:24}}
+                  style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                    lineHeight:1.68,marginTop:"0.85rem"}}>
+                  {flow(rest)}
+                </motion.div>
+              )}
             </div>
           </div>
         </motion.div>
@@ -739,6 +1138,18 @@ function record(id, meta){
   if (meta && meta.firstTry) t.first += 1
   if (meta && meta.usedHint) t.hints += 1
   t.tries += (meta && meta.tries) || 1
+  // ── AND THE REP LEAVES THE CHAPTER ───────────────────────────────────────
+  // Everything above this line has been running in all twenty-two chapters
+  // for rounds and the number went nowhere: SlideVerdict, the one thing that
+  // ever read SLIDE_TALLY, was neutered to `return null`, so every check a
+  // reader answered inside a slide was counted and thrown away when they left
+  // the chapter. The work was being done and not written down.
+  //
+  // One line, in the one function every check in this chapter already funnels
+  // through, so no question and no slide has to know the diary exists.
+  // trainingLog keeps counts and nothing else: not which question, not which
+  // answer, not which chapter.
+  try { noteRep({ firstTry: !!(meta && meta.firstTry) && !(meta && meta.usedHint) }) } catch {}
   fireTally()
 }
 function SlideScope({ id, children }){
@@ -762,156 +1173,52 @@ function useSlideTally(explicit){
   }
   return { id, onHint, mark }
 }
-// Reads its own slide's tally and says one true thing about it. Every branch
+// The keyed version, for a slide whose commit is not an MCQ: several
+// questions on one slide stay apart, and `final` is for a call that cannot
+// be taken again, which reports what happened rather than waiting for a
+// correct answer that cannot come.
+function useSlideTallies(){
+  const ctx = useContext(SlideCtx)
+  const st = useRef({})
+  const slot = (k) => st.current[k] || (st.current[k] = { t:0, h:false, d:false })
+  const hint = (k) => { slot(k).h = true }
+  const mark = (k, ok, final) => {
+    const e = slot(k)
+    if (e.d) return
+    e.t += 1
+    if (ok || final){ e.d = true; record(ctx, { firstTry: ok && e.t === 1, usedHint: e.h, tries: e.t }) }
+  }
+  return { mark, hint }
+}
+// Reads its own slide’s tally and says one true thing about it. Every branch
 // is a fact about what just happened; none of them is praise for its own
 // sake.
-function SlideVerdict({ dark, accent, id }){
-  const ctx = useContext(SlideCtx)
-  const key = id || ctx
-  const cur = SLIDE_TALLY[key]
-  const n = cur ? cur.n : 0
-  const [, bump] = useState(0)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const f = () => bump(x => x + 1)
-    TALLY_SUBS.add(f)
-    return () => { TALLY_SUBS.delete(f) }
-  }, [])
-  useEffect(() => {
-    if (!n){ setShown(false); return }
-    const r = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(r)
-  }, [n])
-  const pal = P(dark)
-  if (!cur || n === 0) return null
-  const ks = String(key)
-  // A stable pick, not a random one: the same slide always says the same
-  // thing, but two slides in a row never say it the same way.
-  let h = 0
-  for (let i = 0; i < ks.length; i++) h = (h * 31 + ks.charCodeAt(i)) % 9973
-  const one = (arr) => arr[h % arr.length]
-  const ring = [pal.warm, pal.sage, pal.sand].filter(Boolean)
-  const col = accent || ring[h % (ring.length || 1)] || pal.ink2
-  const first = cur.first, hints = cur.hints
-  const missed = n - first
-  const s = hints === 1 ? "" : "s"
-  let mood = "idle", line = null
-  if (n === 1 && first && !hints){
-    mood = "correct"
-    line = one([
-      <>First time, no hint. Nothing on this slide was new to you.</>,
-      <>One question, one answer, hint untouched. This slide asked you something you already had.</>,
-      <>Straight through. Worth noticing which slides cost you nothing, because those are the ones
-        you can move faster through next time.</>,
-    ])
-  } else if (n === 1 && first){
-    mood = "correct"
-    line = one([
-      <>Straight through, with the hint open. Asking what a question means is not the same as not
-        knowing the answer.</>,
-      <>Right first time, after reading the hint. The hint told you what was being asked. The
-        answer was still yours.</>,
-    ])
-  } else if (n === 1 && hints){
-    mood = "thinking"
-    line = one([
-      <>Hint open, and it still took {cur.tries === 2 ? "a second go" : cur.tries + " goes"}. That
-        is the most useful shape this can take: the hint was not the missing piece, so now you know
-        which step was.</>,
-      <>You read the hint and were still wrong first time, so the gap was not in the wording. It
-        was in the step underneath it, and you have just found out where.</>,
-    ])
-  } else if (n === 1){
-    mood = "thinking"
-    line = one([
-      <>You came back to it. Coming back is the part that counts: the answer you get after being
-        wrong is the only one you can be sure is yours.</>,
-      <>It took you more than one go, so this is the version of the slide you will still have next
-        week. The ones that go straight through are the ones that fade.</>,
-    ])
-  } else if (missed === 0 && hints === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time and you never opened a hint. This slide had nothing to teach you, which
-        is worth knowing before you spend an afternoon on the next one.</>,
-      <><b style={{ color: col }}>{n}</b> for {n}, no hints. Nothing here was new, so the useful
-        thing you just learned is that you can move quicker through this part than you thought.</>,
-      <>All {n} landed first time with the hints untouched. Take the free pass, and spend what you
-        saved on the slide that fights back.</>,
-    ])
-  } else if (missed === 0){
-    mood = "correct"
-    line = one([
-      <>All {n} first time, with {hints} hint{s} opened. Opening a hint is asking a question, and
-        asking a question is the entire activity here.</>,
-      <>{n} out of {n}, with {hints} hint{s} read along the way, and{" "}
-        {hints === 1 ? "it cost you nothing" : "not one of them cost you an attempt"}. A hint you
-        open before answering is a question you asked, not one you failed.</>,
-    ])
-  } else if (first === 0){
-    mood = "thinking"
-    line = one([
-      <>Not one of those {n} landed first time, and nothing has gone wrong. You have just found out
-        precisely which step you do not have yet, which is more than most people get out of an hour
-        of reading.</>,
-      <>{n} questions, {cur.tries} attempts in all, and not one of them went in first time. That is
-        not a bad slide. That is the slide where the thing you were missing finally showed
-        itself.</>,
-    ])
-  } else {
-    mood = "thinking"
-    line = one([
-      <><b style={{ color: col }}>{first}</b> of {n} first time. {missed === 1
-        ? <>The one you had to come back to is the one that will still be here next week, so it is
-            worth a second look before you move on.</>
-        : <>The {missed} you had to come back to are the ones that will still be here next week, so
-            they are the ones worth a second look before you move on.</>}</>,
-      <><b style={{ color: col }}>{first}</b> landed straight away and {missed} did not. The {missed === 1
-        ? "one that fought back is the only part" : "ones that fought back are the only part"} of
-        this slide worth re-reading.</>,
-    ])
-  }
-  return (
-    <div style={{ display:"flex", alignItems:"flex-start", gap:"0.85rem", flexWrap:"wrap",
-      margin:"1.1rem 0 0.2rem", padding:"0.9rem 1.05rem", borderRadius:15,
-      border:`1.5px solid ${col}55`, background: dark ? `${col}12` : `${col}0a`,
-      opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)",
-      transition:"opacity 0.45s ease, transform 0.45s ease" }}>
-      <div style={{ flexShrink:0, marginTop:"-0.2rem" }}>
-        <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark}/>
-      </div>
-      <div style={{ flex:"1 1 230px", minWidth:0 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", fontWeight:800,
-          letterSpacing:"0.16em", textTransform:"uppercase", color:col, marginBottom:"0.25rem" }}>
-          how that went
-        </div>
-        <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.65 }}>{line}</div>
-      </div>
-    </div>
-  )
+function SlideVerdict(){
+  // DRAWS NOTHING, DELIBERATELY. This card used to sit at the foot of
+  // every slide and remark on how the reader had done on it. Simone:
+  // "perche sono futili". It also broke this project's own rule that Pi
+  // teaches rather than comments, and it was spending the last word of
+  // all 196 slides doing it. It was first neutered to `return null` with
+  // the body left unreachable below; the body is now gone from all
+  // sixteen chapters that carried a copy. The tally machinery above is
+  // still live, because the slides still record their answers.
+  return null
 }
-
-
-
-
-
-// Every question goes through here, so the slide it sits on knows how it
-// went. The card itself is untouched: this only watches.
 function MCQ(props){
   const tally = useSlideTally(props.slide)
   const outer = props.onAnswer
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,wrongNote,wrongNotes,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
   const col=accent||pal.sand
   const[sel,setSel]=useState(null)
   const[shuffled]=useState(()=>{const idx=options.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]};return idx})
   const newCorrect=shuffled.indexOf(correct)
   const ok=sel===newCorrect
-  // Pi's reaction is computed once per pick and reused as both the visible
-  // header text and the embedded Coach's spoken message.
+  // Pi’s reaction is computed once per pick and reused as both the visible
+  // header text and the embedded Coach’s spoken message.
   const[reaction,setReaction]=useState("")
   // An anti-repeat ref born fresh inside each instance only ever stops ONE
   // question from repeating itself, never two siblings on one slide landing
@@ -922,10 +1229,30 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   const localWrongRef=useRef(-1)
   const correctMsgRef=sharedCorrectRef||localCorrectRef
   const wrongMsgRef=sharedWrongRef||localWrongRef
-  // A call site hands Pi a real `coachTip`: the rule that applies here, the
-  // trap, what to look at first. There is no pooled fallback, so no tip means
-  // no avatar. Nothing about the question is withheld from the reader while
-  // the bridge is speaking; the read renders with the ask.
+  // A prompt that carries its own set-up is split: the set-up becomes Pi’s
+  // line and the question stays as the ask. A prompt that is one bare
+  // question has no set-up of its own, and the hand-over written for it is
+  // exactly what Pi should be saying at that moment, so the bridge takes
+  // the bubble instead. `coachTip`, the rule that applies or the trap, now
+  // rides in with the hint under the options.
+  const _split = splitAsk(q, col)
+  const _setupReal = !!_split.setup && askText(_split.setup).trim().length >= 30
+  const setup = _setupReal ? _split.setup : (bridge || null)
+  const ask = _setupReal ? _split.ask : q
+  const spoken = [typeof setup === "string" ? setup : "", askText(q)]
+    .filter(Boolean).join(" ")
+  const piSprite = (size) => (
+    // THE CARD ALREADY SAYS THIS. `spoken` is the set-up and the question
+    // joined, and both are printed an inch away at reading size, so
+    // speaking them was the voice reading the page aloud more slowly than
+    // the reader does. Same rule as the slide bar: written, not spoken,
+    // with the speaker beside the question for anyone who wants it.
+    <span style={{display:"inline-flex",flexDirection:"column",alignItems:"center",gap:"0.1rem"}}>
+      <Coach mood="challenge" message={spoken} size={size} showBubble={false}
+        autoSpeak speakOnVisible dark={dark}/>
+      <SpeakThis text={spoken} mood="challenge" dark={dark} size={15}/>
+    </span>
+  )
   function choose(i){
     if(ok)return
     setSel(i)
@@ -938,43 +1265,61 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
   // with a corner glow, the question in a card of its own at 1.55rem, and the
   // options in a responsive grid with one hue per letter, dealt in one at a
   // time.
-  return<div style={{position:"relative",overflow:"hidden",borderRadius:20,
-    border:`2px solid ${col}4d`,padding:"1.25rem 1.35rem 1.35rem",marginTop:"1.2rem",
+  return<div className="kaus-challenge" style={{position:"relative",overflow:"hidden",borderRadius:20,
+    border:`2px solid ${col}4d`,padding:"1.25rem clamp(0.8rem, 3.6vw, 1.35rem) 1.35rem",marginTop:"1.2rem",
     background:dark?`linear-gradient(150deg, ${col}16, rgba(0,0,0,0.18) 62%)`
       :`linear-gradient(150deg, ${col}0f, rgba(255,255,255,0.7) 62%)`,
     boxShadow:dark?`0 10px 34px ${col}22`:`0 10px 30px ${col}1a`}}>
     <div aria-hidden="true" style={{position:"absolute",top:-70,right:-60,width:200,height:200,
       borderRadius:"50%",background:col,opacity:dark?0.14:0.09,filter:"blur(60px)",pointerEvents:"none"}}/>
-    {/* The hand-over from the lesson sits above the banner: it is about
-        the slide just read, so it comes before the challenge declares
-        itself. */}
-    <div style={{position:"relative"}}>
-      <CoachBridge dark={dark} bridge={bridge} answered={sel!==null}/>
-      <ChallengeBanner col={col} label={topic} dark={dark} flavour={flavour}/>
+    {/* A QUESTION IS A QUESTION AND A SET OF ANSWERS. EVERYTHING ELSE WENT.
+        What stood between the figure above and the options: a coach bubble
+        captioned "before you answer", a filled banner with an icon and a
+        flavour headline, a pill repeating the topic, an eyebrow reading
+        "The question", a SECOND coach reading the question underneath it,
+        a hint button above the options, and a rule saying "Pick one of 4".
+        Seven pieces of furniture, and by the time the reader had scrolled
+        past them the figure the question is ABOUT was off the top of the
+        screen. Combinatorics carries the ask and the answers and nothing
+        else, and this is that card: Pi small on the left reading the
+        question, the hand-over as his bubble, and the hint under the
+        options with `coachTip` riding in beside it. */}
+    <div style={{position:"relative",marginBottom:"1rem"}}>
+              {/* THE SET-UP IS PART OF THE QUESTION NOW, NOT A BUBBLE ABOVE IT.
+            It used to arrive as Pi with an avatar, a speech tail and a
+            "Coach Pi" label, which made one question look like two things
+            and put a hundred and thirty-nine of them across the project.
+            Simone: "vorrei cercare di togliere queste nuvolette dei messaggi
+            del coach prima di una domanda e invece compattarle insieme alla
+            domanda quando sono rilevanti, altrimenti eliminarle proprio."
+            Pi stays beside the ask itself, where he reads it aloud.
+
+            AND THEN IT WAS STILL A NOTE. The bubble went, but what
+            replaced it was greyed ink behind a coloured rule, which reads
+            as a margin annotation rather than as the opening line of the
+            ask: a small faded message, then the question under it. Simone:
+            "questa brutta composizione con un messaggino piccolo sopra e la
+            domanda appena sotto." It is now set in the same ink at the same
+            size as the question's own set-up, with nothing drawn around it,
+            which is exactly what AskBlock's `lead` does. One block, read
+            top to bottom, with no second voice in it. */}
+        {setup && <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>{setup}</div>}
+      {given && <div style={{marginBottom:"0.75rem"}}>
+        <Given given={given} col={col} dark={dark}/>
+      </div>}
+      <div style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
+        <span style={{flexShrink:0,marginTop:"0.1rem"}}>{piSprite(38)}</span>
+        <div style={{flex:1,minWidth:0,fontFamily:"'Fraunces',serif",
+          fontSize:"clamp(1.42rem,3.2vw,1.8rem)",
+          fontWeight:800,color:pal.ink,lineHeight:1.32,letterSpacing:"-0.012em",
+          overflowWrap:"anywhere",
+          paddingLeft:"0.8rem",borderLeft:`4px solid ${col}`}}>{ask}</div>
+      </div>
     </div>
-    {/* Pi's read belongs AFTER the question, never before it: a coach
-        talking about a question the reader has not met yet cannot be
-        understood. The line sits inside the card, in a block of its own. */}
-    <div style={{position:"relative",borderRadius:15,padding:"0.95rem 1.1rem",
-      border:`1.5px solid ${col}45`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.72)",
-      marginBottom:"1rem"}}>
-      <AskBlock node={q} col={col} dark={dark}/>
-      {/* Pi's read of the question, under the ask. Without this render
-          every `coachTip` written into the banks below would be stored,
-          passed down and shown to nobody. */}
-      <CoachRead tip={coachTip} answered={sel!==null} dark={dark} col={col} id="lim-mcq"/>
-    </div>
-    {hint&&<div style={{position:"relative"}}><HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/></div>}
-    <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.74rem",fontWeight:800,
-        letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
-      </span>
-      <span style={{flex:1,height:1,background:pal.bdr}}/>
-    </div>
-    {/* `minmax(255px,1fr)` has a hard 255px floor, so a grid with less
+    {/* `minmax(min(255px, 100%), 1fr)` has a hard 255px floor, so a grid with less
         than that to work with overflows its own track rather than shrinking.
-        Inside the arena's 1.35rem padding that happens on any phone narrower
+        Inside the arena’s 1.35rem padding that happens on any phone narrower
         than about 420px, and the arena sets overflow:hidden, so the
         right-hand edge of every option is quietly cut off instead of
         scrolling. min(100%,255px) keeps the 255px two-column threshold on
@@ -985,56 +1330,74 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
       {shuffled.map((origIdx,i)=>{
         const opt=options[origIdx]
         const hue=OPT_HUES(dark)[i%4]
+          const hueT=OPT_HUES_T(dark)[i%4]
         const isSelected=sel===i
         const isCorrectPick=isSelected&&ok
         const isWrongPick=isSelected&&!ok
-        const dimmed=sel!==null&&!isSelected&&!ok
+        const dimmed=ok&&!isSelected   // Dim only once the question is solved. Fading the alternatives after a wrong pick makes them look disabled exactly when the reader should be trying another one.
         let bg=dark?"rgba(255,255,255,0.03)":"#fff",brd=`${hue}55`,txt=pal.ink,fw=600,sh="none"
         if(isCorrectPick){bg=dark?"rgba(45,90,78,0.24)":"rgba(45,90,78,0.1)";brd="#2D5A4E";txt=pal.sage;fw=800;sh="0 6px 20px rgba(45,90,78,0.28)"}
-        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.08)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
+        if(isWrongPick){bg=dark?"rgba(163,45,45,0.22)":"rgba(163,45,45,0.11)";brd="#A32D2D";txt="#A32D2D";sh="0 6px 20px rgba(163,45,45,0.22)"}
         return<motion.button key={i}
           initial={{opacity:0,y:14,scale:0.97}}
           animate={isWrongPick?{opacity:1,y:0,scale:1,x:[0,-7,7,-5,5,0]}:{opacity:dimmed?0.55:1,y:0,scale:1,x:0}}
           transition={isWrongPick?{x:{duration:0.42}}:{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}} whileTap={!ok?{scale:0.975}:{}}
           onClick={()=>choose(i)}
-          style={{padding:"0.95rem 1.05rem",borderRadius:15,border:`2px solid ${brd}`,textAlign:"left",
-            fontFamily:"'Fraunces',serif",fontSize:"1.18rem",lineHeight:1.4,cursor:ok?"default":"pointer",
-            background:bg,color:txt,fontWeight:fw,display:"flex",alignItems:"center",gap:"0.8rem",
+          style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",
+            fontFamily:"'Fraunces',serif",fontSize:"1.3rem",lineHeight:1.4,cursor:ok?"default":"pointer",
+            background:bg,color:TXT(txt, dark),fontWeight:fw,display:"flex",alignItems:"center",gap:"0.8rem",
             width:"100%",boxShadow:sh}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",width:36,height:36,flexShrink:0,
+          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",width:"clamp(30px, 8.4vw, 36px)",height:"clamp(30px, 8.4vw, 36px)",flexShrink:0,
             fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",borderRadius:12,
             background:isCorrectPick?"#2D5A4E":isWrongPick?"#A32D2D":`${hue}1f`,
             border:`1.5px solid ${isCorrectPick?"#2D5A4E":isWrongPick?"#A32D2D":`${hue}80`}`,
-            color:(isCorrectPick||isWrongPick)?"#fff":hue}}>
+            color:TXT((isCorrectPick||isWrongPick)?"#fff":hueT, dark)}}>
             {isCorrectPick?"✓":isWrongPick?"✗":String.fromCharCode(65+i)}
           </span>
           <span style={{minWidth:0}}>{opt}</span>
         </motion.button>
       })}
     </div>
+    {(hint||coachTip)&&<div style={{position:"relative",marginTop:"0.85rem"}}>
+      <HintButton dark={dark} accent={col} onOpen={onHintOpen}
+        hint={hint} tip={coachTip}/>
+    </div>}
     {sel!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
       transition={{type:ok?"spring":"tween",stiffness:350,duration:0.35}}
-      style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:14,
-        background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.08)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)"),
+      className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
+        background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
         <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
-      {/* The worked explanation shows on a wrong pick too, since the
-          question never locks and can be answered again; both branches go
-          through the same labeled, highlighted panel. The takeaway does not
-          wait for a correct pick either: somebody who has just got it wrong
-          is exactly the reader who needs the point stated outright before
-          the working explains where it comes from. */}
-      <ExplainPanel dark={dark} col={ok?pal.sage:"#A32D2D"} takeaway={takeaway}>{explanation}</ExplainPanel>
+      {/* THE WORKING AND THE TAKEAWAY WAIT FOR A CORRECT PICK. They used
+          to show on a wrong one as well, on the argument that the reader
+          who got it wrong is the one who needs the point most. In practice
+          it hands over the answer and the lesson on the first wrong click,
+          and the question stops being a question: there is nothing left to
+          go back and work out. A wrong pick gets the one sentence that
+          says where THAT answer went, and the card stays open. Same shape
+          as Systems, Inequalities and Combinatorics. */}
+      {ok ? (
+        <ExplainPanel dark={dark} col={pal.sage} takeaway={takeaway}>{explanation}</ExplainPanel>
+      ) : (
+        <>
+          {/* `sel` is the position ON SCREEN after the deal, so it has to be
+              mapped back through the order before it can index a
+              source-ordered list. */}
+          <WrongNote dark={dark}>
+            {(wrongNotes && sel!==null && wrongNotes[shuffled[sel]]) || wrongNote}
+          </WrongNote>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>
+            Card is still open. Go again.
+          </div>
+        </>
+      )}
     </motion.div>}
   </div>
 }
-
-
-
 
 // ── Small helper used only by Lim_S0's zoom hero: draws the same line-with-a-
 // hole near a target point, but cropped to a shrinking window around it, so
@@ -1042,18 +1405,41 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
 // than three unrelated pictures. ──────────────────────────────────────────
 // The pane draws itself from `accent` and two literal backgrounds, so it
 // takes no palette argument.
-function ZoomPane({dark, halfWidth, size, accent, pulse}) {
+function ZoomPane({dark, halfWidth, size, accent, pulse, step=0}) {
   const W = 100, H = 100
   // A gentle straight run through the target, deliberately NOT the
   // (x²-4)/(x-2) example S1 explores in depth, so nothing here previews it.
-  const L = 50 // target height in pixel space, fixed as the zoom tightens
-  const scale = 34 / halfWidth // magnify more as the window narrows
-  const seg = (fromX, toX) => {
+  // THE THREE PANES USED TO BE THE SAME DRAWING.
+  //
+  // The old code plotted x over ±halfWidth·k and scaled by 34/halfWidth, so
+  // halfWidth cancelled out of both coordinates and all three panes emitted
+  // byte-identical point lists. Only the container shrank. Meanwhile the
+  // captions claimed the curve straightens and the hole comes to fill the
+  // window, neither of which the drawing did: it was already straight in
+  // the first pane and the circle held the same tenth of the viewBox in all
+  // three. A figure on the opening slide was asserting the whole idea of
+  // the module and showing none of it.
+  //
+  // Now the pane really is a window onto one fixed curve. Writing the
+  // position in the window as u = x/halfWidth, a curve y = m·x + c·x² maps
+  // to m·u + c·halfWidth·u² in pixels: the straight part keeps the same
+  // apparent slope at every zoom, exactly as a real zoom does, and the bend
+  // carries a factor of halfWidth, so it flattens as the crop tightens.
+  // That is the whole claim of the slide, drawn.
+  const L = 50            // the target height, fixed as the zoom tightens
+  const S = 34            // half the drawable width, in viewBox units
+  const BEND = 0.075      // curvature of the real curve, in maths units
+  // The hole grows as the crop tightens, because it is a fixed feature of
+  // the curve seen through a narrower window.
+  const r = Math.min(16, 5 * Math.pow(9 / halfWidth, 0.55))
+  // Where each arm has to stop so it never runs underneath the hole.
+  const inner = r / S + 0.07
+  const seg = (fromU, toU) => {
     const pts = []
-    for (let i = 0; i <= 10; i++) {
-      const x = fromX + (toX - fromX) * (i / 10)
-      const y = L - x * scale * 0.6
-      pts.push(`${(W / 2 + x * scale).toFixed(1)},${y.toFixed(1)}`)
+    for (let i = 0; i <= 14; i++) {
+      const u = fromU + (toU - fromU) * (i / 14)
+      const y = L - S * (0.6 * u + BEND * halfWidth * u * u)
+      pts.push(`${(W / 2 + u * S).toFixed(1)},${y.toFixed(1)}`)
     }
     return pts.join(" ")
   }
@@ -1067,16 +1453,28 @@ function ZoomPane({dark, halfWidth, size, accent, pulse}) {
         border: `2px solid ${accent}80`,
         boxShadow: pulse ? `0 0 0 6px ${accent}20, 0 8px 24px rgba(0,0,0,0.25)` : `0 4px 16px rgba(0,0,0,0.15)`,
         flexShrink: 0, overflow: "hidden" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ display: "block" }}>
+      {/* Three panes of one dive, and the three captions under them are
+          about speedometers, smooth curves and arrows: not one of them says
+          what is actually drawn. Each pane names its own crop and the one
+          detail that survives every crop, the hollow circle, because the
+          whole slide is the difference between approached and reached and
+          that circle is where the difference lives. */}
+      <svg role="img" aria-label={
+          step===0
+            ? "A round window on a curve that dips and then climbs away to the upper right, with a small hollow circle sitting on it at the centre: one point of the curve is missing. This is the widest view."
+            : step===1
+            ? "The same missing point, in a window cropped several times tighter. The bend has mostly gone and the curve now looks almost straight, while the hollow circle has grown as the crop closed in."
+            : "Tighter again. The curve is indistinguishable from a straight line and the hollow circle is large in the frame. The curve arrives at it from both sides and the circle is still empty: nothing has been reached."}
+        viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ display: "block" }}>
         {/* faint crosshair on the target, present at every zoom level */}
         <line x1={W / 2} y1={0} x2={W / 2} y2={H} stroke={accent} strokeWidth={0.6} strokeDasharray="3,3" opacity={0.35} />
         <line x1={0} y1={L} x2={W} y2={L} stroke={accent} strokeWidth={0.6} strokeDasharray="3,3" opacity={0.35} />
         {/* the run approaching from the left and from the right, never
             touching the middle */}
-        <polyline points={seg(-halfWidth * 0.94, -halfWidth * 0.1)} fill="none" stroke={accent} strokeWidth={3.4} strokeLinecap="round" />
-        <polyline points={seg(halfWidth * 0.1, halfWidth * 0.94)} fill="none" stroke={accent} strokeWidth={3.4} strokeLinecap="round" />
+        <polyline points={seg(-0.97, -inner)} fill="none" stroke={accent} strokeWidth={3.4} strokeLinecap="round" />
+        <polyline points={seg(inner, 0.97)} fill="none" stroke={accent} strokeWidth={3.4} strokeLinecap="round" />
         {/* the open circle: approached is not the same as reached */}
-        <motion.circle cx={W / 2} cy={L} r={5} fill={dark ? "#12100c" : "#fdfcf7"} stroke={accent} strokeWidth={2.6}
+        <motion.circle cx={W / 2} cy={L} r={r} fill={dark ? "#12100c" : "#fdfcf7"} stroke={accent} strokeWidth={2.6}
           animate={pulse ? { scale: [1, 1.22, 1] } : {}} transition={pulse ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : {}} />
       </svg>
     </motion.div>
@@ -1092,18 +1490,27 @@ function ZoomPane({dark, halfWidth, size, accent, pulse}) {
 // rows.
 function Lim_S0({next, dark}) {
   const pal = P(dark)
+  // THE SLIDE IS CALLED "ZOOM IN, THEN ZOOM IN AGAIN", AND NOBODY COULD.
+  // It drew three fixed panes of a dive somebody else had already taken,
+  // and ended on a promise that every rule ahead gets derived by moving
+  // something. Measured across the chapters, this was one of three that
+  // opened with nothing on the slide to move. One window now, and the
+  // reader takes the dive: the straight part keeps its slope, the bend
+  // flattens, and the hole opens wider the tighter the crop, which is the
+  // entire claim of the module happening under their own hand.
+  // Logarithmic, because a linear zoom spends four fifths of its travel in
+  // the first two percent of the interesting range.
+  const [zoom, setZoom] = useState(0)          // 0 far out, 100 right in
+  const HW_FAR = 12, HW_NEAR = 0.3
+  const hw = HW_FAR * Math.pow(HW_NEAR / HW_FAR, zoom / 100)
+  const stage = hw > 5 ? 0 : hw > 1.5 ? 1 : 2
   const STAGES = [
-    { icon:"🚗", label:"A speedometer's instant reading", half:9,
-      caption:"From far out, \"how fast right now\" is not a question you can answer. All you can clock is speed over a stretch of road." },
+    { icon:"🚗", label:"A speedometer’s instant reading", half:9,
+      caption:"From far out, “how fast right now” is not a question you can answer. All you can clock is speed over a stretch of road." },
     { icon:"🔍", label:"Zooming into any smooth curve", half:3,
       caption:"Zoom in and the wandering stops mattering. Every smooth curve starts looking straight, given a tight enough crop." },
     { icon:"🎯", label:"An arrow closing on a target", half:0.7,
-      caption:"Close enough and the target fills the frame. Closer and arrived are still two different claims, and that gap is the whole subject." },
-  ]
-  const NEXT_UP = [
-    { icon:"🧰", text:"The four moves that solve almost any limit" },
-    { icon:"↔️", text:"Why two ways into the same point can disagree" },
-    { icon:"📐", text:"The definition that finally made all of this airtight" },
+      caption:"Close enough and the target fills the frame. Closer and arrived are still two different claims." },
   ]
   return <>
     <SlideIntro dark={dark} beats={[
@@ -1112,69 +1519,127 @@ function Lim_S0({next, dark}) {
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.sand} center>Before we touch anything</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:800,letterSpacing:"-0.015em",
+      <SlideEyebrow dark={dark} color={pal.sand} center>Zoom in, then zoom in again</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.2,marginBottom:"1.1rem",textAlign:"center"}}>
-        What does "approaching" even mean?
+        What does “approaching” even mean?
       </div>
     </motion.div>
 
     {/* The zoom itself: three panes of the SAME point, each a tighter crop
         than the last, connected by a receding line so the eye reads it as
         one continuous dive rather than three separate pictures. */}
-    <div style={{display:"flex",alignItems:"center",justifyContent:"center",
-      gap:"0.4rem",flexWrap:"wrap",marginBottom:"0.4rem"}}>
-      {STAGES.map((s,i)=>(
-        <React.Fragment key={s.label}>
-          <ZoomPane dark={dark} halfWidth={s.half}
-            size={i===0?128:i===1?96:72}
-            accent={i===0?pal.sand:i===1?pal.sage:pal.warm}
-            pulse={i===STAGES.length-1}/>
-          {i<STAGES.length-1 && (
-            <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.3+i*0.2}}
-              style={{fontSize:"1.4rem",color:pal.ink2,flexShrink:0}}>›</motion.div>
-          )}
-        </React.Fragment>
-      ))}
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",
+      gap:"0.9rem",marginBottom:"0.9rem"}}>
+      <ZoomPane dark={dark} halfWidth={hw} step={stage} size={196}
+        accent={[pal.sand,pal.sage,pal.warm][stage]} pulse={stage===2}/>
+
+      <div style={{display:"flex",alignItems:"center",gap:"0.9rem",
+        width:"100%",maxWidth:340}}>
+        <label htmlFor="lim-zoom" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
+          fontWeight:800,letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+          whiteSpace:"nowrap"}}>
+          zoom in
+        </label>
+        <input id="lim-zoom" type="range" min={0} max={100} step={1} value={zoom}
+          onChange={e=>setZoom(Number(e.target.value))}
+          aria-label="How far into the curve you are looking"
+          aria-valuetext={`${hw.toFixed(2)} wide`}
+          style={{height:44,flex:1,minWidth:0,accentColor:TXT(pal.warm,dark),cursor:"pointer"}}/>
+      </div>
+
+      <div role="status" aria-live="polite"
+        style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,textAlign:"center",
+          maxWidth:"44ch",minHeight:"3.2em"}}>
+        {zoom===0
+          ? <>Take it in. The curve bends, and there is a hole in it you can barely see.
+              Now crop in on that hole.</>
+          : stage===0
+            ? <>Still bending. From out here the hole is a speck and the curve is clearly
+                not a line.</>
+            : stage===1
+              ? <>The bend is going. Same curve, same hole, tighter window, and nothing
+                  about the curve has changed except how much of it you are looking at.</>
+              : <>Straight, near enough, and the hole is wide open.{" "}
+                  <strong style={{color:pal.warmT}}>Keep going and it never fills in.</strong>{" "}
+                  That gap, which you cannot close by looking harder, is the whole subject.</>}
+      </div>
     </div>
 
-    {/* Each stage's grounding and its slice of the idea, stacked by zoom
-        depth instead of laid out as a flat row of identical cards. */}
+    {/* Each stage’s grounding and its slice of the idea.
+
+        THE STAIRCASE IS GONE. Each of these three rows used to be indented
+        1.1rem further than the one above it, to echo the zoom. Two things
+        wrong with that. The three analogies are peers, one idea told three
+        ways, and a stepped indent is the notation for a hierarchy, so the
+        page was saying something about them that is not true. And the
+        third row paid 2.2rem of its line width for it on a 430px screen,
+        which is where the wrapping was already tightest. The dive is drawn
+        by the panes above, which shrink from 128px to 72px, and carried
+        here by the three hues; it does not need saying a third time at the
+        cost of the text. */}
     <div style={{display:"flex",flexDirection:"column",gap:"0.6rem",marginBottom:"1.1rem"}}>
       {STAGES.map((s,i)=>(
         <motion.div key={s.label} initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}}
           transition={{delay:0.45+i*0.15}}
           style={{display:"flex",alignItems:"flex-start",gap:"0.8rem",
-            paddingLeft:`${i*1.1}rem`}}>
+            paddingLeft:"0.85rem",
+            // The row you are standing in is the lit one. Without this the
+            // list is three equal claims beside a window that is showing
+            // exactly one of them.
+            opacity: zoom>0 && stage!==i ? 0.45 : 1,
+            transition:"opacity 0.25s",
+            borderLeft:`4px solid ${[pal.sand,pal.sage,pal.warm][i]}`}}>
+          {/* An emoji was the only thing telling these three rows apart.
+              Each one now carries the hue of the zoom pane it belongs to,
+              so the list reads as the same dive the panes above drew. */}
           <div style={{fontSize:"1.5rem",flexShrink:0,marginTop:"0.05rem"}}>{s.icon}</div>
           <div>
-            <div style={{fontSize:"1.18rem",color:pal.ink,fontWeight:700,marginBottom:"0.15rem"}}>{s.label}</div>
-            <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>{s.caption}</div>
+            <div style={{fontSize:"1.3rem",color:TXT([pal.sand,pal.sage,pal.warm][i], dark),
+              fontWeight:800,marginBottom:"0.15rem"}}>{s.label}</div>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{s.caption}</div>
           </div>
         </motion.div>
       ))}
     </div>
 
-    {/* The reveal, where the zoom lands: the definition made vivid right
-        where the eye has just arrived, instead of in a separate big card. */}
-    <motion.div initial={{opacity:0,scale:0.94}} animate={{opacity:1,scale:1}}
-      transition={{delay:0.95,type:"spring",stiffness:240}}
-      style={{textAlign:"center",padding:"1.3rem 1.2rem",borderRadius:18,marginBottom:"1.2rem",
-        background:dark?`linear-gradient(135deg, ${pal.warm}20 0%, #1a1510 70%)`:`linear-gradient(135deg, ${pal.warm}14 0%, #fffdf8 70%)`,
-        border:`2px solid ${pal.warm}60`}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.5rem",color:pal.ink,fontWeight:700,letterSpacing:"-0.02em",lineHeight:1.15}}>
-        <span style={{color:pal.warmT}}>lim</span> f(x) = L
-      </div>
-      {/* "x -> a" is not a caption under the hero, it is half of the
-          notation the hero states: which point the limit is taken at. At
-          1.05rem beside a 2.5rem lim it reads as a footnote to itself. */}
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:pal.warmT,fontWeight:700,marginTop:"0.45rem",letterSpacing:"0.06em"}}>
-        x → a
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginTop:"0.85rem"}}>
-        However far you zoom, the open circle never fills in.
-        <br/><strong style={{color:pal.warmT}}>Arbitrarily close, without arriving.</strong>
-      </div>
+    {/* THE HERO CARD THAT USED TO SIT HERE WAS SLIDE 1's HERO CARD. Both
+        slides printed lim f(x) = L over x → a inside a big accent panel,
+        and both asked the same question in their title: "What does
+        approaching even mean?" here, "Getting infinitely close without ever
+        arriving" there. Two covers for one chapter. The notation belongs on
+        the slide that then spends four thousand pixels using it, so this
+        one keeps the zoom and the one idea that is its own. */}
+    <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.5rem",
+      fontWeight:800,color:pal.ink,lineHeight:1.4,marginBottom:"1.2rem"}}>
+      However far you zoom, the open circle never fills in.
+      <br/><span style={{color:pal.warmT}}>Arbitrarily close, without arriving.</span>
+    </div>
+
+    {/* WHY ANY OF THIS IS NECESSARY, SAID ONCE, PROPERLY. The row above
+        names the speedometer in nine words and moves on. The reason a
+        reader should care is that the question the needle answers is
+        strictly impossible to answer, and nobody has ever told them. Four
+        sentences buy the whole chapter its motive, and they belong here,
+        straight after the hole that refuses to close. */}
+    <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.9}}
+      style={{marginBottom:"1.2rem"}}>
+      {/* THE CARD ABOVE ALREADY SET THE SPEEDOMETER UP ("from far out, how
+          fast right now is not a question you can answer"), and this opened
+          by setting it up again for two sentences before getting to the
+          part the card cannot carry, which is the 0 ÷ 0. Two paragraphs
+          became one by starting where the card stopped. */}
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>
+        Take the speedometer again. It is not merely hard, it is impossible as asked: speed is
+        distance divided by
+        time, but at a single instant no distance has passed and no time has passed either,
+        so the honest answer is{" "}
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:700}}>0 ÷ 0</span>,
+        which tells you nothing at all. What the needle really shows is the speed over a
+        stretch so short that making it shorter stops changing the answer: the instant is
+        never reached, it is approached until the difference stops mattering to anyone. That
+        manoeuvre has a name, and it is the only genuinely new idea in this chapter.
+      </p>
     </motion.div>
 
     {/* The load-bearing idea of this whole module is that the equals sign
@@ -1183,63 +1648,50 @@ function Lim_S0({next, dark}) {
         Saying that here, before a single technique, is what makes every
         later slide (one-sided limits, squeeze, the formal definition) read
         as one subject rather than a bag of tricks. */}
-    <KeyIdea dark={dark} col={pal.sand} kicker="The idea the whole module hangs on"
-      reach={<>Any time a quantity is described as "approaching", "in the long run", "instantaneous", or "in the limit". None of those are statements about a single value.</>}>
+    <KeyIdea dark={dark} col={pal.sand} kicker="The idea the whole chapter hangs on"
+      reach={<>Any time a quantity is described as <i>approaching</i>, <i>in the long run</i>, <i>instantaneous</i>, or <i>in the limit</i>. None of those are statements about a single value.</>}>
       That <span style={{color:pal.warmT}}>=</span> is not the equals sign of{" "}
-      <span style={{fontFamily:"'DM Mono',monospace",color:pal.ink2}}>f(2) = 4</span>.
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      {/* The whole sentence turns on this equals sign NOT being the one in a
+          limit, so the equation has to arrive whole rather than split over a
+          line end. */}
+      <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace",color:pal.ink2}}>f(2) = 4</span>.
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
-        It is shorthand for a promise about a <b style={{color:pal.sandT}}>gap</b>.
-        Name a margin, any margin, and the distance{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:700}}>|f(x) − L|</span>{" "}
-        can be forced under it by keeping x close enough to a.
+        {/* "Name a margin, any margin, and |f(x) − L| can be forced under
+            it by keeping x close enough to a" used to sit here. That IS the
+            ε-δ definition, and the last slide of the chapter spends itself
+            arriving at it. The first slide names the shape of the promise
+            and leaves the promise itself to be earned. */}
+        It is shorthand for a promise about a <b style={{color:pal.sandT}}>gap</b>: not that f
+        reaches L, but that the distance{" "}
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:700}}>|f(x) − L|</span>{" "}
+        can be made as small as anyone insists on.
         Every limit has an <b style={{color:pal.sandT}}>inequality</b> underneath it, never an equation.
       </div>
     </KeyIdea>
 
-    {/* What's coming, framed as further zooms rather than a row of cards */}
-    <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.1}}
-      style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",color:pal.sandT,
-        textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.6rem",textAlign:"center"}}>
-      Where this zoom goes next
-    </motion.div>
-    <div style={{display:"flex",flexDirection:"column",gap:"0",marginBottom:"1rem",
-      maxWidth:480,marginLeft:"auto",marginRight:"auto"}}>
-      {NEXT_UP.map((c,i)=>(
-        <motion.div key={i} initial={{opacity:0,x:10}} animate={{opacity:1,x:0}} transition={{delay:1.25+i*0.12}}
-          style={{display:"flex",alignItems:"center",gap:"0.9rem",padding:"0.6rem 0.2rem",
-            borderBottom:i<NEXT_UP.length-1?`1px dashed ${pal.bdr}`:"none"}}>
-          <div style={{width:26,height:26,borderRadius:"50%",flexShrink:0,
-            display:"flex",alignItems:"center",justifyContent:"center",
-            background:dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.04)",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",color:pal.sandT,fontWeight:700}}>{i+1}</div>
-          <div style={{fontSize:"1.4rem",flexShrink:0}}>{c.icon}</div>
-          <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.45}}>{c.text}</div>
-        </motion.div>
-      ))}
-    </div>
-
-    {/* The closing line carries the one thing that distinguishes this
-        module's approach, with the load-bearing half in the accent colour,
-        rather than being a flat italic aside. */}
-    <div style={{textAlign:"center",fontSize:"1.18rem",color:pal.ink2,
-      lineHeight:1.65,marginBottom:"0.5rem"}}>
-      Every rule ahead gets <b style={{color:pal.warmT}}>derived, not announced</b>:
-      you move something, the number moves with it, and the formula is the name of what you just watched.
-    </div>
-
-    <Next dark={dark} onClick={next}/>
+    {/* THE "WHERE THIS ZOOM GOES NEXT" LIST AND THE CLOSING LINE ARE
+        GONE. Three numbered rows naming the next three slides, the four
+        moves, one-sided limits, the formal definition, and then "Every
+        rule ahead gets derived, not announced: you move something, the
+        number moves with it, and the formula is the name of what you just
+        watched." A contents page, followed by the page praising its own
+        method. Neither makes the reader understand one more thing about
+        approaching, which is all this screen is for. */}
+    <Next dark={dark} onClick={next} label="What a limit actually claims →"/>
   </>
 }
 
 // ── S1: What is a limit ───────────────────────────────────────────────────────
 function Lim_S1({next, dark}) {
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
-  const [phase, setPhase] = useState(0)
+  const [s1Ok, setS1Ok] = useState(false)
+  // phase was the gate on the playground and is gone; what used to be
+  // phase >= 1 is simply on the page.
+
   const [x, setX] = useState(2.5)
   const [side, setSide] = useState("right")
-  const [ans, setAns] = useState(null)
-  const ok = ans
 
   useEffect(()=>{ return piPresence("exploring",8000) },[])
 
@@ -1249,24 +1701,46 @@ function Lim_S1({next, dark}) {
     {/* One line of intro on the slide that introduces the subject, and it
         carries the actual instruction for reading the graph below. */}
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Watch the two gap readouts, not the dot: they are what 'approaching' actually means." },
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"Watch the two gap readouts, not the dot: they are what ‘approaching’ actually means." },
     ]}/>
     {/* Hero */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>The Limit</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.88rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2.05rem,8.6vw,2.88rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.14,marginBottom:"0.7rem"}}>
         Getting infinitely close<br/>without ever arriving.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        You zoomed until the curve was indistinguishable from a straight line, and the hole was
+        still sitting there, exactly as open as when you started. Good. <b style={{color:pal.sandT,fontWeight:800}}>That stubborn
+        little gap is the entire subject</b>, and a limit is a claim about that gap and nothing
+        else.
+      </div>
+      {/* THIS PARAGRAPH WAS THE CARD BELOW IT, IN PROSE. "Not what f(a)
+          equals. Not whether f(a) even exists. Just one question: where is
+          f(x) heading?" is row three of the lim card ("f(a) can be
+          undefined. Doesn’t matter.") and rows one and two of it, read out
+          a screen early. The card has the notation beside each row, so it
+          is the one that stays. */}
+      {/* THE CHAPTER NEVER ONCE MENTIONED SEQUENCES, where the reader has
+          already answered this question for 0.9, 0.99, 0.999 and been right
+          about a destination the list never reaches. Said here, because it
+          is the same claim and because what makes a function harder is worth
+          naming: a list has one way in and a function has a whole line of
+          them. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-        Not what f(a) equals. Not whether f(a) even exists.
-        Just one question:{" "}
-        {/* The emphasised clause steps UP from the 1.16rem paragraph
-            around it. At 1.15rem the one phrase the sentence is built
-            around would render a hair smaller than the words beside it. */}
-        <strong style={{color:pal.warmT,fontSize:"1.32rem"}}>where is f(x) heading?</strong>
+        You have met that claim before. In Sequences, 0.9, 0.99, 0.999 never arrived at 1
+        and left nobody in doubt about where it was going. A function is the same claim with more
+        room in it: a list only approaches along itself, while x can walk up to a from anywhere
+        on the line, and the claim has to hold however it comes.
       </div>
     </motion.div>
 
@@ -1275,8 +1749,8 @@ function Lim_S1({next, dark}) {
       transition={{delay:0.18,duration:0.45,type:"spring",stiffness:220}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"1rem",
         boxShadow:dark?"0 6px 32px rgba(200,96,42,0.35)":"0 6px 28px rgba(200,96,42,0.15)"}}>
-      <div style={{background:pal.warm,padding:"1.1rem 1.4rem",textAlign:"center"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.45rem",
+      <div className="kaus-cardx" style={{background:pal.warmF,padding:"1.1rem 1.4rem",textAlign:"center"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.82rem,7.6vw,2.45rem)",
           color:"#fff",fontWeight:800,letterSpacing:"-0.01em",lineHeight:1.15}}>
           lim f(x) = L
         </div>
@@ -1285,23 +1759,23 @@ function Lim_S1({next, dark}) {
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:700,
           color:"rgba(255,255,255,0.92)",marginTop:"0.25rem",letterSpacing:"0.06em"}}>x → a</div>
       </div>
-      <div style={{background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.06)",
-        padding:"0.9rem 1.3rem",border:`1.5px solid ${pal.warm}`,borderTop:"none",
+      <div className="kaus-cardx" style={{background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
+        padding:"0.9rem 1.3rem",borderRight: `1.5px solid ${pal.warm}`, borderBottom: `1.5px solid ${pal.warm}`, borderLeft: `1.5px solid ${pal.warm}`,borderTop:"none",
         display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {[
           {icon:"→", text:"As x gets arbitrarily close to a…", col:pal.warm},
           {icon:"=", text:"f(x) approaches L.", col:pal.sand},
-          {icon:"✗", text:"f(a) can be undefined. Doesn't matter.", col:pal.ink2},
+          {icon:"✗", text:"f(a) can be undefined. Doesn’t matter.", col:pal.ink2},
         ].map(({icon,text,col})=>(
           <div key={icon} style={{display:"flex",gap:"0.9rem",alignItems:"center"}}>
             <div style={{width:28,height:28,borderRadius:"50%",flexShrink:0,
               background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
               display:"flex",alignItems:"center",justifyContent:"center",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",color:col,fontWeight:700}}>
+              fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(col, dark),fontWeight:700}}>
               {icon}
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-              color:col===pal.ink2?pal.ink2:pal.ink,lineHeight:1.5}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+              color:TXT(col===pal.ink2?pal.ink2:pal.ink, dark),lineHeight:1.5}}>
               {text}
             </div>
           </div>
@@ -1309,187 +1783,40 @@ function Lim_S1({next, dark}) {
       </div>
     </motion.div>
 
-    {/* Zeno: a narrative chip, visually striking */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.35,duration:0.4}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"1rem",
-        boxShadow:dark?"0 4px 20px rgba(0,0,0,0.35)":"0 4px 16px rgba(0,0,0,0.08)"}}>
-      <div style={{background:dark?"#1c1006":"#fff3e0",
-        padding:"0.6rem 1.1rem",borderBottom:`2px solid ${pal.sand}33`,
-        display:"flex",alignItems:"center",gap:"0.7rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"0.95rem",
-          color:pal.sandT,fontStyle:"italic"}}>
-          Zeno already understood this in 450 BC
-        </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
-          color:pal.sandT,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.06em"}}>
-          2500 years ago
-        </div>
-      </div>
-      <div style={{background:dark?"#140e04":"#fffbf4",
-        padding:"1.2rem 1.3rem",border:`1.5px solid ${pal.sand}`,borderTop:"none",
-        display:"flex",flexDirection:"column",gap:"1rem"}}>
-        {/* Visual track, taller and cleaner */}
-        <div style={{position:"relative",height:56,borderRadius:12,overflow:"hidden",
-          background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-          border:`1px solid ${pal.bdr}`}}>
-          {[pal.warm,pal.sand,pal.sage,"#7b5ea7",pal.warm,pal.sand,pal.sage].map((col,i)=>(
-            <div key={i} style={{position:"absolute",
-              left:`${(1-Math.pow(0.5,i))*100}%`,
-              width:`${Math.pow(0.5,i+1)*100}%`,
-              height:"100%",background:col,opacity:0.7}}/>
-          ))}
-          {/* The arrow walks the halvings and restarts, and each label sits
-              over the centre of its own band. Parked at 50% the arrow makes
-              the one thing Zeno's paradox is about, a journey that keeps
-              halving and never lands, a still life; and fraction labels laid
-              out with space-around across the full width put the quarter
-              nowhere near the band it names, which turns the whole strip
-              into decoration. */}
-          <motion.div
-            animate={{left:["50%","75%","87.5%","93.75%","96.9%"]}}
-            transition={{duration:3.6,times:[0,0.3,0.55,0.78,1],
-              repeat:Infinity,repeatDelay:1.1,ease:"easeOut"}}
-            style={{position:"absolute",left:"50%",transform:"translateX(-50%)",
-              top:"50%",marginTop:-14,fontSize:"1.8rem",zIndex:2}}>🏹</motion.div>
-          <div style={{position:"absolute",right:8,top:"50%",marginTop:-12,fontSize:"1.5rem"}}>🎯</div>
-          {/* These three are not decoration on the strip: they are the
-              halvings the card restates a few lines down as a sum that comes
-              to 1. At 0.85rem they would be the smallest thing in a picture
-              built around them. */}
-          {[{v:"½",i:0},{v:"¼",i:1},{v:"⅛",i:2}].map(({v,i})=>(
-            <span key={v} style={{position:"absolute",bottom:3,
-              left:`${((1-Math.pow(0.5,i))+Math.pow(0.5,i+1)/2)*100}%`,
-              transform:"translateX(-50%)",
-              fontFamily:"'DM Mono',monospace",fontSize:"1rem",
-              color:"rgba(255,255,255,0.97)",fontWeight:800}}>{v}</span>
-          ))}
-          <span style={{position:"absolute",bottom:3,right:30,
-            fontFamily:"'DM Mono',monospace",fontSize:"0.85rem",
-            color:"rgba(255,255,255,0.95)",fontWeight:700}}>…</span>
-        </div>
-
-        {/* Narrative, bigger and more spaced */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-          color:pal.ink,lineHeight:1.9}}>
-          Zeno noticed: to reach the target, an arrow must first cross half the distance.
-          Then half of what remains. Then half of that. <strong>Forever.</strong>
-        </div>
-
-        <div style={{padding:"0.75rem 1rem",borderRadius:10,
-          background:dark?"rgba(163,45,45,0.12)":"rgba(163,45,45,0.07)",
-          border:"1.5px solid #A32D2D44"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-            color:"#A32D2D",fontWeight:700,lineHeight:1.7}}>
-            His conclusion: infinite steps means the arrow never truly arrives.
-            {/* The paradox's whole comedy is that a watertight argument
-                loses to an arrow that has already landed. Without the second
-                sentence the card states a 2500-year-old error in the
-                register of a train timetable. */}
-            <span style={{color:pal.ink2,fontWeight:400}}> Which would be news to the arrow.</span>
-          </div>
-        </div>
-
-        <div style={{padding:"0.75rem 1rem",borderRadius:10,
-          background:dark?`${pal.sand}18`:`${pal.sand}0d`,
-          border:`1.5px solid ${pal.sand}55`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.sandT,fontWeight:700,marginBottom:"0.35rem"}}>
-            ½ + ¼ + ⅛ + … = 1, exactly.
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-            color:pal.ink,lineHeight:1.75}}>
-            Infinite steps, finite sum.{" "}
-            <strong style={{color:pal.warmT}}>That's a limit.</strong>
-            <br/>
-            <span style={{color:pal.ink2}}>
-              An infinite process with one exact, finite answer, and limits are what
-              turn that from a nice story into something you can prove.
-            </span>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-
-    {/* Example + playground */}
-    {phase === 0 && (
-      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.5}}>
-        {/* Four beats (the function, the failure at the point, the
-            factoring, the destination), with the equation at hero size and
-            one card per beat, so each one is read instead of skimmed. As one
-            paragraph they are skimmed as one. */}
-        <div style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.7rem",
-          background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
-          border:`1px solid ${pal.bdr}`}}>
-          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2.3rem",
-            fontWeight:700,color:pal.ink,letterSpacing:"-0.02em",lineHeight:1.25,marginBottom:"0.85rem"}}>
-            f(x) = <span style={{color:pal.warmT}}>(x²−4)</span>/<span style={{color:pal.sageT}}>(x−2)</span>
-          </div>
-          <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-            {[
-              {tag:"At x = 2", body:<>0/0. <strong style={{color:"#A32D2D"}}>Undefined.</strong></>, col:"#A32D2D"},
-              {tag:"Factor it", body:<>(x+2)(x−2)/(x−2) = <strong style={{color:pal.sageT}}>x+2</strong>, for every x except 2.</>, col:pal.sage},
-              {tag:"So as x → 2", body:<>f(x) → <strong style={{color:pal.warmT}}>4</strong>.</>, col:pal.warm},
-            ].map(({tag,body,col})=>(
-              <div key={tag} style={{display:"flex",gap:"0.8rem",alignItems:"baseline",
-                padding:"0.5rem 0.8rem",borderRadius:10,borderLeft:`4px solid ${col}`,
-                background:dark?`${col}12`:`${col}08`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-                  color:col,textTransform:"uppercase",letterSpacing:"0.06em",
-                  flexShrink:0,minWidth:92}}>{tag}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-            color:pal.ink2,lineHeight:1.7,textAlign:"center"}}>
-            A hole in the graph. The limit is perfectly defined.
-          </div>
-        </div>
-        <motion.button whileTap={{scale:0.95}} whileHover={{y:-2}}
-          onClick={()=>setPhase(1)}
-          style={{width:"100%",padding:"0.8rem",background:pal.warm,border:"none",
-            borderRadius:12,color:"#fff",fontSize:"1.05rem",fontWeight:700,
-            cursor:"pointer",boxShadow:`0 5px 18px ${pal.warm}44`}}>
-          Watch the limit happen →
-        </motion.button>
-      </motion.div>
-    )}
-
-    {/* The thing worth writing down is not the cancellation but WHY
-        cancelling is honest here: two functions that agree everywhere except
-        at one point have the same limit there, because the limit never
-        consults that point. That single sentence is what makes the factoring
-        move, the conjugate move and every removable hole in this module
-        obvious instead of memorised. */}
-    <KeyIdea dark={dark} col={pal.sage} kicker="Why cancelling is allowed"
-      reach={<>Every time substitution hands you <b style={{color:pal.sageT}}>0/0</b>. That form is not an answer, it is a note saying "this expression is disguised at this one point".</>}>
-      Two functions that agree <span style={{color:pal.sageT}}>everywhere except at a</span> have the
-      same limit at a.
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
-        The limit reads only the values <b style={{color:pal.warmT}}>around</b> a, so a disagreement
-        exactly at a is invisible to it. That is the whole licence for writing{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,fontWeight:700}}>(x+2)(x−2)/(x−2) = x+2</span>{" "}
-        inside a limit: the two sides genuinely are equal at every x the limit looks at.
-      </div>
-    </KeyIdea>
-
-    {phase >= 1 && (
+    {/* THE ONLY LIVE THING ON THE SLIDE USED TO SIT FIVE HUNDRED WORDS
+        DOWN, under the hero, two hundred words of Zeno, the worked
+        factoring and the key idea. By the time the reader could drag x
+        towards 2, three separate cards had already told them the answer is
+        4 and why. So the drag comes first: meet a function with a hole in
+        it, walk x in from either side, watch both gaps shrink without ever
+        closing. The algebra that explains it, and the man who first asked
+        the question, both now follow the thing they are about. */}
+    <div style={{marginTop:"0.3rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.warm}>Walk x towards 2 yourself</SlideEyebrow>
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+      lineHeight:1.75,marginBottom:"0.7rem"}}>
+      This function has <b style={{color:pal.warmT}}>no value at all at x = 2</b>: substitute 2 and
+      both the top and the bottom come out 0.
+      {/* "Pick a side, move x in towards 2, and watch the two gaps
+          underneath" closed this paragraph, and the same instruction is
+          already on the slide three times: Pi says it at the top, the pill
+          on the control says "Drag x towards 2", and the line under the
+          readouts says "Push x closer and watch both gaps fall together".
+          The paragraph keeps the fact (0/0 at the point) and leaves the
+          stage directions to the control that takes them. */}
+    </div>
+    {(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
         style={{marginBottom:"0.9rem"}}>
         {/* A playground has to say what it proves, or it is a toy. These
             three chips are the contract for the drag below. */}
-        <PlayContract dark={dark} col={pal.sand}
-          change={<>x, and which side you come from</>}
-          watch={<>the two gap readouts, |x−2| and |f(x)−4|</>}
-          proves={<>both gaps shrink together and neither ever reaches 0</>}/>
         {/* Graph of f(x) = x+2 with a hole at x=2, live dot driven by
             the slider */}
         {(()=>{
           const W=340, H=220
           const toSx = x => 40 + (x/4)*260        // x in [0,4] → screen
           const toSy = y => H-20 - (y/8)*(H-40)   // y in [0,8] → screen
-          const a=2, L=4  // limit point and limit value
 
           // f(x) = x+2, drawn in two segments, left and right of the hole.
           // Both branches stop 0.05 from 2, so the hole sits symmetrically
@@ -1510,10 +1837,16 @@ function Lim_S1({next, dark}) {
             boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
             <div style={{background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
               padding:"0.6rem 1rem",borderBottom:`1px solid ${pal.bdr}`,
-              fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink,fontWeight:700}}>
-              f(x) = (x²−4)/(x−2) = x+2 &nbsp;[x ≠ 2]
+              fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,fontWeight:700}}>
+              f(x) = (x²−4)/(x−2)
             </div>
-            <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+            {/* The bar above gives the algebra, cancelled and conditioned.
+                The picture gives the thing the algebra hides behind a
+                bracket: the line is complete everywhere and there is one
+                hollow dot where x = 2 should be, and that dot is the whole
+                of the "[x ≠ 2]". */}
+            <svg ref={figRef} role="img" aria-label="A straight line climbing across a numbered frame, unbroken except at x = 2, where a small hollow circle sits exactly on it. The line arrives at that circle from both sides and carries on past it, but the point itself is not filled in."
+              viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
               {/* Subtle grid, only even values */}
               {[2,4,6].map(yv=>(
                 <line key={yv} x1={44} y1={toSy(yv)} x2={W-16} y2={toSy(yv)}
@@ -1524,16 +1857,21 @@ function Lim_S1({next, dark}) {
                 stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
               <line x1={44} y1={20} x2={44} y2={H-28}
                 stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
-              {/* X axis labels, skipping 2 to avoid clutter */}
+              {/* X axis labels, skipping 2 to avoid clutter. The axis runs
+                  at the height of their own glyphs, so each one is painted
+                  with the panel's colour UNDER it and the rule passes behind
+                  the number instead of through it, which is what figHalo is
+                  for everywhere else in this project. */}
               {[1,3,4].map(xv=>(
-                <text key={xv} x={toSx(xv)} y={H-11} fontSize={12}
+                <text key={xv} {...figHalo(dark?"#12100e":"#fdfcf8")}
+                  x={toSx(xv)} y={H-11} fontSize={figPx(12.2, figK, 12)}
                   fontFamily="DM Mono" fill={dark?"#8a7a68":"#7a6f60"} textAnchor="middle">
                   {xv}
                 </text>
               ))}
               {/* Y axis labels */}
               {[2,4,6].map(yv=>(
-                <text key={yv} x={38} y={toSy(yv)+4} fontSize={12}
+                <text key={yv} x={38} y={toSy(yv)+4} fontSize={figPx(12.2, figK, 12)}
                   fontFamily="DM Mono" fill={dark?"#8a7a68":"#7a6f60"} textAnchor="end">
                   {yv}
                 </text>
@@ -1565,22 +1903,31 @@ function Lim_S1({next, dark}) {
               <rect x={toSx(2)+12} y={toSy(4)-22} width={76} height={22} rx={5}
                 fill={dark?"rgba(18,16,14,0.92)":"rgba(253,252,248,0.92)"}
                 stroke={pal.sand} strokeWidth={1}/>
-              <text x={toSx(2)+18} y={toSy(4)-7} fontSize={14}
-                fontFamily="DM Mono" fill={pal.sand} fontWeight={700}>
+              <text x={toSx(2)+18} y={toSy(4)-7} fontSize={figPx(12.2, figK, 14)}
+                fontFamily="DM Mono" fill={TXT(pal.sand, dark)} fontWeight={700}>
                 lim = 4
               </text>
               {/* x=2 label, below the axis and centered */}
-              <text x={toSx(2)} y={H-11} fontSize={12}
-                fontFamily="DM Mono" fill={pal.sand} fontWeight={700} textAnchor="middle">
+              <text {...figHalo(dark?"#12100e":"#fdfcf8")}
+                x={toSx(2)} y={H-11} fontSize={figPx(12.2, figK, 12)}
+                fontFamily="DM Mono" fill={TXT(pal.sand, dark)} fontWeight={700} textAnchor="middle">
                 2 (hole)
               </text>
-              {/* Direction labels, well clear of the curves */}
-              <text x={toSx(0.7)} y={toSy(2.7)-5} fontSize={14}
-                fontFamily="Fraunces,serif" fill={pal.warm} fontWeight={700}>
+              {/* DIRECTION LABELS. The comment here used to say "well clear
+                  of the curves" and they were not: each sat just above its
+                  own branch, which rises left to right, so the branch ran
+                  through the label's right half. Both are under their branch
+                  now, in the band between two grid lines, which is the only
+                  clear air this frame has: y = 0.8 for the left one, below
+                  the 2 line, and y = 2.9 for the right one, between the 2
+                  and the 4. Checked with ux/halocheck.mjs at 320, where the
+                  type is at its largest. */}
+              <text x={toSx(0.55)} y={toSy(0.8)} fontSize={figPx(12.2, figK, 14)}
+                fontFamily="Fraunces,serif" fill={TXT(pal.warm, dark)} fontWeight={700}>
                 x→2⁻
               </text>
-              <text x={toSx(3.1)} y={toSy(5.1)-5} fontSize={14}
-                fontFamily="Fraunces,serif" fill={pal.sage} fontWeight={700}>
+              <text x={toSx(2.9)} y={toSy(2.9)} fontSize={figPx(12.2, figK, 14)}
+                fontFamily="Fraunces,serif" fill={TXT(pal.sage, dark)} fontWeight={700}>
                 x→2⁺
               </text>
             </svg>
@@ -1590,20 +1937,20 @@ function Lim_S1({next, dark}) {
               display:"flex",gap:"1.5rem",flexWrap:"wrap"}}>
               <div style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
                 <div style={{width:24,height:3,borderRadius:2,background:pal.warm}}/>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",color:pal.warmT,fontWeight:700}}>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.warmT,fontWeight:700}}>
                   approaching from left
                 </span>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
                 <div style={{width:24,height:3,borderRadius:2,background:pal.sage}}/>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",color:pal.sageT,fontWeight:700}}>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sageT,fontWeight:700}}>
                   approaching from right
                 </span>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
                 <div style={{width:12,height:12,borderRadius:"50%",
                   border:`2px solid ${pal.sand}`,background:"transparent"}}/>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.98rem",color:pal.sandT,fontWeight:700}}>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sandT,fontWeight:700}}>
                   hole: f(2) undefined
                 </span>
               </div>
@@ -1616,19 +1963,20 @@ function Lim_S1({next, dark}) {
                   {key:"right",label:"x → 2⁺",preset:2.5,col:pal.sage}].map(({key,label,preset,col})=>(
                   <motion.button key={key} whileHover={side!==key?{scale:1.04,y:-1}:{}} whileTap={{scale:0.96}}
                     onClick={()=>{setSide(key);setX(preset)}}
-                    style={{flex:1,padding:"0.45rem 0.6rem",borderRadius:8,
+                    style={{flex:1,padding:"0.45rem 0.6rem",borderRadius:6,
                       border:`1.5px solid ${col}`,cursor:"pointer",
                       background:side===key?col:"transparent",
-                      color:side===key?"#fff":col,
+                      color:TXT(side===key?"#fff":col, dark),
                       boxShadow:side===key?`0 2px 10px ${col}44`:"none",
                       transition:"background 0.2s,box-shadow 0.2s",
-                      fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:700}}>
+                      fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700}}>
                     {label}
                   </motion.button>
                 ))}
               </div>
-              <ActionPill dark={dark} col={dotCol} icon="→" axis="x">Drag x toward 2</ActionPill>
+              <ActionPill dark={dark} col={dotCol} icon="→" axis="x">Drag x towards 2</ActionPill>
               <NumberDrag dark={dark} value={x} onChange={setX}
+                ariaLabel="x, moving towards 2" valueText={`x = ${x.toFixed(2)}`}
                 min={side==="left"?0.5:2.01} max={side==="left"?1.99:3.5} step={0.01}
                 color={dotCol}
                 leftLabel={side==="left"?"0.5":"2.01"}
@@ -1641,12 +1989,12 @@ function Lim_S1({next, dark}) {
                   fall in lockstep, which is exactly the delta = epsilon the
                   last slide names. */}
               <div style={{textAlign:"center",marginTop:"0.6rem",marginBottom:"0.6rem",
-                fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:dotCol,fontWeight:700}}>
+                fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:TXT(dotCol, dark),fontWeight:700}}>
                 f({x.toFixed(2)}) ={" "}
                 <motion.span key={fx.toFixed(4)} initial={{scale:1.25}} animate={{scale:1}}
                   transition={{type:"spring",stiffness:420,damping:17}}
                   style={{display:"inline-block",fontFamily:"'DM Mono',monospace",
-                    fontSize:"1.9rem",fontWeight:800}}>
+                    fontSize:"2rem",fontWeight:800}}>
                   {fx.toFixed(4)}
                 </motion.span>
               </div>
@@ -1654,10 +2002,10 @@ function Lim_S1({next, dark}) {
                 <LiveStat dark={dark} col={dotCol} label={<>|x − 2|</>}
                   value={dist.toFixed(2)} sub="how far the dot still is"/>
                 <LiveStat dark={dark} col={pal.sand} label={<>|f(x) − 4|</>}
-                  value={Math.abs(fx-4).toFixed(2)} sub="how far the hole still is"/>
+                  value={Math.abs(fx-4).toFixed(2)} sub="how far the output still is from 4"/>
               </div>
               <div style={{textAlign:"center",marginTop:"0.5rem",fontFamily:"'Fraunces',serif",
-                fontSize:"1.15rem",color:pal.ink,lineHeight:1.6}}>
+                fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
                 {dist < 0.12
                   ? <>Both gaps are almost gone, and neither one ever hits zero.</>
                   : <>Push x closer and watch both gaps fall together.</>}
@@ -1668,38 +2016,497 @@ function Lim_S1({next, dark}) {
       </motion.div>
     )}
 
-    {/* The slide closed on the same cancelling move it had just walked
-        through, with the numbers shifted along one. The reading ends when the
-        reading is finished; Practice is where it is tested. */}
-    {phase >= 1 && (
+    {/* Example + playground */}
+    {/* This card is now the debrief of the drag above rather than its
+        preface: the reader has already seen the line, the hole and the two
+        gaps closing on 4, and these three steps say why the algebra lands
+        on the same number. */}
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>Why the algebra says 4 too</SlideEyebrow>
+    </div>
+    {/* THE READING STAYS. This block used to vanish the moment the reader
+        pressed "Watch the limit happen": four beats of set-up, the
+        function, where it fails, the factoring and the destination, swapped
+        off the screen exactly when the playground below starts asking them
+        to use it. Only the button goes now. */}
+    {(
+      <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.5}}>
+        {/* Four beats (the function, the failure at the point, the
+            factoring, the destination), with the equation at hero size and
+            one card per beat, so each one is read instead of skimmed. As one
+            paragraph they are skimmed as one. */}
+        <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.7rem",
+          background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
+          border:`1px solid ${pal.bdr}`}}>
+          <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
+            fontWeight:700,color:pal.ink,letterSpacing:"-0.02em",lineHeight:1.25,marginBottom:"0.85rem"}}>
+            f(x) = <span style={{color:pal.warmT}}>(x²−4)</span>/<span style={{color:pal.sageT}}>(x−2)</span>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
+            {[
+              // THE TAGS WENT THROUGH AN UPPERCASE TRANSFORM AND TWO OF THEM
+              // CARRIED THE VARIABLE, so they printed "AT X = 2" and
+              // "SO AS X → 2": x is lowercase everywhere else in the chapter
+              // and a capital X is a different symbol. "Factor it" shows
+              // what these tags are, the name of a step, so the other two
+              // name their step without spelling the variable.
+              {tag:"Substitute 2", body:<>0/0. <strong style={{color:TXT("#A32D2D", dark)}}>Undefined.</strong></>, col:"#A32D2D"},
+              {tag:"Factor it", body:<>(x+2)(x−2)/(x−2) = <strong style={{color:pal.sageT}}>x+2</strong>, for every x except 2.</>, col:pal.sage},
+              {tag:"Closing in on 2", body:<>f(x) → <strong style={{color:pal.warmT}}>4</strong>.</>, col:pal.warm},
+            ].map(({tag,body,col})=>(
+              <div key={tag} style={{display:"flex",gap:"0.8rem",alignItems:"baseline",
+                padding:"0.5rem 0.8rem",borderRadius:12,borderLeft:`4px solid ${col}`,
+                flexWrap:"wrap",
+                background:dark?`${col}12`:`${col}08`}}>
+                {/* The tag keeps 92px of a 400px screen. Below 620px it
+                    becomes a kicker on its own line so the sentence beside
+                    it stops wrapping three words at a time. */}
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  color:TXT(col, dark),textTransform:"uppercase",letterSpacing:"0.06em",
+                  flexShrink:0,minWidth:"min(92px, 100%)"}}>{tag}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+            color:pal.ink,lineHeight:1.7,textAlign:"center"}}>
+            A hole in the graph. The limit is perfectly defined.
+          </div>
+        </div>
+        {/* "WATCH THE LIMIT HAPPEN" HID THE ONLY LIVE THING ON THE SLIDE.
+            The whole playground, the question and the verdict sat behind one
+            unlabelled press, so a reader who scrolled past it met four
+            hundred words of reading and nothing to do. The chapter’s rule is
+            that only a question gates anything; a playground gates nothing.
+            It is open. */}
+      </motion.div>
+    )}
+
+    {/* The thing worth writing down is not the cancellation but WHY
+        cancelling is honest here: two functions that agree everywhere except
+        at one point have the same limit there, because the limit never
+        consults that point. That single sentence is what makes the factoring
+        move, the conjugate move and every removable hole in this module
+        obvious instead of memorised. */}
+    <KeyIdea dark={dark} col={pal.sage} kicker="Why cancelling is allowed"
+      reach={<>Every time substitution hands you <b style={{color:pal.sageT}}>0/0</b>. That form is not an answer, it is a note saying <i>this expression is disguised at this one point</i>.</>}>
+      Two functions that agree <span style={{color:pal.sageT}}>everywhere except at a</span> have the
+      same limit at a.
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
+        The limit reads only the values <b style={{color:pal.warmT}}>around</b> a, so a disagreement
+        exactly at a is invisible to it. That is the licence for writing{" "}
+        {/* Twenty-two monospace characters at the sentence's own 1.3rem come
+            to 275px in a 272px column, so the cancellation broke in half at
+            the equals sign: the one line on the slide whose point is that the
+            two sides are the same expression. */}
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,fontWeight:700,
+          fontSize:"clamp(1.08rem, 4.4vw, 1.3rem)"}}>(x+2)(x−2)/(x−2) = x+2</span>{" "}
+        inside a limit: the two sides genuinely are equal at every x the limit looks at.
+      </div>
+    </KeyIdea>
+
+    {/* The one value the slider will not let the reader stand on is the
+        one the slide is about. Asking for it is not a repeat of the
+        cancelling, it is the distinction the cancelling was for. */}
+    {(
+      <MCQ dark={dark}
+        topic="Filling the hole in by hand"
+        accent={pal.sage}
+        flavour="predict"
+        coachTip="The question is about what happens near 2, and the only thing that has changed is at 2."
+        q={<>
+          {/* TWO STATEMENTS, TWO LINES. Run together they needed 468px in
+              266 and wrapped wherever the words ran out, which put half of
+              one statement under the other. */}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.05rem,3.4vw,1.5rem)",fontWeight:800,
+            color:pal.sageT,lineHeight:1.35,marginBottom:"0.45rem"}}>
+            <div className="kaus-nowrap-wide">g(x) = f(x) for x ≠ 2</div>
+            <div className="kaus-nowrap-wide">g(2) = 7</div>
+          </div>
+          {/* THE QUESTION USED TO SHRINK ITSELF. The card that holds an ask
+              already sizes it; a wrapper written at 1.3rem here overrode
+              that and made the one line a reader has to act on smaller than
+              the prose above it. It inherits now. */}
+          <div style={{fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+            The hole has been filled in, with 7. What is{" "}
+            <b style={{color:pal.sageT}}>lim<sub style={{fontSize:"0.7em"}}>x→2</sub> g(x)</b> now?
+          </div>
+        </>}
+        options={[
+          "4, exactly as before",
+          "7, the value that was just written in",
+          "Undefined, because g disagrees with its own approach",
+          "There is no limit: g jumps at 2",
+        ]}
+        correct={0}
+        wrongNotes={[
+          null,
+          "7 is the value somebody wrote in, and the limit never reads the value at the point. Cover x = 2 with your thumb and read what the curve is heading towards from both sides: it is still 4.",
+          "Undefined is what you get when you ask for g(2), and that is a different question. The limit asks where the neighbours are going, and the neighbours were not touched.",
+          "A jump needs the two sides to head for different numbers. Both sides here still head for 4; only the single point at x = 2 was changed, and one point cannot make a jump.",
+        ]}
+        explanation={<>
+          {/* The failure has a name, continuity, and naming it is worth more
+              to the reader than being told which slide it lands on. */}
+          Every x the limit looks at is an x other than 2, and at every one of those g and f are
+          the same function, so the two gaps you just watched fall are the same two gaps. The
+          approach has not moved: the limit is still <strong>4</strong>. What has changed is that
+          g now HAS a value at 2, and it is the wrong one, 7 against an approach of 4. That is a
+          function with a limit, a value, and a disagreement between them, which is the exact
+          failure continuity is defined to rule out. Filling the hole correctly, g(2) = 4, is the only choice
+          out of infinitely many that repairs it.
+        </>}
+        takeaway={<>The limit is decided by the neighbours of a point and never by the point. You can set the value there to anything you like, or leave it undefined, and the limit does not move.</>}
+        hint="Write down which x’s the limit actually looks at. Is 2 one of them? Then ask whether g and f differ at any of the x’s that are on that list."
+        onAnswer={v=>{if(v){setS1Ok(true)}}}
+      />
+    )}
+
+    {s1Ok && (
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="lim f(x) = L : the approach, not the arrival"/>
-        <NextUp dark={dark} col={pal.sage}>
-          Cancelling worked because the limit never inspects the point itself. That is one move,
-          and it only fires when top and bottom share a factor. Three more are waiting, each one
-          set off by a different symptom in what substitution hands back.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
+        <Next dark={dark} onClick={next} label="Four moves, and how to pick one →"/>
       </motion.div>
     )}
   </>
 }
 
+// ── Lim_S1B: Zeno ───────────────────────────────────────────────────────────
+//
+// A SLIDE OF ITS OWN, because it is an idea of its own. It was the tail of
+// the limit slide, after the notation, the slider, the algebra and the
+// licence to cancel: 3,781 characters and thirty-four framed things on one
+// screen, against the 680 and the twelve that Quadratics runs. Simone:
+// "invece di soffermarsi su una cosa alla volta e comprenderla portandola
+// fino in fondo, qui fai comparire 5000 cose da leggere e l'utente si
+// perde".
+//
+// Nothing is cut and nothing is new. The argument keeps the place it had
+// earned, AFTER the reader has walked x up to 2 themselves, because it is
+// far better as "the objection you have just answered" than as a preface.
+// It simply gets its own screen to be read on.
+// The staging band the other chapters use: full column width, says what is
+// coming, and puts the join at the top of the screen when pressed.
+function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+  const pal = P(dark)
+  return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
+    step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
+}
 
+function Lim_S1B({next, dark}) {
+  const pal=P(dark)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return<>
+    <SlideIntro dark={dark} beats={[
+      {mood:"thinking",eyebrow:"Coach Pi",
+       text:"Zeno used this to argue that crossing a room is impossible. He was wrong, and it took twenty-four centuries to say where."},
+    ]}/>
+    {/* ZENO CAME FIRST AND NOW COMES LAST. Two hundred and fifty words of
+        fifth-century BC philosophy, before the reader had touched anything,
+        was the single largest reason this slide asked for five hundred words
+        of reading before its first control. It reads better here anyway: the
+        halving cascade is the same unreachable approach the reader has just
+        walked with the slider, and it is more striking as "the argument you
+        have just answered" than as an introduction to a word. */}
+    <div style={{marginTop:"2.1rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sand}>Twenty-four centuries earlier</SlideEyebrow>
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+      lineHeight:1.75,marginBottom:"0.7rem"}}>
+      Moving towards a point you never reach was the first thing anybody noticed about infinity,
+      and it was raised as an objection: it cannot be done, so motion is impossible.
+    </div>
+    {/* Zeno, given his due */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.35,duration:0.4}}
+      style={{borderRadius:16,overflow:"hidden",marginBottom:"1rem",
+        boxShadow:dark?"0 4px 20px rgba(0,0,0,0.35)":"0 4px 16px rgba(0,0,0,0.08)"}}>
+      <div style={{background:dark?"#1c1006":"#fff3e0",
+        padding:"0.75rem 1.2rem",borderBottom:`2px solid ${pal.sand}33`,
+        display:"flex",alignItems:"baseline",gap:"0.7rem",flexWrap:"wrap"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+          color:pal.ink}}>
+          Zeno of Elea, around 450 BC
+        </div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+          color:pal.sandT,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>
+          the first exact question about infinity
+        </div>
+      </div>
+      <div className="kaus-cardx" style={{background:dark?"#140e04":"#fffbf4",
+        padding:"1.2rem 1.3rem",borderRight: `1.5px solid ${pal.sand}`, borderBottom: `1.5px solid ${pal.sand}`, borderLeft: `1.5px solid ${pal.sand}`,borderTop:"none",
+        display:"flex",flexDirection:"column",gap:"1rem"}}>
+
+        <ZenoCascade dark={dark} pal={pal}/>
+
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+          color:pal.ink,lineHeight:1.75}}>
+          To reach the target the arrow must first cross <b style={{fontWeight:800}}>half the
+          distance</b>. Then half of what is left. Then half of that, and the rows above run
+          out before the halving does.
+        </div>
+
+        {/* ZENO WAS FIVE CARDS AND IS THREE. The card that used to sit here
+            explained why the list of halvings can have no end, which is the
+            one thing the cascade above draws: each row is the row above at
+            half the size, and the stack stops because the page does. The
+            closing line under the last card said the same as the "great
+            argument" card in different words. Both go; two hundred words of
+            this slide’s five hundred were Zeno. */}
+
+        {/* THE HONOUR IS IN TAKING THE ARGUMENT SERIOUSLY.
+            The old card ended on "which would be news to the arrow", which
+            is a joke at the expense of the man who found the problem. He
+            was not confused about whether arrows land. He had noticed that
+            nobody could say HOW, and the reason nobody could is that the
+            missing idea would not exist for another twenty-two centuries. */}
+        <div className="kaus-cardx" style={{padding:"0.95rem 1.1rem",borderRadius:12,
+          borderLeft:`4px solid ${pal.sand}`,
+          background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,
+            marginBottom:"0.45rem"}}>
+            why it is a great argument, not a silly one
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+            color:pal.ink,lineHeight:1.8}}>
+            The reasoning is <strong>valid</strong>: infinitely many stages cannot be finished,
+            this journey has infinitely many stages, so it is never finished. The arrow lands
+            anyway, so a premise is false. Zeno found the broken part without being able to
+            name it.
+          </div>
+        </div>
+
+        <div className="kaus-cardx" style={{padding:"0.95rem 1.1rem",borderRadius:12,
+          borderLeft:`4px solid ${pal.warm}`,
+          background:dark?`${pal.warm}16`:`${pal.warm}0b`}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.warmT,
+            marginBottom:"0.45rem"}}>
+            what had to be invented to answer him
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+            color:pal.ink,lineHeight:1.8}}>
+            {/* "It is the first one." stood here alone, and the thing it was
+                the first OF sat on the previous card, in the middle of a
+                sentence: the premise that infinitely many stages cannot be
+                finished. A pronoun reaching across a card boundary for an
+                unnumbered item is not a sentence anybody can read once. */}
+            The false premise is the first one, that infinitely many stages cannot be
+            finished. They can, as long as they shrink fast
+            enough, and these halve every time. Adding them is not a long sum, it is a{" "}
+            <strong style={{color:pal.warmT}}>limit</strong>, with an exact value.
+          </div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+            color:TXT(pal.warmT, dark),textAlign:"center",margin:"0.8rem 0 0.5rem",
+            lineHeight:1.3}}>
+            <Frac num="1" den="2" size="0.78em"/> + <Frac num="1" den="4" size="0.78em"/> + <Frac num="1" den="8" size="0.78em"/> + … = 1
+          </div>
+          {/* THE ONE CLAIM ZENO DENIES, ASSERTED. “Exactly 1” is the whole
+              disagreement, and the reader is told it rather than shown it.
+              The running totals make it visible in four numbers, and the
+              pattern in them is the reason: what is missing is always
+              exactly the next piece, so the sum can never overshoot and can
+              never stop closing. */}
+          <div style={{margin:"0.3rem 0 0.55rem",padding:"0.6rem 0.75rem",borderRadius:12,
+            background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.65)",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,
+            lineHeight:1.75,textAlign:"center"}}>
+            0.5 · 0.75 · 0.875 · 0.9375 · 0.96875 …
+          </div>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            Look at what is still missing at each step: 0.5, then 0.25, then 0.125. The gap is
+            always <b style={{color:pal.warmT}}>exactly the next piece you are about to add</b>,
+            which is why the total can never overshoot 1 and can never stop closing on it.
+            Not nearly 1. Exactly 1, and saying what that means took until the 1800s.
+          </div>
+        </div>
+
+      </div>
+    </motion.div>
+
+    <LevelBadge dark={dark} label="approached, never reached: the oldest objection, and the answer to it"/>
+    <Next dark={dark} onClick={next} label="Back to the limit itself →"/>
+  </>
+}
+
+// ── THE TOOLKIT SLIDE HAD NO PICTURE IN IT ─────────────────────────────────
+// Four moves, four worked chains, 281 words of argument and 8,500px of
+// scroll, and nothing drawn anywhere: on the figure-free count this was the
+// second worst slide in the project. Two of the four moves have something to
+// SEE, and these are them. The other two are algebra, and a picture of them
+// would be decoration.
+
+// 1 ── The hole. Walk x up to 2 and the value walks up to 4; land on 2
+// exactly and the function has nothing there at all. That is the sentence
+// "a limit never looks at x = a itself", as a thing the reader does.
+function FigHole({dark,col}){
+  const pal=P(dark)
+  const ref=useRef(null), k=useFigK(ref)
+  const[x,setX]=useState(0.6)
+  const W=360,H=186
+  const bg=dark?"#15120e":"#fffdf8"
+  const lab=axisLabel(dark)
+  const acc=TXT(col,dark)
+  const X0=-0.5, X1=4.5, Y0=0.5, Y1=7
+  const px=v=>34+((v-X0)/(X1-X0))*(W-50)
+  const py=v=>H-34-((v-Y0)/(Y1-Y0))*(H-58)
+  const at=Math.abs(x-2)<1e-9
+  const fx=x+2
+  return<div style={{marginTop:"0.9rem",borderRadius:12,overflow:"hidden",
+    border:`1.5px solid ${col}45`,background:bg}}>
+    <div style={{padding:"0.45rem 0.8rem",borderBottom:`1px solid ${col}28`,
+      background:dark?`${col}18`:`${col}0c`,fontFamily:"'DM Mono',monospace",
+      fontSize:"0.93rem",fontWeight:800,letterSpacing:"0.08em",
+      textTransform:"uppercase",color:acc}}>drag x towards 2</div>
+    <div style={{padding:"0.6rem 0.8rem 0.8rem"}}>
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
+        aria-label={`The graph of (x squared minus four) over (x minus two). It is the straight line y = x + 2 with a single point missing at x = 2, where the value would be 4. ${at?"x is sitting exactly on 2, where the function is undefined.":`x is at ${x.toFixed(2)} and the value is ${fx.toFixed(2)}.`}`}
+        style={{width:"100%",display:"block"}}>
+        <line x1={px(X0)} y1={py(Y0)} x2={px(X1)} y2={py(Y0)} stroke={lab} strokeWidth={1.2} opacity={0.6}/>
+        <line x1={px(0)} y1={py(Y0)} x2={px(0)} y2={py(Y1)} stroke={lab} strokeWidth={1.2} opacity={0.6}/>
+        {[1,2,3,4].map(t=><g key={t}>
+          <line x1={px(t)} y1={py(Y0)} x2={px(t)} y2={py(Y0)+5} stroke={lab} strokeWidth={1.2} opacity={0.6}/>
+          <text x={px(t)} y={py(Y0)+18} fontSize={figPx(12,k,12)} textAnchor="middle"
+            fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{t}</text>
+        </g>)}
+        {[2,4,6].map(t=><text key={t} x={px(0)-7} y={py(t)+4} fontSize={figPx(12,k,12)} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{t}</text>)}
+        <line x1={px(2)} y1={py(Y0)} x2={px(2)} y2={py(4)} stroke={lab} strokeWidth={1}
+          strokeDasharray="3 4" opacity={0.7}/>
+        <line x1={px(X0)} y1={py(X0+2)} x2={px(X1)} y2={py(X1+2)} stroke={col}
+          strokeWidth={2.4} vectorEffect="non-scaling-stroke"/>
+        {/* the puncture, drawn over the line it sits on */}
+        <circle cx={px(2)} cy={py(4)} r={6} fill={bg} stroke={col} strokeWidth={2.4}/>
+        {!at&&<>
+          <line x1={px(x)} y1={py(Y0)} x2={px(x)} y2={py(fx)} stroke={acc} strokeWidth={1}
+            strokeDasharray="3 4" opacity={0.8}/>
+          <line x1={px(0)} y1={py(fx)} x2={px(x)} y2={py(fx)} stroke={acc} strokeWidth={1}
+            strokeDasharray="3 4" opacity={0.8}/>
+          <circle cx={px(x)} cy={py(fx)} r={6.5} fill={acc}/>
+        </>}
+        <text x={W-6} y={20} fontSize={figPx(14,k,14)} fontWeight={800} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={at?"#b02800":acc} {...figHalo(bg)}>
+          {at?"f(2) = 0/0" : `f(${x.toFixed(2)}) = ${fx.toFixed(2)}`}
+        </text>
+        <text x={W-6} y={40} fontSize={figPx(12,k,12)} fontWeight={700} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>
+          {at?"nothing is defined here" : "on the line, as always"}
+        </text>
+      </svg>
+      <div style={{marginTop:"0.5rem"}}>
+        <NumberDrag dark={dark} value={x} onChange={setX} min={0} max={4} step={0.01}
+          color={col} leftLabel="0" rightLabel="4" ariaLabel="x"
+          valueText={Math.abs(x-2)<1e-9?"x is exactly 2, where the function is undefined":`x is ${x.toFixed(2)}`}/>
+      </div>
+      <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,lineHeight:1.62}}>
+        Every x on either side sits on the line. Land on 2 itself and there is nothing there to
+        read, which is the one value a limit never asks about.
+      </div>
+    </div>
+  </div>
+}
+
+// 2 ── The race. ∞/∞ is not a number, and the only way to see that it settles
+// is to watch the window widen until the curve pins itself to 5/2.
+function FigRace({dark,col}){
+  const pal=P(dark)
+  const ref=useRef(null), k=useFigK(ref)
+  const[zoom,setZoom]=useState(0)
+  const W=360,H=176
+  const bg=dark?"#15120e":"#fffdf8"
+  const lab=axisLabel(dark)
+  const acc=TXT(col,dark)
+  // A WINDOW THE READER CAN SAY OUT LOUD. The raw geometric sweep landed on
+  // values like 1004.8, which reads as a measurement error rather than a
+  // choice; the ends still sit exactly on the 4 and the 1000 the labels name.
+  const XMraw=4*Math.pow(250,zoom)
+  const XM=XMraw>=100?Math.round(XMraw/50)*50:XMraw>=20?Math.round(XMraw/5)*5:Math.round(XMraw)
+  const f=v=>(5*v*v*v-v)/(2*v*v*v+7)
+  const Y0=0, Y1=4
+  const px=v=>36+(v/XM)*(W-52)
+  const py=v=>H-30-((v-Y0)/(Y1-Y0))*(H-52)
+  const pts=Array.from({length:170},(_,i)=>{
+    const v=XM*(i+0.6)/170
+    return `${i?"L":"M"} ${px(v).toFixed(1)},${py(Math.max(Y0,Math.min(Y1,f(v)))).toFixed(1)}`
+  }).join(" ")
+  const end=f(XM)
+  return<div style={{marginTop:"0.9rem",borderRadius:12,overflow:"hidden",
+    border:`1.5px solid ${col}45`,background:bg}}>
+    <div style={{padding:"0.45rem 0.8rem",borderBottom:`1px solid ${col}28`,
+      background:dark?`${col}18`:`${col}0c`,fontFamily:"'DM Mono',monospace",
+      fontSize:"0.93rem",fontWeight:800,letterSpacing:"0.08em",
+      textTransform:"uppercase",color:acc}}>drag: let x run</div>
+    <div style={{padding:"0.6rem 0.8rem 0.8rem"}}>
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
+        aria-label={`The graph of (5x cubed minus x) over (2x cubed plus seven). With x running out to ${XM}, the curve has settled to ${end.toFixed(4)}, against the dashed line at 2.5 that it is heading for.`}
+        style={{width:"100%",display:"block"}}>
+        <line x1={px(0)} y1={py(Y0)} x2={px(XM)} y2={py(Y0)} stroke={lab} strokeWidth={1.2} opacity={0.6}/>
+        <line x1={px(0)} y1={py(Y0)} x2={px(0)} y2={py(Y1)} stroke={lab} strokeWidth={1.2} opacity={0.6}/>
+        {[1,2,3].map(t=><text key={t} x={px(0)-7} y={py(t)+4} fontSize={figPx(12,k,12)} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{t}</text>)}
+        <line x1={px(0)} y1={py(2.5)} x2={px(XM)} y2={py(2.5)} stroke={col} strokeWidth={1.4}
+          strokeDasharray="5 5" opacity={0.85}/>
+        {/* Beside the axis this label crowded the tick numbers. */}
+        <text x={px(XM)-4} y={py(2.5)-8} fontSize={figPx(12.5,k,12.5)} fontWeight={800} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={acc} {...figHalo(bg)}>5/2</text>
+        <path d={pts} fill="none" stroke={acc} strokeWidth={2.4} vectorEffect="non-scaling-stroke"/>
+        <text x={W-6} y={H-10} fontSize={figPx(12,k,12)} fontWeight={700} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>x up to {XM}</text>
+        <text x={W-6} y={20} fontSize={figPx(14,k,14)} fontWeight={800} textAnchor="end"
+          fontFamily="'DM Mono',monospace" fill={acc} {...figHalo(bg)}>f = {end.toFixed(4)}</text>
+      </svg>
+      <div style={{marginTop:"0.5rem"}}>
+        <NumberDrag dark={dark} value={zoom} onChange={setZoom} min={0} max={1} step={0.01}
+          color={col} leftLabel="x→4" rightLabel="x→1000" ariaLabel="how far x runs"
+          valueText={`x runs out to ${XM}`}/>
+      </div>
+      <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,lineHeight:1.62}}>
+        Top and bottom both run away to infinity, and the ratio between them walks calmly to 5/2
+        and stays there. Nothing was assumed away: the small terms were driven to nothing.
+      </div>
+    </div>
+  </div>
+}
 
 function Lim_S2({next, dark}) {
   const pal = P(dark)
-  const [picked, setPicked] = useState(null)
+  // The first card opens on arrival. Collapsed, every row showed a label, a
+  // symptom pill and one line of "when to use it", and the actual argument
+  // sat behind a tap with nothing promising it was there, so the whole slide
+  // read as four recipes to memorise. One card open is the promise: the
+  // reader can see that a move comes with a reason, and goes looking for the
+  // other three.
+
   const [ans, setAns] = useState(null)
+  // The three diagnoses that open the four moves; see the note on that card.
+  const [diag, setDiag] = useState({})
+  const diagDone = diag.a==="a number" && diag.b==="0/0" && diag.c==="∞/∞"
   const ok = ans
+
+  // Pi had nothing to say on the slide that teaches the four moves of the
+  // whole chapter. Now a wrong diagnosis gets a real hand on the first
+  // miss, because the question is a diagnosis and a second blind guess
+  // teaches nothing.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
+
+  // openMove and its `picked` state went with the accordion. The coach
+  // lines the four cards carried are spoken once each as the reader reaches
+  // them instead of on a tap that no longer exists.
 
   useEffect(()=>{ return piPresence("exploring",7000) },[])
 
   // Each `why` as a single five-to-seven line paragraph is flat, uniform
-  // text, and that is where this slide's real content gets buried. Each one
+  // text, and that is where this slide’s real content gets buried. Each one
   // is split into the sentence that carries the argument, `lead`, rendered as
-  // a hero line in the technique's own colour, and the sentences that support
+  // a hero line in the technique’s own colour, and the sentences that support
   // it, `rest`, demoted underneath. Same words, readable at a glance.
   const techniques = [
     {key:"sub",    label:"Direct substitution",  col:pal.warm,
@@ -1708,8 +2515,8 @@ function Lim_S2({next, dark}) {
      // defined, have a limit, and still not be heading where it sits. What
      // substitution licenses is the formula evaluating, so that is what this
      // says.
-     when:"Always try this first. If the formula evaluates at a, that value is the limit.",
      trigger:"no symptom yet",
+     effect:{from:"f(x)", to:"f(a)", verb:"read it off"},
      // The failing example is the one the very next card solves, which makes
      // the list read as a chain, substitution refusing and factoring taking
      // over, rather than as two unrelated demonstrations. An example whose
@@ -1719,171 +2526,405 @@ function Lim_S2({next, dark}) {
        {t:"lim(x→3) x² + 1",       r:"= 3² + 1 = 10 ✓"},
        {t:"lim(x→2) (x²−4)/(x−2)", r:"= 0/0 ✗  (try next)"},
      ],
-     lead:"For an ordinary, unbroken function, where f sits at a and where f is heading as x→a are the same place. There is no gap between the two.",
+     lead:"For an ordinary, unbroken function, where f sits at a and where f is heading as x→a are the same place.",
      rest:[
-       "Plugging in a is just reading off the destination directly instead of watching the approach.",
-       "It only breaks when substitution itself hands you a problem, like 0/0. That is f(x) telling you it is not unbroken there, and that you need a different move.",
+       "It only breaks when substitution hands you something like 0/0, which is f telling you it is not unbroken there.",
      ]},
-    {key:"factor", label:"Factoring",            col:pal.sage,
-     when:"When substitution gives 0/0. Factor and cancel.",
+    {key:"factor", label:"Factoring",            col:pal.sage, fig:"hole",
      trigger:"0/0, polynomials only",
+     effect:{from:"(x²−4)/(x−2)", to:"x + 2", verb:"cancel the shared factor"},
+     piLine:"The factor you cancel is the thing that was broken. Nothing else in that line had anything wrong with it.",
      steps:[
        {t:"lim(x→2) (x²−4)/(x−2)",          r:"= (x+2)(x−2)/(x−2)"},
        {t:"cancel (x−2):",                    r:"= lim(x→2) x+2 = 4 ✓"},
      ],
      lead:"A limit only ever asks what happens as x approaches 2, it never looks at x=2 itself.",
      rest:[
-       "For every OTHER value of x, (x−2)/(x−2) really does equal 1, no trick involved, so (x+2)(x−2)/(x−2) really does equal x+2 everywhere the limit is watching.",
-       "The 0/0 you saw at the start wasn't the function breaking; it was a removable disguise hiding a perfectly good value underneath.",
+       "For every OTHER value of x, (x−2)/(x−2) really does equal 1, no trick involved, so (x+2)(x−2)/(x−2) really does equal x+2 everywhere the limit is watching. The 0/0 was never the function breaking, it was a removable disguise over a perfectly good value.",
      ]},
     {key:"conj",   label:"Conjugate",            col:pal.sand,
-     when:"When a square root causes 0/0.",
      trigger:"0/0 with a root in it",
+     effect:{from:"√(x+1) − 1", to:"x", verb:"multiply by a disguised 1"},
      steps:[
        {t:"lim(x→0) (√(x+1) − 1) / x",      r:"× (√(x+1)+1)/(√(x+1)+1)"},
        {t:"numerator: (x+1) − 1 = x",         r:"→ x / (x·(√(x+1)+1))"},
        {t:"cancel x:",                         r:"= 1/(√1+1) = 1/2 ✓"},
      ],
-     lead:"(√(x+1)+1)/(√(x+1)+1) is just a disguised version of 1, so multiplying by it can't change the limit's value.",
+     lead:"(√(x+1)+1)/(√(x+1)+1) is just a disguised version of 1, so multiplying by it can’t change the limit’s value.",
      rest:[
-       "But it's chosen deliberately: (a−1)(a+1)=a²−1 is the identity that erases square roots, so pairing √(x+1)−1 with its conjugate turns the numerator into the plain polynomial x.",
-       "That's the whole point: trade an unfriendly root for a friendly x, then cancel exactly as in factoring.",
+       "It is chosen deliberately: (a−1)(a+1)=a²−1 is the identity that erases square roots, so pairing √(x+1)−1 with its conjugate turns the numerator into the plain polynomial x, and from there you cancel exactly as in factoring.",
      ]},
-    {key:"inf",    label:"Limits at infinity",   col:"#7b5ea7",
-     when:"When x→∞. Divide by the highest power of x.",
+    // A DIFFERENT EXAMPLE FROM THE ONE THE INFINITY SLIDE USES. This entry
+    // used to run (3x²+2x)/(x²−1) with the divide-by-x² move spelled out,
+    // which is the same rule, the same expression and the same divisor the
+    // later slide opens with and derives in full. Here it is one worked case
+    // of a symptom in a taxonomy; there it is the slide's subject. Two
+    // different fractions, and this entry says plainly that the real
+    // treatment is still to come.
+    {key:"inf",    label:"Limits at infinity",   col:"#7b5ea7", fig:"race",
      trigger:"x → ∞, or ∞/∞",
+     effect:{from:"(5x³−x)/(2x³+7)", to:"(5 − 1/x²)/(2 + 7/x³)", verb:"divide top and bottom by x³"},
+     piLine:"Infinity over infinity is not a number, it is a race. Dividing by the fastest term tells you who wins.",
      steps:[
-       {t:"lim(x→∞) (3x²+2x) / (x²−1)",     r:"÷ x² top and bottom"},
-       {t:"= (3 + 2/x) / (1 − 1/x²)",        r:"as x→∞: 2/x→0, 1/x²→0"},
-       {t:"result:",                           r:"= 3/1 = 3 ✓"},
+       {t:"lim(x→∞) (5x³−x) / (2x³+7)",     r:"÷ x³ top and bottom"},
+       {t:"= (5 − 1/x²) / (2 + 7/x³)",       r:"as x→∞: 1/x²→0, 7/x³→0"},
+       {t:"result:",                           r:"= 5/2 ✓"},
      ],
-     lead:"Dividing top and bottom by the same thing (x²) never changes the fraction's value, it just rewrites it.",
+     lead:"Dividing top and bottom by the same thing (x³) never changes the fraction’s value, it just rewrites it.",
      rest:[
-       "Once written this way, 2/x and 1/x² are ordinary fractions with an exploding denominator, so as x→∞ they're squeezed down to 0, not assumed away but actually driven there.",
-       "What's left, 3 and 1, are the only terms that don't depend on x at all, so they're what survives.",
+       "Once written this way, 1/x² and 7/x³ are ordinary fractions with an exploding denominator, so as x→∞ they are driven down to 0 rather than assumed away, and 5 and 2, the only terms that never depended on x, are what survives. Races where the degrees differ are taken up properly later on.",
      ]},
   ]
 
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Try substitution first, always; the other three are backups for when it gives you 0/0." },
+      { mood:"exploring", eyebrow:"Coach Pi",
+        text:"0/0 is not a failure. It is a question: both halves are heading to zero, and the answer is whichever gets there faster." },
     ]}/>
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    {/* THE SLIDE WAS A ROUTE AND IS NOW A PAGE. It ran through `Path`, the
+        shared component that shows one beat at a time and takes the
+        previous one off the screen when you press the way on. Simone,
+        pointing at Combinatorics: "fai cliccare dei tasti come continue per
+        poi far ricomparire una nuova cosa sulla stessa slide con sopra
+        delle scritte, non e bello ne ordinato ... a questo punto allora li
+        fai apparire direttamente sotto dopo aver finito". Combinatorics
+        stacks: a slide is one page that grows downward and the only
+        Continue is the one that leaves it. So the beats are stretches of
+        one page now, and the way-on labels, which were the only words the
+        route contributed, became the eyebrows of the stretches they used
+        to introduce. `Path` itself is untouched and still in use by eleven
+        other chapters. */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>The Solving Toolkit</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
-        Most limits look hard. Almost none of them are.
+      {/* THE SAME CLAIM OPENED THIS SLIDE THREE TIMES. "Most limits look
+          hard, almost none of them are", then the heading "four moves, and
+          most limits fall to one of them", then a lead saying working one
+          out is a much smaller job than it looks. The heading makes the
+          claim and the lead says what the four moves cost you, which is one
+          substitution. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
+        Nobody picks a method here.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.5rem"}}>
         Four moves, and most limits fall to one of them.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-        color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
-        {/* There is one move wearing four names, and the card further down
-            proves it. Opening on "try them in order, the first one that
-            works is your answer" is a procedure handed over before the reader
-            knows what any of the four are for, which makes the list below
-            read as four recipes to memorise. Saying what the four have in
-            common costs a sentence and changes how the list is read. */}
-        There is really only one move, and it turns up four times wearing different clothes: rewrite
-        f into something that agrees with it everywhere the limit is looking. Try them in order.
-        The first one that works is your answer.
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        You can say what a limit means now. Working one out is a different job, and a smaller
+        one: you substitute once, and <b style={{color:pal.sandT,fontWeight:800}}>the way it fails tells you which of the four it
+        wanted</b>.
       </div>
     </motion.div>
 
-    <ActionPill dark={dark} col={pal.sand} icon="▸" axis="x">Tap a move</ActionPill>
+    {/* THE SLIDE'S REAL SUBJECT, WHICH USED TO BE A CLAUSE IN A PARAGRAPH.
+        "Try them in order, the first one that works is your answer" is a
+        procedure, and a procedure handed to a reader who does not know what
+        the four moves are FOR turns them into four recipes to memorise.
+        Nobody tries them in order in practice: you substitute once, and the
+        way substitution fails names the move. That is a diagnosis, it is one
+        idea instead of four, and it is what the list below is sorted by, so
+        it is drawn before the list rather than described after it. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.16,duration:0.4}}
+      className="kaus-cardx" style={{border:`2px solid ${pal.sage}`,borderRadius:12,padding:"0.95rem 1.1rem",
+        background:dark?"rgba(74,128,112,0.10)":"rgba(45,90,78,0.11)",marginBottom:"0.9rem"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.5rem"}}>
+        You never guess which move
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.75rem"}}>
+        Substitute once. What comes back is a symptom, and the symptom names the move.
+      </div>
+      {/* THE MORAL OF A STORY THE READER HAS NOT HEARD YET. Two paragraphs
+          sat here, and both are said again further down where they are
+          earned: "each move rewrites f into something that agrees with it
+          everywhere the limit is looking" is the KeyIdea at the foot of the
+          slide, which arrives AFTER the four moves and can therefore mean
+          something; the justification for it, that a limit never evaluates
+          a, is made concretely with numbers inside the factoring block; and
+          the reason substitution goes first is the substitution block's own
+          "why this actually works". Spending all three here cost the reader
+          seventy words of abstraction before a single move had been shown.
+          What is left is the one sentence this card exists to say, above
+          the table that acts on it. */}
+      {/* 170px, not 210: at 210 the three symptoms fall 2 + 1 and the
+          diagnosis stops reading as one row of three choices. */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px,100%),1fr))",
+        gap:"0.5rem"}}>
+        {[
+          {sym:"a number",      col:pal.warm, say:"A number, and f unbroken at a. That is the limit.", pick:"sub"},
+          {sym:"0/0",           col:pal.sage, say:"Rewrite. Factor, or conjugate if a root is in the way.", pick:"factor"},
+          {sym:"∞/∞",           col:"#7b5ea7",say:"Divide by the fastest-growing term.",      pick:"inf"},
+        ].map(({sym,col,say})=>(
+          /* These were buttons that scrolled an accordion open. The four
+             moves are open now, so the tiles are what they always read as:
+             a colour key. The hue on each symptom is the hue of the card it
+             sends you to, which is the mapping the reader needs and the one
+             a tap was being asked to carry. */
+          <div key={sym}
+            style={{textAlign:"left",borderRadius:12,padding:"0.6rem 0.75rem",
+              borderLeft:`5px solid ${col}`,border:`1.5px solid ${col}`,borderLeftWidth:5,
+              background:dark?`${col}14`:`${col}09`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+              color:TXT(col, dark),marginBottom:"0.2rem"}}>{sym}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.5}}>{say}</div>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+
+    {/* THE HEAVIEST PAGE IN THE CHAPTER, AND NOTHING TO DO ON IT. Four
+        complete moves, each with its worked lines, its figure and its "why
+        this actually works", all rendered at once: eight hundred and
+        seventy painted words on arrival, which is Simone's complaint about
+        the quadratic playground in its purest form. The diagnosis above is
+        the whole skill of this slide and it takes three taps to use, so it
+        is used here, on three limits the reader has not seen. The four
+        moves then arrive underneath, by themselves, as the answer to what
+        they have just diagnosed. */}
+    {/* THE CARD ABOVE IS ALREADY HEADED "YOU NEVER GUESS WHICH MOVE" and
+        says, under it, to substitute once and read the symptom. This card's
+        own heading repeated that instruction almost word for word before
+        asking for it. It names the exercise instead. */}
+    <div className="kaus-cardx" style={{borderRadius:12,padding:"0.95rem 1.1rem",marginBottom:"0.9rem",
+      border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,
+        marginBottom:"0.45rem"}}>three of them, in your head</div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,marginBottom:"0.7rem"}}>
+        Put the number in and say what comes back. That is the diagnosis, and it decides
+        everything that follows.
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.55rem"}}>
+        {/* THREE ROWS, THREE IDENTICAL SETS OF BUTTONS. A reader moving by
+            tab hears "a number, zero over zero, infinity over infinity"
+            three times over with nothing saying which limit is being
+            answered: the expression is directly above each row, which
+            settles it on screen and nowhere else. `say` is that expression
+            in words, and it names the row's group of buttons. */}
+        {[
+          {ex:<>lim<sub style={{fontSize:"0.62em"}}>x→3</sub> (x²+1)/(x−1)</>, key:"a", ans:"a number",
+           say:"the limit of x squared plus 1, over x minus 1, as x goes to 3",
+           why:"3 gives 10/2 = 5. Nothing broke, so that is the limit: no rewrite needed."},
+          {ex:<>lim<sub style={{fontSize:"0.62em"}}>x→2</sub> (x²−4)/(x−2)</>, key:"b", ans:"0/0",
+           say:"the limit of x squared minus 4, over x minus 2, as x goes to 2",
+           why:"Both top and bottom hit 0 at x = 2. That is not an answer, it is the signal to rewrite."},
+          {ex:<>lim<sub style={{fontSize:"0.62em"}}>x→∞</sub> (5x³−x)/(2x³+7)</>, key:"c", ans:"∞/∞",
+           say:"the limit of 5x cubed minus x, over 2x cubed plus 7, as x grows without bound",
+           why:"Top and bottom both run away. The ratio can still settle, and the move is to divide by the fastest-growing term."},
+        ].map(({ex,key,ans,say,why})=>{
+          const mine=diag[key], settled=mine===ans
+          const col=ans==="a number"?pal.warm:ans==="0/0"?pal.sage:"#7b5ea7"
+          return(
+            <div key={key} style={{borderRadius:12,padding:"0.7rem 0.9rem",
+              border:`1.5px solid ${settled?col:pal.bdr}`,
+              background:settled?(dark?`${col}14`:`${col}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
+              transition:"border-color 0.3s,background 0.3s"}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+                color:TXT(settled?col:pal.ink, dark),marginBottom:"0.45rem"}}>{ex}</div>
+              {settled ? (
+                <motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
+                  style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                    lineHeight:1.6}}>
+                  <b style={{fontFamily:"'DM Mono',monospace",color:TXT(col, dark)}}>{ans}</b>, {why}
+                </motion.div>
+              ) : (
+                <div role="group" aria-label={say}
+                  style={{display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
+                  {["a number","0/0","∞/∞"].map(o=>{
+                    const wrong=mine===o
+                    return(
+                      <motion.button key={o}
+                        onClick={()=>{setDiag(d=>({...d,[key]:o}));playSound(o===ans?"discover":"wrong")}}
+                        // "0/0" and "∞/∞" are symbols, and a screen reader
+                        // gets nothing usable out of either, so each option
+                        // carries the words.
+                        aria-label={o==="0/0"?"zero over zero":o==="∞/∞"?"infinity over infinity":o}
+                        animate={wrong?{x:[0,-6,6,-4,4,0]}:{x:0}}
+                        transition={{x:{duration:0.4}}}
+                        whileHover={{y:-1}} whileTap={{scale:0.96}}
+                        style={{padding:"0.4rem 0.85rem",borderRadius:9,cursor:"pointer",
+                          fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                          border:`1.5px solid ${wrong?"#A32D2D":pal.bdr}`,
+                          background:wrong?(dark?"rgba(163,45,45,0.2)":"rgba(163,45,45,0.1)")
+                            :(dark?"rgba(255,255,255,0.05)":"#fff"),
+                          color:TXT(wrong?"#A32D2D":pal.ink, dark)}}>{o}</motion.button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {!diagDone&&<div style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",
+        fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
+        Call all three and the four moves open underneath, worked lines and all.
+      </div>}
+    </div>
+
+    {/* THE SAME SENTENCE WAS PRINTED TWICE, FOUR PIXELS APART: the eyebrow
+        said "tap each move and see why it works" and the pill under it said
+        "tap a move to see why it works". Neither is needed any more, because
+        nothing is behind a tap: the four moves are open. A card that hides
+        its own worked example and its own reason behind "▸ 2 worked lines,
+        and why it works" is a slide teaching nothing until it is poked, and
+        this chapter’s longest slide was four of them in a row. */}
+    {diagDone&&<>
+    <div style={{marginTop:"1.9rem",marginBottom:"0.6rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sand}>The four moves, and why each one is allowed</SlideEyebrow>
+    </div>
 
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
       style={{marginBottom:"0.9rem",display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-      {techniques.map(({key,label,col,when,trigger,steps,lead,rest},i)=>(
-        <motion.button key={key} whileHover={{y:-2,boxShadow:`0 6px 20px ${col}30`}} whileTap={{scale:0.98}}
-          onClick={()=>setPicked(picked===key?null:key)}
+      {techniques.map(({key,label,col,trigger,steps,lead,rest,effect,piLine,fig},i)=>(
+        <motion.div key={key}
           initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}}
           transition={{delay:0.3+i*0.07,duration:0.3}}
-          style={{textAlign:"left",borderRadius:12,cursor:"pointer",
-            border:`2px solid ${picked===key?col:pal.bdr}`,
-            background:picked===key?dark?`${col}20`:`${col}0d`
-              :dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
-            boxShadow:picked===key?`0 4px 18px ${col}33`:"none",
-            transition:"all 0.25s",padding:0,overflow:"hidden"}}>
+          style={{textAlign:"left",borderRadius:12,
+            border:`2px solid ${col}`,
+            background:dark?`${col}14`:`${col}09`,
+            boxShadow:dark?"none":`0 2px 12px ${col}18`,
+            padding:0,overflow:"hidden"}}>
           <div style={{padding:"0.75rem 1rem",display:"flex",
             alignItems:"center",gap:"0.8rem"}}>
-            <div style={{width:4,alignSelf:"stretch",borderRadius:4,
+            <div style={{width:4,alignSelf:"stretch",borderRadius:2,
               background:col,flexShrink:0}}/>
             <div style={{flex:1,minWidth:0}}>
               <div style={{display:"flex",alignItems:"center",gap:"0.55rem",
                 flexWrap:"wrap",marginBottom:"0.12rem"}}>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",
-                  color:picked===key?col:pal.ink,fontWeight:700}}>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+                  color:TXT(col, dark),fontWeight:800}}>
                   {label}
                 </span>
-                {/* The symptom that sends you here, in the move's own
+                {/* The symptom that sends you here, in the move’s own
                     colour, so the list can be read as a decision table by
                     glance instead of by sentence. */}
                 {/* The symptom is the concept this card teaches, and the
                     question below asks the reader to read one back, so it is
                     not set at 0.8rem, the smallest text in the list it is
                     supposed to let you scan. */}
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.97rem",fontWeight:800,
-                  letterSpacing:"0.05em",textTransform:"uppercase",color:col,
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+                  letterSpacing:"0.05em",color:TXT(col, dark),
                   border:`1.5px solid ${col}88`,borderRadius:20,padding:"0.18rem 0.6rem"}}>
                   {trigger}
                 </span>
               </div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-                color:pal.ink2,lineHeight:1.45}}>{when}</div>
+              {/* A row that says only WHEN to reach for a move teaches
+                  nothing about the move. The before -> after says what it
+                  does to the expression, which is the one thing that
+                  separates the four from each other, and it is readable
+                  without opening anything. */}
+              {effect&&(
+                <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",
+                  marginTop:"0.45rem"}}>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    color:pal.ink,fontWeight:700}}>{effect.from}</span>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    color:TXT(col, dark),fontWeight:800}}>→</span>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                    color:TXT(col, dark),fontWeight:800}}>{effect.to}</span>
+                  <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
+                    color:pal.ink2,fontStyle:"italic"}}>{effect.verb}</span>
+                </div>
+              )}
+              {/* Without this the expansion is invisible and the four
+                  arguments underneath go unread. */}
+
             </div>
           </div>
-          {picked===key&&(
-            <motion.div initial={{opacity:0,height:0}} animate={{opacity:1,height:"auto"}}
+          {/* THREE TINTS AND FOUR BORDERS AROUND ONE SENTENCE. Simone:
+                "rendi più chiara anche la grafica, nel senso di più
+                pulita." Measured on the live page, a sentence in the "why
+                this works" box sat inside five nested painted surfaces:
+                the slide card, this move card, this body panel, the why
+                box, and the bullet. Combinatorics, the module Simone
+                approves of, never goes past three.
+                The body carried a tint of the same hue the card is already
+                tinted with, which buys nothing but another edge, so it is
+                a plain area under a hairline now. */}
+          {(
+            <motion.div initial={{opacity:0}} animate={{opacity:1}}
               style={{padding:"0.9rem 1rem 1rem 1.4rem",
-                borderTop:`1px solid ${col}33`,
-                background:dark?`${col}10`:`${col}07`}}>
+                borderTop:`1px solid ${col}33`}}>
               <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
+                {/* TWO COLUMNS WITH A NOWRAP RIGHT-HAND SIDE overflowed the
+                    card by 66px at 360, cutting "= 3² + 1 = 10 ✓" off at the
+                    edge. It never showed while these cards were collapsed;
+                    opening them exposed it. The pair stacks on a narrow
+                    screen, with the result left-aligned under its own line
+                    rather than pushed off the page. */}
                 {steps.map(({t,r},si)=>(
-                  <div key={si} style={{display:"grid",
-                    gridTemplateColumns:"1fr auto",
-                    gap:"0.5rem 1rem",alignItems:"baseline",
+                  <div key={si} style={{display:"flex",flexWrap:"wrap",
+                    justifyContent:"space-between",
+                    gap:"0.15rem 1rem",alignItems:"baseline",
                     paddingLeft:"0.8rem",
                     borderLeft:`2px solid ${col}44`}}>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-                      color:pal.ink,lineHeight:1.6}}>{t}</div>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
-                      color:col,fontWeight:700,lineHeight:1.6,
-                      textAlign:"right",whiteSpace:"nowrap"}}>{r}</div>
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                      color:pal.ink,lineHeight:1.6,minWidth:0,
+                      overflowWrap:"anywhere"}}>{t}</div>
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                      color:TXT(col, dark),fontWeight:700,lineHeight:1.6,
+                      minWidth:0,overflowWrap:"anywhere"}}>{r}</div>
                   </div>
                 ))}
               </div>
+              {/* The thing the move does, drawn, between the worked chain
+                  and the argument for why it is allowed. */}
+              {fig==="hole"&&<FigHole dark={dark} col={col}/>}
+              {fig==="race"&&<FigRace dark={dark} col={col}/>}
               {lead&&(
-                <div style={{marginTop:"0.8rem",padding:"0.85rem 1rem",borderRadius:10,
-                  background:dark?`${col}1c`:`${col}0f`,border:`1.5px solid ${col}55`}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",
-                    color:col,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.1em",
+                <div style={{marginTop:"0.9rem",paddingLeft:"0.9rem",
+                  borderLeft:`3px solid ${col}`}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                    color:TXT(col, dark),fontWeight:700,textTransform:"uppercase",letterSpacing:"0.1em",
                     marginBottom:"0.4rem"}}>Why this actually works</div>
                   {/* The argument sentence is the hero; the two sentences
                       that back it up are demoted a size and a shade, so the
                       block has relief instead of being a uniform wall. */}
-                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.34rem",fontWeight:700,
+                  <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                     color:pal.ink,lineHeight:1.55,marginBottom:"0.55rem"}}>{lead}</div>
                   {rest.map((r,ri)=>(
                     <div key={ri} style={{display:"flex",gap:"0.6rem",alignItems:"flex-start",
                       marginTop:ri?"0.45rem":0}}>
                       <div style={{width:6,height:6,borderRadius:"50%",background:col,
                         flexShrink:0,marginTop:"0.62rem",opacity:0.8}}/>
-                      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+                      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                         color:pal.ink2,lineHeight:1.7}}>{r}</div>
                     </div>
                   ))}
                 </div>
               )}
+              {/* The line the card used to speak on being tapped. The tap is
+                  gone, so it is spoken as the card comes into view, which is
+                  when the reader is reading it anyway. */}
+              {piLine && (
+                <div style={{marginTop:"0.75rem"}}>
+                  <Coach mood="exploring" message={piLine} size={34} showBubble
+                    autoSpeak speakOnVisible dark={dark}/>
+                </div>
+              )}
             </motion.div>
           )}
-        </motion.button>
+        </motion.div>
       ))}
     </motion.div>
 
+    {/* The eyebrow said "One rule behind all four" and the card eight
+        pixels below it said "ONE RULE BEHIND ALL FOUR". One of them goes. */}
+    <div style={{marginTop:"1.9rem"}}/>
     {/* Four moves presented as four separate recipes is a procedure to
         memorise, and the two results that make all four legal, the limit laws
         and the rewrite principle, would otherwise appear nowhere on screen.
@@ -1891,35 +2932,48 @@ function Lim_S2({next, dark}) {
         something that agrees with it where the limit looks and whose pieces
         have limits already known, and the laws below combine those pieces.
         Nothing to memorise; the symptom picks the rewrite. */}
+    {/* "NO FIFTH REWRITE" HAD ITS MIDDLE WORD SHOUTED. One word in capitals
+        inside a sentence reads as an uppercase transform left on a span, and
+        the word carries no emphasis the sentence needs. */}
     <KeyIdea dark={dark} col={pal.sage} kicker="One rule behind all four"
-      reach={<>When none of the four seems to fit: ask which piece of the expression has no limit you know yet, and rewrite <b style={{color:pal.sageT}}>that</b> piece. There is no fifth move waiting to be remembered.</>}>
+      reach={<>There is no fifth rewrite waiting to be remembered. The two tools still ahead, L’Hôpital and the squeeze, do not rewrite f at all.</>}>
       Every move here does the same job:{" "}
       <span style={{color:pal.sageT}}>rewrite f into something that agrees with it everywhere the limit is looking</span>,
       and whose pieces each have a limit you already know.
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,fontWeight:400,marginTop:"0.5rem",marginBottom:"0.9rem"}}>
+        {/* THREE CARDS UNDER A PROMISE OF FOUR. The row below is the sum,
+            the product and the quotient; subtraction is a sum with a minus
+            sign in it and has never had a card of its own here. So the
+            sentence names the subject instead of counting it. */}
         The rewrite is the creative part. Combining the pieces afterwards is mechanical,
-        because limits pass straight through the four arithmetic operations:
+        because limits pass straight through arithmetic:
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(196px,1fr))",gap:"0.5rem"}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.5rem"}}>
+        {/* EACH ONE BROKE WITH A LONE "g" ON THE SECOND LINE, three times in
+            a row, which inverts what the row says for as long as it takes to
+            read the next line. Split at the = so each side is whole. */}
         {[
-          {law:<>lim (f + g) = lim f + lim g</>, note:"sums split", c:pal.warm},
-          {law:<>lim (f · g) = lim f · lim g</>, note:"products split", c:pal.sage},
-          {law:<>lim (f / g) = lim f / lim g</>, note:"only if lim g ≠ 0", c:pal.sand},
-        ].map(({law,note,c})=>(
-          <div key={note} style={{borderRadius:11,padding:"0.62rem 0.75rem",textAlign:"center",
+          {lhs:<>lim (f + g)</>, rhs:<>= lim f + lim g</>, note:"sums split", c:pal.warm},
+          {lhs:<>lim (f · g)</>, rhs:<>= lim f · lim g</>, note:"products split", c:pal.sage},
+          {lhs:<>lim (f / g)</>, rhs:<>= lim f / lim g</>, note:"only if lim g ≠ 0", c:pal.sand},
+        ].map(({lhs,rhs,note,c})=>(
+          <div key={note} style={{borderRadius:12,padding:"0.62rem 0.75rem",textAlign:"center",
             border:`1.5px solid ${c}`,background:dark?`${c}12`:`${c}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.04rem",fontWeight:800,
-              color:c,lineHeight:1.4}}>{law}</div>
-            {/* "only if lim g != 0" is the hypothesis of the quotient law and
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              color:TXT(c, dark),lineHeight:1.4}}>
+              <span style={{display:"block",whiteSpace:"nowrap"}}>{lhs}</span>
+              <span style={{display:"block",whiteSpace:"nowrap"}}>{rhs}</span>
+            </div>
+            {/* "only if lim g ≠ 0" is the hypothesis of the quotient law and
                 the reason 0/0 stops you, which the paragraph right below
                 leans on, so it is not set as a caption at 0.88rem. */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,
               fontWeight:700,marginTop:"0.24rem"}}>{note}</div>
           </div>
         ))}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,fontWeight:400,marginTop:"0.7rem"}}>
         Each law needs both pieces to have limits of their own. That single condition is
         why <b style={{color:pal.warmT}}>0/0</b> stops you: the quotient law has nothing to say
@@ -1930,9 +2984,12 @@ function Lim_S2({next, dark}) {
     {/* The prompt marks the given expression and the asked-for thing, the
         label names the subject instead of defaulting, Pi carries a real
         diagnostic, and the explanation ends on a transferable line rather
-        than on this one example's answer. */}
-    {/* Flavour `listen`: the slide prints a symptom pill on each of the
-        four moves, and this question asks the reader to read one back. */}
+        than on this one example’s answer. */}
+    </>}
+
+    {/* Flavour `prove`: the slide prints a symptom pill on each of the
+        four moves, and naming the pill was a lookup. This asks the reader to
+        say WHY the two 0/0s need different rewrites, which no pill states. */}
     {/* The tip names why the four are hard to separate, without
         substituting and announcing 0/0 or pointing at the numerator, which
         between them leave nothing to decide and repeat the hint in substance.
@@ -1940,37 +2997,45 @@ function Lim_S2({next, dark}) {
         words beside three of one or two makes the correct answer the longest
         box on screen before anybody reads it. */}
     <MCQ dark={dark} topic="Reading the symptom" accent={pal.sand}
-      flavour="listen"
-      coachTip="Each of the four is the right move somewhere, so none of them looks wrong on sight. The only question is which symptom this particular expression is showing."
-      q={<>Do not solve it. Just diagnose it.{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
+      flavour="prove"
+      coachTip="Both expressions show the same symptom, so the symptom is not what separates them. Something else does."
+      q={<>Two 0/0s, and one rewrite that works on only one of them.{" "}
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→0</sub> (√(x+4) − 2)/x</span>{" "}
-        needs <b style={{color:pal.sandT}}>which of the four moves</b>?</>}
+        gives 0/0, and so does lim<sub style={{fontSize:"0.62em"}}>x→2</sub> (x²−4)/(x−2).
+        Both get rewritten, and only one of them can be factored.{" "}
+        <b style={{color:pal.sandT}}>What makes factoring useless on this one?</b></>}
       hint={[
-        <>Substitute x = 0 and read what the expression hands back, before you judge anything else.</>,
-        <>Now look at what is actually blocking you. A polynomial that could factor, or a root that has to be cleared?</>,
+        <>Factoring works by finding the same bracket on the top and on the bottom and cancelling it. Ask what the bottom of this one actually is.</>,
+        <>The bottom is x. So the question is whether the top can be written as x times something, and a square root is not a polynomial at all.</>,
       ]}
-      options={["Conjugate","Factoring","Direct substitution","Limits at infinity"]}
+      options={[
+        "The numerator is not a polynomial, so there is no bracket to cancel against x",
+        "The point is 0 rather than 2, and factoring only works away from the origin",
+        "The degree of the numerator is too low for it to factor",
+        "The numerator is negative near 0, and factoring needs positive terms",
+      ]}
       correct={0}
+      wrongNotes={[
+        null,
+        "Where the point sits makes no difference to whether a numerator factors. Move the same square root to x = 9 and it still will not factor, while x²−4 factors at every point there is.",
+        "Degree is not what stops it. x²−4 has degree 2 and factors; √(x+4)−2 has no degree at all, because a square root is not a polynomial.",
+        "Sign has nothing to do with it either, and the numerator is not negative near 0: √4 − 2 is exactly 0, which is what makes it a 0/0 in the first place.",
+      ]}
       explanation={<ExSteps dark={dark} accent={pal.sand} steps={[
-        <>Substitution gives <strong>0/0</strong>, so the quotient law cannot be used yet.</>,
-        <>There is a root in the numerator, and that is the conjugate signal.</>,
-        <>Multiplying by <strong>(√(x+4)+2)</strong> clears the root and the limit comes out <strong>1/4</strong>.</>,
+        <>Factoring cancels a shared bracket. On (x²−4)/(x−2) the top is (x−2)(x+2) and the bottom is (x−2), so the shared bracket is there to be found.</>,
+        <>Here the bottom is <strong>x</strong> and the top is √(x+4) − 2, which is not a polynomial, so there is nothing to write it as x times.</>,
+        <>The root is both the obstacle and the signal: multiply by <strong>(√(x+4)+2)</strong> and the top becomes (x+4) − 4 = x, which cancels. The limit is <strong>1/4</strong>.</>,
       ]}/>}
-      takeaway={<>Diagnose before you compute. 0/0 says "rewrite", and what sits inside the 0/0 says which rewrite.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
+      takeaway={<>0/0 says “rewrite”. Which rewrite is decided by what is physically in the way, and a root in the way is what the conjugate exists for.</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Ask what factoring actually does: it finds the same bracket top and bottom and cancels it. Then look at what the top of this one is made of, and whether brackets are available there at all.")}}}
     />
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="Sub → Factor → Conjugate → Infinity, in that order"/>
-        <NextUp dark={dark} col={pal.sage}>
-          All four moves assume there is a single number to find. The next slide is the case
-          where the approach from the left and the approach from the right hand back different
-          answers, and no amount of rewriting can reconcile them.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
+        <LevelBadge dark={dark} label="Substitute first. The way it fails names the move."/>
+        <Next dark={dark} onClick={next} label="Two ways into the same point →"/>
       </motion.div>
     )}
   </>
@@ -1978,10 +3043,20 @@ function Lim_S2({next, dark}) {
 
 // ── S3: One-sided limits ──────────────────────────────────────────────────────
 function Lim_S3({next, dark}) {
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
   const [x, setX] = useState(0.5)
   const [ans, setAns] = useState(null)
   const ok = ans
+
+  // Pi used to watch this question in silence. A missed answer now gets a
+  // real hand on the first miss, because a second blind guess teaches
+  // nothing.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
 
   useEffect(()=>{ return piPresence("exploring",7000) },[])
 
@@ -1990,26 +3065,54 @@ function Lim_S3({next, dark}) {
   // precomputed here.
 
   return <>
-    {/* Pi's one line here is the thing that makes the criterion below
+    <CoachTakeover {...pi.takeoverProps}/>
+    {/* Pi’s one line here is the thing that makes the criterion below
         make sense, not a welcome. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
         text:"Left and right are the only two ways onto a point, so a limit has to survive both." },
     ]}/>
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    {/* THE SLIDE WAS A ROUTE AND IS NOW A PAGE. It ran through `Path`, the
+        shared component that shows one beat at a time and takes the
+        previous one off the screen when you press the way on. Simone,
+        pointing at Combinatorics: "fai cliccare dei tasti come continue per
+        poi far ricomparire una nuova cosa sulla stessa slide con sopra
+        delle scritte, non e bello ne ordinato ... a questo punto allora li
+        fai apparire direttamente sotto dopo aver finito". Combinatorics
+        stacks: a slide is one page that grows downward and the only
+        Continue is the one that leaves it. So the beats are stretches of
+        one page now, and the way-on labels, which were the only words the
+        route contributed, became the eyebrows of the stretches they used
+        to introduce. `Path` itself is untouched and still in use by eleven
+        other chapters. */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>One-Sided Limits</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
         There are exactly two ways to walk into a point on a line.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.5rem"}}>
         Sometimes you get two different answers.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+      {/* THE THREAD: this slide opens from what the last one left behind,
+          so the chapter reads as one argument rather than nine topics. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Substituting quietly assumed there was <i>one</i> place the function was heading. On a
+        line there are <b style={{color:pal.sandT,fontWeight:800}}>two ways to walk into a point</b>, and most of the time nobody
+        notices because the two agree. Here is what happens when they do not.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
         When they disagree, the two-sided limit does not exist.
-        The function <strong style={{color:"#A32D2D"}}>jumps</strong>, and no single number can name a jump.
+        The function <strong style={{color:TXT("#A32D2D", dark)}}>jumps</strong>, and no single number can name a jump.
       </div>
     </motion.div>
 
@@ -2023,56 +3126,34 @@ function Lim_S3({next, dark}) {
       ].map(({label,notation,desc,col})=>(
         <div key={label} style={{borderRadius:12,overflow:"hidden",
           boxShadow:dark?`0 3px 14px ${col}33`:`0 3px 10px ${col}22`}}>
-          <div style={{background:col,padding:"0.65rem 0.9rem"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+          <div style={{background:whiteOn(col),padding:"0.65rem 0.9rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:"#fff",fontWeight:700}}>{label}</div>
           </div>
           <div style={{background:dark?`${col}15`:`${col}08`,
-            padding:"0.7rem 0.9rem",border:`1.5px solid ${col}`,borderTop:"none"}}>
+            padding:"0.7rem 0.9rem",borderRight: `1.5px solid ${col}`, borderBottom: `1.5px solid ${col}`, borderLeft: `1.5px solid ${col}`,borderTop:"none"}}>
             {/* Each card exists to attach a name to a piece of notation, so
                 the notation is not the smallest text on the card at 0.85rem,
                 under the sentence that merely glosses it. */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-              color:col,fontWeight:800,marginBottom:"0.34rem"}}>{notation}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+              color:TXT(col, dark),fontWeight:800,marginBottom:"0.34rem"}}>{notation}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.5}}>{desc}</div>
           </div>
         </div>
       ))}
     </motion.div>
 
-    {/* The criterion is not an extra rule bolted onto the definition: it
-        follows from the definition, because "close to a" is a two-sided
-        window by construction. Asserted in a single bold line with no reason
-        given it is one more thing to memorise; giving the reason turns it
-        into a fact the reader could have predicted. */}
-    <KeyIdea dark={dark} col={pal.warm} kicker="The criterion, and why it is forced"
-      reach={<>Any piecewise function, any absolute value, any function defined by cases: check the seam. The interior of each piece is never where a limit fails.</>}>
-      <span style={{color:pal.warmT}}>lim f = L</span> at a means every route into a ends at L,
-      and on a line there are exactly <span style={{color:pal.warmT}}>two routes</span>.
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
-        So checking the left and the right is not a shortcut, it is checking all of them.
-        The formal version says the same thing in one symbol: the window{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700}}>0 &lt; |x − a| &lt; δ</span>{" "}
-        catches x on <b style={{color:pal.warmT}}>both sides</b> of a at once, so a single L has to
-        work for both or the definition simply fails.
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem",marginTop:"0.9rem"}}>
-        {[
-          {c:pal.sage, head:"left = right", body:<>the two-sided limit exists, and equals that shared value</>},
-          {c:"#A32D2D", head:"left ≠ right", body:<>no limit at all. A jump discontinuity, and no single number can name a jump</>},
-        ].map(({c,head,body})=>(
-          <div key={head} style={{borderRadius:11,padding:"0.7rem 0.8rem",
-            border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-              color:c,marginBottom:"0.22rem"}}>{head}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
-          </div>
-        ))}
-      </div>
-    </KeyIdea>
-
+    {/* THE RULE CAME BEFORE THE EVIDENCE. The criterion card below,
+        "left = right or there is no limit", used to sit here, 900px
+        above the drag demo that makes it obvious. A reader met the rule
+        as an assertion and only later met the thing that forces it. The
+        demo runs first now: you pull the two readouts towards x = 0,
+        watch the gap of 2 refuse to close, and the card underneath is
+        the name of what just happened. */}
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.warm}>Both routes into the same point</SlideEyebrow>
+    </div>
     {/* Graph of |x|/x: the jump is the whole point */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.35,duration:0.4}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
@@ -2081,11 +3162,11 @@ function Lim_S3({next, dark}) {
       <div style={{background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",
         padding:"0.95rem 1rem",borderBottom:`1px solid ${pal.bdr}`,
         textAlign:"center"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.3rem",fontWeight:700,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
           color:pal.ink,letterSpacing:"-0.02em",lineHeight:1.2}}>
           f(x) = |x|/x
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",color:pal.ink2,
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,
           marginTop:"0.2rem",letterSpacing:"0.04em"}}>the sign function</div>
       </div>
       {(()=>{
@@ -2097,7 +3178,10 @@ function Lim_S3({next, dark}) {
         const col = x<0 ? pal.warm : x>0 ? pal.sage : "#A32D2D"
 
         return <div style={{position:"relative"}}>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+          <svg ref={figRef} role="img" aria-label={`The graph of the absolute value of x over x: a flat line at minus 1 for every negative x, a flat line at 1 for every positive x, and nothing at all at x = 0. The marker sits at x = ${say(x)}, ${
+              x < 0 ? "on the lower line, reading minus 1" : x > 0 ? "on the upper line, reading 1" : "exactly on the gap, where the function has no value"
+            }. The two lines never meet, so the step between them stays 2 however close the marker gets.`}
+            viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             {/* Axes */}
             <line x1={20} y1={H/2} x2={W-20} y2={H/2}
               stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
@@ -2108,16 +3192,16 @@ function Lim_S3({next, dark}) {
               <g key={v}>
                 <line x1={sx(v)} y1={H/2-4} x2={sx(v)} y2={H/2+4}
                   stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
-                <text x={sx(v)} y={H/2+16} fontSize={12} fontFamily="DM Mono"
-                  fill={dark?"#8a7a68":"#7a6f60"} textAnchor="middle">{v}</text>
+                <text x={sx(v)} y={H/2+16} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
+                  fill={dark?"#8a7a68":"#7a6f60"} textAnchor="middle">{neg(v)}</text>
               </g>
             ))}
             {[-1,1].map(v=>(
               <g key={v}>
                 <line x1={sx(0)-4} y1={sy(v)} x2={sx(0)+4} y2={sy(v)}
                   stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
-                <text x={sx(0)-10} y={sy(v)+4} fontSize={12} fontFamily="DM Mono"
-                  fill={dark?"#8a7a68":"#7a6f60"} textAnchor="end">{v}</text>
+                <text x={sx(0)-10} y={sy(v)+4} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
+                  fill={dark?"#8a7a68":"#7a6f60"} textAnchor="end">{neg(v)}</text>
               </g>
             ))}
             {/* Left branch: f(x) = -1 for x<0 */}
@@ -2132,7 +3216,10 @@ function Lim_S3({next, dark}) {
             <circle cx={sx(0)} cy={sy(1)} r={6}
               fill={dark?"#1a1510":"#faf7f2"} stroke={pal.sage} strokeWidth={2.5}/>
             {/* The jump gap, highlighted */}
-            <line x1={sx(0)} y1={sy(-1)+7} x2={sx(0)} y2={sy(1)-7}
+            {/* 7px INSIDE each circle centre, not outside: outside makes
+                the span 2.2 units beside a label reading 2, and runs the
+                dashes straight through both hollow markers. */}
+            <line x1={sx(0)} y1={sy(-1)-7} x2={sx(0)} y2={sy(1)+7}
               stroke="#A32D2D" strokeWidth={2} strokeDasharray="4,3"/>
             {/* Moving dot, follows the slider */}
             {x!==0 && (
@@ -2143,27 +3230,28 @@ function Lim_S3({next, dark}) {
                 transition={{type:"spring",stiffness:300,damping:25}}/>
             )}
             {/* Labels */}
-            <text x={sx(-0.95)} y={sy(-1)-9} fontSize={14} fontFamily="Fraunces,serif"
-              fill={pal.warm} fontWeight={700}>f(x) = −1</text>
-            <text x={sx(0.3)} y={sy(1)-9} fontSize={14} fontFamily="Fraunces,serif"
-              fill={pal.sage} fontWeight={700}>f(x) = +1</text>
-            {/* Jump label */}
-            <rect x={sx(0)+8} y={sy(0)-12} width={68} height={24} rx={5}
+            <text x={sx(-0.95)} y={sy(-1)-9} fontSize={figPx(12.2, figK, 14)} fontFamily="Fraunces,serif"
+              fill={TXT(pal.warm, dark)} fontWeight={700}>f(x) = −1</text>
+            <text x={sx(0.3)} y={sy(1)-9} fontSize={figPx(12.2, figK, 14)} fontFamily="Fraunces,serif"
+              fill={TXT(pal.sage, dark)} fontWeight={700}>f(x) = +1</text>
+            {/* OFF THE AXIS. Centred on sy(0) this box was drawn straight
+                across the x axis and over its tick numbers, so "gap = 2"
+                and the label "1" shared the same pixels. It sits in the
+                empty upper left of the plot instead, where the curve is
+                flat at −1 and nothing else is drawn. */}
+            <rect x={6} y={10} width={76} height={24} rx={5}
               fill={dark?"rgba(163,45,45,0.9)":"rgba(255,255,255,0.94)"}
               stroke="#A32D2D" strokeWidth={1}/>
-            <text x={sx(0)+13} y={sy(0)+5} fontSize={14} fontFamily="DM Mono"
+            <text x={11} y={27} fontSize={figPx(12.2, figK, 14)} fontFamily="DM Mono"
               fill={dark?"#fff":"#A32D2D"} fontWeight={700}>gap = 2</text>
           </svg>
           {/* Slider inside the card */}
           <div style={{padding:"0.7rem 1rem 0.9rem",
             borderTop:`1px solid ${pal.bdr}`}}>
             {/* What this drag is actually for. */}
-            <PlayContract dark={dark} col="#A32D2D"
-              change={<>where x sits, on either side of 0</>}
-              watch={<>the value card that lights up as you cross</>}
-              proves={<>the gap of 2 never shrinks, no matter how close you get</>}/>
             <ActionPill dark={dark} col={col} icon="↔" axis="x">Drag across 0</ActionPill>
             <NumberDrag dark={dark} value={x} onChange={setX} min={-1} max={1} step={0.01}
+              ariaLabel="x, crossing zero" valueText={`x = ${x.toFixed(2)}`}
               color={x<0?pal.warm:pal.sage} leftLabel="x→0⁻" rightLabel="x→0⁺"/>
             {/* Both answers stay permanently on screen in the colours of
                 their own branches in the graph, and the one currently being
@@ -2172,7 +3260,12 @@ function Lim_S3({next, dark}) {
                 showing it side by side. The gap between them is the third
                 card and never moves, because it is the whole point of the
                 slide. */}
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.5rem",marginTop:"0.7rem"}}>
+            {/* A FIXED 3-UP ROW CRUSHED EVERY LABEL. At 430px each column was
+                about 110px wide, so "from the left", "they differ by" and
+                "from the right" all broke one word per line. The row only
+                stays three across where three fit. */}
+            <div style={{display:"grid",gap:"0.5rem",marginTop:"0.7rem",
+              gridTemplateColumns:"repeat(auto-fit,minmax(min(140px,100%),1fr))"}}>
               {[
                 {side:"left", col:pal.warm, lab:"from the left", val:"−1", live:x<0},
                 {side:"gap",  col:"#A32D2D", lab:"they differ by", val:"2", live:false},
@@ -2181,20 +3274,25 @@ function Lim_S3({next, dark}) {
                 <div key={side} style={{borderRadius:12,padding:"0.55rem 0.4rem",textAlign:"center",
                   border:`2px solid ${c}`,background:live?(dark?`${c}30`:`${c}1c`):(dark?`${c}12`:`${c}08`),
                   boxShadow:live?`0 0 0 3px ${c}33`:"none",transition:"background 0.2s,box-shadow 0.2s"}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2,lineHeight:1.35}}>{lab}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.8rem",fontWeight:800,color:c,lineHeight:1.2}}>{val}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.35}}>{lab}</div>
+                  {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,color:TXT(c, dark),lineHeight:1.2}}>{val}</div>
                 </div>
               ))}
             </div>
             {/* The two distances sit in the same sentence: the input gap
-                under the reader's control falls towards nothing while the
+                under the reader’s control falls towards nothing while the
                 output gap refuses to move at all, which is the whole
                 difference between this slide and S1. With only the side being
                 stood on live, the card above would be asking for the claim
                 that the gap of 2 never shrinks to be taken on trust. */}
             <div style={{textAlign:"center",marginTop:"0.55rem",
-              fontFamily:"'Fraunces',serif",fontSize:"1.18rem",fontWeight:700,
-              color:x===0?"#A32D2D":col,lineHeight:1.6}}>
+              fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+              color:TXT(x===0?"#A32D2D":col, dark),lineHeight:1.6}}>
               {x===0
                 ? <>x = 0 is undefined, and the two sides never meet.</>
                 : <>You are <strong style={{fontFamily:"'DM Mono',monospace"}}>{Math.abs(x).toFixed(2)}</strong> away
@@ -2205,55 +3303,115 @@ function Lim_S3({next, dark}) {
         </div>
       })()}
     </motion.div>
-    <div style={{padding:"0.7rem 1rem",borderRadius:10,marginBottom:"0.9rem",textAlign:"center",
-      background:dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.08)",
+    <div style={{padding:"0.7rem 1rem",borderRadius:12,marginBottom:"0.9rem",textAlign:"center",
+      background:dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)",
       border:"2px solid #A32D2D"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-        color:"#A32D2D",fontWeight:700}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+        color:TXT("#A32D2D", dark),fontWeight:700}}>
         −1 ≠ +1, so the jump is real. The two-sided limit does not exist at x = 0.
       </div>
     </div>
 
-    {/* Flavour `trap`: three of the four options are true of plenty of
-        limits, which is exactly what makes them tempting here. */}
-    {/* The tip names what makes the four hard to separate, which is the
-        difference between what a limit REQUIRES and what usually happens to
-        be true alongside it. Telling the reader to sort the options by
-        whether they mention the punctured neighbourhood would be the hint
-        directly under it, given twice. */}
+    {/* The criterion is not an extra rule bolted onto the definition: it
+        follows from the definition, because "close to a" is a two-sided
+        window by construction. Asserted in a single bold line with no reason
+        given it is one more thing to memorise; giving the reason turns it
+        into a fact the reader could have predicted. */}
+    {/* THE KICKER CLAIMED A VIEWING NOBODY HAS DONE. "The criterion you
+        just watched" is read with the slider still untouched, and the
+        slider is what the watching was supposed to be. The gap of 2 is
+        drawn, labelled and read out whatever the slider says, so the
+        kicker points at the jump itself. */}
+    <KeyIdea dark={dark} col={pal.warm} kicker="So, the criterion underneath the jump"
+      reach={[
+        <>Any piecewise function, any absolute value, any function defined by cases: check the
+          seams first.</>,
+        <>When each piece is a polynomial or another function already known to be continuous,
+          the seams are the only places anything can go wrong.</>,
+      ]}>
+      <span style={{color:pal.warmT}}>lim f = L</span> at a means every route into a ends at L,
+      and on a line there are exactly <span style={{color:pal.warmT}}>two routes</span>.
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
+        {/* The δ window that used to be quoted here belongs to the formal
+            definition five slides on, where δ is actually defined. Quoting
+            it as the reason, before the reader has met it, explains a thing
+            they have just seen with a thing they have not. */}
+        Checking left and right is not a shortcut, it is checking{" "}
+        <b style={{color:pal.warmT,fontWeight:800}}>all of them</b>: get close to a and you are
+        on one side or the other, so one L has to serve both routes or there is no single
+        place f is heading.
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.5rem",marginTop:"0.9rem"}}>
+        {[
+          {c:pal.sage, head:"left = right", body:<>the two-sided limit exists, and equals that shared value</>},
+          // Pointing at the slide that names the worse break is furniture.
+          // The reader can carry "it has a name of its own" and cannot carry
+          // a slide number.
+          {c:"#A32D2D", head:"left ≠ right", body:<><b style={{fontWeight:800}}>no limit at
+            all</b>. If both sides are finite that is a <b style={{fontWeight:800}}>jump</b>, and
+            no single number can name a jump. If a side runs off to ±∞, or settles nowhere, it is
+            a worse break, with a name of its own among the ways continuity fails</>},
+        ].map(({c,head,body})=>(
+          <div key={head} style={{borderRadius:12,padding:"0.7rem 0.8rem",
+            border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+              color:TXT(c, dark),marginBottom:"0.22rem"}}>{head}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
+          </div>
+        ))}
+      </div>
+    </KeyIdea>
+
+    {/* THE CARD ABOVE PRINTED THE ANSWER. The question asked what has to
+        be true for a two-sided limit to exist, and the criterion card a
+        screen up says “left = right, the two-sided limit exists, and
+        equals that shared value”, with the paragraph over it spelling out
+        why. Scrolling up was the whole solution. The explanation is what
+        an untapped reader is there for and stays, so the question moves on
+        to the first thing the criterion is for: using it on a seam, where
+        two rules meet and a value has been written in that neither of them
+        heads for. */}
+    {/* Flavour `trap`: f(3) is the number the eye goes to and the one
+        number the criterion never reads. */}
+    {/* The tip says which three things are lying on the table and leaves
+        which of them the test consults, because that is the answer. It
+        does not say to evaluate each rule either, because that is the hint
+        directly under it. */}
     <MCQ dark={dark} topic="The existence criterion" accent={pal.warm}
       flavour="trap"
-      coachTip="The question asks what is required of a limit, not what usually comes along with one."
-      q={<>You just watched the value teleport across 0.{" "}
-        <b style={{color:pal.warmT}}>What exactly has to be true</b> for{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.warmT,
-          display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→a</sub> f(x)</span>{" "}
-        to exist at all?</>}
+      coachTip="A seam has two rules meeting at it and a value written in at it. Not all three of those are part of the test."
+      q={<>Take f(x) = 2x for x &lt; 3, f(3) = 10, and f(x) = x + 3 for x &gt; 3.{" "}
+        <b style={{color:pal.warmT}}>What is</b>{" "}
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT,
+          display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→3</sub> f(x)</span>?</>}
       hint={[
-        <>Two of the four options are statements about <strong>f(a)</strong> itself and two are not. Sort them into those piles before anything else.</>,
-        <>Then take each option left standing and ask one thing: could a limit exist without it?</>,
+        <>Ask each rule where it is heading at <strong>x = 3</strong>, one side at a time, and write the two numbers down.</>,
+        <>Then compare those two numbers with each other, and with nothing else.</>,
       ]}
-      options={["f(a) must be defined","Left and right limits must both exist and be equal","The function must be continuous","The limit must equal f(a)"]}
+      options={["10, the value f actually takes at 3","6, the number both rules head for","No limit: neither side agrees with f(3)","No limit: the two sides are given by different rules"]}
       correct={1}
+      wrongNotes={[
+        "f(3) is the one number the criterion never reads. Cover the point with your thumb and ask what each rule is heading for as x closes in on 3.",
+        null,
+        "Agreeing with f(3) is what continuity asks for, not what a limit asks for. The two approaches only have to agree with each other, and both of them arrive at 6.",
+        "Two rules are not two answers. 2x heads for 6 from the left and x + 3 heads for 6 from the right, so this seam is a seam and not a jump.",
+      ]}
       explanation={<ExFacts dark={dark} accent={pal.warm} items={[
-        {term:"Both one-sided limits", does:"Must exist and agree", note:"that is the entire criterion, and nothing else enters it", color:pal.sageT},
-        {term:"f(a)", does:"Is never consulted", note:"it can be anything at all, or undefined"},
-        {term:"Continuity", does:"Is a stronger demand", note:"it comes next slide and is not required here"},
+        {term:"From the left", read:"2x climbs to 6 as x closes in on 3 from below."},
+        {term:"From the right", read:"x + 3 falls to 6 as x closes in on 3 from above."},
+        {term:"Both routes land on 6", read:"so the two-sided limit exists and is 6, and the test is passed.", color:pal.sageT},
+        {term:"f(3) = 10", read:"is never consulted. Move it anywhere you like and the limit stays where it is."},
       ]}/>}
-      takeaway={<>Existence of a limit is decided entirely by the neighbours of a, never by a itself.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
+      takeaway={<>Both approaches land on 6, so the limit is 6. The value written in at the seam, f(3) = 10, is no part of the comparison.</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Take the two rules one at a time. What is 2x heading for as x climbs to 3, and what is x + 3 heading for as x comes down to 3? Those two numbers are the whole test.")}}}
     />
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="Two-sided limit = left limit = right limit"/>
-        <NextUp dark={dark} col={pal.sage}>
-          A limit can exist at a point where the function does not, and it can miss a point
-          where the function is perfectly well defined. The next slide names the stricter
-          condition that rules both of those out at once.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
+        <Next dark={dark} onClick={next} label="When the pen never lifts →"/>
       </motion.div>
     )}
   </>
@@ -2266,11 +3424,91 @@ function Lim_S3({next, dark}) {
 // picture still on the retina. The asymptote is the one shape the module
 // draws nowhere else, so it gets drawn properly, wide and stroke by stroke,
 // and reads as the same pen carrying on rather than as an icon.
+
+// THREE OF THE FOUR BREAKS HAD NO PICTURE. Only the asymptote was drawn,
+// on the argument that the other shapes appear at full size elsewhere in
+// the module; but "elsewhere" is four slides back and two slides on, and a
+// taxonomy whose entries look different is read by shape, not by reading
+// four paragraphs. Each of the three is the same 208x72 frame as the
+// asymptote, so the row scans as one set.
+function BreakSketch({ kind, col, dark }) {
+  const W = 208, H = 72
+  const axis = dark ? "#5f574c" : "#b5aca1"
+  const mid = W/2
+  // CENTRED, NOT FLUSH LEFT. The sketch is 208px wide and the card that
+  // holds it is 320 on a phone, so left-aligned it sat against the left edge
+  // with a third of the row empty beside it and nothing in that space,
+  // which reads as a drawing that did not finish rather than as a layout.
+  const frame = {display:"block", maxWidth:W, margin:"0 auto", borderRadius:12,
+    background: dark ? "rgba(0,0,0,0.32)" : "rgba(255,255,255,0.7)"}
+  const LABEL = {
+    hole: "A sketch of a removable break: one straight run of curve with a single open circle punched out of it, and the rest of the line continuing level on both sides.",
+    jump: "A sketch of a jump: a flat run of curve at one height ending in an open circle, and a second flat run at a lower height starting in another open circle directly below it.",
+    wild: "A sketch of an essential break: a wave that oscillates faster and faster as it approaches a dashed vertical line, never settling on any height.",
+  }[kind]
+  return (
+    <svg role="img" aria-label={LABEL} viewBox={`0 0 ${W} ${H}`} width="100%" style={frame}>
+      <line x1={8} y1={H-10} x2={W-8} y2={H-10} stroke={axis} strokeWidth={1.2}/>
+      {kind === "hole" && (<>
+        <motion.path d={`M 12 ${H-24} L ${mid-8} ${H-40}`} fill="none" stroke={col}
+          strokeWidth={2.8} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:0.6}}/>
+        <motion.path d={`M ${mid+8} ${H-46} L ${W-12} ${H-60}`} fill="none" stroke={col}
+          strokeWidth={2.8} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:0.6,delay:0.2}}/>
+        <circle cx={mid} cy={H-43} r={5} fill={dark?"#15110b":"#fffdf8"}
+          stroke={col} strokeWidth={2.4}/>
+      </>)}
+      {kind === "jump" && (<>
+        <motion.path d={`M 12 ${H-52} L ${mid-6} ${H-52}`} fill="none" stroke={col}
+          strokeWidth={2.8} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:0.6}}/>
+        <motion.path d={`M ${mid+6} ${H-24} L ${W-12} ${H-24}`} fill="none" stroke={col}
+          strokeWidth={2.8} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:0.6,delay:0.2}}/>
+        <circle cx={mid-6} cy={H-52} r={4.5} fill={dark?"#15110b":"#fffdf8"}
+          stroke={col} strokeWidth={2.2}/>
+        <circle cx={mid+6} cy={H-24} r={4.5} fill={dark?"#15110b":"#fffdf8"}
+          stroke={col} strokeWidth={2.2}/>
+        <line x1={mid} y1={H-50} x2={mid} y2={H-26} stroke={col} strokeWidth={1.3}
+          strokeDasharray="3,3" opacity={0.8}/>
+      </>)}
+      {kind === "wild" && (<>
+        <line x1={mid+58} y1={6} x2={mid+58} y2={H-6} stroke={col} strokeWidth={1.4}
+          strokeDasharray="4,4" opacity={0.85}/>
+        {/* The wobble tightens towards the dashed line: each half-period is
+            shorter than the one before it, which is the whole of what
+            "no side settles" looks like. */}
+        <motion.path
+          d={(() => {
+            const x0 = mid+58, pts = []
+            for (let k = 0; k <= 160; k++) {
+              const u = k/160                  // 0 far away -> 1 at the line
+              const x = 12 + (x0-14)*u
+              const d = 1 - u                  // distance to the line
+              const y = (H-36) - 24*Math.sin(1/Math.max(d, 0.045))
+              pts.push(`${x.toFixed(1)} ${y.toFixed(1)}`)
+            }
+            return "M " + pts.join(" L ")
+          })()}
+          fill="none" stroke={col} strokeWidth={2.2} strokeLinecap="round"
+          initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:1.1}}/>
+      </>)}
+    </svg>
+  )
+}
+
 function AsymptoteSketch({col, dark}) {
   const W = 208, H = 72
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%"
-      style={{display:"block",maxWidth:W,borderRadius:10,
+    // The comment above says why this one is drawn and the hole and the jump
+    // are not: it is the only shape the module never shows at full size. So
+    // it is the only one of the three a reader can get nowhere else, and it
+    // says what the two arms DO rather than naming the word asymptote, which
+    // the card beside it already carries.
+    <svg role="img" aria-label="A sketch of an infinite break: a dashed vertical line down the middle, with one arm of a curve climbing away off the top of the frame as it nears the line from the left, and the other plunging away off the bottom as it leaves the line on the right. Neither arm ever touches the dashed line."
+      viewBox={`0 0 ${W} ${H}`} width="100%"
+      style={{display:"block",maxWidth:W,margin:"0 auto",borderRadius:12,
         background:dark?"rgba(0,0,0,0.32)":"rgba(255,255,255,0.7)"}}>
       <line x1={8} y1={H-10} x2={W-8} y2={H-10}
         stroke={dark?"#5f574c":"#b5aca1"} strokeWidth={1.2}/>
@@ -2293,114 +3531,94 @@ function Lim_S4({next, dark}) {
   const pal = P(dark)
   const [ans, setAns] = useState(null)
   const ok = ans
-  // State for the pen test below.
+
+  // Pi used to watch this question in silence. A missed answer now gets a
+  // real hand on the first miss, because a second blind guess teaches
+  // nothing.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
+  // State for the pen test below. It is a commit like any other, so it
+  // records: without that the slide verdict counts only the MCQ and can
+  // say "nothing on this slide was new to you" to a reader who has just
+  // called all three cases wrong.
+  const penTally = useSlideTallies()
   const [penCase, setPenCase] = useState(0)
   const [penGuess, setPenGuess] = useState(null)
 
   useEffect(()=>{ return piPresence("exploring",7000) },[])
 
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
     {/* Pi names the distinction the pen test is about to make, which is
         usable the moment it is read. Pointing at a list the reader has not
         reached, and handing over the punchline of the KeyIdea card further
         down, would spoil both. */}
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
+      { mood:"thinking", eyebrow:"Coach Pi",
         text:"A function can be defined at a point, have a limit there, and still break at it." },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>Continuity</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
         You can draw it without lifting your pen.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.5rem"}}>
         That hand-wave has an exact definition underneath it.
       </div>
+      {/* THE THREAD: this slide opens from what the last one left behind,
+          so the chapter reads as one argument rather than nine topics. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        You have now checked the two routes into a point. One thing has still never been checked
+        on any of these slides: <b style={{color:pal.sandT,fontWeight:800}}>whether the function is actually <i>sitting</i> where it is
+        heading</b>. The hole at x = 2 was exactly that failure, and it has a name.
+      </div>
       {/* The load-bearing idea is one sentence, and every one of the
           three conditions is a way for that sentence to fail, so the sentence
-          leads. Opening on "three things have to line up" is the definition's
-          shape rather than the idea's: it hands the reader a checklist before
+          leads. Opening on "three things have to line up" is the definition’s
+          shape rather than the idea’s: it hands the reader a checklist before
           saying what the checklist is checking, and three items is three
           things to forget. The boxes below are what the sentence looks like
           broken apart, and the card further down shows how the single
           equation contains all three. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+      {/* THE INTRO PROMISED THREE FAILURES AND THREE LIFTS. The pen test
+          below runs three functions, and the first of them is x²/2 with no
+          exceptions anywhere, which is continuous and lifts nothing, so "the
+          three ways that sentence can fail, and each one lifts the pen"
+          contradicted the card further down that counts two lifts out of the
+          three. The link between failing and lifting is the thing the line is
+          for, and stating it without a count is both true on arrival and no
+          longer an answer to the pen test’s own question. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
-        Where f is heading and where f actually is have to be the same place.
-        That is all of it. The three boxes below are the three ways that one sentence can fail,
-        and each failure is a different way for the pen to lift.
+        <strong style={{color:pal.sageT}}>Where f is heading and where f actually is have to be the same place</strong>.
+        That is all of it. Below are three functions that differ only at x = 2, and the pen
+        lifts exactly where that sentence fails.
       </div>
     </motion.div>
 
-    {/* Three conditions, drawn */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
-        boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
-      <div style={{background:pal.warm,padding:"0.85rem 1.2rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:"#fff",fontWeight:700}}>
-          f is continuous at a if and only if all three hold:
-        </div>
-      </div>
-      <div style={{background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.04)",
-        border:`1.5px solid ${pal.warm}`,borderTop:"none"}}>
-        {[
-          {n:"1",cond:"f(a) is defined",why:"There is actually something there at that point.",col:pal.warm},
-          {n:"2",cond:"lim(x→a) f(x) exists",why:"Both one-sided limits exist and agree.",col:pal.sage},
-          {n:"3",cond:"lim(x→a) f(x) = f(a)",why:"Where it is heading and where it sits are the same number. No gap, no jump.",col:pal.sand},
-        ].map(({n,cond,why,col},i)=>(
-          <div key={n} style={{padding:"0.8rem 1.2rem",
-            borderBottom:i<2?`1px solid ${pal.bdr}`:"none",
-            display:"flex",gap:"1rem",alignItems:"flex-start"}}>
-            <div style={{width:28,height:28,borderRadius:"50%",background:col,
-              color:"#fff",fontSize:"1rem",fontWeight:700,flexShrink:0,
-              display:"flex",alignItems:"center",justifyContent:"center",
-              fontFamily:"'DM Mono',monospace"}}>{n}</div>
-            <div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-                color:col,fontWeight:700,marginBottom:"0.2rem"}}>{cond}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-                color:pal.ink,lineHeight:1.6}}>{why}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </motion.div>
-
-    {/* Three conditions to check is three things to forget. They are not
-        independent: writing lim(x->a) f(x) = f(a) as a single equation
-        already ASSERTS that both sides exist, which is conditions 1 and 2.
-        Collapsing them makes continuity one idea rather than a checklist, and
-        it also explains, after the fact, why substitution was move number one
-        two slides ago. The three conditions above stay listed; this card
-        names what they add up to. */}
-    {/* The kicker names what this card adds, the mapping from the one
-        equation back onto the three boxes, rather than announcing news the
-        slide has already opened with. */}
-    <KeyIdea dark={dark} col={pal.sage} kicker="Where the three went"
-      reach={<>It is the licence for direct substitution. Polynomials, sines, cosines and exponentials are continuous everywhere, which is the entire reason move number one works on them.</>}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2.15rem",fontWeight:800,
-        color:pal.sageT,lineHeight:1.25,letterSpacing:"-0.01em",marginBottom:"0.55rem"}}>
-        lim<sub style={{fontSize:"0.55em"}}>x→a</sub> f(x) = f(a)
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.7,fontWeight:400}}>
-        That one sentence, written down. And writing it down is already all three conditions: a{" "}
-        <b style={{color:pal.sageT}}>left side that exists</b> is condition 2, a{" "}
-        <b style={{color:pal.sageT}}>right side that exists</b> is condition 1, and the equals sign
-        between them is condition 3. Nothing was left out and nothing has to be remembered
-        separately. <b style={{color:pal.warmT}}>An equation cannot be true if one of its sides is
-        not there.</b>
-      </div>
-    </KeyIdea>
-
+    {/* THE RULE BOX USED TO OPEN THIS SLIDE. "f is continuous at a if
+        and only if all three hold" arrived at about 650px, before the
+        pen had lifted once, so three conditions were three things to
+        memorise. The pen test runs first now: the reader calls it on
+        three functions that differ only at x = 2, watches two of them
+        lift, and the conditions below are the names of the two failures
+        they have just seen plus the one that did not happen. */}
     {/* ── The pen test ────────────────────────────────────────────────────
         The learner calls the pen BEFORE it draws, on three functions that are
         identical everywhere except at x = 2. The third is the one nobody
         predicts: every value present, the limit present, and the pen still
         lifts, which is condition 3 earning its place. Without it this is the
-        only slide in the module with nothing to do on it, and the slide's own
+        only slide in the module with nothing to do on it, and the slide’s own
         opening line, "you can draw it without lifting your pen", is never
         once shown. The taxonomy below then stops being a list to absorb and
         becomes the names for what was just watched. */}
@@ -2416,7 +3634,7 @@ function Lim_S4({next, dark}) {
         {rule:<>f(x) = x²/2 for every x, with no exceptions anywhere.</>,
          lifts:false, value:2, name:"Continuous at x = 2",
          verdict:<>f(2) is <b style={{color:pal.sageT}}>2</b>, the limit is <b style={{color:pal.sageT}}>2</b>, and the equation holds. There is nothing for the pen to jump over.</>},
-        {rule:<>The same curve, except that f(2) was simply never defined.</>,
+        {rule:<>The same curve, except that f(2) was never defined.</>,
          lifts:true, value:null, name:"Condition 1 gives way",
          verdict:<>The limit is still <b style={{color:pal.sageT}}>2</b>. There is nothing at x = 2 for it to equal, so the right-hand side of the equation is missing and the pen has to hop the gap.</>},
         {rule:<>The same curve once more, except that f(2) has been defined to be 3.2.</>,
@@ -2431,21 +3649,27 @@ function Lim_S4({next, dark}) {
         style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
           border:`2px solid ${pal.sand}`,background:dark?"#171208":"#fffcf3",
           boxShadow:dark?`0 6px 26px ${pal.sand}22`:`0 6px 22px ${pal.sand}1f`}}>
-        <div style={{background:pal.sand,padding:"0.75rem 1.1rem",display:"flex",
+        <div style={{background:pal.sandF,padding:"0.75rem 1.1rem",display:"flex",
           alignItems:"center",justifyContent:"space-between",gap:"0.6rem",flexWrap:"wrap"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",color:"#fff",fontWeight:700}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
             Will the pen lift at x = 2?
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-            letterSpacing:"0.1em",color:"#fff",background:"rgba(255,255,255,0.22)",
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",color:"#fff",
+            // A chip washed with WHITE over a coloured header lifts the header
+            // under its own type: 0.22 of white over the sand surface came out at
+            // rgb(157,138,94), where white reads 3.37:1. The chip is wanted, the
+            // lifting is not, so the wash darkens instead. The border is what says
+            // "chip" in the first place, and a deepened lozenge holds white at 7:1.
+            background:"rgba(0,0,0,0.18)",
             border:"1.5px solid rgba(255,255,255,0.6)",borderRadius:20,padding:"0.2rem 0.65rem"}}>
             {penCase+1} of {CASES.length}
           </div>
         </div>
-        <div style={{padding:"0.9rem 1.1rem 1.05rem"}}>
+        <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem 1.05rem"}}>
           <div style={{borderRadius:12,padding:"0.75rem 0.95rem",marginBottom:"0.85rem",
             border:`1.5px solid ${pal.warm}66`,background:dark?`${pal.warm}14`:`${pal.warm}09`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.6}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
             {C.rule}
           </div>
           {penGuess===null ? <>
@@ -2454,10 +3678,10 @@ function Lim_S4({next, dark}) {
               {[{lab:"The pen lifts",v:true,c:"#A32D2D"},
                 {lab:"It draws straight through",v:false,c:pal.sage}].map(({lab,v,c})=>(
                 <motion.button key={lab} whileHover={{y:-2}} whileTap={{scale:0.96}}
-                  onClick={()=>{setPenGuess(v);playSound(v===C.lifts?"discover":"wrong")}}
+                  onClick={()=>{setPenGuess(v);penTally.mark("pen"+penCase, v===C.lifts, true);playSound(v===C.lifts?"discover":"wrong")}}
                   style={{flex:"1 1 150px",padding:"0.8rem 0.7rem",borderRadius:12,
-                    border:`2px solid ${c}`,background:dark?`${c}1c`:`${c}0d`,color:c,
-                    fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:800,
+                    border:`2px solid ${c}`,background:dark?`${c}1c`:`${c}0d`,color:TXT(c, dark),
+                    fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
                     cursor:"pointer"}}>
                   {lab}
                 </motion.button>
@@ -2471,7 +3695,17 @@ function Lim_S4({next, dark}) {
                   picture on the slide that answers the question the slide
                   asks, so nothing in it should be the hardest thing on screen
                   to read. */}
-              <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+              {/* The reader is asked to call whether the pen lifts before
+                  the verdict appears, so the label gives the drawing and
+                  not the verdict: what is actually on the paper at x = 2,
+                  a point, a gap, or a point somewhere other than where the
+                  curve is heading. That is the evidence; lifting or not is
+                  the call. */}
+              <svg role="img" aria-label={`A curve rising across a numbered frame. ${
+                  C.value===null?"At x = 2 the curve has a hollow circle and nothing is drawn there at all."
+                  :Math.abs(C.value-2)<0.01?"At x = 2 the curve runs straight through a filled dot sitting on it, with no break."
+                  :`At x = 2 the curve has a hollow circle where it is heading, and a separate filled dot is drawn well above it, at height ${say(C.value)}.`}`}
+                viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
                 <line x1={20} y1={py(0)} x2={W-8} y2={py(0)}
                   stroke={dark?"#5f574c":"#b5aca1"} strokeWidth={1.2}/>
                 <line x1={px(0)} y1={16} x2={px(0)} y2={py(0)}
@@ -2532,16 +3766,16 @@ function Lim_S4({next, dark}) {
                 transition={{delay:C.lifts?2.1:1.8}}
                 style={{marginTop:"0.7rem",borderRadius:12,padding:"0.85rem 1rem",
                   border:`2px solid ${guessRight?pal.sage:"#A32D2D"}`,
-                  background:guessRight?(dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.07)")
-                    :(dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.07)")}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
+                  background:guessRight?(dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.11)")
+                    :(dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.11)")}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.12em",textTransform:"uppercase",
-                  color:guessRight?pal.sageT:"#A32D2D",marginBottom:"0.35rem"}}>
+                  color:TXT(guessRight?pal.sageT:"#A32D2D", dark),marginBottom:"0.35rem"}}>
                   {guessRight?"You called it":"Not what you called"}
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.34rem",fontWeight:700,
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                   color:pal.ink,lineHeight:1.45,marginBottom:"0.35rem"}}>{C.name}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
                   lineHeight:1.7}}>{C.verdict}</div>
               </motion.div>
               {!last ? (
@@ -2549,14 +3783,14 @@ function Lim_S4({next, dark}) {
                   transition={{delay:C.lifts?2.3:2.0}}
                   whileHover={{y:-2}} whileTap={{scale:0.97}}
                   onClick={()=>{setPenCase(c=>c+1);setPenGuess(null)}}
-                  style={{width:"100%",marginTop:"0.7rem",padding:"0.75rem",background:pal.sand,
+                  style={{width:"100%",marginTop:"0.7rem",padding:"0.75rem",background:pal.sandF,
                     border:"none",borderRadius:12,color:"#fff",fontFamily:"'DM Mono',monospace",
-                    fontSize:"1rem",fontWeight:800,letterSpacing:"0.04em",cursor:"pointer"}}>
+                    fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.04em",cursor:"pointer"}}>
                   Change one thing, try again →
                 </motion.button>
               ) : (
                 <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:2.3}}
-                  style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                  style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                     color:pal.ink,lineHeight:1.7}}>
                   {/* This line ends on the question the taxonomy card
                       exists to answer, so the hand-over is a question rather
@@ -2573,12 +3807,136 @@ function Lim_S4({next, dark}) {
       </motion.div>
     })()}
 
-    {/* ── Naming the three breaks ──────────────────────────────────────────
+    {/* Three conditions, drawn */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
+        boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
+      <div className="kaus-cardx" style={{background:pal.warmF,padding:"0.85rem 1.2rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>
+          f is continuous at a if and only if all three hold:
+        </div>
+      </div>
+      <div style={{background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.04)",
+        borderRight: `1.5px solid ${pal.warm}`, borderBottom: `1.5px solid ${pal.warm}`, borderLeft: `1.5px solid ${pal.warm}`,borderTop:"none"}}>
+        {[
+          {n:"1",cond:"f(a) is defined",why:"There is actually something there at that point.",col:pal.warm},
+          {n:"2",cond:"lim(x→a) f(x) exists",why:"Both one-sided limits exist and agree.",col:pal.sage},
+          {n:"3",cond:"lim(x→a) f(x) = f(a)",why:"Where it is heading and where it sits are the same number. No gap, no jump.",col:pal.sand},
+        ].map(({n,cond,why,col},i)=>(
+          <div key={n} style={{padding:"0.8rem 1.2rem",
+            borderBottom:i<2?`1px solid ${pal.bdr}`:"none",
+            display:"flex",gap:"1rem",alignItems:"flex-start"}}>
+            <div style={{width:28,height:28,borderRadius:"50%",background:whiteOn(col),
+              color:"#fff",fontSize:"1.12rem",fontWeight:700,flexShrink:0,
+              display:"flex",alignItems:"center",justifyContent:"center",
+              fontFamily:"'DM Mono',monospace"}}>{n}</div>
+            <div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                color:TXT(col, dark),fontWeight:700,marginBottom:"0.2rem"}}>{cond}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                color:pal.ink,lineHeight:1.6}}>{why}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+
+    {/* Three conditions to check is three things to forget. They are not
+        independent: writing lim(x->a) f(x) = f(a) as a single equation
+        already ASSERTS that both sides exist, which is conditions 1 and 2.
+        Collapsing them makes continuity one idea rather than a checklist, and
+        it also explains, after the fact, why substitution was move number one
+        two slides ago. The three conditions above stay listed; this card
+        names what they add up to. */}
+    {/* The kicker names what this card adds, the mapping from the one
+        equation back onto the three boxes, rather than announcing news the
+        slide has already opened with. */}
+    <KeyIdea dark={dark} col={pal.sage} kicker="Where the three went"
+      reach={<>It is the licence for direct substitution. Polynomials, sines, cosines and exponentials are continuous everywhere, which is the entire reason move number one works on them.</>}>
+      {/* The equation is the card, so it holds one line: at a flat 2.15rem
+          it needed 339px in 272 and broke after the equals sign. */}
+      <div className="kaus-nowrap-wide"
+        style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.3rem,6.9vw,2.15rem)",
+        fontWeight:800,color:pal.sageT,lineHeight:1.25,letterSpacing:"-0.01em",marginBottom:"0.55rem"}}>
+        {/* The subscript rides at 0.55em of a clamped parent, and at 320 the
+            parent is 22px, so the subscript landed at 12.1px, under the prose
+            floor. max() holds it at 12.5 on the narrow phone and leaves every
+            wider reading exactly as it was. */}
+        lim<sub style={{fontSize:"max(12.5px, 0.55em)"}}>x→a</sub> f(x) = f(a)
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400}}>
+        Writing it down is already all three conditions: a{" "}
+        <b style={{color:pal.sageT}}>left side that exists</b> is 2, a{" "}
+        <b style={{color:pal.sageT}}>right side that exists</b> is 1, the equals sign is 3.{" "}
+        <b style={{color:pal.warmT}}>An equation cannot be true if one of its sides is not
+        there.</b>
+      </div>
+    </KeyIdea>
+
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    {/* THE SLIDE WAS A ROUTE AND IS NOW A PAGE. It ran through `Path`, the
+        shared component that shows one beat at a time and takes the
+        previous one off the screen when you press the way on. Simone,
+        pointing at Combinatorics: "fai cliccare dei tasti come continue per
+        poi far ricomparire una nuova cosa sulla stessa slide con sopra
+        delle scritte, non e bello ne ordinato ... a questo punto allora li
+        fai apparire direttamente sotto dopo aver finito". Combinatorics
+        stacks: a slide is one page that grows downward and the only
+        Continue is the one that leaves it. So the beats are stretches of
+        one page now, and the way-on labels, which were the only words the
+        route contributed, became the eyebrows of the stretches they used
+        to introduce. `Path` itself is untouched and still in use by eleven
+        other chapters. */}
+
+    <LevelBadge dark={dark} label="Continuity: f(a) defined, limit exists, they agree"/>
+    <Next dark={dark} onClick={next} label="The four ways it can break →"/>
+  </>
+}
+
+// ── Lim_S4B: the four ways continuity breaks ────────────────────────────────
+//
+// A TAXONOMY IS NOT A DEFINITION, and the slide that defines continuity was
+// carrying both: the three conditions, the pen-lift animation, the four
+// named failures and the question that tests them. Measured at 430px before
+// the split: 3,100 characters and twenty-seven framed things on one screen,
+// against the 680 and the twelve that Quadratics runs. A reader who has just
+// met "where it is heading and where it sits are the same place" is in no
+// state to absorb four ways that can fail in the same breath.
+//
+// Nothing is cut and nothing is new. The four cards, the question that names
+// one of them and the verdict that closes it travel together, because that
+// question is the taxonomy's own test and belongs with it.
+function Lim_S4B({next, dark}) {
+  const pal = P(dark)
+  const [ans, setAns] = useState(null)
+  const ok = ans
+  // The same hand the definition slide gives: one miss and the coach says
+  // something, which is the shape every question in this chapter uses.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return<>
+    <SlideIntro dark={dark} beats={[
+      {mood:"challenge",eyebrow:"Coach Pi",
+       text:"A limit can only fail in so many ways. Four, as it turns out, and you have already watched three of them happen."},
+    ]}/>
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      {/* THE EYEBROW COUNTED THREE AND THE CARD BELOW NAMES FOUR. Essential,
+          the row that says a side need not settle at all, is as named as the
+          other three, so the heading counts it. */}
+      <SlideEyebrow dark={dark} color={pal.warm}>Name the four ways it can break</SlideEyebrow>
+    </div>
+    {/* ── Naming the four breaks ───────────────────────────────────────────
         The animation cannot sort: it draws two lifts, and the learner has no
         reason yet to suspect they are the SAME failure, nor which question
-        would tell them. That is this card's job. It names the one quantity
+        would tell them. That is this card’s job. It names the one quantity
         that separates the three, the pair of one-sided limits, untouched by
-        either of the pen test's changes; it puts the three verdicts in the
+        either of the pen test’s changes; it puts the three verdicts in the
         symbols of that quantity; and it points each row back at where it was
         already drawn. Only the asymptote, which the module draws nowhere
         else, still carries a picture, and that one draws itself: a 74x46
@@ -2588,54 +3946,75 @@ function Lim_S4({next, dark}) {
         than at 0.9rem while carrying a concept. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.4}}
       style={{marginBottom:"0.9rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",color:pal.ink,
+      {/* THE CARD OPENED ON TWO LIFTS NOBODY HAD SEEN. The pen test above
+          opens on case 1 of 3, which is x²/2 everywhere and does not lift,
+          so a reader who has tapped nothing has watched zero lifts, not two.
+          The same sentence in the present tense is a true statement about
+          the three cases whether or not they have been called. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         fontWeight:700,marginBottom:"0.35rem"}}>
-        Both of those lifts were the same break.
+        Two of the three cases lift the pen, and both lifts are the same break.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginBottom:"0.7rem"}}>
-        The value at a changed twice and the break did not follow it. So the break is read
-        off the two one-sided limits,{" "}<b style={{color:pal.sandT}}>L⁻</b> and{" "}
-        <b style={{color:pal.sandT}}>L⁺</b>, and a pair of those can only do three things.
+        The value at a changes twice over those three cases and the break does not follow it.
+        So the break is read off the two one-sided limits,{" "}<b style={{color:pal.sandT}}>L⁻</b> and{" "}
+        <b style={{color:pal.sandT}}>L⁺</b>, and once you ask what that pair can do, the list writes itself.
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {[
-          {type:"Removable: a hole",test:"L⁻ = L⁺, finite",col:pal.warm,
-           body:<>The limit came through as an honest number, so there is something to define
-             f(a) to be. Moving that one point repairs the whole function, which is why both of
-             your cases land here.</>},
-          {type:"Jump: a step",test:"L⁻ ≠ L⁺, both finite",col:pal.sage,
-           body:<>No redefinition helps: whichever value you hand f(a), the other side still
-             disagrees. You drew this one on |x|/x a slide back, and the gap of 2 refused to
-             close.</>},
+          {type:"Removable: a hole",test:"L⁻ = L⁺, finite",col:pal.warm, kind:"hole",
+           body:<>The limit came through as an <b style={{fontWeight:800}}>honest number</b>, so
+             there is something to define f(a) to be. Moving{" "}
+             <b style={{fontWeight:800}}>that one point</b> repairs the whole function, which is
+             why both of the lifting cases land here.</>},
+          // THE ROW CREDITED THE READER WITH A DRAWING AND DATED IT BY SLIDE.
+          // The |x|/x slider sits untouched on the one-sided limits page, so
+          // nobody has drawn anything, and "a slide back" is furniture rather
+          // than an idea. Naming the function does both jobs at once.
+          {type:"Jump: a step",test:"L⁻ ≠ L⁺, both finite",col:pal.sage, kind:"jump",
+           body:<><b style={{fontWeight:800}}>No redefinition helps</b>: whichever value you
+             hand f(a), the other side still disagrees. This is the shape of |x|/x at 0, where
+             the <b style={{fontWeight:800}}>gap of 2</b> will not close however near you get.</>},
           {type:"Infinite: an asymptote",test:"L⁻ or L⁺ = ±∞",col:"#A32D2D",
            body:<>Worse: the limit is not a number at all, so there is nothing f(a) could be
              set to. The one you have not drawn.</>,
            sketch:true},
-        ].map(({type,test,body,col,sketch},i)=>(
+          {type:"Essential: no side settles",test:"L⁻ or L⁺ does not exist",col:"#6030c0",
+           kind:"wild",
+           body:<>The fourth case, and the one the list above quietly assumed away:{" "}
+             <b style={{fontWeight:800}}>a side need not reach anything at all</b>, finite or
+             infinite. sin(1/x) near 0 runs through every value between −1 and 1{" "}
+             <b style={{fontWeight:800}}>forever, faster and faster</b>, so there is no L⁻ to
+             compare. Nothing to repair, nothing to jump between.</>},
+        ].map(({type,test,body,col,sketch,kind},i)=>(
           <motion.div key={type}
             initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
             transition={{delay:0.35+i*0.07,duration:0.3}}
-            style={{padding:"0.75rem 0.9rem",borderRadius:10,
+            style={{padding:"0.75rem 0.9rem",borderRadius:12,
               border:`1.5px solid ${col}44`,background:dark?`${col}12`:`${col}08`}}>
             <div style={{display:"flex",flexWrap:"wrap",alignItems:"baseline",gap:"0.5rem",
               marginBottom:"0.25rem"}}>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",
-                color:col,fontWeight:700}}>{type}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:800,
-                color:col,background:dark?`${col}1f`:`${col}12`,
-                border:`1px solid ${col}55`,borderRadius:8,padding:"0.1rem 0.45rem"}}>{test}</span>
+              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                color:TXT(col, dark),fontWeight:700}}>{type}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                color:TXT(col, dark),background:dark?`${col}1f`:`${col}12`,
+                border:`1px solid ${col}55`,borderRadius:6,padding:"0.1rem 0.45rem"}}>{test}</span>
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.6}}>{body}</div>
-            {sketch&&<div style={{marginTop:"0.55rem"}}>
-              <AsymptoteSketch col={col} dark={dark}/>
-            </div>}
+            <div style={{marginTop:"0.55rem"}}>
+              {sketch
+                ? <AsymptoteSketch col={col} dark={dark}/>
+                : <BreakSketch kind={kind} col={col} dark={dark}/>}
+            </div>
           </motion.div>
         ))}
       </div>
     </motion.div>
 
+    {/* The MCQ lives inside the second gate: its three named failures,
+        removable, jump and infinite, are defined only in the card above it. */}
     {/* Flavour `prove`: the slide makes a claim, that one equation
         contains all three conditions, and this asks the learner to test it on
         a real function rather than accept it. */}
@@ -2647,23 +4026,51 @@ function Lim_S4({next, dark}) {
         argument the card above makes. */}
     <MCQ dark={dark} topic="Which side of the equation breaks" accent={pal.sage}
       flavour="prove"
-      coachTip="Three of the four options commit you to a particular shape of break, so deciding that continuity fails is only the first half of the answer."
+      coachTip="Deciding it breaks is only half the answer, since three of these also say how."
       q={<>Test the equation on{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
+        {/* NINETEEN MONO CHARACTERS DO NOT FIT A PHONE AT 1.98rem: they need
+            about 361px and the question card gives 243, so this formula came
+            apart into THREE lines, which is a strange thing to do to the one
+            expression the whole slide is about. It now scales with the
+            viewport and refuses to break.
+            THE FLOOR WAS STILL TOO HIGH FOR THE NARROWEST PHONE, and
+            the card is not what gives this line its width. The question
+            sits in a column that starts 69px in, beside the badge, so at
+            320 the expression has 157px and not the 226 the card itself
+            has. Measured there: 1.3rem is 233 and 1.15rem is 211, both of
+            them out through the card's edge. 0.85rem fits, and nothing
+            changes from 483 up, where the preferred value reaches the cap.
+
+            AND THE FLOOR IS NOT WHAT DECIDES THIS. clamp returns the
+            PREFERRED value whenever it falls between the two ends, so
+            5.2vw was handing back 16.6px at 320 however low the floor
+            went: the expression stayed at 185px in a 157px column
+            through two attempts at lowering the minimum. 4.1vw is the
+            term that had to come down. */}
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.8rem, 4.1vw, 1.98rem)",
+          fontWeight:800,color:pal.warmT,whiteSpace:"nowrap",
           display:"inline-block",padding:"0 0.15em"}}>f(x) = (x²−1)/(x−1)</span>{" "}
         at x = 1.{" "}
         <b style={{color:pal.sageT}}>Is it continuous there, and if not, which failure is it?</b></>}
       hint={[
         <>Work out the right side first: what is <strong>f(1)</strong>?</>,
-        <>Then the left side, using the same move you used two slides ago on a top that factors.</>,
+        // The move has a name and a trigger, which is more use to a stuck
+        // reader than being told which slide it was on.
+        <>Then the left side, with the move a top that factors always asks for.</>,
         <>Put the two results side by side and ask what a graph would have to look like to produce that pair.</>,
       ]}
-      options={["Yes","No: f(1) is undefined (removable discontinuity)","No: jump discontinuity","No: infinite discontinuity"]}
+      options={["Yes: f is continuous at x = 1","No: f(1) is undefined (removable discontinuity)","No: the two sides disagree (jump discontinuity)","No: f blows up at 1 (infinite discontinuity)"]}
       correct={1}
+      wrongNotes={[
+        "Continuity needs f(1) to exist first, and here the formula gives 0/0 at x = 1. Nothing is defined there, so the pen has to lift.",
+        null,
+        "A jump needs the two sides to head for different numbers. Approach 1 from the left and from the right and both give 2, so the sides agree. What is missing is the value at the point.",
+        "Blowing up means the values run off to infinity near the point. Cancel the bracket and you get x + 1, which is perfectly tame at 1: it walks calmly to 2 from both sides.",
+      ]}
       explanation={<>
         <ExFacts dark={dark} accent={pal.sage} items={[
-          {term:"f(1)", does:"Does not exist", note:"it is 0/0, so condition 1 fails on its own", color:"#A32D2D"},
-          {term:"lim f(x)", does:"Exists, and equals 2", note:"(x+1)(x−1)/(x−1) = x+1", color:pal.sageT},
+          {term:"f(1)", read:"does not exist, being 0/0, so condition 1 fails on its own.", color:TXT("#A32D2D", dark)},
+          {term:"lim f(x)", read:"exists and equals 2, since (x+1)(x−1)/(x−1) = x+1.", color:pal.sageT},
         ]}/>
         <ExNote dark={dark} accent={pal.warm} label="Which failure that makes it">
           {/* A named failure of continuity is undone by writing one
@@ -2674,29 +4081,24 @@ function Lim_S4({next, dark}) {
         </ExNote>
       </>}
       takeaway={<>A discontinuity where the limit still exists is removable: you can always redefine that one point and repair it.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("f(1) comes out 0/0, so it is not defined. But the limit is fine, it is 2. A hole you could fill with a single number has its own name.")}}}
     />
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="Continuity: f(a) defined, limit exists, they agree"/>
-        <NextUp dark={dark} col={pal.sage}>
-          Continuity is what licenses substitution, and factoring rescued you whenever
-          substitution refused. The next slide takes a 0/0 with no factor anywhere in it,
-          which leaves both of those with nothing to do.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
+        <Next dark={dark} onClick={next} label="The 0/0 shortcut, and its small print →"/>
       </motion.div>
     )}
   </>
 }
 
-// ── S5: L'Hôpital's rule ──────────────────────────────────────────────────────
+// ── S5: L'Hôpital’s rule ──────────────────────────────────────────────────────
 function Lim_S5({next, dark}) {
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
-  const [ans, setAns] = useState(null)
-  const ok = ans
+  const formTally = useSlideTallies()
   // State for the "does the rule apply" check below.
   const [formGuess, setFormGuess] = useState(null)
 
@@ -2704,67 +4106,36 @@ function Lim_S5({next, dark}) {
 
   return <>
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
-        text:"Differentiate top and bottom, separately: it looks like cheating, and it isn't." },
+      { mood:"thinking", eyebrow:"Coach Pi",
+        // The headline under this builds to somebody saying "just
+        // differentiate the top and the bottom separately", and the body's
+        // point is that the CONDITION on that move is what everybody drops.
+        // The beat named the move and then cleared it of suspicion, which
+        // spent the headline's reveal and argued against the body at the
+        // same time.
+        text:"This one is a theorem with a doorman on it. Walk past him and it will hand you a confident wrong answer." },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>L'Hôpital's Rule</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sand}>L’Hôpital’s Rule</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
         You get 0/0. Everything breaks down. Then someone says:
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.7rem"}}>
-        "Just differentiate the top and bottom separately."
+        Just differentiate the top and bottom separately.
       </div>
-    </motion.div>
-
-    {/* Quick derivative primer, assuming none are known */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.15,duration:0.4}}
-      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
-        border:`1.5px solid ${pal.bdr}`}}>
-      <div style={{background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-        padding:"0.6rem 1rem",borderBottom:`1px solid ${pal.bdr}`}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
-          color:pal.ink2,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>
-          thirty seconds on derivatives, then the rule
-        </span>
-      </div>
-      <div style={{padding:"0.9rem 1.2rem",fontSize:"1.16rem",color:pal.ink,lineHeight:1.85,
-        fontFamily:"'Fraunces',serif"}}>
-        The <strong style={{color:pal.warmT}}>derivative f′(x)</strong> measures how fast f(x) is changing at x:
-        the slope of the curve at that exact point.
-        <br/><br/>
-        A few rules you need here:
-        <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginTop:"0.7rem"}}>
-          {[
-            ["d/dx (xⁿ) = n·xⁿ⁻¹","e.g. d/dx x² = 2x",pal.warm],
-            ["d/dx sin(x) = cos(x)","the slope of sin at any point",pal.sage],
-            ["d/dx cos(x) = −sin(x)","cos and sin swap places, with a sign flip",pal.sand],
-            ["d/dx (constant) = 0","constants don't change",pal.ink2],
-          ].map(([rule,desc,col])=>(
-            <div key={rule} style={{display:"flex",gap:"1rem",alignItems:"flex-start",
-              padding:"0.55rem 0.9rem",borderRadius:9,
-              background:dark?`${col}12`:`${col}08`,
-              border:`1.5px solid ${col}33`}}>
-              {/* These four ARE the primer: the rule is what the reader has
-                  to carry into the worked example two cards down, so it is
-                  not set at 0.95rem beside its own 1.16rem gloss, where the
-                  formula reads as a footnote to the sentence explaining
-                  it. */}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                color:col,fontWeight:800,flexShrink:0}}>{rule}</div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-                color:pal.ink2,lineHeight:1.5}}>{desc}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",
-          fontSize:"1.16rem",color:pal.ink,lineHeight:1.75}}>
-          You do not need to master derivatives today. Knowing that{" "}
-          <strong style={{color:pal.warmT}}>f′ is the rate of change of f</strong>{" "}
-          is enough to use L'Hôpital.
-        </div>
+      {/* THE THREAD: this slide opens from what the last one left behind,
+          so the chapter reads as one argument rather than nine topics. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        0/0 turned up in the toolkit and you rewrote your way out of it by hand, factoring it
+        or multiplying by the conjugate. There is <b style={{color:pal.sandT,fontWeight:800}}>a move that skips the rewriting
+        entirely</b>.
       </div>
     </motion.div>
 
@@ -2773,11 +4144,17 @@ function Lim_S5({next, dark}) {
         conditions are met" would point back over a whole card to a quotation,
         and the conditions would be ones the reader has not been shown. */}
     <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.25,duration:0.35}}
-      style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",
+      style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
-      With that much derivative in hand, the trick in the headline turns out to be a theorem.
-      It is exact rather than an approximation, and the whole of it turns on{" "}
-      <b style={{color:pal.warmT}}>one condition about the form you started with</b>.
+      {/* THE TWO OPENINGS WERE ONE CASE MADE TWICE. The thread above ended
+          "it looks so much like cheating that the condition attached to it
+          is the thing everybody drops", and this line answered with "it is
+          not a trick ... the part everybody gets wrong". The charge and the
+          answer belong in one place, which is here, under the rule. */}
+      It looks like cheating and it is a theorem, exact rather than an approximation. The part
+      everybody gets wrong needs no derivatives at all to understand: it turns on{" "}
+      <b style={{color:pal.warmT}}>one condition about the form you started with</b>, and that
+      condition is the thing everybody drops.
     </motion.div>
 
     {/* The rule, given full visual weight */}
@@ -2786,59 +4163,344 @@ function Lim_S5({next, dark}) {
       transition={{delay:0.15,duration:0.45,type:"spring",stiffness:200}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 6px 32px rgba(200,96,42,0.4)":"0 6px 28px rgba(200,96,42,0.18)"}}>
-      <div style={{background:pal.warm,padding:"0.9rem 1.2rem",
+      <div className="kaus-cardx" style={{background:pal.warmF,padding:"0.9rem 1.2rem",
         display:"flex",alignItems:"center",gap:"0.8rem"}}>
         <div style={{width:40,height:40,borderRadius:"50%",
           background:"rgba(255,255,255,0.2)",flexShrink:0,
           display:"flex",alignItems:"center",justifyContent:"center",
-          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>★</div>
+          fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>★</div>
         <div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
-            color:"rgba(255,255,255,0.8)",textTransform:"uppercase",letterSpacing:"0.08em"}}>
-            L'Hôpital's Rule (1696)
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+            color:"#fff",textTransform:"uppercase",letterSpacing:"0.08em"}}>
+            L’Hôpital’s Rule (1696)
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:"rgba(255,255,255,0.9)"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"rgba(255,255,255,0.9)"}}>
             {/* The same two facts, arranged so the joke is the
-                arrangement. No claim added. */}
-            discovered by Johann Bernoulli. Named after a marquis. Two different people
+                arrangement. No claim added. The last sentence had lost its
+                full stop, which read as a line that had been cut off rather
+                than as the punchline it is. */}
+            discovered by Johann Bernoulli. Named after a marquis. Two different people.
           </div>
         </div>
       </div>
-      <div style={{background:dark?"#1e0e04":"#fff8f0",padding:"1.2rem 1.3rem",
+      <div className="kaus-cardx" style={{background:dark?"#1e0e04":"#fff8f0",padding:"1.2rem 1.3rem",
         borderBottom:`2px solid ${pal.warm}33`,textAlign:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
           color:pal.ink2,fontWeight:700,letterSpacing:"0.05em",
-          textTransform:"uppercase",marginBottom:"0.45rem"}}>
+          marginBottom:"0.45rem"}}>
           If lim f/g = 0/0 or ∞/∞
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.4rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
           color:pal.warmT,fontWeight:800,lineHeight:1.25,letterSpacing:"-0.02em"}}>
           lim f/g = lim <span style={{color:pal.sageT}}>f′/g′</span>
         </div>
       </div>
-      <div style={{background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.04)",
-        padding:"0.9rem 1.2rem",border:`1.5px solid ${pal.warm}`,borderTop:"none",
-        fontSize:"1.16rem",color:pal.ink,lineHeight:1.85}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",fontWeight:700,
+    </motion.div>
+
+    {/* THE ONE DECISION ON THIS SLIDE USED TO BE SIX HUNDRED WORDS IN,
+        after the primer, the rule, the four claims and a fully worked
+        example. The reader was walked through everything and then asked
+        one question at the end, which is a lecture with a quiz stapled to
+        it. The rule's one condition is the thing to get right, so the
+        check comes straight after the rule and before the worked example:
+        decide whether this one qualifies, watch the rule hand back a
+        confidently wrong number if you wave it through, and only then see
+        it done properly on a case that does qualify. */}
+    {/* Third in the chain, not a second door standing open beside the
+        first: pressing this at lhStep 0 used to skip the justification and
+        the worked example and land on the misfire demo alone. */}
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>When the rule does not apply at all</SlideEyebrow>
+    </div>
+    {/* ── Does the rule even apply? ───────────────────────────────────────
+        The rule card carries a red line saying the rule is only valid on 0/0
+        or infinity over infinity, and that any other form gives wrong
+        answers. Without this the condition is a warning to believe rather
+        than a thing anyone has seen misfire. The learner commits first, and
+        waving it through means watching it hand back a confidently wrong
+        number beside the right one. Nothing else in this module shows a
+        technique being wrong, and it is the piece the first move of the
+        question below depends on. */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.34,duration:0.4}}
+      style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
+        border:`2px solid #A32D2D`,background:dark?"#180d0b":"#fffaf9",
+        boxShadow:dark?"0 6px 26px rgba(163,45,45,0.22)":"0 6px 22px rgba(163,45,45,0.14)"}}>
+      <div style={{background:"#A32D2D",padding:"0.75rem 1.1rem",
+        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
+        One where you have to check first
+      </div>
+      <div className="kaus-cardx" style={{padding:"0.95rem 1.1rem 1.1rem"}}>
+        <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
+          fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.8rem"}}>
+          lim<sub style={{fontSize:"0.55em"}}>x→0</sub> (x+1)/(x+2)
+        </div>
+        {formGuess===null ? <>
+          <ActionPill dark={dark} col="#A32D2D" icon="⚖" axis="y">Decide, then look</ActionPill>
+          <div style={{display:"flex",gap:"0.6rem",flexWrap:"wrap"}}>
+            {[{lab:"Differentiate top and bottom",v:true},
+              {lab:"The rule has no business here",v:false}].map(({lab,v})=>(
+              <motion.button key={lab} whileHover={{y:-2}} whileTap={{scale:0.96}}
+                onClick={()=>{setFormGuess(v);formTally.mark("form",v===false,true);playSound(v?"wrong":"discover")}}
+                style={{flex:"1 1 160px",padding:"0.8rem 0.7rem",borderRadius:12,
+                  border:`2px solid ${v?pal.warm:pal.sage}`,
+                  background:dark?(v?`${pal.warm}1c`:`${pal.sage}1c`):(v?`${pal.warm}0d`:`${pal.sage}0d`),
+                  color:TXT(v?pal.warmT:pal.sageT, dark),fontFamily:"'DM Mono',monospace",
+                  fontSize:"1.12rem",fontWeight:800,cursor:"pointer"}}>
+                {lab}
+              </motion.button>
+            ))}
+          </div>
+        </> : (
+          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",
+              gap:"0.6rem",marginBottom:"0.8rem"}}>
+              {[
+                {c:"#A32D2D", head:"Run the rule anyway",
+                 line:"d/dx(x+1) = 1, d/dx(x+2) = 1", res:"→ 1"},
+                {c:pal.sage, head:"Just substitute",
+                 line:"(0+1)/(0+2)", res:"→ 1/2"},
+              ].map(({c,head,line,res})=>(
+                <div key={head} style={{borderRadius:12,padding:"0.75rem 0.85rem",
+                  border:`2px solid ${c}`,background:dark?`${c}18`:`${c}0b`}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                    letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(c, dark),
+                    marginBottom:"0.3rem"}}>{head}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                    color:pal.ink2,lineHeight:1.45}}>{line}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
+                    color:TXT(c, dark),lineHeight:1.3}}>{res}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+              lineHeight:1.7,marginBottom:"0.7rem"}}>
+              {formGuess
+                ? <>You waved it through, and it answered <b style={{color:TXT("#A32D2D", dark)}}>1</b> without
+                    hesitating. Substitution gives <b style={{color:pal.sageT}}>1/2</b>, and substitution
+                    is right.</>
+                : <>You held it back, and the two columns show why. Running it returns{" "}
+                    <b style={{color:TXT("#A32D2D", dark)}}>1</b>, while the true value is{" "}
+                    <b style={{color:pal.sageT}}>1/2</b>.</>}
+            </div>
+            <div style={{borderRadius:12,padding:"0.8rem 1rem",
+              borderLeft:`5px solid ${pal.sand}`,background:dark?`${pal.sand}18`:`${pal.sand}0c`,
+              fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+              Nothing broke. The rule was never switched on: 1/2 is a perfectly ordinary value, so
+              there was no indeterminacy to rescue and the two tangent slopes it compares are
+              answering a question nobody asked. <strong style={{color:pal.warmT}}>Check the form, every time, before the rule</strong>.
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </motion.div>
+
+    {/* THESE FOUR CLAIMS USED TO BE WELDED TO THE BOTTOM OF THE RULE CARD,
+        which is how the reader met the two licensed forms and the two
+        skipped conditions as assertions, before having any reason to care
+        which form was in front of them. They are the debrief of the check
+        above: having just been handed a wrong number by a rule applied to
+        1/2, the reader now reads why the form mattered. Same four cards,
+        now a card of their own rather than a third storey on the rule. */}
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.warm}>What that check was really testing</SlideEyebrow>
+    </div>
+    <div className="kaus-cardx" style={{background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.04)",
+        padding:"1rem 1.2rem",borderRadius:16,border:`1.5px solid ${pal.warm}`,
+        marginBottom:"0.9rem",
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
           color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>
           Near the point, the ratio is a race between two speeds.
         </div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
+          {/* FOUR CLAIMS, FOUR COLOURS, NO HEADINGS. Every other card of
+              this shape in the chapter carries a kicker; these four did not,
+              so the reader had to read all four to find out what each one
+              was for. */}
           {[
-            {c:pal.warm, t:"Both f and g are heading to 0, so their ratio depends entirely on how fast each one gets there."},
-            {c:pal.sage, t:"The derivative is exactly that speed, so f′/g′ compares the two speeds directly."},
-            {c:"#A32D2D", t:"Only valid for 0/0 or ∞/∞. Apply it to any other form and you get wrong answers."},
-          ].map(({c,t})=>(
-            <div key={t} style={{display:"flex",gap:"0.7rem",alignItems:"flex-start",
-              padding:"0.55rem 0.8rem",borderRadius:10,borderLeft:`4px solid ${c}`,
-              background:dark?`${c}12`:`${c}08`}}>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,lineHeight:1.65}}>{t}</div>
+            {c:pal.warm, k:"Why the ratio is a race",
+             t:"Both f and g are heading to 0, so their ratio depends entirely on how fast each one gets there."},
+            {c:pal.sage, k:"What the derivative is measuring",
+             t:"The derivative is exactly that speed, so f′/g′ compares the two speeds directly."},
+            {c:"#A32D2D", k:"The two forms it is licensed for",
+             t:"Only valid for 0/0 or ∞/∞. Apply it to any other form and you get wrong answers."},
+            {c:pal.sand, k:"The two conditions people skip",
+             t:<>g′ must not be zero on the approach, or the new fraction is as broken as the
+               old one. And the rule only{" "}
+               <b style={{fontWeight:800}}>transfers an answer that exists</b>: if lim f′/g′
+               itself has no limit, you have learned nothing about lim f/g, not that it fails.</>},
+          ].map(({c,k,t})=>(
+            <div key={k} style={{padding:"0.55rem 0.8rem",borderRadius:12,
+              borderLeft:`4px solid ${c}`,background:dark?`${c}12`:`${c}08`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+                letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(c, dark),
+                marginBottom:"0.2rem"}}>{k}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+    {/* THE SLIDE ENDED TWICE. The badge and the way on were printed, and
+        then printed again directly underneath with a different promise on
+        the button, so the foot of the slide offered two doors to the same
+        place and said two different things about it. One badge, one door,
+        and the door says where it goes. */}
+    <LevelBadge dark={dark} label="L’Hôpital: only for 0/0 and ∞/∞, and only with the doorman"/>
+    <Next dark={dark} onClick={next} label="Thirty seconds on the derivative →"/>
+  </>
+}
+
+// ── Lim_S5B: L'Hôpital, run all the way through ─────────────────────────────
+//
+// THE RULE AND THE WORKING ARE TWO DIFFERENT READINGS. The slide before this
+// one says what the rule is, which two forms license it and which two
+// conditions everybody drops, and then argues from tangent lines that it is
+// not cheating. That is as much as one screen can hold: measured at 430px it
+// came to 3,573 characters and twenty-seven framed things, the longest slide
+// in the chapter and the second longest in the app.
+//
+// This is the part a reader does rather than reads: one limit taken all the
+// way to an answer, the caveat about what establishes what, and the picture
+// of the two curves lying on top of each other. Nothing is cut and nothing
+// is added; it gets the screen the working needs.
+function Lim_S5A({next, dark}) {
+  // THE LABELS IN THE DRAWING BELOW WERE RAW viewBox UNITS. The box is 330
+  // wide and the card gives it 218 on a 320px phone, so 16 rendered at
+  // 10.6 and 15 at 9.9, both under the project's 11.5 floor for text
+  // inside a figure. figPx with the figure's own measured scale puts them
+  // on the floor there and leaves them exactly as they were anywhere the
+  // figure is drawn at its own size or larger.
+  const lhRef = useRef(null), lhK = useFigK(lhRef)
+  const pal = P(dark)
+  // THE REASON IT IS ALLOWED IS NOT A FOOTNOTE. The thirty seconds on
+  // derivatives and the argument for why differentiating the top and the
+  // bottom is not cheating are two different things to understand, and
+  // they were arriving on one screen together.
+  const [whyAllowed, setWhyAllowed] = useState(false)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return<>
+    <SlideIntro dark={dark} beats={[
+      { mood:"thinking", eyebrow:"Coach Pi",
+        text:"Thirty seconds of derivatives, and then the reason the rule cannot be cheating." },
+    ]}/>
+    {/* THE SLIDE HAD NO NAME, ONLY A CARD HEADER FIFTY-FIVE CHARACTERS LONG
+        set in uppercase mono, which wraps to three lines of capitals and
+        stops being a label. Every slide of the chapters this project holds up
+        as right opens the same way, a short eyebrow and then one serif line
+        that says the point, and this one is a split child that got neither.
+        The line is the coach's own beat on this slide, which is where the
+        slide says what it is for. */}
+    <SlideEyebrow dark={dark} color={pal.sand}>Thirty seconds on derivatives</SlideEyebrow>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.6vw,1.72rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      Two of them, and then <span style={{color:pal.sandT}}>the reason the rule cannot be cheating.</span>
+    </div>
+    {/* Quick derivative primer, assuming none are known */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.15,duration:0.4}}
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
+        border:`1.5px solid ${pal.bdr}`}}>
+      <div style={{background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
+        padding:"0.6rem 1rem",borderBottom:`1px solid ${pal.bdr}`}}>
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+          color:pal.ink2,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>
+          what a derivative is
+        </span>
+      </div>
+      <div className="kaus-cardx" style={{padding:"0.9rem 1.2rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,
+        fontFamily:"'Fraunces',serif"}}>
+        The <strong style={{color:pal.warmT}}>derivative f′(x)</strong> measures how fast f(x) is changing at x:
+        the slope of the curve at that exact point.
+        <br/><br/>
+{/* FOUR DERIVATIVE FORMULAS IN A ROW, UNDER "a few rules you need
+            here", was the worst thing on this slide: four identically shaped
+            cards handing over results with no reason for any of them, on a
+            chapter that is supposed to refuse exactly that. Two of them,
+            d/dx cos and d/dx of a constant, are never used on this slide at
+            all. What the reader needs here is not a table, it is the one
+            idea the rule rests on, and that idea is a picture: f′ at a point
+            IS the slope of the line that just touches the curve there. So
+            there is one sketch, one formula, and the one other derivative
+            this slide actually spends. */}
+        {/* THE SKETCH IS 150px WIDE IN A ROW THAT WRAPS. On a phone the
+            sentence drops below it and the drawing is left sitting against
+            the left edge with 45 per cent of the row empty beside it, which
+            reads as a picture that did not finish loading. Centred, so the
+            wrapped layout looks like a decision. */}
+        <div style={{display:"flex",gap:"0.9rem",alignItems:"center",flexWrap:"wrap",
+          justifyContent:"center",
+          marginTop:"0.8rem",padding:"0.8rem 0.9rem",borderRadius:12,
+          background:dark?`${pal.warm}14`:`${pal.warm}0a`,
+          border:`1.5px solid ${pal.warm}55`}}>
+          {/* role="img" and aria-hidden on the same element is a contradiction:
+              the role says announce me, the hidden says do not. This sketch is
+              decoration beside a sentence that already says what it shows, so
+              the role goes and the hiding stays. */}
+          <svg width="150" height="104" viewBox="0 0 150 104" aria-hidden="true"
+            focusable="false" style={{flexShrink:0}}>
+            <line x1="10" y1="92" x2="142" y2="92" stroke={pal.bdr} strokeWidth="1.5"/>
+            <line x1="18" y1="8" x2="18" y2="98" stroke={pal.bdr} strokeWidth="1.5"/>
+            {/* the curve */}
+            <path d="M 20 88 Q 62 86 86 54 Q 104 30 138 16" fill="none"
+              stroke={pal.warm} strokeWidth="3" strokeLinecap="round"/>
+            {/* the tangent at the marked point */}
+            <line x1="56" y1="96" x2="122" y2="30" stroke={pal.sage} strokeWidth="2.5"
+              strokeDasharray="5 4" strokeLinecap="round"/>
+            <circle cx="89" cy="63" r="5" fill={pal.sage}/>
+            {/* The dashed tangent ran straight through the word at y=58.
+                The label drops under the line, into the empty wedge between
+                the tangent and the axis, where nothing crosses it. */}
+            <text x="97" y="78" fontSize="13" fontWeight="800" fill={TXT(pal.sage, dark)}
+              fontFamily="'DM Mono',monospace">slope</text>
+          </svg>
+          <div style={{flex:"1 1 150px",minWidth:0,fontSize:"1.3rem",color:pal.ink,
+            lineHeight:1.65,fontFamily:"'Fraunces',serif"}}>
+            {/* "f′ is how fast f is moving at that exact x" closed this
+                caption, and the sentence two lines above it opens "the
+                derivative f′(x) measures how fast f(x) is changing at x".
+                The caption keeps what only the picture can say. */}
+            Put a straight line against the curve so it just touches at one point. Its{" "}
+            <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>slope</b> is f′ there, and
+            nothing else is needed.
+          </div>
+        </div>
+        <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginTop:"0.6rem"}}>
+          {[
+            // The second caption stopped before its object: "the only other
+            // one this slide spends" spends nothing. It is a derivative, and
+            // saying so finishes the sentence.
+            ["d/dx xⁿ = n·xⁿ⁻¹", "so x² moves at 2x", pal.warm],
+            ["d/dx sin x = cos x", "sin x is the height of a point going round a circle; Trigonometry builds it", pal.sage],
+          ].map(([rule,desc,col])=>(
+            <div key={rule} style={{flex:"1 1 190px",minWidth:0,
+              padding:"0.6rem 0.8rem",borderRadius:12,
+              borderLeft:`4px solid ${col}`,border:`1.5px solid ${col}44`,borderLeftWidth:4,
+              background:dark?`${col}12`:`${col}08`}}>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                color:TXT(col, dark),fontWeight:800,lineHeight:1.35}}>{rule}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                color:pal.ink2,lineHeight:1.5,marginTop:"0.2rem"}}>{desc}</div>
             </div>
           ))}
         </div>
       </div>
     </motion.div>
 
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    {/* THE SLIDE WAS A ROUTE AND IS NOW A PAGE. It ran through `Path`, the
+        shared component that shows one beat at a time and takes the
+        previous one off the screen when you press the way on. Simone,
+        pointing at Combinatorics: "fai cliccare dei tasti come continue per
+        poi far ricomparire una nuova cosa sulla stessa slide con sopra
+        delle scritte, non e bello ne ordinato ... a questo punto allora li
+        fai apparire direttamente sotto dopo aver finito". Combinatorics
+        stacks: a slide is one page that grows downward and the only
+        Continue is the one that leaves it. So the beats are stretches of
+        one page now, and the way-on labels, which were the only words the
+        route contributed, became the eyebrows of the stretches they used
+        to introduce. `Path` itself is untouched and still in use by eleven
+        other chapters. */}
     {/* "A race between two speeds" is a good image and still leaves the
         rule looking like magic to accept. The actual argument is two lines
         long and makes the rule inevitable: if f and g both vanish at a and
@@ -2847,69 +4509,172 @@ function Lim_S5({next, dark}) {
         (x-a) cancels, leaving f'(a)/g'(a). Stated for the clean case
         (g'(a) != 0); the general theorem is proved from the mean value
         theorem, a later subject, so this card claims the intuition only. */}
+    <ContinueButton dark={dark} color={pal.sage} done={whyAllowed}
+      onClick={()=>setWhyAllowed(true)} label="One zoom, and the 0/0 disappears"/>
+    {whyAllowed && <>
     <KeyIdea dark={dark} col={pal.sage} kicker="Why differentiating both is not cheating"
-      reach={<>The moment substitution returns 0/0 or ∞/∞ and no factoring or conjugate is available: transcendental functions mixed with polynomials, like sin x over x or eˣ−1 over x.</>}>
+      reach={<>The moment substitution returns 0/0 or ∞/∞ and no factoring or conjugate is available: a sine or an exponential tangled up with a polynomial, like sin x over x or eˣ−1 over x.</>}>
       Zoom far enough into a and every differentiable function <span style={{color:pal.sageT}}>becomes its
       own tangent line</span>.
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem",marginBottom:"0.85rem"}}>
-        If f(a) = g(a) = 0, both of those tangent lines pass through zero at a, so near a the
-        fraction is a ratio of two straight lines through the same point:
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem",marginBottom:"0.6rem"}}>
+        If f(a) = g(a) = 0, both of those tangent lines{" "}
+        <b style={{fontWeight:800}}>pass through zero at a</b>, so near a the fraction is a
+        ratio of <b style={{color:pal.sageT,fontWeight:800}}>two straight lines through the
+        same point</b>:
       </div>
+      {/* THE ARGUMENT IS A PICTURE AND THE SLIDE DREW THE ALGEBRA INSTEAD.
+          Two curves through the same zero, each straight once you are close
+          enough, and at any x nearby the two heights stand in the ratio of
+          the two slopes. That is the whole of why differentiating both is
+          allowed, and it is one drawing. */}
+      <svg ref={lhRef} viewBox="0 0 330 150" role="img"
+        aria-label="Two curves crossing the axis at the same point a. Close to a each one lies along its own straight tangent, and at a point just to the right of a the two heights are marked: the taller one is f, the shorter is g. Their ratio is the ratio of the two slopes."
+        style={{width:"100%",display:"block",marginBottom:"0.85rem"}}>
+        <line x1="14" y1="104" x2="318" y2="104" stroke={pal.bdr} strokeWidth="1.5"/>
+        {/* the two curves, both through (70,104) */}
+        <path d="M 22 128 Q 60 110 70 104 Q 110 84 300 14" fill="none"
+          stroke={pal.warm} strokeWidth="3" strokeLinecap="round"/>
+        <path d="M 22 116 Q 58 108 70 104 Q 120 96 300 66" fill="none"
+          stroke={pal.sand} strokeWidth="3" strokeLinecap="round"/>
+        {/* their tangents at a, dashed, both through the same zero */}
+        <line x1="34" y1="122" x2="300" y2="18" stroke={pal.warm} strokeWidth="1.5"
+          strokeDasharray="5 4" opacity="0.75"/>
+        <line x1="34" y1="110" x2="300" y2="64" stroke={pal.sand} strokeWidth="1.5"
+          strokeDasharray="5 4" opacity="0.75"/>
+        {/* the shared zero */}
+        <circle cx="70" cy="104" r="5" fill={pal.ink}/>
+        <text x="70" y="124" textAnchor="middle" fontSize={figPx(16, lhK, 16)} fontWeight="800"
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>a</text>
+        {/* one x nearby, and the two heights there */}
+        <line x1="210" y1="104" x2="210" y2="52" stroke={pal.warm} strokeWidth="3"/>
+        <line x1="222" y1="104" x2="222" y2="85" stroke={pal.sand} strokeWidth="3"/>
+        <text x="196" y="46" textAnchor="middle" fontSize={figPx(16, lhK, 16)} fontWeight="800"
+          fontFamily="'DM Mono',monospace" fill={TXT(pal.warm, dark)}>f</text>
+        <text x="240" y="84" textAnchor="middle" fontSize={figPx(16, lhK, 16)} fontWeight="800"
+          fontFamily="'DM Mono',monospace" fill={TXT(pal.sand, dark)}>g</text>
+      </svg>
+      {/* "one x, two heights" IS A SENTENCE, NOT A MARK, AND IT CAME OUT
+          OF THE DRAWING. Inside the svg it had to be written in viewBox
+          units, and the size that lands it on the 11.5px floor at 320 is
+          22.8 of the 330 units the box has: eighteen characters at that
+          size are 247 units centred on 216, so the caption ran out of the
+          box and the svg's own viewport cut it. A label pinned to a part
+          of the drawing has to live in the drawing; a line that describes
+          the whole of it does not, and out here it is ordinary text that
+          wraps, scales and cannot be clipped. */}
+      <div style={{textAlign:"center",marginTop:"-0.45rem",marginBottom:"0.85rem",
+        fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+        color:pal.ink2}}>one x, two heights</div>
       <div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,
         background:dark?`${pal.sage}16`:`${pal.sage}0b`,border:`1.5px solid ${pal.sage}66`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.55rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.5}}>
-          f(x)/g(x) ≈ <span style={{color:pal.warmT}}>f′(a)·(x−a)</span> / <span style={{color:pal.sandT}}>g′(a)·(x−a)</span>
+        {/* The approximation needs 535px on one line and the card has 248,
+            so it broke into three ragged pieces. It breaks after the ≈ now,
+            which is where a reader would break it. */}
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem,4.1vw,1.5rem)",
+          fontWeight:800,color:pal.ink,lineHeight:1.45}}>
+          <div className="kaus-nowrap-wide">f(x)/g(x) ≈</div>
+          <div className="kaus-nowrap-wide">
+            <span style={{color:pal.warmT}}>f′(a)·(x−a)</span> / <span style={{color:pal.sandT}}>g′(a)·(x−a)</span>
+          </div>
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
           color:pal.sageT,marginTop:"0.35rem"}}>
           = f′(a) / g′(a)
         </div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,fontWeight:400,marginTop:"0.75rem"}}>
         The <b style={{color:pal.warmT}}>(x−a)</b> cancels, exactly as it did in the factoring move,
         and what is left is the ratio of the two slopes. The 0/0 was never a wall: it was the
         shared factor (x−a) hiding in both the top and the bottom.
       </div>
-      <div style={{marginTop:"0.75rem",padding:"0.7rem 0.9rem",borderRadius:11,
-        border:`2px solid #A32D2D`,background:dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.07)"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:"#A32D2D",marginBottom:"0.25rem"}}>
+      <div style={{marginTop:"0.75rem",padding:"0.7rem 0.9rem",borderRadius:12,
+        border:`2px solid #A32D2D`,background:dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.11)"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#A32D2D", dark),marginBottom:"0.25rem"}}>
           The trap everyone falls into once
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
           lineHeight:1.65,fontWeight:400}}>
-          This is <b style={{color:"#A32D2D"}}>not</b> the quotient rule. You differentiate the top
-          and the bottom separately and keep them in a fraction. No product, no subtraction, no g².
+          Differentiate the top and the bottom separately, and keep them in a fraction.
+          There is a separate rule for differentiating a fraction as one object, and it looks{" "}
+          <b style={{color:TXT("#A32D2D", dark)}}>nothing</b> like this one: if you have met it already, do not reach for it here.
         </div>
       </div>
     </KeyIdea>
+    </>}
+    <Next dark={dark} onClick={next} label="Run one all the way through →"/>
+  </>
+}
+
+function Lim_S5B({next, dark}) {
+  // THE FIGURE REF TRAVELS WITH THE FIGURE. The worked example ends on a
+  // drawing of y = x and y = sin x lying on top of each other, and that svg
+  // is measured by useFigK so its labels scale: moving the block without
+  // its ref left `figRef is not defined` and the chapter refused to open.
+  // Caught by allslides, which loads every slide and reports page errors,
+  // and NOT by the build or by scopecheck: a missing identifier inside JSX
+  // is a runtime fault, so after every split the chapter gets walked.
+  const figRef = useRef(null), figK = useFigK(figRef)
+  const pal = P(dark)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return<>
+    <SlideIntro dark={dark} beats={[
+      {mood:"challenge",eyebrow:"Coach Pi",
+       text:"One example, every step out loud, and then the honest part: the one thing it still does not prove."},
+    ]}/>
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>Work one all the way through</SlideEyebrow>
+    </div>
+    {/* AND THEN SAY WHAT THE SLIDE IS FOR. The eyebrow is an instruction and
+        the next thing on the screen was a card header naming the example, so
+        the slide had a label and no claim: a reader could not tell from the
+        top that the point of it is the caveat at the foot, that the rule
+        CONFIRMS this limit and does not establish it. The line is that
+        caveat, said once at the top in the slide's own words. */}
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.6vw,1.72rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      Every step, and then <span style={{color:pal.sageT}}>the one thing it does not prove.</span>
+    </div>
+    {/* Flavour `work`: sin x over x is done for the learner line by line
+        just above; this is the same two lines with the trig swapped. */}
+    {/* The tip names the trap, which here is a memorised answer belonging
+        to a different limit, rather than walking the derivative of the
+        numerator and repeating the third hint in substance. The tip is the
+        frame, the hint is the move. */}
+    {/* The slide closed on a question asking the reader to run, alone, the
+        move the slide had just walked through. The reading ends when the
+        reading is finished; Practice is where it is tested. */}
 
     {/* Worked example */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.4}}
       style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem"}}>
       <div style={{background:dark?"#1a1208":"#fff8ee",padding:"0.6rem 1rem",
         borderBottom:`2px solid ${pal.sand}33`}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",
-          color:pal.sandT,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>
-          worked example: lim(x→0) sin(x)/x
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+          color:pal.sandT,fontWeight:700,letterSpacing:"0.07em"}}>
+          Worked example: lim(x→0) sin(x)/x
         </span>
       </div>
-      <div style={{background:dark?"#120e04":"#fffcf5",
+      <div className="kaus-cardx" style={{background:dark?"#120e04":"#fffcf5",
         padding:"1rem 1.2rem",fontFamily:"'Fraunces',serif",
-        fontSize:"1.16rem",color:pal.ink,lineHeight:2.1}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:2.1}}>
         <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",
           paddingLeft:"1rem",borderLeft:`3px solid ${pal.sand}44`}}>
-          <div>At x=0: sin(0)/0 = <strong style={{color:"#A32D2D"}}>0/0</strong>, indeterminate. L'Hôpital applies.</div>
+          <div>At x=0: sin(0)/0 = <strong style={{color:TXT("#A32D2D", dark)}}>0/0</strong>, indeterminate. L’Hôpital applies.</div>
           <div>Differentiate top: d/dx sin(x) = <strong style={{color:pal.warmT}}>cos(x)</strong></div>
           <div>Differentiate bottom: d/dx x = <strong style={{color:pal.sageT}}>1</strong></div>
           {/* The answer the whole worked example is for steps UP from the
               1.16rem block around it. At 1.15rem it renders a hair smaller
               than the working above it, the same fault S1's hero paragraph
               avoids. */}
-          <div>New limit: lim(x→0) cos(x)/1 = <strong style={{color:pal.sandT,fontSize:"1.6rem"}}>1</strong></div>
+          <div>New limit: lim(x→0) cos(x)/1 = <strong style={{color:pal.sandT,fontSize:"1.7rem"}}>1</strong></div>
+          <div style={{marginTop:"0.5rem",fontSize:"1.12rem",lineHeight:1.6}}>
+            One honest caveat, because this chapter is about what establishes what:{" "}
+            d/dx sin x = cos x is itself proved from lim(x→0) sin(x)/x = 1. So here L’Hôpital{" "}
+            <strong>confirms</strong> the answer, it does not establish it.
+          </div>
         </div>
 
         {/* Here are the two functions themselves in the window the limit
@@ -2928,18 +4693,28 @@ function Lim_S5({next, dark}) {
           return <div style={{marginTop:"0.9rem",borderRadius:12,padding:"0.5rem 0.4rem 0.7rem",
             background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
             border:`1.5px solid ${pal.sand}44`}}>
-            <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+            <svg ref={figRef} role="img" aria-label="Two curves plotted together on a small frame either side of zero: a thick pale straight line, y = x, and a thinner line, y = sin x, drawn over it. The two run together through the middle of the window and only begin to part at its outer edges, which is why the ratio is 1 only in the limit. A dot marks the origin they both pass through."
+              viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
               <line x1={10} y1={py(0)} x2={W-10} y2={py(0)} stroke={dark?"#4a4038":"#c4bfb8"} strokeWidth={1}/>
               <line x1={px(0)} y1={8} x2={px(0)} y2={H-8} stroke={dark?"#4a4038":"#c4bfb8"} strokeWidth={1}/>
               <path d={path(v=>v)} fill="none" stroke={pal.sage} strokeWidth={4} strokeLinecap="round" opacity={0.55}/>
               <path d={path(Math.sin)} fill="none" stroke={pal.warm} strokeWidth={2.4} strokeLinecap="round"/>
-              <circle cx={px(0)} cy={py(0)} r={5} fill={dark?"#120e04":"#fffcf5"} stroke={pal.sand} strokeWidth={2.4}/>
-              <text x={W-14} y={22} fontSize={14} fontFamily="DM Mono" textAnchor="end"
-                fill={pal.sage} fontWeight="bold">y = x</text>
-              <text x={W-14} y={40} fontSize={14} fontFamily="DM Mono" textAnchor="end"
-                fill={pal.warm} fontWeight="bold">y = sin x</text>
+              {/* Filled: the hollow ring is this module’s glyph for a point
+                  that does not exist, and both curves pass through 0 fine. */}
+              <circle cx={px(0)} cy={py(0)} r={5} fill={pal.sand} stroke="#fff" strokeWidth={2}/>
+              {/* THE TOP RIGHT IS WHERE THE CURVES GO. Both climb from the
+                  bottom left to the top right, so a label parked in that
+                  corner has the thick sage line drawn straight through it.
+                  It was already so at 390 and worse once the type grew to
+                  clear the readability floor. The top left is the one
+                  quadrant both curves leave empty, because either side of
+                  zero they sit below the axis there. */}
+              <text x={14} y={22} fontSize={figPx(12.2, figK, 14)} fontFamily="DM Mono"
+                fill={TXT(pal.sage, dark)} fontWeight="bold">y = x</text>
+              <text x={14} y={40} fontSize={figPx(12.2, figK, 14)} fontFamily="DM Mono"
+                fill={TXT(pal.warm, dark)} fontWeight="bold">y = sin x</text>
             </svg>
-            <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
+            <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.6,marginTop:"0.3rem"}}>
               This close to 0, the two curves lie on top of each other.
               That overlap <strong style={{color:pal.sandT}}>is</strong> the ratio 1.
@@ -2949,106 +4724,19 @@ function Lim_S5({next, dark}) {
       </div>
     </motion.div>
 
-    {/* ── Does the rule even apply? ───────────────────────────────────────
-        The rule card carries a red line saying the rule is only valid on 0/0
-        or infinity over infinity, and that any other form gives wrong
-        answers. Without this the condition is a warning to believe rather
-        than a thing anyone has seen misfire. The learner commits first, and
-        waving it through means watching it hand back a confidently wrong
-        number beside the right one. Nothing else in this module shows a
-        technique being wrong, and it is the piece the first move of the
-        question below depends on. */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.34,duration:0.4}}
-      style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
-        border:`2px solid #A32D2D`,background:dark?"#180d0b":"#fffaf9",
-        boxShadow:dark?"0 6px 26px rgba(163,45,45,0.22)":"0 6px 22px rgba(163,45,45,0.14)"}}>
-      <div style={{background:"#A32D2D",padding:"0.75rem 1.1rem",
-        fontFamily:"'Fraunces',serif",fontSize:"1.32rem",color:"#fff",fontWeight:700}}>
-        One where you have to check first
-      </div>
-      <div style={{padding:"0.95rem 1.1rem 1.1rem"}}>
-        <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
-          fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.8rem"}}>
-          lim<sub style={{fontSize:"0.55em"}}>x→0</sub> (x+1)/(x+2)
-        </div>
-        {formGuess===null ? <>
-          <ActionPill dark={dark} col="#A32D2D" icon="⚖" axis="y">Decide, then look</ActionPill>
-          <div style={{display:"flex",gap:"0.6rem",flexWrap:"wrap"}}>
-            {[{lab:"Differentiate top and bottom",v:true},
-              {lab:"The rule has no business here",v:false}].map(({lab,v})=>(
-              <motion.button key={lab} whileHover={{y:-2}} whileTap={{scale:0.96}}
-                onClick={()=>{setFormGuess(v);playSound(v?"wrong":"discover")}}
-                style={{flex:"1 1 160px",padding:"0.8rem 0.7rem",borderRadius:12,
-                  border:`2px solid ${v?pal.warm:pal.sage}`,
-                  background:dark?(v?`${pal.warm}1c`:`${pal.sage}1c`):(v?`${pal.warm}0d`:`${pal.sage}0d`),
-                  color:v?pal.warmT:pal.sageT,fontFamily:"'DM Mono',monospace",
-                  fontSize:"1.02rem",fontWeight:800,cursor:"pointer"}}>
-                {lab}
-              </motion.button>
-            ))}
-          </div>
-        </> : (
-          <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",
-              gap:"0.6rem",marginBottom:"0.8rem"}}>
-              {[
-                {c:"#A32D2D", head:"Run the rule anyway",
-                 line:"d/dx(x+1) = 1, d/dx(x+2) = 1", res:"→ 1"},
-                {c:pal.sage, head:"Just substitute",
-                 line:"(0+1)/(0+2)", res:"→ 1/2"},
-              ].map(({c,head,line,res})=>(
-                <div key={head} style={{borderRadius:12,padding:"0.75rem 0.85rem",
-                  border:`2px solid ${c}`,background:dark?`${c}18`:`${c}0b`}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
-                    letterSpacing:"0.1em",textTransform:"uppercase",color:c,
-                    marginBottom:"0.3rem"}}>{head}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",
-                    color:pal.ink2,lineHeight:1.45}}>{line}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
-                    color:c,lineHeight:1.3}}>{res}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,
-              lineHeight:1.7,marginBottom:"0.7rem"}}>
-              {formGuess
-                ? <>You waved it through, and it answered <b style={{color:"#A32D2D"}}>1</b> without
-                    hesitating. Substitution gives <b style={{color:pal.sageT}}>1/2</b>, and substitution
-                    is right.</>
-                : <>You held it back, and the two columns show why. Running it returns{" "}
-                    <b style={{color:"#A32D2D"}}>1</b>, while the true value is{" "}
-                    <b style={{color:pal.sageT}}>1/2</b>.</>}
-            </div>
-            <div style={{borderRadius:12,padding:"0.8rem 1rem",
-              borderLeft:`5px solid ${pal.sand}`,background:dark?`${pal.sand}18`:`${pal.sand}0c`,
-              fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-              Nothing broke. The rule was never switched on: 1/2 is a perfectly ordinary value, so
-              there was no indeterminacy to rescue and the two tangent slopes it compares are
-              answering a question nobody asked. Check the form, every time, before the rule.
-            </div>
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
-
-    {/* Flavour `work`: sin x over x is done for the learner line by line
-        just above; this is the same two lines with the trig swapped. */}
-    {/* The tip names the trap, which here is a memorised answer belonging
-        to a different limit, rather than walking the derivative of the
-        numerator and repeating the third hint in substance. The tip is the
-        frame, the hint is the move. */}
-    {/* The slide closed on a question asking the reader to run, alone, the
-        move the slide had just walked through. The reading ends when the
-        reading is finished; Practice is where it is tested. */}
+    {/* NOT GATED, AND THE GATE WAS A DEAD END. This block held the badge
+        and the only way off the slide behind `formGuess!==null`, and the
+        question that used to set `formGuess` was removed from this slide in
+        an earlier round ("the reading ends when the reading is finished;
+        Practice is where it is tested"), leaving nothing in the file that
+        ever calls setFormGuess. So a reader who reached limits slide 9 had
+        no badge, no verdict and no way on: only Previous and the chapter
+        rail. Found by handson, which reported this as the one slide in the
+        project with nothing on it to work at all. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="L'Hôpital: 0/0 or ∞/∞ → differentiate top and bottom"/>
-      <NextUp dark={dark} col={pal.sage}>
-        Every tool so far has needed the pieces to behave: a factor to cancel, a root to
-        clear, a slope to take. The next slide handles an expression containing a factor
-        that has no limit at all, and therefore nothing any of them can grip.
-      </NextUp>
-      <Next dark={dark} onClick={next}/>
+      <LevelBadge dark={dark} label="L’Hôpital: 0/0 or ∞/∞ → differentiate top and bottom"/>
+      <Next dark={dark} onClick={next} label="Cornering a function you cannot hold →"/>
     </motion.div>
   </>
 }
@@ -3084,11 +4772,23 @@ const SQ_CAGE  = (SQ_UPPER.length>1 && SQ_LOWER.length>1)
   ? `${SQ_UPPER.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")} ${SQ_LOWER.slice().reverse().map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}`
   : null
 
-
 function Lim_S6({next, dark}) {
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
   const [ans, setAns] = useState(null)
   const ok = ans
+
+  // Pi used to watch this question in silence. A missed answer now gets a
+  // real hand on the first miss, because a second blind guess teaches
+  // nothing.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
+  // The prediction is a commit and is recorded, for the same reason the
+  // pen test on S4 is.
+  const predTally = useSlideTallies()
   const [predicted, setPredicted] = useState(null)
   const [dragX, setDragX] = useState(1.3)
 
@@ -3101,11 +4801,14 @@ function Lim_S6({next, dark}) {
   const toScreenY = v => H/2 - v*(H/3)
   const dragG = Math.abs(dragX)
   const dragH = -Math.abs(dragX)
-  const dragF = dragX===0 ? 0 : dragX*Math.sin(1/dragX)
+  // null, not 0: 1/x is undefined at 0, so f has no value there. Printing
+  // 0.00 would assert the one thing this module keeps saying is false.
+  const dragF = dragX===0 ? null : dragX*Math.sin(1/dragX)
   const nearZero = Math.abs(dragX) < 0.08
 
   return <>
-    {/* Pi's line names where the cage comes from, which is the part
+    <CoachTakeover {...pi.takeoverProps}/>
+    {/* Pi’s line names where the cage comes from, which is the part
         students actually get stuck on. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
@@ -3113,15 +4816,27 @@ function Lim_S6({next, dark}) {
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>The Squeeze Theorem</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
         Some functions wobble so hard near a point that you cannot get a grip on them at all.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.5rem"}}>
         So you corner them instead.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+      {/* THE THREAD: this slide opens from what the last one left behind,
+          so the chapter reads as one argument rather than nine topics. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every method so far has needed the function to behave: substitute it, rewrite it,
+        differentiate it. Some functions do none of that. <b style={{color:pal.sandT,fontWeight:800}}>They oscillate infinitely fast
+        right where you want to look</b>, and there is nothing to take hold of.
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
         Build a cage of two simpler functions around the wild one.
         If the cage closes, the wild function has nowhere left to go.
@@ -3130,74 +4845,71 @@ function Lim_S6({next, dark}) {
 
     {/* The theorem */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
         border:`2px solid ${pal.sand}44`}}>
-      <div style={{background:dark?"rgba(168,137,62,0.15)":"rgba(168,137,62,0.08)",
+      <div className="kaus-cardx" style={{background:dark?"rgba(168,137,62,0.15)":"rgba(168,137,62,0.11)",
         padding:"0.9rem 1.2rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           color:pal.sandT,fontWeight:700,marginBottom:"0.5rem"}}>The Squeeze Theorem</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           color:pal.ink,lineHeight:1.85}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.75rem",fontWeight:700,
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
             color:pal.ink,lineHeight:1.4,letterSpacing:"-0.015em",marginBottom:"0.4rem"}}>
             <span style={{color:pal.warmT}}>g(x)</span> ≤ <span style={{color:pal.sandT}}>f(x)</span> ≤ <span style={{color:pal.sageT}}>h(x)</span>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
             near a, with <strong style={{color:pal.sageT}}>lim g = lim h = L</strong>,
             forces <strong style={{color:pal.sandT}}>lim f = L</strong>.
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,lineHeight:1.7,marginTop:"0.4rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.4rem"}}>
             f is trapped between g and h. If the trap closes to L, f has no escape.
+          </div>
+          {/* THE THEOREM'S CLAIM IS LITERALLY A PICTURE AND WAS A SENTENCE.
+              The slide’s only drawing is the live cage, which does not mount
+              until the prediction below is answered, so the statement sat
+              1200px above anything that showed what it meant. This is the
+              same claim as a shape: two walls pinching shut and a curve that
+              cannot get out between them. */}
+          <svg ref={figRef} width="100%" height="118" viewBox="0 0 300 118" role="img"
+            aria-label="Two boundary curves closing together towards one value, with a wobbling curve trapped between them."
+            style={{marginTop:"0.8rem",display:"block"}}>
+            <line x1="8" y1="59" x2="292" y2="59" stroke={pal.bdr} strokeWidth="1.5"/>
+            {/* the upper wall, coming down */}
+            <path d="M 12 10 Q 150 22 262 56" fill="none" stroke={pal.sage}
+              strokeWidth="3" strokeLinecap="round"/>
+            {/* the lower wall, coming up */}
+            <path d="M 12 108 Q 150 96 262 62" fill="none" stroke={pal.warm}
+              strokeWidth="3" strokeLinecap="round"/>
+            {/* the wild one, wobbling inside and pinched to nothing */}
+            <path d="M 14 36 L 30 86 L 46 26 L 62 92 L 80 30 L 98 86 L 118 38
+                     L 138 80 L 158 44 L 178 74 L 198 48 L 216 70 L 234 53
+                     L 250 64 L 262 59"
+              fill="none" stroke={pal.sand} strokeWidth="2.5" strokeLinecap="round"/>
+            <circle cx="262" cy="59" r="5" fill={pal.sand}/>
+            <text x="272" y="56" fontSize={figPx(12.2, figK, 13)} fontWeight="800"
+              fill={TXT(pal.sand, dark)} fontFamily="'DM Mono',monospace">L</text>
+          </svg>
+          <div style={{display:"flex",gap:"0.9rem",flexWrap:"wrap",marginTop:"0.35rem"}}>
+            {[["g, the floor",pal.warm],["f, the wild one",pal.sand],["h, the ceiling",pal.sage]].map(([t,c])=>(
+              <span key={t} style={{display:"inline-flex",alignItems:"center",gap:"0.35rem",
+                fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                color:TXT(c, dark)}}>
+                <span aria-hidden="true" style={{width:16,height:3,borderRadius:2,background:c}}/>
+                {t}
+              </span>
+            ))}
           </div>
         </div>
       </div>
     </motion.div>
 
-    {/* Two holes closed here. The theorem stated and never argued reads
-        as one more thing to accept; its proof is one sentence long in the
-        inequality language this module has been building since S0, and that
-        sentence is far more memorable than the statement. And the slide's own
-        question asks the reader to squeeze x^2*sin(1/x^2), which needs the
-        step "a sine is never outside [-1, 1], so multiplying it by x^2 gives
-        a cage of +/-x^2". That step is assumed by the graph and otherwise
-        stated nowhere on screen; it is the second half of this card. */}
-    <KeyIdea dark={dark} col={pal.sage} kicker="Why the cage argument is airtight"
-      reach={<>Whenever the expression contains a factor that wobbles but never grows: sin, cos, or anything you can bound between two numbers. Squeeze is the only one of these tools that copes with a function having no limit of its own.</>}>
-      If f is caught between two numbers that are <span style={{color:pal.sageT}}>both within a margin
-      of L</span>, then f is within that margin of L too.
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
-        That is the whole proof. Pick any margin; past some point both g and h are inside it,
-        and f has been sitting between them the entire time, so f is inside it too. Notice what
-        was never needed: <b style={{color:pal.warmT}}>f itself is never evaluated, factored or
-        differentiated</b>. It is pinned by its neighbours.
-      </div>
-      <div style={{marginTop:"0.95rem",padding:"0.85rem 1rem",borderRadius:12,
-        border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.84rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.35rem"}}>
-          Where a cage comes from
-        </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.45rem"}}>
-          −1 ≤ sin(anything) ≤ 1
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,
-          lineHeight:1.7,fontWeight:400}}>
-          Multiply that bound by whatever sits in front of the sine and the cage builds itself.
-          A factor of <b style={{color:pal.warmT}}>x</b> gives the cage <b style={{color:pal.warmT}}>±|x|</b>,
-          a factor of <b style={{color:pal.sageT}}>x²</b> gives <b style={{color:pal.sageT}}>±x²</b>.
-          The wild part cannot escape, because a sine has nowhere to escape to.
-        </div>
-      </div>
-    </KeyIdea>
 
     {/* Visual: x*sin(1/x) squeezed between +/-|x|. The reader predicts
         first, then drags x. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.4}}
       style={{background:dark?"#1a1510":"#faf7f2",
         border:`2px solid ${pal.warm}44`,borderRadius:16,padding:"1rem",marginBottom:"0.9rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         marginBottom:"0.8rem",lineHeight:1.7}}>
         f(x) = x·sin(1/x) oscillates wildly near 0, yet it is always between{" "}
         <strong style={{color:pal.warmT}}>−|x|</strong> and <strong style={{color:pal.sageT}}>+|x|</strong>.
@@ -3205,7 +4917,7 @@ function Lim_S6({next, dark}) {
 
       {predicted===null ? (
         <div style={{padding:"0.9rem 1rem",borderRadius:12,
-          background:dark?"rgba(168,137,62,0.12)":"rgba(168,137,62,0.07)",
+          background:dark?"rgba(168,137,62,0.12)":"rgba(168,137,62,0.11)",
           border:`1.5px solid ${pal.sand}55`}}>
           {/* The question the whole slide is gated on sits at the reading
               baseline, not at 1.1rem under a 1.15rem body, and its two
@@ -3221,43 +4933,64 @@ function Lim_S6({next, dark}) {
               would be the least visible thing in the question this playground
               is gated on. */}
           <div style={{textAlign:"center",marginBottom:"0.8rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,
               marginBottom:"0.35rem"}}>Predict first</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.05rem",fontWeight:700,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:700,
               color:pal.ink,letterSpacing:"-0.02em",lineHeight:1.25}}>
               f(x) = <span style={{color:pal.sandT}}>x</span>·sin(1/<span style={{color:pal.sandT}}>x</span>)
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
               lineHeight:1.65,marginTop:"0.5rem"}}>
-              As x shrinks toward 0, does f <b style={{color:pal.sandT}}>settle at 0</b>?
+              As x shrinks towards 0, does f <b style={{color:pal.sandT}}>settle at 0</b>?
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
               lineHeight:1.65,marginTop:"0.3rem"}}>
               And sin(1/x) on its own oscillates forever and settles nowhere.
             </div>
           </div>
           <div style={{display:"flex",gap:"0.6rem",flexWrap:"wrap"}}>
             <motion.button whileHover={{y:-2}} whileTap={{scale:0.96}}
-              onClick={()=>setPredicted(true)}
-              style={{flex:"1 1 150px",padding:"0.7rem 0.6rem",borderRadius:10,
+              onClick={()=>{setPredicted(true);predTally.mark("predict", true, true)}}
+              style={{flex:"1 1 150px",padding:"0.7rem 0.6rem",borderRadius:12,
                 border:`2px solid ${pal.sage}`,
                 background:"transparent",color:pal.sageT,fontFamily:"'DM Mono',monospace",
-                fontWeight:700,fontSize:"1.02rem",cursor:"pointer"}}>
+                fontWeight:700,fontSize:"1.12rem",cursor:"pointer"}}>
               Yes, f(x) → 0 anyway
             </motion.button>
             <motion.button whileHover={{y:-2}} whileTap={{scale:0.96}}
-              onClick={()=>setPredicted(false)}
-              style={{flex:"1 1 150px",padding:"0.7rem 0.6rem",borderRadius:10,
+              onClick={()=>{setPredicted(false);predTally.mark("predict", false, true)}}
+              style={{flex:"1 1 150px",padding:"0.7rem 0.6rem",borderRadius:12,
                 border:`2px solid ${pal.warm}`,
                 background:"transparent",color:pal.warmT,fontFamily:"'DM Mono',monospace",
-                fontWeight:700,fontSize:"1.02rem",cursor:"pointer"}}>
+                fontWeight:700,fontSize:"1.12rem",cursor:"pointer"}}>
               No, it keeps wobbling
             </motion.button>
           </div>
         </div>
       ) : (
         <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
+          {/* WHAT WAS ASKED, AND WHAT YOU SAID, STAY ON THE PAGE. Committing
+              used to swap the whole asking panel out for this playground, so
+              the function, the question and the reader's own call all left
+              at once, and the note that sin(1/x) settles nowhere, which is
+              the fact the playground is about, went with them. */}
+          <div style={{display:"flex",flexWrap:"wrap",alignItems:"baseline",gap:"0.3rem 0.7rem",
+            padding:"0.6rem 0.8rem",borderRadius:12,marginBottom:"0.8rem",
+            borderLeft:`4px solid ${predicted?pal.sage:pal.warm}`,
+            background:dark?`${pal.sand}12`:`${pal.sand}0a`}}>
+            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
+              color:pal.ink}}>f(x) = x·sin(1/x)</span>
+            <span style={{fontSize:"1.2rem",color:pal.ink2}}>
+              does it settle at 0? You called it:{" "}
+              <b style={{color:TXT(predicted?pal.sage:pal.warm, dark)}}>
+                {predicted ? "yes" : "no"}</b>
+            </span>
+            {/* "sin(1/x) on its own oscillates forever and settles nowhere"
+                is printed word for word in the card the reader called this
+                from, a few centimetres up the page. The strip's job is to
+                hold what they called, not to re-argue the set-up. */}
+          </div>
           {/* The SVG fills the card rather than being capped at 320px
               inside a much wider one, which makes the one visual that shows
               the cage look like an afterthought. The shaded cage region
@@ -3265,40 +4998,51 @@ function Lim_S6({next, dark}) {
               metaphor in the text above, building a cage of two simpler
               functions, is something you can SEE closing in rather than two
               dashed lines to compare by eye. */}
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+          {/* The text above calls it a cage of two simpler functions. The
+              picture is the cage closing, and the one measurement that
+              matters is how much room is left between the two walls at the
+              reader’s current x: that gap is what goes to nothing. */}
+          <svg role="img" aria-label={`A numbered frame with two dashed curves forming a wedge that pinches shut at the origin: an upper wall at plus the size of x and a lower wall at minus it, with the space between them shaded. A third curve wanders inside the shaded wedge, never leaving it. At x equals ${say(dragX)} the wedge is ${say(dragG-dragH)} tall and the wandering curve ${dragF===null ? "has no value at all, since the formula divides by x" : `sits at ${say(dragF)} inside it`}.`}
+            viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             {/* The cage closes on a number, so the frame carries numbers.
                 With +/-0.5 and +/-1 on both axes the gap between +|x| and
                 -|x| at a given x is visibly 2|x|, which is the squeeze
                 argument drawn; two bare hairlines show none of that. Mapping
                 here is x to W/3 px per unit, y to H/3 px per unit. */}
-            <Axes ox={W/2} oy={H/2} W={W} H={H} sx={W/3} sy={H/3} dark={dark}/>
+            <Axes ox={W/2} oy={H/2} W={W} H={H} sx={W/3} sy={H/3} dark={dark} part="lines"/>
             {SQ_CAGE&&<polygon points={SQ_CAGE} fill={pal.sand} opacity={dark?0.14:0.1}/>}
             {SQ_UPPER_D&&<path d={SQ_UPPER_D} fill="none" stroke={pal.sage} strokeWidth={2} strokeDasharray="5,3"/>}
             {SQ_LOWER_D&&<path d={SQ_LOWER_D} fill="none" stroke={pal.warm} strokeWidth={2} strokeDasharray="5,3"/>}
             {SQ_F_D&&<path d={SQ_F_D} fill="none" stroke={pal.sand} strokeWidth={2}/>}
-            <circle cx={W/2} cy={H/2} r={7} fill={pal.sand} stroke="#fff" strokeWidth={2}/>
-            <text x={W-56} y={22} fontSize={14} fontFamily="DM Mono" fill={pal.sage} fontWeight="bold">+|x|</text>
-            <text x={W-56} y={H-8} fontSize={14} fontFamily="DM Mono" fill={pal.warm} fontWeight="bold">−|x|</text>
-            <text x={W/2+10} y={H/2-12} fontSize={14} fontFamily="DM Mono" fill={pal.sand} fontWeight="bold">f(x)</text>
+            {/* The module’s hole glyph, not a filled marker: a filled sand
+                dot here is built exactly like the live value marker below
+                it and reads as f(0) = 0. */}
+            <circle cx={W/2} cy={H/2} r={7} fill={dark?"#1a1510":"#faf7f2"} stroke={pal.sand} strokeWidth={2.5}/>
+            <text x={W-56} y={22} fontSize={14} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} fontWeight="bold">+|x|</text>
+            <text x={W-56} y={H-8} fontSize={14} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} fontWeight="bold">−|x|</text>
+            <text x={W/2+10} y={H/2-12} fontSize={14} fontFamily="DM Mono" fill={TXT(pal.sand, dark)} fontWeight="bold">f(x)</text>
             {/* The cage at the x the student is currently dragging to */}
             <line x1={toScreenX(dragX)} y1={toScreenY(dragG)} x2={toScreenX(dragX)} y2={toScreenY(dragH)}
               stroke={pal.ink2} strokeWidth={1.5} strokeDasharray="3,3" opacity={0.6}/>
             <circle cx={toScreenX(dragX)} cy={toScreenY(dragG)} r={5} fill={pal.sage} stroke="#fff" strokeWidth={2}/>
             <circle cx={toScreenX(dragX)} cy={toScreenY(dragH)} r={5} fill={pal.warm} stroke="#fff" strokeWidth={2}/>
-            <motion.circle initial={{cx:toScreenX(dragX),cy:toScreenY(dragF)}} cx={toScreenX(dragX)} cy={toScreenY(dragF)} r={8}
+            {/* At x = 0 there is no f to mark: the hole glyph at the
+                origin is the whole statement, and a live marker drawn there
+                too would say f(0) exists after all. */}
+            {dragF!==null&&<motion.circle initial={{cx:toScreenX(dragX),cy:toScreenY(dragF)}} cx={toScreenX(dragX)} cy={toScreenY(dragF)} r={8}
               fill={pal.sand} stroke="#fff" strokeWidth={2.5}
               animate={{cx:toScreenX(dragX), cy:toScreenY(dragF)}}
-              transition={{type:"spring",stiffness:340,damping:28}}/>
+              transition={{type:"spring",stiffness:340,damping:28}}/>}
+            {/* The numbers go on last: an SVG has no z-index, so drawn
+                where the axes are they end up under the curve. */}
+            <Axes ox={W/2} oy={H/2} W={W} H={H} sx={W/3} sy={H/3} dark={dark} part="labels"/>
           </svg>
 
           <div style={{margin:"0.8rem 0 0.2rem"}}>
             {/* The point of the drag, in three chips. */}
-            <PlayContract dark={dark} col={pal.sand}
-              change={<>how close x sits to 0</>}
-              watch={<>the cage width, and f trapped inside it</>}
-              proves={<>f is forced to 0 while never settling down itself</>}/>
-            <ActionPill dark={dark} col={pal.sand} icon="→" axis="in">Drag x toward 0</ActionPill>
+            <ActionPill dark={dark} col={pal.sand} icon="→" axis="in">Drag x towards 0</ActionPill>
             <NumberDrag dark={dark} value={dragX} onChange={setDragX} min={-1.5} max={1.5} step={0.01}
+              ariaLabel="x, moving towards zero" valueText={`x = ${dragX.toFixed(2)}`}
               color={pal.sand} leftLabel="−1.5" rightLabel="+1.5"/>
           </div>
 
@@ -3308,42 +5052,99 @@ function Lim_S6({next, dark}) {
               above. Buried in one small grey monospace line it is something
               the reader is told rather than watches. */}
           <div style={{textAlign:"center",marginTop:"0.7rem",marginBottom:"0.6rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink2,letterSpacing:"0.06em",textTransform:"uppercase",fontWeight:700}}>
               cage width
             </div>
             <motion.div key={(dragG-dragH).toFixed(2)} initial={{scale:1.25}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
-              style={{fontFamily:"'DM Mono',monospace",fontSize:"2.5rem",fontWeight:800,
-                color:nearZero?pal.sageT:pal.sandT,lineHeight:1.15}}>
+              style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
+                color:TXT(nearZero?pal.sageT:pal.sandT, dark),lineHeight:1.15}}>
               {(dragG-dragH).toFixed(2)}
             </motion.div>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.5rem",marginBottom:"0.6rem"}}>
             {[
               {k:"lo", c:pal.warm, lab:"−|x|", v:dragH.toFixed(2)},
-              {k:"f",  c:pal.sand, lab:"f(x)", v:dragF.toFixed(2)},
+              {k:"f",  c:pal.sand, lab:"f(x)", v:dragF===null ? "·" : dragF.toFixed(2)},
               {k:"hi", c:pal.sage, lab:"+|x|", v:dragG.toFixed(2)},
             ].map(({k,c,lab,v})=>(
               <div key={k} style={{borderRadius:12,padding:"0.5rem 0.3rem",textAlign:"center",
                 border:`2px solid ${c}`,background:dark?`${c}14`:`${c}0a`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",color:pal.ink2}}>{lab}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,color:c}}>{v}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{lab}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:TXT(c, dark)}}>{v}</div>
               </div>
             ))}
           </div>
 
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
-            fontSize:"1.18rem",color:pal.sandT,fontWeight:700,lineHeight:1.65}}>
+            fontSize:"1.3rem",color:pal.sandT,fontWeight:700,lineHeight:1.65}}>
             {!nearZero
               ? <>Keep going. The cage closes on f from both sides at once.</>
               : predicted
-                ? <>Exactly as you predicted: the cage is {(dragG-dragH).toFixed(2)} wide and f had nowhere to go but 0.</>
-                : <>The cage closed to {(dragG-dragH).toFixed(2)} anyway, so f was trapped down to 0 while still oscillating.</>}
+                ? dragF===null
+                  ? <>Exactly as you predicted, and with nothing in the middle to predict it from: the cage has shut to 0.00, f has no value here at all, and the limit is 0 regardless.</>
+                  : <>Exactly as you predicted: the cage is {(dragG-dragH).toFixed(2)} wide and f had nowhere to go but 0.</>
+                : dragF===null
+                  ? <>The cage has shut to 0.00. f has no value here at all, and the limit is 0 anyway. That is the point.</>
+                  : <>The cage closed to {(dragG-dragH).toFixed(2)} anyway, so f was trapped down to 0 while still oscillating.</>}
           </div>
         </motion.div>
       )}
     </motion.div>
+
+    {/* THE ARGUMENT NOW FOLLOWS THE PREDICTION. This card proves the
+        theorem and shows where a cage comes from, and it used to sit between
+        the statement and the one question on the slide, so three hundred and
+        thirty words were read before the reader was asked whether a function
+        that oscillates infinitely fast can settle at all. That question
+        needs no proof to have an opinion about, and the proof reads better
+        once the reader has watched the cage close with their own hand. It
+        still comes before the x²·sin(1/x²) question below, which does depend
+        on the sine bound this card supplies. */}
+    {/* Two holes closed here. The theorem stated and never argued reads
+        as one more thing to accept; its proof is one sentence long in the
+        inequality language this module has been building since S0, and that
+        sentence is far more memorable than the statement. And the slide’s own
+        question asks the reader to squeeze x^2*sin(1/x^2), which needs the
+        step "a sine is never outside [-1, 1], so multiplying it by x^2 gives
+        a cage of +/-x^2". That step is assumed by the graph and otherwise
+        stated nowhere on screen; it is the second half of this card. */}
+    <KeyIdea dark={dark} col={pal.sage} kicker="Why the cage argument is airtight"
+      reach={[
+        <>Whenever the expression contains a factor that wobbles but never grows: sin, cos, or
+          anything you can bound between two numbers.</>,
+        <>Squeeze is the only one of these tools that copes with a function having no limit of
+          its own.</>,
+      ]}>
+      If f is caught between two numbers that are <span style={{color:pal.sageT}}>both within a margin
+      of L</span>, then f is within that margin of L too.
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
+        The proof ends there. Pick any margin: past some point g and h are inside it, and f
+        has been between them all along, so f is inside too. Note what never happened.{" "}
+        <b style={{color:pal.warmT}}>f was never evaluated, factored or differentiated.</b> It is
+        pinned by its neighbours.
+      </div>
+      <div style={{marginTop:"0.95rem",padding:"0.85rem 1rem",borderRadius:12,
+        border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.35rem"}}>
+          Where a cage comes from
+        </div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.45rem"}}>
+          −1 ≤ sin(anything) ≤ 1
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.7,fontWeight:400}}>
+          Multiply that bound by whatever sits in front of the sine and the cage builds itself.
+          A factor of <b style={{color:pal.warmT}}>x</b> gives the cage <b style={{color:pal.warmT}}>±|x|</b>,
+          a factor of <b style={{color:pal.sageT}}>x²</b> gives <b style={{color:pal.sageT}}>±x²</b>.
+          The wild part cannot escape, because a sine has nowhere to escape to.
+        </div>
+      </div>
+    </KeyIdea>
 
     {/* Flavour `listen`: the "where a cage comes from" card already said
         what a factor of x squared does to the bound. This checks it came
@@ -3354,9 +5155,9 @@ function Lim_S6({next, dark}) {
         one and two in order with the first step already taken. */}
     <MCQ dark={dark} topic="Building the cage" accent={pal.sand}
       flavour="listen"
-      coachTip="Nothing here can be evaluated at 0, so any claim about it has to be made from outside the function. That is the only mode a squeeze argument works in."
+      coachTip="You cannot evaluate it at 0, so whatever you claim has to come from outside. That is the only way a squeeze ever works."
       q={<>A wilder one: the sine now oscillates infinitely fast.{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT,
+        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→0</sub> x²·sin(1/x²)</span>{" "}
         <b style={{color:pal.sandT}}>ends up where?</b></>}
       hint={[
@@ -3366,6 +5167,12 @@ function Lim_S6({next, dark}) {
       ]}
       options={["0","1","∞","undefined"]}
       correct={0}
+      wrongNotes={[
+        null,
+        "1 would need x² to settle at 1 as x goes to 0, and it goes to 0. The sine is bounded between −1 and 1 and the x² in front of it is being crushed, so the product is crushed with it.",
+        "Nothing here can run off. The sine never leaves the band between −1 and 1, so the whole thing is trapped between −x² and +x², and both of those go to 0.",
+        "sin(1/x²) on its own has no limit at 0, and that is the one that catches people. Multiplied by x² it is pinned between −x² and x², and two walls closing on 0 leave it nowhere else to go.",
+      ]}
       explanation={<>
         <ExFormula dark={dark} accent={pal.sand} formula="−x² ≤ x²·sin(1/x²) ≤ x²"
           caption={<>The cage, built because |sin| never exceeds 1. Both walls head to <strong>0</strong> as x→0, so it shuts completely and f has nowhere else to be.</>}/>
@@ -3374,30 +5181,95 @@ function Lim_S6({next, dark}) {
         </ExNote>
       </>}
       takeaway={<>Squeeze is the tool for when part of an expression has no limit of its own. Bound it, multiply through, and let the walls do the work.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Do not try to follow the sine. Cage it: −x² ≤ x²·sin(1/x²) ≤ x², then ask where both walls end up.")}}}
     />
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="Squeeze: g ≤ f ≤ h, lim g = lim h = L → lim f = L"/>
-        <NextUp dark={dark} col={pal.sage}>
-          Squeeze cornered a function by its neighbours at a single point. The next slide asks
-          the same question where there is no point to stand on at all, only a direction, and
-          the winner turns out to be decided by growth rate rather than by position.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
+        <Next dark={dark} onClick={next} label="Which infinity grows faster →"/>
       </motion.div>
     )}
   </>
 }
 
 // ── S7: Limits at infinity ─────────────────────────────────────────────────────
+// One size for the three stages of the infinity calculation on S7, and for
+// the result quoted at the end of them. The longest stage is twenty-four
+// monospace characters, which does not fit a phone at 1.3rem, so the size
+// follows the viewport down to a floor well above the reading minimum.
+// MEASURED AT 320, the narrowest width the project supports: the row
+// wraps there and gives the formula 194px, and the longest of the three,
+// "lim(x→∞) (3x²+2x)/(x²−1)", is 24 monospace characters, so the floor
+// has to be 194/24 of an em. At 1.05rem it was 242 and ran 24px out
+// through a panel with overflow hidden, which took the end off the limit
+// the slide is working. 0.84rem fits it, and nothing changes from 390 up,
+// where the preferred 4.3vw has already overtaken the floor.
+const STEP_FML = "clamp(0.84rem, 4.3vw, 1.3rem)"
+
+// THE STANDING PROMISE, DRAWN. "However large a number anybody cares to name,
+// x gets past it and stays past it" is a claim about every number at once,
+// which is exactly the kind of claim prose is worst at and a line with an
+// open end is best at. It is also the slide's only anchor in its first
+// 2800px: everything above the worked example was reading.
+function PastAnyNumber({ dark }) {
+  const pal = P(dark)
+  // Raw viewBox numbers shrink with the figure, so these labels fell under the
+  // readability floor on a 320px phone. figPx asks for a size ON SCREEN and
+  // holds it below the reference width, leaving 390 and wider exactly as they were.
+  const ref = useRef(null), k = useFigK(ref)
+  const Y = 52
+  const capS = figPx(13.2, k, 15)
+  const cap = (text, size, x) => {
+    const half = text.length * size * 0.6 / 2
+    return Math.max(half + 3, Math.min(320 - half - 3, x))
+  }
+  return (
+    <svg ref={ref} viewBox="0 0 320 110" style={{width:"100%",display:"block"}} role="img"
+      aria-label="A number line with no end. Whatever number is marked on it, x is further along, and the line carries on past both.">
+      <defs>
+        <marker id="kaus-inf-arrow" viewBox="0 0 10 10" refX="8" refY="5"
+          markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,1 L9,5 L0,9 z" fill={pal.ink2}/>
+        </marker>
+      </defs>
+      <line x1={12} y1={Y} x2={300} y2={Y} stroke={pal.ink2} strokeWidth={2}
+        opacity={0.6} markerEnd="url(#kaus-inf-arrow)"/>
+      <line x1={95} y1={Y-9} x2={95} y2={Y+9} stroke={TXT(pal.sage, dark)} strokeWidth={2.5}/>
+      {/* THE TWO CAPTIONS ARE ON SEPARATE LINES NOW. They shared one, and
+          r279 had already had to shorten the second one to keep them apart at
+          390. Once the type stopped shrinking with the figure, nineteen mono
+          characters came to 229 viewBox units against a box of 320 and the
+          two ran straight through each other. One line each, and the first is
+          clamped so that a long caption cannot leave the box while still
+          sitting as near its own mark as the room allows. */}
+      <text x={cap("any number you name", capS, 95)} y={Y+27} textAnchor="middle" fontFamily="'DM Mono',monospace"
+        fontSize={capS} fontWeight={700} fill={TXT(pal.sage, dark)}>any number you name</text>
+      <circle cx={228} cy={Y} r={7} fill={pal.warm}
+        stroke={dark?"#0e0c08":"#fdf8f0"} strokeWidth={2.2}/>
+      <text x={228} y={Y-16} textAnchor="middle" fontFamily="'DM Mono',monospace"
+        fontSize={figPx(15, k, 17)} fontWeight={800} fill={TXT(pal.warmT, dark)}>x</text>
+      <text x={314} y={Y+48} textAnchor="end" fontFamily="'DM Mono',monospace"
+        fontSize={capS} fill={pal.ink2}>still going</text>
+    </svg>
+  )
+}
+
 function Lim_S7({next, dark}) {
   const pal = P(dark)
   const [x, setX] = useState(5)
   const [ans, setAns] = useState(null)
   const ok = ans
+
+  // Pi used to watch this question in silence. A missed answer now gets a
+  // real hand on the first miss, because a second blind guess teaches
+  // nothing.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
 
   useEffect(()=>{ return piPresence("exploring",7000) },[])
 
@@ -3405,34 +5277,112 @@ function Lim_S7({next, dark}) {
   const fx = (3*x*x + 2*x) / (x*x - 1)
 
   return <>
-    {/* Pi's line is the actual reading instruction for the algebra
+    <CoachTakeover {...pi.takeoverProps}/>
+    {/* Pi’s line is the actual reading instruction for the algebra
         below. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
         text:"Compare the top and bottom degrees before you divide anything: that comparison already knows the answer." },
     ]}/>
+    {/* A route: one beat at a time, the way on says where it goes, and
+        nothing the reader has not reached yet sits below them. */}
+    {/* THE SLIDE WAS A ROUTE AND IS NOW A PAGE. It ran through `Path`, the
+        shared component that shows one beat at a time and takes the
+        previous one off the screen when you press the way on. Simone,
+        pointing at Combinatorics: "fai cliccare dei tasti come continue per
+        poi far ricomparire una nuova cosa sulla stessa slide con sopra
+        delle scritte, non e bello ne ordinato ... a questo punto allora li
+        fai apparire direttamente sotto dopo aver finito". Combinatorics
+        stacks: a slide is one page that grows downward and the only
+        Continue is the one that leaves it. So the beats are stretches of
+        one page now, and the way-on labels, which were the only words the
+        route contributed, became the eyebrows of the stretches they used
+        to introduce. `Path` itself is untouched and still in use by eleven
+        other chapters. */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>Limits At Infinity</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
         Not all infinities grow at the same speed.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.5rem"}}>
         The fastest one wins. Every time.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+      {/* THE THREAD: opens from what the last slide left behind. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        Every limit so far has closed in on a <i>place</i>: x walks towards 2, towards 0,
+        towards the hole. Now <b style={{color:pal.sandT,fontWeight:800}}>let x refuse to stop and walk off the end of the line
+        instead</b>.
+      </div>
+      {/* THE ARROW CHANGED JOBS AND NOBODY SAID SO. Eight slides of x → 2,
+          where the arrow points at a number and the reader has watched the
+          gap |x − 2| shrink on a slider. Then x → ∞, same arrow, and the
+          reader quite reasonably reads it as a journey to a place at the end
+          of the line. That reading is the source of nearly every wrong thing
+          anybody believes about infinity, and it costs one paragraph to head
+          off. _TEACHING_STANDARD rule 13: the question being held here is not
+          which term grows fastest, it is what on earth x is walking towards. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+        color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        Before any of that, the thing about the arrow. The same symbol has quietly changed
+        jobs.
+      </div>
+
+      <div style={{display:"grid",gap:"0.5rem",marginBottom:"0.75rem",
+        gridTemplateColumns:"repeat(auto-fit,minmax(min(200px,100%),1fr))"}}>
+        {[
+          {sym:"x \u2192 2", c:pal.sage, ct:pal.sageT,
+           head:"points at a number",
+           body:"You have spent this chapter watching the distance still to go shrink on a slider."},
+          {sym:"x \u2192 \u221e", c:pal.warm, ct:pal.warmT,
+           head:"points at nothing",
+           body:"No number sits at the end of the line, so there is no gap to measure and nothing for x to close in on."},
+        ].map(({sym,c,ct,head,body})=>(
+          <div key={sym} style={{minWidth:0,borderRadius:12,padding:"0.75rem 0.9rem",
+            border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+              color:TXT(ct, dark),lineHeight:1.2}}>{sym}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
+              color:TXT(ct, dark),lineHeight:1.3,margin:"0.15rem 0 0.2rem"}}>{head}</div>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* "Infinity is not a destination here, it is a direction" stood at
+          heading size above this, after the card beside it had already said
+          "points at nothing" and "no number sits at the end of the line, so
+          there is nothing for x to close in on". The slogan was the third
+          telling and the only one that says nothing new; the promise below
+          is the one that can be checked. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.4vw,1.45rem)",
+        color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
+        <b style={{fontFamily:"'DM Mono',monospace"}}>x → ∞</b> is shorthand for a standing
+        promise: however large a number anybody cares to name, <b style={{color:pal.sandT,fontWeight:800}}>x gets past
+        it and stays past it</b>.
+      </div>
+      <div style={{borderRadius:14,padding:"0.85rem 0.9rem",marginBottom:"0.9rem",
+        border:`2px solid ${pal.bdr}`,
+        background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.6)"}}>
+        <PastAnyNumber dark={dark}/>
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
         When x→∞, smaller terms become noise.
-        What matters is which term grows fastest: it drowns everything else out.
       </div>
     </motion.div>
 
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
-      <div style={{background:pal.warm,padding:"0.85rem 1.2rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:"#fff",fontWeight:700}}>
+      <div className="kaus-cardx" style={{background:pal.warmF,padding:"0.85rem 1.2rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
           The trick: divide everything by the highest power of x.
         </div>
       </div>
@@ -3441,117 +5391,87 @@ function Lim_S7({next, dark}) {
           colour, so the reader can see where the algebra stops and the
           conclusion starts. Five flat lines separated by <br/> show none of
           that. */}
-      <div style={{background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.04)",
-        padding:"1rem 1.2rem",border:`1.5px solid ${pal.warm}`,borderTop:"none"}}>
+      <div className="kaus-cardx" style={{background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.04)",
+        padding:"1rem 1.2rem",borderRight: `1.5px solid ${pal.warm}`, borderBottom: `1.5px solid ${pal.warm}`, borderLeft: `1.5px solid ${pal.warm}`,borderTop:"none"}}>
         {[
+          // One size for all three stages of the calculation, shrinking with
+          // the viewport so the longest of them stays on a single line.
+          // SAME UPPERCASE TAGS, SAME TWO OFFENDERS: "DIVIDE BY X²" and
+          // "LET X GROW" capitalised the variable. "Start" names its stage
+          // and spells nothing, so these two do the same.
           {tag:"Start", col:pal.ink2,
-            body:<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,color:pal.ink}}>lim(x→∞) (3x²+2x)/(x²−1)</span>},
-          {tag:"Divide by x²", col:pal.sage,
-            body:<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,color:pal.sageT}}>(3 + 2/x) / (1 − 1/x²)</span>},
-          {tag:"Let x grow", col:pal.sand,
-            body:<>2/x → 0 and 1/x² → 0, leaving <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace",fontSize:"1.3rem"}}>3/1 = 3</b></>},
+            body:<span style={{fontFamily:"'DM Mono',monospace",fontSize:STEP_FML,fontWeight:800,
+              whiteSpace:"nowrap",color:pal.ink}}>lim(x→∞) (3x²+2x)/(x²−1)</span>},
+          {tag:"Divide through", col:pal.sage,
+            body:<span style={{fontFamily:"'DM Mono',monospace",fontSize:STEP_FML,fontWeight:800,
+              whiteSpace:"nowrap",color:pal.sageT}}>(3 + 2/x) / (1 − 1/x²)</span>},
+          {tag:"Out at infinity", col:pal.sand,
+            body:<>2/x → 0 and 1/x² → 0, leaving <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace",fontSize:STEP_FML,whiteSpace:"nowrap"}}>3/1 = 3</b></>},
+        // A 112px label column beside a monospace formula leaves the
+        // formula about 190px on a 360px screen, and
+        // "lim(x→∞) (3x²+2x)/(x²−1)" needs more than that: measured, it ran
+        // 63px past the edge of a panel with overflow hidden, so the
+        // right-hand end of the limit was simply not there. The row wraps
+        // now, so the label keeps its width only while there is room for it.
+        // Wrapping the row was not enough on its own: the formula then had
+        // the full width and still broke in half, mid-expression, which is a
+        // poor thing to do to the three stages of one calculation. FML below
+        // scales the formulas with the viewport instead, so each stage stays
+        // on one line and all three stay the same size as each other.
         ].map(({tag,col,body})=>(
           <div key={tag} style={{display:"flex",gap:"0.85rem",alignItems:"baseline",
-            padding:"0.55rem 0.8rem",borderRadius:10,borderLeft:`4px solid ${col}`,
+            flexWrap:"wrap",
+            padding:"0.55rem 0.8rem",borderRadius:12,borderLeft:`4px solid ${col}`,
             background:dark?`${col}12`:`${col}08`,marginBottom:"0.45rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
-              color:col,textTransform:"uppercase",letterSpacing:"0.06em",
-              flexShrink:0,minWidth:112}}>{tag}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              color:TXT(col, dark),textTransform:"uppercase",letterSpacing:"0.06em",
+              flexShrink:0,minWidth:"min(112px, 100%)"}}>{tag}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+              lineHeight:1.6,flex:"1 1 180px",minWidth:0,
+              overflowWrap:"anywhere"}}>{body}</div>
           </div>
         ))}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink2,
-          lineHeight:1.7,marginTop:"0.6rem"}}>
-          The lower-order terms (2x, −1) stop mattering.
-          Only the <b style={{color:pal.warmT}}>leading terms</b>, the ones that dominate,
-          decide the limit.
-        </div>
+        {/* The chain's last row already prints "2/x → 0 and 1/x² → 0,
+            leaving 3/1 = 3", so a line under it saying the lower-order terms
+            stop mattering is the arithmetic repeated in words, and the
+            heading of the slide says it a third time. */}
       </div>
     </motion.div>
 
-    {/* Growth hierarchy */}
-    <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.35}}
-      style={{marginBottom:"0.9rem"}}>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
-        fontWeight:700,marginBottom:"0.6rem"}}>
-        How fast these grow, slowest first:
-      </div>
-      <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",alignItems:"center"}}>
-        {["log x","xⁿ","aˣ","x!"].map((t,i,arr)=>(
-          <React.Fragment key={t}>
-            <div style={{padding:"0.4rem 0.9rem",borderRadius:9,
-              background:dark?`rgba(${i===0?'200,96,42':i===1?'45,90,78':i===2?'168,137,62':'123,94,167'},0.18)`:
-                `rgba(${i===0?'200,96,42':i===1?'45,90,78':i===2?'168,137,62':'123,94,167'},0.09)`,
-              border:`1.5px solid rgba(${i===0?'200,96,42':i===1?'45,90,78':i===2?'168,137,62':'123,94,167'},0.4)`,
-              fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-              color:i===0?pal.warmT:i===1?pal.sageT:i===2?pal.sandT:"#7b5ea7",fontWeight:700}}>
-              {t}
-            </div>
-            {i<arr.length-1&&<span style={{color:pal.ink2,fontSize:"1.2rem",fontWeight:700}}>≪</span>}
-          </React.Fragment>
-        ))}
-      </div>
-      {/* All four evaluated at the same modest x = 20, with each bar as
-          long as the number has digits, so the gap between the classes is
-          something to look at rather than take on trust. "The rightmost one
-          always wins" is otherwise a claim with nothing on screen winning
-          anything. */}
-      <div style={{marginTop:"0.7rem",display:"flex",flexDirection:"column",gap:"0.4rem"}}>
-        {[
-          {t:"log x", digits:1,  val:"≈ 3",              col:pal.warm},
-          {t:"x²",    digits:3,  val:"400",              col:pal.sage},
-          {t:"2ˣ",    digits:7,  val:"1 048 576",        col:pal.sand},
-          {t:"x!",    digits:19, val:"≈ 2.4 × 10¹⁸",     col:"#7b5ea7"},
-        ].map(({t,digits,val,col})=>(
-          <div key={t} style={{display:"flex",alignItems:"center",gap:"0.7rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.05rem",fontWeight:800,
-              color:col,minWidth:52,flexShrink:0}}>{t}</div>
-            <div style={{flex:1,height:16,borderRadius:8,overflow:"hidden",
-              background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"}}>
-              <motion.div initial={{width:0}} animate={{width:`${(digits/19)*100}%`}}
-                transition={{duration:0.7,ease:"easeOut"}}
-                style={{height:"100%",background:col,borderRadius:8}}/>
-            </div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",fontWeight:700,
-              color:col,minWidth:118,textAlign:"right",flexShrink:0}}>{val}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",color:pal.ink2,
-        marginTop:"0.5rem",lineHeight:1.65}}>
-        {/* Deadpan about an enormous number, and the number is already
-            on screen. Stating the ordering the bars have just drawn is the
-            one thing the picture does not need said. */}
-        All four at the same x = 20, each bar as long as its value has digits. The first needs one
-        digit. The last needs nineteen. And 20 is not a large number.
-        At a limit to ∞, the rightmost class always wins.
-      </div>
-    </motion.div>
-
+    {/* A WAY ON IN THE MIDDLE OF A SLIDE IS A TRAPDOOR. The badge and the
+        button stood here with the driveable version of the move still to
+        come underneath them, so a reader who took the door never met the
+        part of the slide that lets them run it themselves. The badge moves
+        to the foot, where the slide actually ends. */}
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>Drive the two growth rates yourself</SlideEyebrow>
+    </div>
     {/* S7 playground */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.35,duration:0.4}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
 
       {/* Header with slider */}
-      <div style={{background:pal.warm,padding:"0.9rem 1.2rem"}}>
+      <div className="kaus-cardx" style={{background:pal.warmF,padding:"0.9rem 1.2rem"}}>
         <div style={{textAlign:"center",marginBottom:"0.35rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.1rem",
-            color:"rgba(255,255,255,0.85)",fontWeight:700}}>x = </span>
+          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+            color:"#fff",fontWeight:700}}>x = </span>
           <motion.span key={x} initial={{scale:1.25}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{display:"inline-block",fontFamily:"'DM Mono',monospace",
-              fontSize:"2.1rem",fontWeight:800,color:"#fff"}}>{x}</motion.span>
+              fontSize:"2rem",fontWeight:800,color:"#fff"}}>{x}</motion.span>
         </div>
         <div style={{display:"flex",justifyContent:"center",marginBottom:"0.5rem"}}>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:"#fff",
-            background:"rgba(255,255,255,0.18)",border:"1.5px solid rgba(255,255,255,0.55)",
+            // White over the warm surface, same as the chip on slide 5: it came out
+            // at rgb(186,113,75) and the label on it read 3.78:1. Darkened instead.
+            background:"rgba(0,0,0,0.18)",border:"1.5px solid rgba(255,255,255,0.55)",
             borderRadius:20,padding:"0.32rem 0.85rem"}}>
             <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
               style={{display:"inline-block"}}>→</motion.span>
-            Push x toward 200
+            Push x towards 200
           </div>
         </div>
         {/* The track starts past the pole. This fraction has its vertical
@@ -3561,38 +5481,32 @@ function Lim_S7({next, dark}) {
             3". The slide is about a limit at infinity and has no business
             visiting the pole. */}
         <NumberDrag dark={dark} value={x} onChange={setX} min={2} max={200} step={1}
+          ariaLabel="x, pushed towards infinity" valueText={`x = ${x}`}
           color={pal.warm} inverted leftLabel="2" rightLabel="200"/>
-      </div>
-      {/* What pushing x is for. */}
-      <div style={{background:dark?"#1a1208":"#fff8ee",padding:"0.8rem 1rem 0.2rem"}}>
-        <PlayContract dark={dark} col={pal.warm}
-          change={<>how large x gets</>}
-          watch={<>the two coloured terms fading out of the fraction</>}
-          proves={<>only the leading terms survive, and 3 is what is left</>}/>
       </div>
 
       {/* The formula, with live substitution */}
-      <div style={{background:dark?"#1a1208":"#fff8ee",
+      <div className="kaus-cardx" style={{background:dark?"#1a1208":"#fff8ee",
         padding:"1.2rem 1.4rem",borderBottom:`2px solid ${pal.warm}33`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           color:pal.ink2,marginBottom:"0.5rem"}}>Divide top and bottom by x² = {x*x}:</div>
 
         {/* Fraction display */}
         <div style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap"}}>
           {/* Before */}
           <div style={{textAlign:"center"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,fontWeight:700,borderBottom:`2px solid ${pal.ink}`,
               paddingBottom:"0.3rem",marginBottom:"0.3rem"}}>
               3x² + 2x
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,fontWeight:700}}>x² − 1</div>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:pal.ink2}}>=</div>
           {/* After */}
           <div style={{textAlign:"center"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,fontWeight:700,borderBottom:`2px solid ${pal.ink}`,
               paddingBottom:"0.3rem",marginBottom:"0.3rem"}}>
               <span style={{color:pal.warmT}}>3</span>
@@ -3602,7 +5516,7 @@ function Lim_S7({next, dark}) {
                 2/{x}
               </span>
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,fontWeight:700}}>
               <span>1 − </span>
               <span style={{color:pal.sandT,
@@ -3615,56 +5529,95 @@ function Lim_S7({next, dark}) {
           {/* Result */}
           <motion.div key={fx.toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
-            style={{fontFamily:"'DM Mono',monospace",fontSize:"2.3rem",
+            style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
               color:pal.warmT,fontWeight:800}}>{fx.toFixed(3)}</motion.div>
         </div>
 
-        {/* The slide's whole promise is that this fraction approaches 3,
+        {/* The slide’s whole promise is that this fraction approaches 3,
             so the distance to 3 lives here and keeps recomputing while the
             reader drags, instead of being announced once at the end. */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.6rem",marginTop:"0.9rem"}}>
+        {/* Three fixed columns give each reading about 95px on a phone, and
+            "distance to the limit" under a four-figure number needs more, so
+            the third card was cut off inside a panel that clips. */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(7.5rem, 100%),1fr))",gap:"0.6rem",marginTop:"0.9rem"}}>
           <LiveStat dark={dark} col={pal.sage} label="2/x" value={(2/x).toFixed(3)} sub="dying"/>
           <LiveStat dark={dark} col={pal.sand} label="1/x²" value={(1/(x*x)).toFixed(4)} sub="dying faster"/>
           <LiveStat dark={dark} col={pal.warm} label={<>|f(x) − 3|</>} value={Math.abs(fx-3).toFixed(3)} sub="distance to the limit"/>
         </div>
       </div>
 
-      {/* What's happening */}
-      <div style={{background:dark?"rgba(200,96,42,0.08)":"rgba(200,96,42,0.04)",
-        padding:"1rem 1.2rem",border:`1.5px solid ${pal.warm}`,borderTop:"none"}}>
+      {/* What’s happening */}
+      <div className="kaus-cardx" style={{background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.04)",
+        padding:"1rem 1.2rem",borderRight: `1.5px solid ${pal.warm}`, borderBottom: `1.5px solid ${pal.warm}`, borderLeft: `1.5px solid ${pal.warm}`,borderTop:"none"}}>
         <motion.div key={x<10?"a":x<50?"b":x<120?"c":"d"}
           initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}>
           {x < 10 ? (
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.8}}>
               <strong style={{color:pal.sageT}}>2/{x}</strong> and <strong style={{color:pal.sandT}}>1/{x*x}</strong> are still large enough to matter.
               The result is <strong style={{color:pal.warmT}}>{fx.toFixed(3)}</strong>, not yet 3.
             </div>
           ) : x < 50 ? (
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.8}}>
               <strong style={{color:pal.sageT}}>2/{x} = {(2/x).toFixed(3)}</strong> is fading out of the formula above.
               Result: <strong style={{color:pal.warmT}}>{fx.toFixed(4)}</strong>.
             </div>
           ) : x < 120 ? (
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.8}}>
               The coloured terms are nearly invisible now.
               The fraction is collapsing to{" "}
               <strong style={{color:pal.warmT}}>3 / 1</strong>.
             </div>
           ) : (
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.8}}>
               The extra terms have <strong style={{color:pal.sageT}}>vanished</strong>.
-              What's left is <strong style={{color:pal.warmT,fontSize:"1.3rem"}}>3/1 = 3</strong>: the limit.
+              What’s left is <strong style={{color:pal.warmT,fontSize:"1.3rem"}}>3/1 = 3</strong>: the limit.
             </div>
           )}
         </motion.div>
       </div>
     </motion.div>
 
+    {/* The rule in one line, and the question that tests it, are a slide of
+        their own now: this one ends with the division done by hand. */}
+    <LevelBadge dark={dark} label="at infinity: divide by the highest power, and read the leading terms"/>
+    <Next dark={dark} onClick={next} label="Now stop dividing →"/>
+  </>
+}
 
+// ── Lim_S7A: the rule the division was evidence for ─────────────────────────
+// SPLIT OUT OF Lim_S7, which arrived at 5,622px with the arrow, the move, a
+// driveable version of the move, the rule and the question all on one
+// screen. The worked division stays where it was; this is the sentence it
+// was evidence for, and the question that spends it.
+function Lim_S7A({next, dark}) {
+  const pal = P(dark)
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+  const [ans, setAns] = useState(null)
+  const ok = ans
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"thinking",eyebrow:"Coach Pi",
+       text:"Stop dividing. Two powers, one on top and one underneath, settle the whole thing before you touch any algebra."},
+    ]}/>
+    <CoachTakeover {...pi.takeoverProps}/>
+    {/* THE SLIDE HAD AN EYEBROW AND NO NAME. Every slide in this project
+        opens with the mono eyebrow and then a serif line that makes the
+        claim, and this split child went out with the eyebrow alone: the
+        next serif text on it is the three-case table, so the chapter's
+        list of names read "p < q 0 a negative power of x, which dies".
+        The claim was already in the card below, in its kicker. */}
+    <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>Now stop dividing</SlideEyebrow>
+    </div>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.5vw,1.7rem)",
+      fontWeight:800,color:pal.ink,lineHeight:1.25,margin:"0.35rem 0 1rem"}}>
+      Two powers settle it, <span style={{color:pal.sageT}}>before you divide anything.</span>
+    </div>
     {/* The question below is a rational limit at infinity, and the recap
         after the answer names the rule that solves it, the ratio of leading
         coefficients when the degrees match. The slide only ever shows one
@@ -3679,14 +5632,35 @@ function Lim_S7({next, dark}) {
       <span style={{color:pal.sageT}}>what x<sup>p−q</sup> does</span>.
       <div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,marginTop:"0.6rem",
         background:dark?`${pal.sage}16`:`${pal.sage}0b`,border:`1.5px solid ${pal.sage}66`}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.5}}>
-          (<span style={{color:pal.warmT}}>a</span>x<sup>p</sup> + …) / (<span style={{color:pal.sandT}}>b</span>x<sup>q</sup> + …)
-          {"  →  "}
-          (<span style={{color:pal.warmT}}>a</span>/<span style={{color:pal.sandT}}>b</span>)·x<sup>p−q</sup>
+        {/* BEFORE AND AFTER, ON TWO LINES. Run together they need 479px and
+            the card has 248, so the arrow ended up stranded and the result
+            started halfway through a bracket. */}
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.1rem,5vw,1.5rem)",
+          fontWeight:800,color:pal.ink,lineHeight:1.45}}>
+          <div className="kaus-nowrap-wide">
+            (<span style={{color:pal.warmT}}>a</span>x<sup>p</sup> + …) / (<span style={{color:pal.sandT}}>b</span>x<sup>q</sup> + …)
+          </div>
+          <div className="kaus-nowrap-wide" style={{color:pal.sageT}}>
+            →&nbsp;(<span style={{color:pal.warmT}}>a</span>/<span style={{color:pal.sandT}}>b</span>)·x<sup>p−q</sup>
+          </div>
+        </div>
+        {/* FOUR LETTERS WITH NO ADDRESSES. The three cases under this line
+            are unusable to a reader who cannot say which number of a
+            written fraction is p and which is a, and nothing above said.
+            One worked reading, on a fraction small enough to hold. */}
+        <div style={{marginTop:"0.65rem",paddingTop:"0.6rem",
+          borderTop:`1.5px dashed ${pal.sage}55`,textAlign:"left",
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+          Read them off the fraction. In{" "}
+          <b style={{fontFamily:"'DM Mono',monospace"}}>(3x² + 2x) / (x² − 1)</b>,{" "}
+          <b style={{color:pal.warmT}}>p</b> is the highest power on top, 2, and{" "}
+          <b style={{color:pal.sandT}}>q</b> the highest power underneath, also 2.{" "}
+          <b style={{color:pal.warmT}}>a</b> and <b style={{color:pal.sandT}}>b</b> are the
+          numbers sitting on those two powers, 3 and 1. Everything else in the fraction is
+          the “…”, and at infinity it is nothing.
         </div>
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(178px,1fr))",
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(178px, 100%), 1fr))",
         gap:"0.5rem",marginTop:"0.7rem"}}>
         {[
           {c:pal.warm, head:"p < q", res:"0", body:<>a negative power of x, which dies. The bottom outgrows the top.</>},
@@ -3695,18 +5669,46 @@ function Lim_S7({next, dark}) {
         ].map(({c,head,res,body})=>(
           <div key={head} style={{borderRadius:12,padding:"0.7rem 0.8rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1rem",fontWeight:800,
-              letterSpacing:"0.06em",color:c}}>{head}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.65rem",fontWeight:800,
-              color:c,lineHeight:1.25,margin:"0.1rem 0 0.25rem"}}>{res}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
+            <div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>
+              {/* THE THREE CASES ARE A RACE AND THE CARDS ONLY NAMED IT.
+                  Which of the two degrees is the taller is the whole
+                  decision, so each card carries its own pair of bars: the
+                  top of the fraction against the bottom of it. */}
+              {/* Measured at the first draft: nine against sixteen, inside
+                  a glyph thirty-four pixels tall, is a difference nobody
+                  sees. Seven against twenty-two reads at a glance. */}
+              <svg viewBox="0 0 44 56" role="img"
+                aria-label={head === "p < q" ? "a short bar over a tall bar: the bottom outgrows the top"
+                  : head === "p = q" ? "two bars of the same height: neither outgrows the other"
+                  : "a tall bar over a short bar: the top outgrows the bottom"}
+                style={{width:36,height:46,flexShrink:0}}>
+                {(()=>{
+                  const topH = head === "p < q" ? 7 : head === "p = q" ? 15 : 22
+                  const botH = head === "p < q" ? 22 : head === "p = q" ? 15 : 7
+                  return <>
+                    <rect x={5} y={25-topH} width={34} height={topH} rx={2} fill={c}/>
+                    <line x1={2} y1={28} x2={42} y2={28} stroke={pal.ink2} strokeWidth={1.5}/>
+                    <rect x={5} y={31} width={34} height={botH} rx={2} fill={c} opacity={0.45}/>
+                  </>
+                })()}
+              </svg>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+                letterSpacing:"0.06em",color:TXT(c, dark)}}>{head}</div>
+            </div>
+            {/* MEASURED AT 320: this frame gives a formula 178px, and the
+          longest one in the app, "n(n−1)···(n−k+1)", is 203 at 1.7rem, so
+          it ran out through a frame with overflow hidden. The size
+          follows the width and is back at 1.7rem by 315, so nothing but
+          the narrowest phone sees a smaller one. */}
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.15rem,5.4vw,1.7rem)",fontWeight:800,
+              color:TXT(c, dark),lineHeight:1.25,margin:"0.1rem 0 0.25rem"}}>{res}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{body}</div>
           </div>
         ))}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,fontWeight:400,marginTop:"0.7rem"}}>
-        The example above is the middle case: p = q = 2, a = 3, b = 1, so the answer had to be 3
-        before any dividing happened.
+        So the example above was settled before any dividing happened: p = q, and a/b = 3.
       </div>
     </KeyIdea>
 
@@ -3714,51 +5716,174 @@ function Lim_S7({next, dark}) {
         other two cases and to the wrong coefficient, so none of them looks
         out of place until the case is settled. */}
     {/* The tip names the trap rather than throwing away the -2x and the 7
-        on the reader's behalf, which is hint one word for word and the only
+        on the reader’s behalf, which is hint one word for word and the only
         step the question contains. */}
     <MCQ dark={dark} topic="Comparing degrees" accent={pal.sage}
       flavour="trap"
-      coachTip="You are meant to answer this one by eye, so the risk is not arithmetic. It is deciding too quickly which term on each line is the one that counts."
-      q={<>Answer it by looking, not by dividing.{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.45rem",fontWeight:800,color:pal.warmT,
+      coachTip="Answer this one by eye, because the risk is not arithmetic. It is deciding too fast which term on each line counts."
+      q={<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>lim<sub style={{fontSize:"0.62em"}}>x→∞</sub> (5x³ − 2x)/(x³ + 7)</span>{" "}
-        <b style={{color:pal.sageT}}>settles at what?</b></>}
+        is 5. Change <b style={{color:pal.sageT}}>exactly one character</b> of the bottom line and
+        make the limit <b style={{color:pal.sageT}}>0</b> instead. Which change does it?</>}
       hint={[
-        <>Find p and q by reading only the highest power on each line and ignoring every other term.</>,
-        <>Compare those two powers and decide which of the three cases you have landed in.</>,
-        <>Only once the case is settled should you look at anything else on the two lines.</>,
+        <>A limit of 0 is the p &lt; q case, so the change has to move a degree rather than a coefficient.</>,
+        <>Only one of the four touches a power of x on the bottom line at all.</>,
       ]}
-      options={["5","−2","0","∞"]}
+      options={["x³ → x⁴","7 → 70","x³ → 5x³","+7 → −7"]}
       correct={0}
+      wrongNotes={[
+        null,
+        "Changing 7 to 70 changes a constant that is already irrelevant: against x³ as x runs to infinity, 7 and 70 are the same nothing. The limit stays 5.",
+        "x³ → 5x³ makes the bottom 5x³ + 7, so the ratio settles at 5/5 = 1. Closer, and still not 0: you need the bottom to outgrow the top, not to match it.",
+        "The sign of a constant cannot matter out at infinity any more than its size can. +7 or −7, the limit is still 5.",
+      ]}
       explanation={<ExSteps dark={dark} accent={pal.sage} steps={[
-        <>Both degrees are <strong>3</strong>, so this is the equal case and the answer is the ratio of leading coefficients, <strong>5/1 = 5</strong>.</>,
-        <>Writing it out confirms it: dividing through by x³ gives (5 − 2/x²)/(1 + 7/x³), and both small terms die.</>,
+        <>x³ → x⁴ makes the bottom degree 4 against a top of 3, which is the p &lt; q case: the limit is <strong>0</strong>.</>,
+        <>7 → 70 and +7 → −7 both change a constant, and a constant is swallowed by x³, so the limit stays <strong>5</strong>.</>,
+        <>x³ → 5x³ leaves the degrees equal and changes b to 5, so the limit becomes 5/5 = <strong>1</strong>, which is not 0 either.</>,
       ]}/>}
-      takeaway={<>For a ratio of polynomials at infinity, compare the degrees first. The two leading coefficients only matter once the degrees turn out equal.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
+      takeaway={<>At infinity the degrees decide the case and the coefficients only speak once the degrees have tied. Nothing you do to a constant term can change a limit at infinity.</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Three of these four leave both degrees exactly where they are, and a limit at infinity never hears a constant. Find the one that touches a power of x.")}}}
     />
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="lim(x→∞) rational: ratio of leading coefficients"/>
-        <NextUp dark={dark} col={pal.sage}>
-          Eight slides have now rested on one unexamined word: approaches. The last slide is
-          the sentence that finally says what it means, and it contains no equation about f
-          at all, only inequalities.
-        </NextUp>
-        <Next dark={dark} onClick={next}/>
+        <Next dark={dark} onClick={next} label="How fast each kind grows →"/>
       </motion.div>
     )}
   </>
 }
 
-// ── S8: The formal ε-δ definition ─────────────────────────────────────────────
+// ── Lim_S7B: how fast the four classes grow ─────────────────────────────────
+//
+// A LADDER IS NOT A METHOD. The limits-at-infinity slide was carrying both:
+// what the arrow means when it points at nothing, the divide-by-the-highest-
+// power move, a driveable version of that move, the rule in one line, the
+// question that tests it, AND this four-rung comparison of log against
+// powers against exponentials against the factorial. Measured at 430px:
+// 2,968 characters, twenty-seven framed things, 5,871px of scroll.
+//
+// The ladder is the one part a reader does not compute, they look at it. It
+// takes the screen it needs, right after the move it justifies, and nothing
+// in it is cut or changed.
+function Lim_S7B({next, dark}) {
+  const pal = P(dark)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return<>
+    <SlideIntro dark={dark} beats={[
+      { mood:"idle", eyebrow:"Coach Pi",
+        text:"Four ways of growing, and at infinity the rightmost one always wins." },
+    ]}/>
+    {/* THE ONE SLIDE IN THE CHAPTER WITH NO NAME ON IT. Every other slide
+        opens with an eyebrow and a heading; this one opened on a 1.3rem
+        line inside the first card, so in the chapter's own index it had no
+        title at all and a reader arriving on it had nothing to hold. */}
+    <SlideEyebrow dark={dark} color={pal.sand}>The growth ladder</SlideEyebrow>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.6vw,1.72rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      Four ways of growing, and <span style={{color:pal.sandT}}>one of them always wins.</span>
+    </div>
+    {/* Growth hierarchy */}
+    <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.35}}
+      style={{marginBottom:"0.9rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        fontWeight:700,marginBottom:"0.6rem"}}>
+        How fast these grow, slowest first:
+      </div>
+      {/* THE SIGN BETWEEN THE FOUR IS NOT “LESS THAN” AND NOBODY SAID SO,
+          and two of the four are written in notation from chapters the
+          reader may not have reached: log arrives in chapter 10 and the
+          factorial in chapter 11. The row is the punchline of the slide,
+          so it gets one line of reading first. */}
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.5rem"}}>
+        The <b style={{color:pal.ink}}>≪</b> between them is not “less than”: it reads{" "}
+        <b style={{color:pal.ink}}>grows much slower than</b>, and at infinity much slower means
+        the ratio dies to zero. x! is the factorial, 20! = 20×19×…×1, and log x is the
+        chapter-ten function that grows slower than any power at all.
+      </div>
+      <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",alignItems:"center"}}>
+        {["log x","xⁿ (n > 0)","aˣ (a > 1)","x!"].map((t,i,arr)=>(
+          <React.Fragment key={t}>
+            <div style={{padding:"0.4rem 0.9rem",borderRadius:9,
+              background:dark?`rgba(${i===0?'200,96,42':i===1?'45,90,78':i===2?'168,137,62':'123,94,167'},0.18)`:
+                `rgba(${i===0?'200,96,42':i===1?'45,90,78':i===2?'168,137,62':'123,94,167'},0.09)`,
+              border:`1.5px solid rgba(${i===0?'200,96,42':i===1?'45,90,78':i===2?'168,137,62':'123,94,167'},0.4)`,
+              fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+              color:TXT(i===0?pal.warmT:i===1?pal.sageT:i===2?pal.sandT:"#7b5ea7", dark),fontWeight:700}}>
+              {t}
+            </div>
+            {i<arr.length-1&&<span style={{color:pal.ink2,fontSize:"1.3rem",fontWeight:700}}>≪</span>}
+          </React.Fragment>
+        ))}
+      </div>
+      {/* All four evaluated at the same modest x = 20, with each bar as
+          long as the number has digits, so the gap between the classes is
+          something to look at rather than take on trust. "The rightmost one
+          always wins" is otherwise a claim with nothing on screen winning
+          anything. */}
+      {/* THE KEY CAME AFTER THE CHART. "each bar as long as its value has
+          digits" was in the paragraph underneath, so the reader met four
+          bars of unexplained length first and learned what they measured
+          afterwards. A chart is read in the structure that produced it. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
+        marginTop:"0.7rem",marginBottom:"0.35rem",lineHeight:1.6}}>
+        All four at the same x = 20, each bar drawn as long as its value has digits.
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
+        {[
+          {t:"log x", digits:1,  val:"≈ 3",              col:pal.warm},
+          {t:"x²",    digits:3,  val:"400",              col:pal.sage},
+          {t:"2ˣ",    digits:7,  val:"1 048 576",        col:pal.sand},
+          {t:"x!",    digits:19, val:"≈ 2.4 × 10¹⁸",     col:"#7b5ea7"},
+        ].map(({t,digits,val,col})=>(
+          <div key={t} style={{display:"flex",alignItems:"center",gap:"0.7rem"}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              color:TXT(col, dark),minWidth:52,flexShrink:0}}>{t}</div>
+            <div style={{flex:1,height:16,borderRadius:6,overflow:"hidden",
+              background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"}}>
+              <motion.div initial={{width:0}} animate={{width:`${(digits/19)*100}%`}}
+                transition={{duration:0.7,ease:"easeOut"}}
+                style={{height:"100%",background:col,borderRadius:6}}/>
+            </div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
+              color:TXT(col, dark),minWidth:118,textAlign:"right",flexShrink:0}}>{val}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+        marginTop:"0.5rem",lineHeight:1.65}}>
+        {/* Deadpan about an enormous number, and the number is already
+            on screen. Stating the ordering the bars have just drawn is the
+            one thing the picture does not need said. */}
+        The first needs{" "}
+        <b style={{color:pal.ink,fontWeight:800}}>one digit</b>. The last needs{" "}
+        <b style={{color:pal.ink,fontWeight:800}}>nineteen</b>. And 20 is{" "}
+        <b style={{color:pal.ink,fontWeight:800}}>not a large number</b>. At a limit to ∞, with
+        n &gt; 0 and a &gt; 1, the rightmost class always wins.
+      </div>
+    </motion.div>
+    <LevelBadge dark={dark} label="log x much less than xⁿ much less than aˣ much less than x!"/>
+    <Next dark={dark} onClick={next} label="And now, say it precisely →"/>
+  </>
+}
+
 function Lim_S8({next, dark, onGoToPractice}) {
+  const figRef = useRef(null), figK = useFigK(figRef)
   const pal = P(dark)
   const [epsilon, setEpsilon] = useState(0.5)
   const [ans, setAns] = useState(null)
   const ok = ans
+
+  // Pi used to watch this question in silence. A missed answer now gets a
+  // real hand on the first miss, because a second blind guess teaches
+  // nothing.
+  const pi = useCoachCompanion({
+    dark,
+    wrongThreshold: 1,
+    enabled: !ans,
+  })
   // The learner offers a δ and has it tested, rather than having one computed
   // as `delta = epsilon` and drawn the instant ε moves. A playground where
   // you push a control and the picture answers has no sceptic in it, and the
@@ -3774,220 +5899,76 @@ function Lim_S8({next, dark, onGoToPractice}) {
   useEffect(()=>{ return piPresence("exploring",7000) },[])
 
   return <>
+    <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
-      { mood:"idle", eyebrow:"Coach Pi",
+      { mood:"challenge", eyebrow:"Coach Pi",
         text:"Name any tolerance you like. Finding the window that answers it is the part that is actually work." },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>The Formal Definition</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-        color:pal.ink2,marginBottom:"0.5rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+        color:pal.ink,marginBottom:"0.5rem"}}>
         For 200 years, mathematicians used limits without defining them.
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2.76rem",fontWeight:800,letterSpacing:"-0.015em",
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.98rem,8.3vw,2.76rem)",fontWeight:800,letterSpacing:"-0.015em",
         color:pal.warmT,lineHeight:1.18,marginBottom:"0.7rem"}}>
         Weierstrass finally made it airtight.
       </div>
-    </motion.div>
-
-    {/* Build epsilon and delta from scratch, with no symbols yet */}
-    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.18,duration:0.4}}
-      style={{borderRadius:14,overflow:"hidden",marginBottom:"0.9rem",
-        boxShadow:dark?"0 4px 20px rgba(0,0,0,0.3)":"0 4px 16px rgba(0,0,0,0.08)"}}>
-      <div style={{background:dark?"#1c1006":"#fff8ee",padding:"0.7rem 1.1rem",
-        borderBottom:`1px solid ${pal.sand}33`}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",
-          color:pal.sandT,fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>
-          What "arbitrarily close" actually means
-        </span>
-      </div>
-      {/* This is literally a conversation, so it is drawn as one:
-          challenges on one side in the epsilon colour, responses on the other
-          in the delta colour. Eight flat lines of dialogue separated by <br/>
-          is uniform texture, and it buries the one thing this slide is for.
-          Every sentence is preserved, and the roles are visible before a word
-          is read. */}
-      <div style={{background:dark?"#140e04":"#fffcf5",padding:"1rem 1.2rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.6,fontWeight:700,marginBottom:"0.85rem"}}>
-          Say I claim: as x approaches 2, f(x) approaches 4. You're skeptical.
-        </div>
-        <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-          {[
-            {who:"You demand", c:"#A32D2D", side:"left",
-              t:<>"Prove f(x) stays <b style={{color:"#A32D2D"}}>within 0.1</b> of 4."</>},
-            {who:"I answer", c:pal.sage, side:"right",
-              t:<>"Keep x <b style={{color:pal.sageT}}>within 0.1</b> of 2, and it does." ✓</>},
-            {who:"You push", c:"#A32D2D", side:"left",
-              t:<>"Then <b style={{color:"#A32D2D"}}>within 0.001</b> of 4."</>},
-            {who:"I answer", c:pal.sage, side:"right",
-              t:<>I find a tighter window. ✓ You push harder again. I always find a window.</>},
-          ].map(({who,c,side,t},i)=>(
-            <motion.div key={i} initial={{opacity:0,x:side==="left"?-12:12}} animate={{opacity:1,x:0}}
-              transition={{delay:0.25+i*0.12,type:"spring",stiffness:260}}
-              style={{display:"flex",justifyContent:side==="left"?"flex-start":"flex-end"}}>
-              <div style={{maxWidth:"86%",borderRadius:13,padding:"0.7rem 0.95rem",
-                border:`2px solid ${c}`,background:dark?`${c}18`:`${c}0b`,
-                borderBottomLeftRadius:side==="left"?4:13,
-                borderBottomRightRadius:side==="left"?13:4}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.8rem",fontWeight:800,
-                  letterSpacing:"0.1em",textTransform:"uppercase",color:c,marginBottom:"0.2rem"}}>{who}</div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{t}</div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-        <div style={{marginTop:"0.95rem",padding:"0.85rem 1rem",borderRadius:12,
-          borderLeft:`5px solid ${pal.warm}`,background:dark?`${pal.warm}18`:`${pal.warm}0c`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.5}}>
-            If I can answer <span style={{color:pal.warmT}}>ANY</span> tolerance you name,
-            however small, the limit is real.
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.17rem",color:pal.ink2,
-            lineHeight:1.7,marginTop:"0.5rem"}}>
-            Mathematicians named your tolerance <b style={{color:"#A32D2D"}}>ε (epsilon)</b>{" "}
-            and my window <b style={{color:pal.sageT}}>δ (delta)</b>.
-            Two Greek letters for "output margin" and "input window." Nothing more than that.
-          </div>
-        </div>
+      {/* THE THREAD: this slide opens from what the last one left behind,
+          so the chapter reads as one argument rather than nine topics. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
+        fontWeight:500,color:pal.ink,lineHeight:1.6,
+        marginTop:"0.75rem",marginBottom:"1rem",
+        padding:"0.85rem 1rem",borderRadius:14,
+        borderLeft:`5px solid ${pal.sand}`,
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        {/* THE HEADING ABOVE ALREADY SAYS IT. "For 200 years, mathematicians
+            used limits without defining them. Weierstrass finally made it
+            airtight" and "Newton and Leibniz did not say either, and for two
+            hundred years the most powerful idea in mathematics ran on a
+            phrase nobody could pin down. It gets pinned here" are one
+            sentence told twice, one under the other. What is only here is
+            the charge against the eight slides the reader has just read. */}
+        Eight slides of <i>as close as you like</i>, and <b style={{color:pal.sandT,fontWeight:800}}>not once has anybody
+        said how close that is</b>.
       </div>
     </motion.div>
 
-    <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.35}}
-      style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-        color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
-      That conversation is the definition. Here it is in symbols:
-    </motion.div>
 
-    {/* The definition */}
-    <motion.div
-      initial={{opacity:0,scale:0.97,y:8}} animate={{opacity:1,scale:1,y:0}}
-      transition={{delay:0.15,duration:0.45,type:"spring",stiffness:200}}
-      style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
-        boxShadow:dark?"0 6px 32px rgba(168,137,62,0.35)":"0 6px 28px rgba(168,137,62,0.15)"}}>
-      <div style={{background:pal.sand,padding:"0.9rem 1.2rem",
-        display:"flex",alignItems:"center",gap:"0.8rem"}}>
-        <div style={{width:40,height:40,borderRadius:"50%",
-          background:"rgba(255,255,255,0.2)",flexShrink:0,
-          display:"flex",alignItems:"center",justifyContent:"center",
-          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>★</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:"#fff",fontWeight:700}}>
-          The ε-δ Definition (Weierstrass, 1850s)
-        </div>
-      </div>
-      {/* This is the object the entire module has been building toward,
-          so it is not set in body text at 1.16rem separated by <br/>s with
-          the implication marked only by a <strong>. The quantifier line keeps
-          its wording; the implication is lifted to hero size in the two
-          colours the bands in the playground below already wear. */}
-      <div style={{background:dark?"#1a1208":"#fff8ee",
-        padding:"1.1rem 1.3rem",borderBottom:`2px solid ${pal.sand}33`}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
-          lineHeight:1.7,marginBottom:"0.5rem"}}>
-          lim(x→a) f(x) = L means:
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.34rem",color:pal.ink,
-          fontWeight:700,lineHeight:1.6,marginBottom:"0.7rem"}}>
-          For every <span style={{color:"#A32D2D"}}>ε &gt; 0</span>{" "}
-          there exists <span style={{color:pal.sageT}}>δ &gt; 0</span> such that:
-        </div>
-        <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
-          fontSize:"clamp(1.35rem, 5.6vw, 2.25rem)",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.35}}>
-          if 0 &lt; |x−a| &lt; <span style={{color:pal.sageT}}>δ</span>{" "}
-          then |f(x)−L| &lt; <span style={{color:"#A32D2D"}}>ε</span>
-        </div>
-      </div>
-      {/* "In plain English" carries four beats: the promise, what
-          epsilon is, what delta is, and the conclusion. Every sentence is
-          kept, split into a lead line, one card per letter in that letter's
-          own colour (the same red and sage as the bands in the playground
-          below, so a reader can match card to band without reading either),
-          and the conclusion on its own. */}
-      <div style={{background:dark?"rgba(168,137,62,0.08)":"rgba(168,137,62,0.04)",
-        padding:"0.95rem 1.2rem",border:`1.5px solid ${pal.sand}`,borderTop:"none"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.28rem",color:pal.ink,
-          fontWeight:700,lineHeight:1.6,marginBottom:"0.7rem"}}>
-          However tight a tolerance <span style={{color:"#A32D2D"}}>ε</span> you demand on the
-          output, I can always find a window <span style={{color:pal.sageT}}>δ</span> around the
-          input that keeps the output within ε.
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(196px,1fr))",gap:"0.5rem"}}>
-          {[
-            {c:"#A32D2D", sym:"ε", role:"the challenge", quote:"get within this of L."},
-            {c:pal.sage,  sym:"δ", role:"the response",  quote:"stay within this of a."},
-          ].map(({c,sym,role,quote})=>(
-            <div key={sym} style={{borderRadius:12,padding:"0.7rem 0.85rem",
-              border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0a`}}>
-              <div style={{display:"flex",alignItems:"baseline",gap:"0.5rem",marginBottom:"0.2rem"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.9rem",
-                  fontWeight:800,color:c,lineHeight:1.1}}>{sym}</span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",
-                  fontWeight:700,color:c}}>is {role}</span>
-              </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink,
-                lineHeight:1.55}}>"{quote}"</div>
-            </div>
-          ))}
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.7,marginTop:"0.7rem"}}>
-          If a response always exists, the limit is <b style={{color:pal.sandT}}>L</b>.
-        </div>
-      </div>
-    </motion.div>
-
-    {/* The definition's single most important feature is the ORDER of the
-        two quantifiers, and printing it and immediately softening it into "in
-        plain English" leaves that invisible. Every intuitive limit argument
-        in the eight slides before this one is hand-waving precisely because
-        it has no order; this is what replaces the hand-waving with a proof
-        obligation. It is also where the module's opening claim lands: the
-        definition contains no equation about f at a, only three
-        inequalities. */}
-    <KeyIdea dark={dark} col={pal.warm} kicker="The part that makes it rigorous"
-      reach={<>When an argument about approaching needs to be defended rather than believed: proving a limit, disproving one, or explaining why a plausible-looking claim about infinity is false.</>}>
-      <span style={{color:pal.warmT}}>δ is chosen after ε, and is allowed to depend on it.</span>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
-        Reverse those two and the statement becomes something else entirely, and a false one.
-        "For every ε there is a δ" is a promise you can keep forever, because you get to see the
-        demand before you answer it. That single ordering is the difference between a proof and
-        a feeling.
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",
-        gap:"0.5rem",marginTop:"0.9rem"}}>
-        {[
-          {c:pal.sand, head:"Not one equation in sight",
-            body:<>Three inequalities and nothing else: <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sandT}}>ε &gt; 0</span>, <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sandT}}>0 &lt; |x−a| &lt; δ</span>, <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.sandT}}>|f(x)−L| &lt; ε</span>. "Approaches" never could have been an equation.</>},
-          {c:pal.sage, head:"The 0 < in front is doing work",
-            body:<>It excludes x = a itself, which is why f(a) has been irrelevant on every slide since the first one. The definition was built to ignore it.</>},
-        ].map(({c,head,body})=>(
-          <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
-            border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
-              letterSpacing:"0.06em",textTransform:"uppercase",color:c,marginBottom:"0.3rem"}}>{head}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.14rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.16rem",color:pal.ink2,
-        lineHeight:1.7,fontWeight:400,marginTop:"0.75rem"}}>
-        Below you play both parts: you set the demand, then you have to answer it yourself.
-        The widest δ that survives depends entirely on f. For f(x) = x+2 the output gap |f(x)−4|
-        is literally the input gap |x−2|; for f(x) = 3x the outputs move three times as fast and
-        the honest answer would be <b style={{color:pal.sageT}}>δ = ε/3</b>.
-        Finding that number for a given f is the work.
-      </div>
-    </KeyIdea>
-
+    {/* A route: the way on names where it goes, one beat fills the
+        screen, and nothing waits below the fold. */}
+    {/* THE SLIDE WAS A ROUTE AND IS NOW A PAGE. It ran through `Path`, the
+        shared component that shows one beat at a time and takes the
+        previous one off the screen when you press the way on. Simone,
+        pointing at Combinatorics: "fai cliccare dei tasti come continue per
+        poi far ricomparire una nuova cosa sulla stessa slide con sopra
+        delle scritte, non e bello ne ordinato ... a questo punto allora li
+        fai apparire direttamente sotto dopo aver finito". Combinatorics
+        stacks: a slide is one page that grows downward and the only
+        Continue is the one that leaves it. So the beats are stretches of
+        one page now, and the way-on labels, which were the only words the
+        route contributed, became the eyebrows of the stretches they used
+        to introduce. `Path` itself is untouched and still in use by eleven
+        other chapters. */}
+    {/* THE PLAYGROUND WAS THE LAST THING ON A 5700px SLIDE, below the
+        symbolic definition and below the card explaining the order of
+        the quantifiers. It is the only place on the slide where the
+        reader sets a tolerance, hunts for a window, and fails to find
+        one; doing that first is what makes the symbols underneath read
+        as a transcript of what they just did rather than as notation to
+        decode. So it runs here, straight after the demand-and-answer
+        dialogue, and the definition follows it. */}
+    {/* The eyebrow here read "Make the demand yourself, then try to answer
+        it", and the playground's own header, four lines below, reads "You
+        name ε. Then you have to answer it." One instruction, twice, in two
+        type styles. The header is on the control, so the header stays. */}
+    <div style={{marginTop:"1.9rem"}}/>
     {/* epsilon-delta playground: an SVG graph showing the windows */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.4}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 4px 24px rgba(0,0,0,0.4)":"0 4px 20px rgba(0,0,0,0.1)"}}>
 
-      <div style={{background:pal.sand,padding:"0.85rem 1.2rem",textAlign:"center"}}>
+      <div className="kaus-cardx" style={{background:pal.sandF,padding:"0.85rem 1.2rem",textAlign:"center"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
           You name ε. Then you have to answer it.
         </div>
@@ -4000,11 +5981,17 @@ function Lim_S8({next, dark, onGoToPractice}) {
         // Map: x in [0,4] → screen, y in [2,6] → screen
         const sx = v => 40 + (v/4)*(W-50)
         const sy = v => H-30 - ((v-2)/4)*(H-50)
-        // `delta` is the learner's offer, read from the component above
+        // `delta` is the learner’s offer, read from the component above
         // rather than recomputed from ε here.
 
         return <div>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
+          {/* Two bands and whether one fits inside the other: that is the
+              whole of the epsilon-delta picture, and it is exactly what a
+              reader who cannot see it needs told. The verdict comes last
+              and in the same words the slide uses, because the verdict is
+              what the reader is trying to produce by narrowing delta. */}
+          <svg ref={figRef} role="img" aria-label={`The line y = x plus 2 near x = 2, where it reaches 4. A horizontal band of height ${say(epsilon)} either side of 4 is the target, and a vertical band of width ${say(userDelta)} either side of 2 is your offer. Inside your band the line runs from ${say(L-userDelta)} to ${say(L+userDelta)}, so it ${holds ? "stays inside the target band: this delta works" : "breaks out of the target band: this delta is too wide"}.`}
+            viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             {/* epsilon band: horizontal, red, around L=4 on the Y axis */}
             <rect x={40} y={sy(L+epsilon)} width={W-50}
               height={sy(L-epsilon)-sy(L+epsilon)}
@@ -4020,10 +6007,12 @@ function Lim_S8({next, dark, onGoToPractice}) {
               stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
             <line x1={40} y1={20} x2={40} y2={H-30}
               stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1.5}/>
-            {/* Axis labels */}
-            <text x={W-8} y={sy(2)+15} fontSize={13} fontFamily="DM Mono"
+            {/* Axis labels. The x sat on the number row at the right end,
+                printing over the "4"; above the axis it has the corner to
+                itself, which is where the shared Axes puts its own. */}
+            <text x={W-8} y={sy(2)-7} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
               fill={dark?"#8a7a68":"#7a6f60"} textAnchor="end" fontWeight="bold">x</text>
-            <text x={44} y={16} fontSize={13} fontFamily="DM Mono"
+            <text x={44} y={16} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
               fill={dark?"#8a7a68":"#7a6f60"} fontWeight="bold">f(x)</text>
 
             {/* Tick marks */}
@@ -4031,7 +6020,7 @@ function Lim_S8({next, dark, onGoToPractice}) {
               <g key={v}>
                 <line x1={sx(v)} y1={sy(2)-4} x2={sx(v)} y2={sy(2)+4}
                   stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1}/>
-                <text x={sx(v)} y={sy(2)+17} fontSize={12} fontFamily="DM Mono"
+                <text x={sx(v)} y={sy(2)+17} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
                   fill={v===2?"#A32D2D":dark?"#8a7a68":"#7a6f60"} textAnchor="middle"
                   fontWeight={v===2?700:600}>{v}</text>
               </g>
@@ -4040,7 +6029,7 @@ function Lim_S8({next, dark, onGoToPractice}) {
               <g key={v}>
                 <line x1={36} y1={sy(v)} x2={44} y2={sy(v)}
                   stroke={dark?"#5a4a38":"#9a8a78"} strokeWidth={1}/>
-                <text x={32} y={sy(v)+4} fontSize={12} fontFamily="DM Mono"
+                <text x={32} y={sy(v)+4} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
                   fill={v===4?"#A32D2D":dark?"#8a7a68":"#7a6f60"} textAnchor="end"
                   fontWeight={v===4?700:600}>{v}</text>
               </g>
@@ -4049,8 +6038,16 @@ function Lim_S8({next, dark, onGoToPractice}) {
             {/* f(x) = x+2 line */}
             <line x1={sx(0.5)} y1={sy(2.5)} x2={sx(3.8)} y2={sy(5.8)}
               stroke={pal.warm} strokeWidth={2.5}/>
-            <text x={sx(3.2)} y={sy(5.5)-9} fontSize={14} fontFamily="Fraunces,serif"
-              fill={pal.warm} fontWeight={700}>f(x)=x+2</text>
+            {/* UNDER THE LINE AND WELL INSIDE THE FRAME. Started at sx(3.2),
+                the label ran about 68 units wide in a box 300 wide, so it
+                reached the right edge of the plot, and the line, still
+                climbing through that corner, crossed the second x and struck
+                it through. Down here the line clears the tallest glyph by 7
+                units at the label’s left end and climbs away from it, the
+                label ends more than a hundred units short of the frame, and
+                it sits clear of the δ arrow and its readout below. */}
+            <text x={sx(1.05)} y={sy(2.6)} fontSize={14} fontFamily="Fraunces,serif"
+              fill={TXT(pal.warm, dark)} fontWeight={700}>f(x)=x+2</text>
 
             {/* ε boundary lines */}
             <line x1={40} y1={sy(L+epsilon)} x2={W-10} y2={sy(L+epsilon)}
@@ -4065,43 +6062,44 @@ function Lim_S8({next, dark, onGoToPractice}) {
               stroke={pal.sage} strokeWidth={1.5} strokeDasharray="5,3"/>
 
             {/* epsilon arrow and label on the LEFT, showing output height */}
-            <line x1={26} y1={sy(L+epsilon)} x2={26} y2={sy(L-epsilon)}
+            {/* One-sided, from L up to L+ε: head to head across the whole
+                band draws 2ε and labels it ε, on the slide whose entire task
+                is judging whether δ is small enough for THIS ε. */}
+            <line x1={26} y1={sy(L)} x2={26} y2={sy(L+epsilon)}
               stroke="#A32D2D" strokeWidth={2}/>
             <polygon points={`26,${sy(L+epsilon)} 22,${sy(L+epsilon)+8} 30,${sy(L+epsilon)+8}`}
               fill="#A32D2D"/>
-            <polygon points={`26,${sy(L-epsilon)} 22,${sy(L-epsilon)-8} 30,${sy(L-epsilon)-8}`}
-              fill="#A32D2D"/>
-            <text x={19} y={sy(L)} fontSize={17} fontFamily="DM Mono"
+            {/* The y numbers are end-anchored at x=32 and this glyph was
+                centred on 19, so ε and the 4 it stands beside were touching.
+                It keeps the height of the arrow it names and steps to the
+                left of them instead, where the box has 24px nobody uses. */}
+            <text x={11} y={(sy(L)+sy(L+epsilon))/2} fontSize={17} fontFamily="DM Mono"
               fill="#A32D2D" fontWeight={700} textAnchor="middle"
               dominantBaseline="middle">ε</text>
 
-            {/* delta arrow and label on the BOTTOM, showing input width */}
-            <line x1={sx(a-delta)} y1={H-16} x2={sx(a+delta)} y2={H-16}
+            {/* The delta arrow used to run along y = H-16, which is the line
+                the x axis numbers sit on, and it is drawn after them, so it
+                struck 1, 2 and 3 straight through. There is no room for it
+                below them in a 220-tall box, and there is plenty just inside
+                the band it measures, so it moves above the axis. */}
+            {/* One-sided, from a out to a+δ, for the same reason as ε. */}
+            <line x1={sx(a)} y1={sy(2)-12} x2={sx(a+delta)} y2={sy(2)-12}
               stroke={pal.sage} strokeWidth={2}/>
-            <polygon points={`${sx(a-delta)},${H-16} ${sx(a-delta)+8},${H-20} ${sx(a-delta)+8},${H-12}`}
+            <polygon points={`${sx(a+delta)},${sy(2)-12} ${sx(a+delta)-8},${sy(2)-16} ${sx(a+delta)-8},${sy(2)-8}`}
               fill={pal.sage}/>
-            <polygon points={`${sx(a+delta)},${H-16} ${sx(a+delta)-8},${H-20} ${sx(a+delta)-8},${H-12}`}
-              fill={pal.sage}/>
-            <text x={sx(a)} y={H-3} fontSize={17} fontFamily="DM Mono"
-              fill={pal.sage} fontWeight={700} textAnchor="middle">δ</text>
+            {/* δ was centred on a, which is exactly where the "2" under the
+                x axis sits: the tick ended up 68% inside the letter. It rides
+                above the arrow now, inside the band, where nothing else is
+                drawn this low. */}
+            <text x={(sx(a)+sx(a+delta))/2} y={sy(2)-19} fontSize={17} fontFamily="DM Mono"
+              fill={TXT(pal.sage, dark)} fontWeight={700} textAnchor="middle">δ</text>
 
-            {/* Callout: ε = how far f(x) can stray from 4 */}
-            {/* This box hangs under the LOWER epsilon line, which moves the
-                opposite way as epsilon grows, and it is capped just above the
-                x axis, so as the band widens it can neither leave the frame
-                nor climb into the corner above. */}
-            {(()=>{
-              const ey = Math.min(sy(L-epsilon)+6, H-68)
-              return <>
-                <rect x={W-104} y={ey} width={100} height={36} rx={6}
-                  fill={dark?"rgba(163,45,45,0.9)":"rgba(255,240,240,0.97)"}
-                  stroke="#A32D2D" strokeWidth={1.2}/>
-                <text x={W-54} y={ey+14} fontSize={12} fontFamily="Fraunces,serif"
-                  fill={dark?"#fff":"#A32D2D"} textAnchor="middle" fontWeight="bold">how close</text>
-                <text x={W-54} y={ey+27} fontSize={12} fontFamily="Fraunces,serif"
-                  fill={dark?"#fff":"#A32D2D"} textAnchor="middle" fontWeight="bold">f(x) must be to 4</text>
-              </>
-            })()}
+            {/* THE CALLOUT CAME OUT OF THE PLOT. A 100×36 box drawn inside
+                the frame at the right edge, two lines of prose over the
+                shaded band, the δ arrow and the dashed guides. What it said
+                is already said twice on this slide, by the ε card below the
+                figure and by the readout beside the slider, so the picture
+                keeps the band and loses the paragraph. */}
 
             {/* No "how close x must be to 2" box sits in this corner. It
                 would say in two lines what the delta arrow below, the delta
@@ -4112,8 +6110,19 @@ function Lim_S8({next, dark, onGoToPractice}) {
             {/* Limit point */}
             <circle cx={sx(a)} cy={sy(L)} r={7}
               fill={pal.sand} stroke="#fff" strokeWidth={2.5}/>
-            <text x={sx(a)+12} y={sy(L)-9} fontSize={14} fontFamily="Fraunces,serif"
-              fill={pal.sand} fontWeight={700}>limit (2, 4)</text>
+            {/* CLEAR ABOVE THE DOT, OUTSIDE BOTH SETS OF GUIDES. Two wrong
+                places came before this one. At sy(L)+22 the label sat 22
+                units below the point it names, level with f(x) = 3.5, on the
+                lower dashed ε edge at the opening ε, with the line crossing
+                it on the way up. Then it moved up and left to sy(L)-9, which
+                put the left dashed δ boundary at the opening δ straight
+                through the "l" of "limit". End-anchored 31 units right of the
+                point and 35 above it, the glyphs sit between the two δ
+                boundaries (96 and 234 at δ = 1.10), ten units above the upper
+                dashed ε edge (ε = 0.50), and a good fifteen clear of the
+                line, which does not reach this height until x = 211. */}
+            <text x={sx(a)+31} y={sy(L)-35} fontSize={14} fontFamily="Fraunces,serif"
+              textAnchor="end" fill={TXT(pal.sand, dark)} fontWeight={700}>limit (2, 4)</text>
 
             {/* The witness. The worst x the offered window lets through is
                 its own right-hand edge, so that is the only point the claim
@@ -4135,25 +6144,23 @@ function Lim_S8({next, dark, onGoToPractice}) {
             {/* Both parts of the argument belong to the reader, so what
                 this proves is not "a delta turns up" but "one exists for
                 every epsilon, and finding it is work". */}
-            <PlayContract dark={dark} col="#A32D2D"
-              change={<>ε first, then the δ you offer against it</>}
-              watch={<>the dot sitting on the edge of your own window</>}
-              proves={<>a δ exists for every ε you can name, however small</>}/>
             <ActionPill dark={dark} col="#A32D2D" icon="→" axis="in">Demand, then answer</ActionPill>
             <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.55rem"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                color:"#A32D2D",fontWeight:800,width:32,flexShrink:0}}>ε =</span>
+              <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                color:TXT("#A32D2D", dark),fontWeight:800,width:38,flexShrink:0}}>ε =</span>
               <div style={{flex:1}}>
                 <NumberDrag dark={dark} value={epsilon}
+                  ariaLabel="epsilon, the height demanded" valueText={`epsilon = ${epsilon.toFixed(2)}`}
                   onChange={v=>{setEpsilon(v);setTested(false)}}
                   min={0.05} max={1.5} step={0.05} color="#A32D2D"/>
               </div>
             </div>
             <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.7rem"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.15rem",
-                color:pal.sageT,fontWeight:800,width:32,flexShrink:0}}>δ =</span>
+              <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
+                color:pal.sageT,fontWeight:800,width:38,flexShrink:0}}>δ =</span>
               <div style={{flex:1}}>
                 <NumberDrag dark={dark} value={userDelta}
+                  ariaLabel="delta, the width you are allowed" valueText={`delta = ${userDelta.toFixed(2)}`}
                   onChange={v=>{setUserDelta(v);setTested(false)}}
                   min={0.05} max={1.5} step={0.05} color={pal.sage}/>
               </div>
@@ -4164,7 +6171,7 @@ function Lim_S8({next, dark, onGoToPractice}) {
               alignItems:"center",marginBottom:"0.7rem"}}>
               <LiveStat dark={dark} col="#A32D2D" label="ε you demand"
                 value={epsilon.toFixed(2)} sub="red band, on the output"/>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.6rem",color:pal.ink2}}>→</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",color:pal.ink2}}>→</div>
               <LiveStat dark={dark} col={pal.sage} label="δ you offer"
                 value={userDelta.toFixed(2)} sub="sage band, on the input"/>
             </div>
@@ -4172,8 +6179,8 @@ function Lim_S8({next, dark, onGoToPractice}) {
               <motion.button whileHover={{y:-2}} whileTap={{scale:0.97}}
                 onClick={()=>{setTested(true);playSound(holds?"discover":"wrong")}}
                 style={{width:"100%",padding:"0.8rem",borderRadius:12,border:"none",
-                  background:pal.sand,color:"#fff",fontFamily:"'DM Mono',monospace",
-                  fontSize:"1rem",fontWeight:800,letterSpacing:"0.04em",cursor:"pointer",
+                  background:pal.sandF,color:"#fff",fontFamily:"'DM Mono',monospace",
+                  fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.04em",cursor:"pointer",
                   boxShadow:`0 5px 18px ${pal.sand}44`}}>
                 Test my δ against that ε →
               </motion.button>
@@ -4181,30 +6188,33 @@ function Lim_S8({next, dark, onGoToPractice}) {
               <motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}
                 style={{borderRadius:12,padding:"0.85rem 1rem",
                   border:`2px solid ${holds?pal.sage:"#A32D2D"}`,
-                  background:holds?(dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.07)")
-                    :(dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.07)")}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
+                  background:holds?(dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.11)")
+                    :(dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.11)")}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.12em",textTransform:"uppercase",
-                  color:holds?pal.sageT:"#A32D2D",marginBottom:"0.35rem"}}>
+                  color:TXT(holds?pal.sageT:"#A32D2D", dark),marginBottom:"0.35rem"}}>
                   {holds?"Your δ holds":"Your δ leaks"}
                 </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
                   lineHeight:1.7}}>
                   {holds
                     ? <>The edge of your window sits at x ={" "}
                         <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>{(2+userDelta).toFixed(2)}</b>,
                         where f is <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>{(4+userDelta).toFixed(2)}</b>:
-                        a distance of {userDelta.toFixed(2)} from 4, inside the {epsilon.toFixed(2)} you demanded.
-                        Everything nearer than the edge is closer still, so one point settled the lot.</>
+                        but the window stops just short of that edge, because the definition says
+                        0 &lt; |x − 2| &lt; δ and excludes it. Every x the window does admit is nearer
+                        than that, so every output is strictly nearer than {userDelta.toFixed(2)} to 4,
+                        and {userDelta.toFixed(2)} is at most the {epsilon.toFixed(2)} you demanded.
+                        The worst case settled the lot.</>
                     : <>The edge of your window sits at x ={" "}
-                        <b style={{fontFamily:"'DM Mono',monospace",color:"#A32D2D"}}>{(2+userDelta).toFixed(2)}</b>,
-                        where f is <b style={{fontFamily:"'DM Mono',monospace",color:"#A32D2D"}}>{(4+userDelta).toFixed(2)}</b>:
+                        <b style={{fontFamily:"'DM Mono',monospace",color:TXT("#A32D2D", dark)}}>{(2+userDelta).toFixed(2)}</b>,
+                        where f is <b style={{fontFamily:"'DM Mono',monospace",color:TXT("#A32D2D", dark)}}>{(4+userDelta).toFixed(2)}</b>:
                         a distance of {userDelta.toFixed(2)} from 4, and you only allowed {epsilon.toFixed(2)}.
                         The red stub above the band is the overshoot. Narrow δ until it is gone.</>}
                 </div>
                 {holds && (
-                  <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-                    color:pal.ink2,lineHeight:1.65}}>
+                  <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                    color:pal.ink,lineHeight:1.65}}>
                     Now tighten ε and find a new δ. You will not run out of them, and not running
                     out is the entire content of the definition.
                   </div>
@@ -4216,61 +6226,91 @@ function Lim_S8({next, dark, onGoToPractice}) {
       })()}
     </motion.div>
 
+    {/* The definition */}
+    <motion.div
+      initial={{opacity:0,scale:0.97,y:8}} animate={{opacity:1,scale:1,y:0}}
+      transition={{delay:0.15,duration:0.45,type:"spring",stiffness:200}}
+      style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
+        boxShadow:dark?"0 6px 32px rgba(168,137,62,0.35)":"0 6px 28px rgba(168,137,62,0.15)"}}>
+      <div className="kaus-cardx" style={{background:pal.sandF,padding:"0.9rem 1.2rem",
+        display:"flex",alignItems:"center",gap:"0.8rem"}}>
+        <div style={{width:40,height:40,borderRadius:"50%",
+          background:"rgba(255,255,255,0.2)",flexShrink:0,
+          display:"flex",alignItems:"center",justifyContent:"center",
+          fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>★</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
+          The ε-δ Definition (Weierstrass, 1850s)
+        </div>
+      </div>
+      {/* This is the object the entire module has been building toward,
+          so it is not set in body text at 1.16rem separated by <br/>s with
+          the implication marked only by a <strong>. The quantifier line keeps
+          its wording; the implication is lifted to hero size in the two
+          colours the bands in the playground below already wear. */}
+      <div className="kaus-cardx" style={{background:dark?"#1a1208":"#fff8ee",
+        padding:"1.1rem 1.3rem",borderBottom:`2px solid ${pal.sand}33`}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,
+          lineHeight:1.7,marginBottom:"0.5rem"}}>
+          lim(x→a) f(x) = L means:
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+          fontWeight:700,lineHeight:1.6,marginBottom:"0.7rem"}}>
+          For every <span style={{color:TXT("#A32D2D", dark)}}>ε &gt; 0</span>{" "}
+          there exists <span style={{color:pal.sageT}}>δ &gt; 0</span> such that:
+        </div>
+        <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
+          fontSize:"clamp(1.35rem, 5.6vw, 2.25rem)",fontWeight:800,letterSpacing:"-0.015em",
+          color:pal.ink,lineHeight:1.35}}>
+          if 0 &lt; |x−a| &lt; <span style={{color:pal.sageT}}>δ</span>{" "}
+          then |f(x)−L| &lt; <span style={{color:TXT("#A32D2D", dark)}}>ε</span>
+        </div>
+      </div>
+      {/* "In plain English" carries four beats: the promise, what
+          epsilon is, what delta is, and the conclusion. Every sentence is
+          kept, split into a lead line, one card per letter in that letter’s
+          own colour (the same red and sage as the bands in the playground
+          below, so a reader can match card to band without reading either),
+          and the conclusion on its own. */}
+      <div className="kaus-cardx" style={{background:dark?"rgba(168,137,62,0.11)":"rgba(168,137,62,0.04)",
+        padding:"0.95rem 1.2rem",borderRight: `1.5px solid ${pal.sand}`, borderBottom: `1.5px solid ${pal.sand}`, borderLeft: `1.5px solid ${pal.sand}`,borderTop:"none"}}>
+        {/* THE SAME SENTENCE, FOR THE SECOND TIME IN 80 PIXELS. "If I can
+            answer any tolerance you name, however small, the limit is real"
+            is directly above, and the two pills below say the same thing a
+            third time in two words each. The pills survive because they are
+            the shortest form and they carry the two letters; the paragraph
+            goes. */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.5rem"}}>
+          {[
+            {c:"#A32D2D", sym:"ε", role:"the challenge", quote:"get within this of L"},
+            {c:pal.sage,  sym:"δ", role:"the response",  quote:"stay within this of a"},
+          ].map(({c,sym,role,quote})=>(
+            <div key={sym} style={{borderRadius:12,padding:"0.7rem 0.85rem",
+              border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0a`}}>
+              <div style={{display:"flex",alignItems:"baseline",gap:"0.5rem",marginBottom:"0.2rem"}}>
+                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
+                  fontWeight:800,color:TXT(c, dark),lineHeight:1.1}}>{sym}</span>
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+                  fontWeight:700,color:TXT(c, dark)}}>is {role}</span>
+              </div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+                lineHeight:1.55}}>“{quote}”</div>
+            </div>
+          ))}
+        </div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.7,marginTop:"0.7rem"}}>
+          If a response always exists, the limit is <b style={{color:pal.sandT}}>L</b>.
+        </div>
+      </div>
+    </motion.div>
 
-    {/* Flavour `last`: the final question of the module, on the
-        definition every earlier slide has been leaning on. */}
-    <MCQ dark={dark} topic="Which side ε lives on" accent="#A32D2D"
-      flavour="last"
-      coachTip="Both letters are small positive distances, and no part of either symbol tells you which axis it lives on."
-      q={<>In{" "}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.35rem",fontWeight:800,color:pal.ink,
-          display:"inline-block",padding:"0 0.15em"}}>
-          for every <span style={{color:"#A32D2D"}}>ε</span> &gt; 0 there exists <span style={{color:pal.sageT}}>δ</span> &gt; 0 such that…
-        </span>{" "}
-        <b style={{color:"#A32D2D"}}>what is ε measuring?</b></>}
-      hint={[
-        <>One of the two letters lives on the vertical axis and one on the horizontal. Look at which band was red in the picture.</>,
-        <>Then find ε in the written statement and read what sits beside it inside the bars.</>,
-      ]}
-      options={["How close x must be to a","How close f(x) must be to L","The limit itself","The derivative at a"]}
-      correct={1}
-      explanation={<>
-        <ExFacts dark={dark} accent={"#A32D2D"} items={[
-          {term:"ε", does:"The output tolerance", note:"it appears only in |f(x) − L| < ε, and both f(x) and L are outputs", color:"#A32D2D"},
-          {term:"δ", does:"The input control", note:"how close x must stay to a in order to deliver that", color:pal.sageT},
-        ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Who speaks first">
-          The sceptic names ε, the prover answers with δ, never the other way round.
-        </ExNote>
-      </>}
-      takeaway={<>ε is the demand and δ is the response. Whenever you lose track, ask which of the two you would be allowed to choose first.</>}
-      onAnswer={v=>{if(v){setAns(true)}}}
-    />
 
-    {ok&&(
-      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="ε-δ: for every ε>0 there exists δ>0 such that..."/>
-        <NextUp dark={dark} col={pal.sage}>
-          Nothing is left to define. Practice is where the four moves stop being things you
-          have read about: you get the symptom and nothing else, and you have to pick the
-          rewrite yourself.
-        </NextUp>
-        <motion.button onClick={()=>onGoToPractice?.()}
-          whileHover={{y:-2}} whileTap={{scale:0.97}}
-          style={{display:"block",width:"100%",padding:"0.95rem",background:pal.warm,border:"none",
-            borderRadius:12,color:"#fff",fontSize:"1.05rem",fontWeight:700,cursor:"pointer",
-            boxShadow:`0 6px 24px ${pal.warm}44`}}>
-          Go to Practice →
-        </motion.button>
-      </motion.div>
-    )}
+
+    {/* The two cards on what makes the definition a proof obligation, and
+        the final question that spends them, are a slide of their own. */}
+    <Next dark={dark} onClick={next} label="What makes it a proof obligation →"/>
   </>
 }
-
-
-
-
 
 // ── No module-local practice mode ────────────────────────────────────────────
 // This module has no `PracticeMode` and no `view==="practice"` render branch.
@@ -4286,19 +6326,325 @@ function Lim_S8({next, dark, onGoToPractice}) {
 // its questions would be spent editing rows no learner could ever be shown.
 // The only practice in this project is the one that actually runs.
 
+// ── Lim_S8A: what "arbitrarily close" actually means ────────────────────────
+//
+// THE DIALOGUE AND THE PLAYGROUND ARE TWO SCREENS. The formal-definition
+// slide opened with two hundred years of history, then the demand-and-answer
+// conversation, then named ε and δ, and only then handed the reader the
+// sliders: 3,210 characters and thirty-four framed things before the first
+// thing to do. The conversation is the idea and the sliders are the practice
+// of it, so the conversation gets the screen where it is read and the
+// playground opens the one after.
+//
+// Nothing is cut. This is the same dialogue, in the same order, ending on
+// the same line that hands over to the symbols.
+function Lim_S8B({next, dark, onGoToPractice}) {
+  const pal = P(dark)
+  const a=2, L=4
+  // The module's last question and its answered state came here with it.
+  const pi = useCoachCompanion({ dark, wrongThreshold: 1 })
+  const [ans, setAns] = useState(null)
+  const ok = ans
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return <>
+    <SlideIntro dark={dark} beats={[
+      {mood:"challenge",eyebrow:"Coach Pi",
+       text:"Swap two words in the definition and it quietly starts meaning something else. That is where the real work hides."},
+    ]}/>
+    <CoachTakeover {...pi.takeoverProps}/>
+    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>
+      What makes it a proof obligation
+    </div>
+    {/* The definition’s single most important feature is the ORDER of the
+        two quantifiers, and printing it and immediately softening it into "in
+        plain English" leaves that invisible. Every intuitive limit argument
+        in the eight slides before this one is hand-waving precisely because
+        it has no order; this is what replaces the hand-waving with a proof
+        obligation. It is also where the module’s opening claim lands: the
+        definition contains no equation about f at a, only three
+        inequalities. */}
+    <KeyIdea dark={dark} col={pal.warm} kicker="The part that makes it rigorous"
+      reach={<>When an argument about approaching needs to be defended rather than believed: proving a limit, disproving one, or explaining why a plausible-looking claim about infinity is false.</>}>
+      <span style={{color:pal.warmT}}>δ is chosen after ε, and is allowed to depend on it.</span>
+      {/* THE WHOLE SLIDE TURNS ON TWO WORD ORDERS, AND THEY WERE IN THE SAME
+          PARAGRAPH, three lines apart, which is the one arrangement that
+          makes them hard to compare. Stacked, the eye does the comparison
+          before the reader has finished the first line. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
+        Reverse those two and the statement becomes something else entirely.
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginTop:"0.6rem"}}>
+        {[
+          {col:TXT("#A32D2D", dark), rail:"#A32D2D",
+           claim:<>There is a δ that works for every ε</>,
+           verdict:<><b style={{fontWeight:800}}>Impossible</b> for a function that actually
+             moves: it demands one single width good for every tolerance at once.</>},
+          {col:pal.sageT, rail:pal.sage,
+           claim:<>For every ε there is a δ</>,
+           verdict:<>A promise you can keep, because <b style={{fontWeight:800}}>you get to
+             see the demand before you answer it</b>.</>},
+        ].map(({col,rail,claim,verdict},i)=>(
+          <div key={i} style={{borderLeft:`4px solid ${rail}`,paddingLeft:"0.8rem",minWidth:0}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
+              fontStyle:"italic",color:col,lineHeight:1.45}}>{claim}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+              lineHeight:1.65,marginTop:"0.15rem"}}>{verdict}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.6rem"}}>
+        That single ordering is the difference between a proof and a feeling.
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",
+        gap:"0.5rem",marginTop:"0.9rem"}}>
+        {[
+          {c:pal.sand, head:"Not one equation in sight",
+            /* The definition is printed in full one card above this one,
+               so copying its three inequalities out again was the same
+               line twice. What this card is for is the observation about
+               them, which the definition cannot make about itself. */
+            body:<>Three inequalities and not a single equation, which is the only shape{" "}
+              <i>approaching</i> could ever have had.</>},
+          {c:pal.sage, head:"The 0 < in front is doing work",
+            // Naming the slides it held on is a count of the deck. The claim
+            // is about every limit in the chapter, which is what the reader
+            // can actually check.
+            body:<>It excludes x = a itself, which is why f(a) has been irrelevant to every limit in this chapter. The definition was built to ignore it.</>},
+        ].map(({c,head,body})=>(
+          <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
+            border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+              letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(c, dark),marginBottom:"0.3rem"}}>{head}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{body}</div>
+          </div>
+        ))}
+      </div>
+    </KeyIdea>
+
+    {/* THREE LESSONS WERE INSIDE ONE CARD, and the card measured 1846px: the
+        order of the two quantifiers, what the definition does and does not
+        contain, and what δ actually comes out as. Each is worth having and
+        none of them is a footnote to the others, so the third one stands on
+        its own. Simone: you can say fewer things, but say them well, and
+        alternate them with cards, graphs and animations. A reader gets a
+        breath between the proof obligation and the arithmetic. */}
+    <KeyIdea dark={dark} col={pal.sage} kicker="And what δ actually comes out as">
+      {/* Two worked cases were a semicolon apart inside the paragraph, so
+          the thing they exist to show, that δ depends on how fast f moves,
+          had to be inferred from two half-sentences. One line each, and the
+          ε/3 at the end is visibly the consequence of the 3x. */}
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.75rem"}}>
+        The widest δ that survives depends entirely on f.
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",marginTop:"0.5rem"}}>
+        {[
+          {f:"f(x) = x+2", t:<>the output gap |f(x)−4| is literally the input gap |x−2|,
+            so δ = ε is honest.</>},
+          {f:"f(x) = 3x", t:<>the outputs move three times as fast, so the honest answer
+            is <b className="kaus-nowrap" style={{color:pal.sageT}}>δ = ε/3</b>.</>},
+        ].map(({f,t})=>(
+          <div key={f} style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
+            lineHeight:1.65,minWidth:0}}>
+            <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
+              color:pal.warmT,whiteSpace:"nowrap"}}>{f}</b>{": "}{t}
+          </div>
+        ))}
+      </div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,
+        lineHeight:1.7,fontWeight:400,marginTop:"0.5rem"}}>
+        Finding that number for a given f is the work.
+      </div>
+    </KeyIdea>
+    {/* Flavour `last`: the final question of the module, on the
+        definition every earlier slide has been leaning on. */}
+    {/* THE QUESTION AND THE TIP BOTH BILLED THE READER FOR A SESSION THEY
+        HAD NOT HAD. The playground above opens at ε = 0.50 and δ = 1.10
+        with nothing tested, so “the playground you just used” and “you have
+        just watched one δ fail” are both false on arrival. The playground is
+        still where the answer is found, so the question points at it and the
+        tip says what to do with it. */}
+    <MCQ dark={dark} topic="Why the order of the two cannot be swapped" accent="#A32D2D"
+      flavour="last"
+      coachTip="Fix a δ, then tighten ε until it fails. Ask what that says about any claim to have found a single best δ."
+      q={<>Somebody says they have found <b style={{color:pal.sageT}}>one δ</b> that answers{" "}
+        <b style={{color:TXT("#A32D2D", dark)}}>every ε at once</b> for f(x) = x + 2.{" "}
+        <b style={{color:TXT("#A32D2D", dark)}}>What, in the playground above, disproves it?</b></>}
+      hint={[
+        <>Take their δ, whatever number it is, and ask what the window is still letting through at its own edge.</>,
+        <>Then you get to name an ε. Name one smaller than that, and their δ is already leaking.</>,
+      ]}
+      options={[
+        "Whatever δ they name, an ε smaller than its overshoot is available",
+        "Nothing does: f is continuous, so one δ really is enough",
+        "f(2) exists, and the definition excludes x = 2",
+        "The δ slider has a smallest step, so δ cannot reach 0",
+      ]}
+      correct={0}
+      wrongNotes={[
+        null,
+        "f being continuous is why a δ exists for EACH ε, and that is not the same as one δ serving them all. Shrink ε and watch the band they named stop fitting.",
+        "The definition does exclude x = a, and that is not the issue here: the claim is about one δ covering every ε, and it fails for a reason that has nothing to do with the point itself.",
+        "The slider is a limitation of the playground, not of the mathematics. The claim would still be false with a slider of infinite precision, because ε can always be made smaller than whatever δ allows.",
+      ]}
+      explanation={<>
+        <ExFacts dark={dark} accent={"#A32D2D"} items={[
+          {term:"The order", read:"is ε first, then δ. The sceptic picks ε knowing nothing, and the prover answers it knowing ε.", color:TXT("#A32D2D", dark)},
+          {term:"A fixed δ", read:"lets through outputs up to δ away from 4, since here |f(x) − 4| = |x − 2|. Name ε = δ/2 and it leaks.", color:pal.sageT},
+          {term:"Which is why", read:"δ = ε is not one window but a rule that manufactures a window for whatever ε arrives."},
+        ]}/>
+        <ExNote dark={dark} accent={pal.sand} label="Who speaks first">
+          The sceptic names ε, the prover answers with δ, never the other way round. Swap the
+          order and you have written down a different, much stronger, and here false claim.
+        </ExNote>
+      </>}
+      takeaway={<>ε is the demand and δ is the response, in that order. A proof is never one window, it is a rule that produces a window for any demand that is made.</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Take their δ as a fixed number and work out the worst output it still admits. Then remember whose turn it is to choose ε, and that nothing stops you choosing one smaller than that.")}}}
+    />
+
+    {ok&&(
+      <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
+        <SlideVerdict dark={dark}/>
+        <LevelBadge dark={dark} label="ε-δ: for every ε>0 there exists δ>0 such that…"/>
+        <motion.button onClick={()=>onGoToPractice?.()}
+          whileHover={{y:-2}} whileTap={{scale:0.97}}
+          style={{display:"block",width:"100%",padding:"0.95rem",background:pal.warmF,border:"none",
+            borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",
+            boxShadow:`0 6px 24px ${pal.warm}44`}}>
+          Go to Practice →
+        </motion.button>
+      </motion.div>
+    )}
+  </>
+}
+
+function Lim_S8A({next, dark}) {
+  const pal = P(dark)
+  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
+  return<>
+    <SlideIntro dark={dark} beats={[
+      { mood:"thinking", eyebrow:"Coach Pi",
+        text:"Eight slides of as close as you like, and nobody has said how close that is." },
+    ]}/>
+    {/* THE SLIDE'S NAME WAS A CARD HEADER, so the chapter's hardest slide
+        opened with no name of its own at the top of it. The eyebrow is that
+        same header, moved up to where every other slide in the project keeps
+        it, and the card it was on now starts on the conversation it holds.
+        The line under it is the slide's own closing sentence, "the demand and
+        the window are all of it", said once at the top as well, because that
+        pair is what the reader is being asked to carry out of here. */}
+    <SlideEyebrow dark={dark} color={pal.sand}>What arbitrarily close actually means</SlideEyebrow>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.6vw,1.72rem)",fontWeight:800,
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
+      A demand, and <span style={{color:pal.sandT}}>a window for every demand.</span>
+    </div>
+    {/* Build epsilon and delta from scratch, with no symbols yet */}
+    <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.18,duration:0.4}}
+      style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
+        boxShadow:dark?"0 4px 20px rgba(0,0,0,0.3)":"0 4px 16px rgba(0,0,0,0.08)"}}>
+      {/* This is literally a conversation, so it is drawn as one:
+          challenges on one side in the epsilon colour, responses on the other
+          in the delta colour. Eight flat lines of dialogue separated by <br/>
+          is uniform texture, and it buries the one thing this slide is for.
+          Every sentence is preserved, and the roles are visible before a word
+          is read. */}
+      <div className="kaus-cardx" style={{background:dark?"#140e04":"#fffcf5",padding:"1rem 1.2rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+          lineHeight:1.6,fontWeight:700,marginBottom:"0.85rem"}}>
+          Say I claim: as x approaches 2, f(x) approaches 4. You’re skeptical.
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
+          {[
+            {who:"You demand", c:"#A32D2D", side:"left",
+              t:<><i>Prove f(x) stays <b style={{color:TXT("#A32D2D", dark)}}>within 0.1</b> of 4.</i></>},
+            {who:"I answer", c:pal.sage, side:"right",
+              t:<>“Keep x <b style={{color:pal.sageT}}>within 0.1</b> of 2, and it does.” ✓</>},
+            {who:"You push", c:"#A32D2D", side:"left",
+              t:<>“Then <b style={{color:TXT("#A32D2D", dark)}}>within 0.001</b> of 4.”</>},
+            {who:"I answer", c:pal.sage, side:"right",
+              t:<>I find a tighter window. ✓ You push harder again. I always find a window.</>},
+          ].map(({who,c,side,t},i)=>(
+            <motion.div key={i} initial={{opacity:0,x:side==="left"?-12:12}} animate={{opacity:1,x:0}}
+              transition={{delay:0.25+i*0.12,type:"spring",stiffness:260}}
+              style={{display:"flex",justifyContent:side==="left"?"flex-start":"flex-end"}}>
+              <div style={{maxWidth:"86%",borderRadius:12,padding:"0.7rem 0.95rem",
+                border:`2px solid ${c}`,background:dark?`${c}18`:`${c}0b`,
+                borderBottomLeftRadius:side==="left"?4:13,
+                borderBottomRightRadius:side==="left"?13:4}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(c, dark),marginBottom:"0.2rem"}}>{who}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{t}</div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        <div style={{marginTop:"0.95rem",padding:"0.85rem 1rem",borderRadius:12,
+          borderLeft:`5px solid ${pal.warm}`,background:dark?`${pal.warm}18`:`${pal.warm}0c`}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+            color:pal.ink,lineHeight:1.5}}>
+            If I can answer <span style={{color:pal.warmT}}>ANY</span> tolerance you name,
+            however small, the limit is real.
+          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
+            lineHeight:1.7,marginTop:"0.5rem"}}>
+            Mathematicians named your tolerance <b style={{color:TXT("#A32D2D", dark)}}>ε (epsilon)</b>{" "}
+            and my window <b style={{color:pal.sageT}}>δ (delta)</b>, and that is the whole of the notation.
+          </div>
+          {/* AND WHY THOSE TWO LETTERS. "Nothing more than that" is true and
+              still leaves the reader suspecting the notation of being chosen
+              to look difficult. The usual account is that both letters were
+              picked as mnemonics in French, which turns the one remaining
+              arbitrary-looking thing on the slide into a thing that follows.
+              _TEACHING_STANDARD rule 13. */}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,
+            lineHeight:1.7,marginTop:"0.5rem",opacity:0.95}}>
+            Both are usually put down to Cauchy writing in French:{" "}
+            <b style={{color:TXT("#A32D2D", dark)}}>ε</b> for <i>erreur</i>, the error you are
+            allowed to leave in the output, and <b style={{color:pal.sageT}}>δ</b> for{" "}
+            <i>différence</i>, the difference in x you are allowed to keep. Two initials, doing
+            exactly what initials do.
+          </div>
+        </div>
+      </div>
+    </motion.div>
+
+    {/* THE LINE CREDITED THE READER WITH A SESSION THEY HAVE NOT HAD. The
+        dialogue above is prose: there is nothing in it to press, so nobody has
+        played either part by the time they reach this line. Naming the two
+        parts says the same thing about the card above without billing anyone
+        for it. */}
+    <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{delay:0.3,duration:0.35}}
+      style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+        color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
+      Those two parts, the demand and the window, are all of it. Here it is in symbols:
+    </motion.div>
+    <Next dark={dark} onClick={next} label="Now put numbers on it →"/>
+  </>
+}
 
 function buildSlides(dark){
   const pal=P(dark)
   return[
     {accent:pal.warm,content:({next,dark})=><Lim_S0 next={next} dark={dark}/>},
     {accent:pal.warm,content:({next,dark})=><Lim_S1 next={next} dark={dark}/>},
+    {accent:pal.sand,content:({next,dark})=><Lim_S1B next={next} dark={dark}/>},
     {accent:pal.sage,content:({next,dark})=><Lim_S2 next={next} dark={dark}/>},
     {accent:pal.warm,content:({next,dark})=><Lim_S3 next={next} dark={dark}/>},
     {accent:pal.sage,content:({next,dark})=><Lim_S4 next={next} dark={dark}/>},
+    {accent:pal.warm,content:({next,dark})=><Lim_S4B next={next} dark={dark}/>},
     {accent:pal.sand,content:({next,dark})=><Lim_S5 next={next} dark={dark}/>},
+    {accent:pal.sage,content:({next,dark})=><Lim_S5A next={next} dark={dark}/>},
+    {accent:pal.sage,content:({next,dark})=><Lim_S5B next={next} dark={dark}/>},
     {accent:pal.warm,content:({next,dark})=><Lim_S6 next={next} dark={dark}/>},
     {accent:pal.sage,content:({next,dark})=><Lim_S7 next={next} dark={dark}/>},
-    {accent:pal.sand,content:({next,dark,onGoToPractice})=><Lim_S8 next={next} dark={dark} onGoToPractice={onGoToPractice}/>},
+    {accent:pal.sage,content:({next,dark})=><Lim_S7A next={next} dark={dark}/>},
+    {accent:pal.sand,content:({next,dark})=><Lim_S7B next={next} dark={dark}/>},
+    {accent:pal.sand,content:({next,dark})=><Lim_S8A next={next} dark={dark}/>},
+    {accent:pal.sand,content:({next,dark})=><Lim_S8 next={next} dark={dark}/>},
+    {accent:pal.warm,content:({next,dark,onGoToPractice})=><Lim_S8B next={next} dark={dark} onGoToPractice={onGoToPractice}/>},
   ]
 }
 
@@ -4307,14 +6653,43 @@ export default function LimitsModule({sent,mode,darkMode,onComplete,onGoToPracti
   useEffect(()=>{ resetTally() },[])
   const pal=P(darkMode)
   // `sent` is set when the reader was aimed at a specific slide from outside
-  // the chapter, by the beliefs panel's "Take it apart", which knows exactly
+  // the chapter, by the beliefs panel’s "Take it apart", which knows exactly
   // which slide dismantles the belief. Module has already skipped its own
   // Learn/Practice intro for such a visit, so this component must not open
   // its OWN landing page offering the same two choices again: being sent
   // somewhere and then asked where you want to go is not a deep link.
   const[view,setView]=useState(mode==="practice"?"practice":(sent?"learn":"landing"))
+
+  // ── Entering Learn has to put the page back at the top ──────────────────
+  // Swapping the view does not touch the scroll position, and the landing
+  // page is long enough to scroll: the written intro, the two cards and
+  // their descriptions. A reader who had scrolled down to read the Learn
+  // card and then pressed it landed partway into the first slide, with the
+  // start of it above the fold and no sign that anything had been missed.
+  //
+  // Keyed on `view` rather than bolted onto the button, because the three
+  // call sites across the modules are written three different ways and a
+  // fix attached to one shape silently misses the others. The 80ms delay
+  // lets the new view mount and lay out first, so the scroll lands against
+  // the real document height rather than the old one.
+  useEffect(() => {
+    if (view !== "learn") return
+    const t = setTimeout(() => {
+      try { window.scrollTo({ top: 0, behavior: "instant" }) }
+      catch { window.scrollTo(0, 0) }
+      try { document.documentElement.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+      try { document.body.scrollTo({ top: 0, behavior: "instant" }) } catch {}
+    }, 80)
+    return () => clearTimeout(t)
+  }, [view])
+
+  // Any change of view is a new page for the reader, and a new page
+  // starts at the top of itself. Landing to slides, slides to practice
+  // and back again all change the page without changing the slide, so
+  // nothing else in the app was resetting the scroll for them.
+  useEffect(()=>{ scrollPageToTop() },[view])
   const[slide,setSlide]=useState(startSlide||0)
-  // Giving the visible slide's whole subtree a `key={slide}` inside
+  // Giving the visible slide’s whole subtree a `key={slide}` inside
   // AnimatePresence makes React unmount it completely on leaving and build a
   // brand new one, with fresh useState everywhere, on coming back, so
   // Previous returns a slide with every answered question and every drag
@@ -4333,6 +6708,15 @@ export default function LimitsModule({sent,mode,darkMode,onComplete,onGoToPracti
   // including ones added later, instead of patching each navigation callback.
   useEffect(()=>{ setVisited(v=>v.has(slide)?v:new Set(v).add(slide)) },[slide])
   const slides=buildSlides(darkMode)
+  // A SAVED RESUME POSITION CAN OUTLIVE THE CHAPTER IT POINTS INTO. The
+  // index and the chapter’s length are both written to localStorage when the
+  // reader leaves, and neither is revalidated when they come back; every
+  // slide added or removed since then makes the stored pair a little more
+  // wrong. Left alone, an index past the end matches no slide in the render
+  // below, so the chapter paints as an empty page under a counter reading
+  // "10 / 9", with nothing on it and no way forward.
+  useEffect(()=>{ if(slide > slides.length-1) setSlide(Math.max(0, slides.length-1)) },
+    [slide, slides.length])
   useEffect(()=>{ if(view==="landing"||view==="practice")return; onSlideChange?.(slide, slides.length) },[slide, view])
   useEffect(()=>{ piSilence(); stopSpeaking() },[])
   function goNext(){
@@ -4341,7 +6725,7 @@ export default function LimitsModule({sent,mode,darkMode,onComplete,onGoToPracti
     const nextSlide=Math.min(slide+1,slides.length-1)
     setSlide(nextSlide)
     setVisited(v=>v.has(nextSlide)?v:new Set(v).add(nextSlide))
-    setTimeout(()=>{window.scrollTo({top:0,behavior:"smooth"});document.documentElement.scrollTo({top:0,behavior:"smooth"});document.body.scrollTo({top:0,behavior:"smooth"})},80)
+    scrollPageToTop()
   }
   function goToPractice(){onComplete?.();onGoToPractice?.()}
   // Three constraints on the landing card.
@@ -4358,35 +6742,48 @@ export default function LimitsModule({sent,mode,darkMode,onComplete,onGoToPracti
   // (3) The two big buttons are auto-fit at 240px, not "1fr 1fr". Locked,
   //     they are two 128px columns of 0.9rem prose on a phone. auto-fit
   //     stacks them below about 500px and leaves the desktop pair alone.
-  if(view==="landing")return<motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}><div style={{display:"flex",alignItems:"center",gap:"1.2rem",flexWrap:"wrap",marginBottom:"1.3rem",paddingTop:"0.6rem"}}><div style={{fontFamily:"'Fraunces',serif",fontSize:"2.6rem",fontWeight:500}}><span style={{color:pal.ink}}>lim</span><span style={{color:pal.sandT}}> x→a</span><span style={{color:pal.ink}}> </span><span style={{color:pal.warmT}}>f(x)</span></div><svg width="150" height="70" viewBox="0 0 150 70" style={{flexShrink:0,opacity:0.6}}><motion.path d="M 8 55 Q 75 -8 108 34" fill="none" stroke={pal.sage} strokeWidth={3} strokeLinecap="round" strokeDasharray="1 0" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:1,ease:"easeInOut",delay:0.2}}/><motion.path d="M 142 8 Q 118 30 110 33" fill="none" stroke={pal.sage} strokeWidth={3} strokeLinecap="round" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:0.6,ease:"easeInOut",delay:1.1}}/><motion.circle cx="109" cy="34" r="5" fill={pal.warm} initial={{opacity:0,scale:0.4}} animate={{opacity:1,scale:1}} transition={{delay:1.6,duration:0.4}}/><line x1="109" y1="0" x2="109" y2="62" stroke={pal.bdr} strokeWidth={1} strokeDasharray="3 3"/></svg></div><h1 style={{fontFamily:"'Fraunces',serif",fontSize:"2.2rem",fontWeight:400,color:pal.ink,marginBottom:"0.5rem"}}>The mathematics of approaching.</h1><p style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.85,marginBottom:"1.6rem",maxWidth:560}}>What does it actually mean to get infinitely close? Limits are the precise language for approach, continuity and instantaneous change, and the rest of calculus is built on top of them.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:"0.6rem",marginBottom:"2rem"}}>{[{icon:"📸",label:"Instantaneous speed"},{icon:"🌡️",label:"Continuity in nature"},{icon:"💹",label:"Market behaviour near extremes"},{icon:"🔬",label:"Physics at the very small/large"}].map((app,i)=><motion.div key={app.label} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5+i*0.08}} style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderRadius:12,padding:"0.7rem 0.4rem",textAlign:"center"}}><div style={{fontSize:"1.4rem",marginBottom:"0.25rem"}}>{app.icon}</div><div style={{fontSize:"1rem",color:pal.ink2,lineHeight:1.35}}>{app.label}</div></motion.div>)}</div>{/* The one strip on this screen that knows who is arriving. */}
-      <ChapterVoice n={7} dark={darkMode} style={{marginBottom:"1.8rem"}}
-        first={<>A limit is not where a function arrives. It is <b style={{color:pal.ink}}>where it is clearly heading</b>, and keeping those two apart is the reason the whole of calculus holds together.</>}/>
+  {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at 0.6 opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every one of the twenty-one chapters has the same one, so none of them is announced. */}
+  if(view==="landing")return<motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}><div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}><div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:500}}><span style={{color:pal.ink}}>lim</span><span style={{color:pal.sandT}}> x→a</span><span style={{color:pal.ink}}> </span><span style={{color:pal.warmT}}>f(x)</span></div><svg aria-hidden="true" focusable="false" width="150" height="70" viewBox="0 0 150 70" style={{flexShrink:0,opacity:0.6}}><motion.path d="M 8 55 Q 75 -8 108 34" fill="none" stroke={pal.sage} strokeWidth={3} strokeLinecap="round" strokeDasharray="1 0" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:1,ease:"easeInOut",delay:0.2}}/><motion.path d="M 142 8 Q 118 30 110 33" fill="none" stroke={pal.sage} strokeWidth={3} strokeLinecap="round" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:0.6,ease:"easeInOut",delay:1.1}}/><motion.circle cx="109" cy="34" r="5" fill={pal.warm} initial={{opacity:0,scale:0.4}} animate={{opacity:1,scale:1}} transition={{delay:1.6,duration:0.4}}/><line x1="109" y1="0" x2="109" y2="62" stroke={pal.bdr} strokeWidth={1} strokeDasharray="3 3"/></svg></div><ChapterTitle dark={darkMode} pal={pal}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              title={<>The mathematics of approaching.</>}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              blurb={<>Zoom in on any smooth curve, then zoom in again, and the bend gives up: <strong style={{color:pal.warmT}}>what is left on the screen is a straight line</strong>. Nothing about the curve changed. Limits are how that sentence is made exact, and the rest of calculus is built on top of it.</>}/>{/* The four application labels that used to stand here, and why they are gone, are in chapterOut.jsx. The block itself is below the two doors, so a reader who already knows they want in is not made to read past it. */}<ChapterDoors n={7} dark={darkMode} pal={pal}
+        learnDesc={"What approaching actually means, and then every way there is to pin one down: one-sided limits, continuity, L’Hôpital, the squeeze, infinity, and ε-δ."}
+        practiceDesc={"No clock anywhere, because rushing a limit is how you get it wrong."}
+        onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:"1rem"}}>{[{key:"learn",icon:"📖",label:"Learn",accent:pal.warm,desc:"Limit concept, four techniques, one-sided limits, continuity, L'Hôpital, squeeze, infinity, ε-δ."},{key:"practice",icon:"⚡",label:"Practice",accent:pal.sage,desc:"Fourteen questions, three lives, two hints. No clock anywhere, because rushing a limit is how you get it wrong."}].map(({key,icon,label,desc,accent})=><motion.button key={key} whileHover={{y:-3,boxShadow:`0 12px 32px ${accent}33`}} whileTap={{scale:0.97}} onClick={()=>{if(key==="learn"){setView("learn")}else onGoToPractice?.()}} style={{background:pal.card,border:`2px solid ${pal.bdr}`,borderTop:`4px solid ${accent}`,borderRadius:16,padding:"1.5rem 1.2rem",cursor:"pointer",textAlign:"left"}}><div style={{fontSize:"1.9rem",marginBottom:"0.5rem"}}>{icon}</div><div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,marginBottom:"0.4rem"}}>{label}</div><div style={{fontSize:"1.05rem",color:pal.ink2,lineHeight:1.6}}>{desc}</div></motion.button>)}</div></motion.div>
+      </motion.div>
   
   function goPrevOrExit(){
     stopSpeaking();piSilence()
     if(slide>0){
       setSlide(s=>Math.max(s-1,0))
-      setTimeout(()=>{
-        window.scrollTo({top:0,behavior:"smooth"})
-        document.documentElement.scrollTo({top:0,behavior:"smooth"})
-        document.body.scrollTo({top:0,behavior:"smooth"})
-      },80)
+      scrollPageToTop()
     }else{
       setView("landing")
     }
   }
-  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:10,padding:"0.5rem 1rem",color:pal.warmT,fontSize:"0.74rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button><div style={{flex:1,height:1,background:`linear-gradient(90deg,transparent,${pal.bdr},transparent)`}}/><div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",color:pal.ink2,flexShrink:0}}>{slide+1} / {slides.length}</div></div><div style={{position:"relative",maxWidth:720,margin:"0 auto"}}>{slides.map((s,i)=>{
+  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+            before that a hairline doing nothing. Simone: "non mi piace
+            proprio la linea colorata che hai messo a sinistra di 4 / 10 per
+            far vedere a che punto siamo, non ha senso, lo si sa gia' con
+            solo il numero, levala". The counter says it, so the bar was the
+            same fact drawn twice. What is left is the space that pushes the
+            counter to the right-hand end of the row. */}
+        <div style={{flex:1,minWidth:0}}/>
+        <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,
+          fontFamily:"'DM Mono',monospace"}}>
+          <span style={{fontSize:"1.2rem",fontWeight:800,color:pal.warmT,
+            letterSpacing:"-0.01em"}}>{slide+1}</span>
+          <span style={{fontSize:"0.93rem",fontWeight:700,color:pal.ink2}}>/ {slides.length}</span>
+        </div></div><div style={{position:"relative",maxWidth:720,margin:"0 auto"}}>{slides.map((s,i)=>{
     if(!visited.has(i) && i!==slide) return null
-    // The slide card's horizontal padding is fluid, floored at 1rem and still
+    // The slide card’s horizontal padding is fluid, floored at 1rem and still
     // 2.4rem from 853px up, rather than a flat 2.4rem. This container has no
     // padding of its own, so a flat 2.4rem spends 77px of a 360px phone,
     // better than a fifth of the screen, on whitespace and hands every slide
     // a 283px column. That single number is behind most of what goes wrong at
     // phone width: the MCQ option grid asks for tracks of at least 255px and
     // would have 240px to put them in, so the options are clipped by the
-    // arena's own overflow:hidden, and a 340-wide viewBox drawn into 283px
+    // arena’s own overflow:hidden, and a 340-wide viewBox drawn into 283px
     // renders its 11.5px axis labels at 9.6px. Fluid padding leaves the
     // desktop card unchanged and grows the phone column to 328px.
     return <div key={i} style={{display:i===slide?"block":"none"}}>
@@ -4394,8 +6791,9 @@ export default function LimitsModule({sent,mode,darkMode,onComplete,onGoToPracti
         initial={{opacity:0,y:24,scale:0.98}}
         animate={{opacity:1,y:0,scale:1}}
         transition={{duration:0.32,ease:[0.25,0.46,0.45,0.94]}}
-        style={{background:pal.card,border:`1px solid ${pal.bdr}`,borderTop:`3px solid ${s.accent}`,borderRadius:18,padding:"clamp(1.2rem,4.2vw,2.2rem) clamp(1rem,4.5vw,2.4rem)",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
+        style={{background:pal.card,borderRight: `1px solid ${pal.bdr}`, borderBottom: `1px solid ${pal.bdr}`, borderLeft: `1px solid ${pal.bdr}`,borderTop:`3px solid ${s.accent}`,borderRadius:16,padding:"clamp(1.2rem,4.2vw,2.2rem) clamp(1rem,4.5vw,2.4rem)",boxShadow:darkMode?"0 8px 48px rgba(0,0,0,0.5)":"0 8px 48px rgba(0,0,0,0.08)"}}>
         <SlideScope id={"m7s"+i}>{s.content({next:goNext,onGoToPractice:goToPractice,onComplete,dark:darkMode})}</SlideScope>
+        <SlideAside n={7} i={i} dark={darkMode} />
       </motion.div>
     </div>
   })}</div></div>

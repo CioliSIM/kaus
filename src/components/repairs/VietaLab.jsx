@@ -73,8 +73,17 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
 
   const narrow = useNarrow()
   const F = narrow ? 1.9 : 1
-  const W = 680, H = 92 * F, padX = 34, LO = -7, HI = 7
-  const X = useCallback(v => padX + ((v - LO) / (HI - LO)) * (W - padX * 2), [])
+  // THE LINE HAS TO CONTAIN THE ROOTS IT IS HANDED. A task that opens on the
+  // naive factorisation of 12 opens with a root at 12, and a line that stops
+  // at 7 drew that root nowhere, printed its label off the edge of the
+  // drawing, and told the reader to drag either root while showing one.
+  const HI = Math.max(7, Math.ceil(Math.max(Math.abs(start.r1), Math.abs(start.r2)) + 1))
+  const LO = -HI
+  // Past seven a tick per unit is a grey comb, so the labels thin out while
+  // the line keeps its full reach.
+  const tick = HI <= 7 ? 1 : Math.ceil(HI / 7)
+  const W = 680, H = 92 * F, padX = 34
+  const X = useCallback(v => padX + ((v - LO) / (HI - LO)) * (W - padX * 2), [LO, HI])
   const toValue = px => {
     const v = LO + ((px - padX) / (W - padX * 2)) * (HI - LO)
     return Math.max(LO, Math.min(HI, Math.round(v * 2) / 2))
@@ -94,6 +103,9 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
   const onMove = e => { if (drag.current) pointerTo(e) }
   const onUp = e => { drag.current = null; try { e.target.releasePointerCapture(e.pointerId) } catch {} }
 
+  // Close enough that one label would be printed over the other.
+  const near = Math.abs(X(r1) - X(r2)) < 108 * F
+
   const want = task && task.want
   const hit = !want ? false
     : (want.sum === undefined || Math.abs(S - want.sum) < 1e-6)
@@ -110,7 +122,7 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
   // without reading either.
   const Chip = ({ label, value, col, big }) => (
     <div style={{ flex: "1 1 130px", minWidth: 0, borderRadius: 13,
-                  border: `1.5px solid ${col}44`, borderTop: `4px solid ${col}`,
+                  borderRight: `1.5px solid ${col}44`, borderBottom: `1.5px solid ${col}44`, borderLeft: `1.5px solid ${col}44`, borderTop: `4px solid ${col}`,
                   background: dark ? `linear-gradient(160deg, ${col}2a, ${COL.card} 70%)`
                                    : `linear-gradient(160deg, ${col}1e, ${COL.card} 70%)`,
                   boxShadow: dark ? "none" : `0 4px 14px ${col}1a`,
@@ -137,7 +149,7 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
         <div style={{ display: "flex", alignItems: "flex-start", gap: "0.8rem",
                       marginBottom: "1rem", padding: "0.9rem 1.15rem 1rem",
                       borderRadius: 15,
-                      border: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
+                      borderTop: `1.5px solid ${hit ? COL.sage : COL.warm}44`, borderRight: `1.5px solid ${hit ? COL.sage : COL.warm}44`, borderBottom: `1.5px solid ${hit ? COL.sage : COL.warm}44`,
                       borderLeft: `5px solid ${hit ? COL.sage : COL.warm}`,
                       background: dark
                         ? `linear-gradient(152deg, ${hit ? COL.sage : COL.warm}26, ${COL.card} 60%)`
@@ -175,7 +187,7 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
           onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
           <line x1={padX} x2={W - padX} y1={46 * F} y2={46 * F} stroke={COL.ink2} strokeWidth={2 * F}
             strokeOpacity="0.5" />
-          {Array.from({ length: HI - LO + 1 }, (_, k) => LO + k).map(t => (
+          {Array.from({ length: Math.floor((HI - LO) / tick) + 1 }, (_, k) => LO + k * tick).map(t => (
             <g key={t}>
               <line x1={X(t)} x2={X(t)} y1={41 * F} y2={51 * F} stroke={COL.ink2} strokeWidth={1.5 * F}
                 strokeOpacity="0.45" />
@@ -188,7 +200,12 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
               <circle cx={X(r)} cy={46 * F} r={16 * F} fill="transparent" />
               <motion.circle cx={X(r)} cy={46 * F} r={10 * F} fill={c} stroke={COL.card} strokeWidth={3 * F}
                 animate={{ scale: hit ? [1, 1.15, 1] : 1 }} transition={{ duration: 0.4 }} />
-              <text x={X(r)} y={24 * F} textAnchor="middle"
+              {/* Two roots a half apart put their two labels in the same
+                  place, and "r1 = −1" sat on top of "r2 = 1". When they
+                  close up, the labels step aside rather than overlap: the
+                  first ends where the second begins. */}
+              <text x={X(r) + (near ? (which === 1 ? -9 * F : 9 * F) : 0)} y={24 * F}
+                textAnchor={near ? (which === 1 ? "end" : "start") : "middle"}
                 style={{ ...MONO, fontSize: 13.5 * F, fontWeight: 800 }} fill={c}>
                 r{which} = {fmt(r, 1)}
               </text>

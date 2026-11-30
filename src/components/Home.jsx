@@ -1,20 +1,50 @@
-import { useState, useEffect, useRef } from "react"
-import { motion } from "framer-motion"
-import { getProgress, getPctForModule, getModuleStats, dismissOnboardingPrompt } from "./useProgress"
-import { getRankProgress, getOverallRating, tierForRating, TIERS, getAllSkills } from "./useSkillRating"
-import Coach, { getGreeting } from "./Coach"
+import { useState, useEffect, useRef, useMemo, Suspense } from "react"
+import { motion, AnimatePresence } from "framer-motion"
+import { getProgress, getPctForModule, getModuleStats } from "./useProgress"
+import { getRecommendation } from "./recommend"
+import { getRankProgress, getOverallRating, rankForPoints, getAllSkills, RANKS, dueSkills } from "./useSkillRating"
 import KausMark from "./KausMark"
-import PracticeSession from "./PracticeSession"
-import { getQuestionsForModules, getCaseQuestions, getTrapQuestions } from "./Module"
+// React.lazy with one retry and a last-resort reload. See lazyRetry.js.
+import lazyRetry from "./lazyRetry"
+// THE SEASON IS NO LONGER ON THIS PAGE. seasonRead.js and Season.jsx are
+// untouched and nothing about a season was ever stored, so bringing it back
+// is one import and one line. Simone, looking at the strip on the home:
+// «non mi piace, al momento lo ritengo inutile e lo devi rimuovere».
+// THE SESSION FOR TODAY. todayPick.js chooses the three things out of the
+// record and says why each is there; Today.jsx is how they look; trainingLog
+// is the diary that answers "what did I actually do this week".
+import Today from "./Today"
+import { todaySheet, newSheet } from "./todayPick"
+import { lastDays, weekBefore, totals, sessionsIn, streakFrom, usualSession } from "./trainingLog"
+// A session only ever appears after a press, and it carries the whole
+// practice runner and its figures with it. Held statically it would ride in
+// the entry bundle, so the landing page would pay for a screen most visits
+// never reach. The dynamic import lands in the same chunk graph as the
+// question pool fetched by the two handlers below, so a session arrives in
+// one round trip rather than two.
+const PracticeSession = lazyRetry(() => import("./PracticeSession"))
 import { ModuleCard, textSafe } from "./PlayCard"
-import { skillLabel } from "./SkillsPage"
+import { whiteOn } from "./textSafe"
+import { skillLabel } from "./skillLabel"
+import { glide } from "./pageTop"
 import MindProfile from "./MindProfile"
-import { TOTAL_SKILLS, groupByChapter, CHAPTER_SIZE, CHAPTERS, CAT_COLOR, chapterOf } from "./skillChapters"
+import { groupByChapter, CHAPTER_SIZE, CHAPTERS, chapterOf } from "./skillChapters"
 import { getLiveBeliefs, dueBeliefs } from "./useMisconceptions"
-import { getMisconception } from "./misconceptions"
-import { ideaToResurface, markIdeaShown, ideaCount } from "./useEarnedIdeas"
-import { CLAIM_IDS } from "./claims"
+// beliefSpine went with chaptersOpen, the retired count that walked the
+// spine on every render of this page. The import stayed behind it for one
+// round, which is how a module stays in a bundle for nothing.
+import { getMisconception, beliefExists } from "./misconceptions"
+import { mergeDue } from "./reviewSchedule"
+import { useBeliefText } from "./useBeliefText"
+import { saveRecord, readRecord, writeRecord } from "./record"
+import { storageTrouble, onStorageChange, persistedNow, readPersisted, recordSavedAt, daysSinceSaved } from "./storageHealth"
 import BackPill from "./BackPill"
+import PiArrival from "./PiArrival"
+import { ShareCardAction } from "./BeliefShare"
+import VoicesPanel from "./VoicesPanel"
+import { Btn, Dial, rankBandOf, RunTerms } from "./ui"
+import { track, MEASURING, EVENTS, EVENT_COUNT_WORD, measurementOff, setMeasurementOff } from "./measure"
+import { ModuleMotif } from "./moduleMotif"
 
 // The Formspree endpoint the feedback box at the bottom of the page posts
 // to. Emptied out, the form still works: it tells the visitor it is not
@@ -42,45 +72,45 @@ const MODULES = [
   { n:2,  name:"Quadratic Inequalities", cat:"Algebra",     color:"#c8602a", icon:"⚖️",
     desc:"When does a parabola sit above zero? Sign charts and the logic of intervals." },
   { n:3,  name:"Systems of Equations",   cat:"Algebra",     color:"#c8602a", icon:"🔗",
-    desc:"Two equations, two unknowns. Substitution, elimination, Cramer's rule." },
+    desc:"Substitution, elimination, the determinant. Whether an answer exists at all, decided before you go looking." },
   { n:4,  name:"Polynomials",            cat:"Algebra",     color:"#c8602a", icon:"🌊",
-    desc:"The factor theorem, roots, long division. How every smooth curve is secretly a polynomial." },
+    desc:"The factor theorem, roots, the candidate list. And how a polynomial imitates any smooth curve closely enough to pass for it." },
   { n:5,  name:"Function Analysis",      cat:"Analysis",    color:"#2d5a4e", icon:"🔍",
-    desc:"Domain, range, symmetry, monotonicity, asymptotes. The anatomy of any function." },
+    desc:"Domain, range, composition, inverses, symmetry and asymptotes. The anatomy of any function." },
   { n:6,  name:"Sequences",             cat:"Analysis",    color:"#2d5a4e", icon:"🔁",
     desc:"Arithmetic, geometric, Fibonacci. Convergence and the sum of infinite series." },
   { n:7,  name:"Limits",                cat:"Analysis",    color:"#2d5a4e", icon:"🎯",
     desc:"0/0 and what it hides. The foundation of all calculus: approached, never reached." },
   { n:8,  name:"Trigonometry",          cat:"Geometry",    color:"#7b6fb0", icon:"🌀",
-    desc:"The unit circle, identities, Euler's formula. Why every wave is sin or cos." },
+    desc:"The unit circle, identities, Euler’s formula. Why every wave there is, is built out of sines." },
   { n:9,  name:"Analytic Geometry 2D",  cat:"Geometry",    color:"#7b6fb0", icon:"📍",
-    desc:"Lines, circles, conics. Descartes's idea that turned geometry into algebra." },
+    desc:"Lines, circles, conics. Descartes’s idea that turned geometry into algebra." },
   { n:10, name:"Logarithms & Exp",      cat:"Analysis",    color:"#2d5a4e", icon:"📉",
     desc:"Compound interest, radioactive decay, the number e. Exponential growth made precise." },
   { n:11, name:"Combinatorics",         cat:"Discrete",    color:"#a8893e", icon:"🧩",
-    desc:"Permutations, combinations, arrangements. Binomial theorem, Tartaglia's triangle, and the wonders of counting." },
+    desc:"Permutations, combinations, arrangements. Binomial theorem, Tartaglia’s triangle, and the wonders of counting." },
   { n:12, name:"Probability",           cat:"Discrete",    color:"#a8893e", icon:"🎲",
-    desc:"Long-run frequency, conditional probability, Bayes' theorem, expected value, and three paradoxes that broke mathematicians." },
+    desc:"Long-run frequency, conditional probability, Bayes’ theorem, expected value. Three problems whose obvious answers are all wrong." },
   { n:13, name:"Complex Numbers",       cat:"Algebra",     color:"#c8602a", icon:"🌌",
-    desc:"√(−1) and why it's real. The complex plane, Euler's formula, De Moivre." },
+    desc:"√(−1), and why inventing it was not cheating. The complex plane, Euler’s formula, De Moivre." },
   { n:14, name:"Euclidean Geometry",    cat:"Geometry",    color:"#7b6fb0", icon:"📏",
-    desc:"Euclid's 5 axioms, triangle theorems, circle theorems. 2300 years of pure logic." },
+    desc:"Euclid’s five axioms, triangle theorems, circle theorems. 2,300 years of pure logic." },
   { n:15, name:"Number Theory",         cat:"Discrete",    color:"#a8893e", icon:"🔑",
-    desc:"Primes, modular arithmetic, Fermat's Last Theorem. The oldest open problems in mathematics." },
+    desc:"Primes, modular arithmetic, Fermat’s little theorem, RSA. And questions a child can ask that nobody has answered." },
   { n:16, name:"Financial Math",        cat:"Applied",     color:"#4a7a9b", icon:"💵",
     desc:"Compound interest, present value, the Rule of 72. Mathematics that affects every life." },
   { n:17, name:"Parametric Equations",  cat:"Geometry",    color:"#7b6fb0", icon:"🌐",
-    desc:"Curves as moving points. The cycloid, Lissajous figures, and why parametric beats Cartesian." },
+    desc:"Curves as moving points. The cycloid, Lissajous figures, and the curves no y = f(x) can hold." },
   { n:18, name:"Analytic Geometry 3D",  cat:"Geometry",    color:"#7b6fb0", icon:"🧊",
     desc:"Vectors, dot product, cross product, planes in space. Three dimensions, infinite directions." },
   { n:19, name:"Mathematical Proofs",   cat:"Foundations", color:"#8b5e3c", icon:"🧠",
     desc:"Direct, contradiction, contrapositive, induction. How to argue so clearly no one can doubt you." },
-  { n:20, name:"Olympic Mathematics",   cat:"Foundations", color:"#8b5e3c", icon:"🏆",
-    desc:"Invariants, pigeonhole, extremal principle. The techniques behind competition mathematics." },
+  { n:20, name:"Olympiad Mathematics",   cat:"Foundations", color:"#8b5e3c", icon:"🏆",
+    desc:"Invariants, AM-GM, angle chasing, remainders, pigeonhole. The techniques behind competition mathematics." },
   { n:21, name:"Derivatives",           cat:"Analysis",    color:"#2d5a4e", icon:"📈",
-    desc:"Newton's plague-year insight. The slope at a point, the rules, the theorems, and eˣ." },
+    desc:"Newton’s plague-year insight. The slope at a point, the rules, the theorems, and eˣ." },
   { n:22, name:"Integrals",             cat:"Analysis",    color:"#2d5a4e", icon:"🧮",
-    desc:"Area, accumulation, the Fundamental Theorem. And one integral with no antiderivative, yet exact." },
+    desc:"Area, accumulation, the Fundamental Theorem. And the integrals symmetry answers before any algebra starts." },
 ]
 
 // ── Chapter hooks ────────────────────────────────────────────────────────────
@@ -113,8 +143,8 @@ const HOOKS = {
   10: <>Savings, radioactivity and epidemics <strong>all bend along the same curve</strong>.</>,
   11: <>Shuffle a deck and you almost certainly made <strong>an order no human has ever seen</strong>.</>,
   12: <>Three puzzles that fooled professional mathematicians. <strong>You will get one wrong too.</strong></>,
-  13: <>√(−1) sounds impossible, and <strong>it is running your phone's signal right now</strong>.</>,
-  14: <>Five assumptions, written 2300 years ago. <strong>Everything else is proved from them.</strong></>,
+  13: <>√(−1) sounds impossible, and <strong>it is running your phone’s signal right now</strong>.</>,
+  14: <>Five assumptions, written 2,300 years ago. <strong>Everything else is proved from them.</strong></>,
   15: <>Primes look random, and <strong>every message you send hides behind them</strong>.</>,
   16: <>The rate they quoted you is not what you pay: <strong>a loan always costs more than its own number</strong>.</>,
   17: <>Some curves can never be y = f(x), so <strong>you stop drawing and let the point move</strong>.</>,
@@ -125,194 +155,45 @@ const HOOKS = {
   22: <>Slice a curve into infinitely thin strips and the area comes out <strong>exact, not approximate</strong>.</>,
 }
 
-// Every category carries an icon, a name and a one-sentence description of
-// what it covers, so a thin category like Applied (one chapter) still reads
-// as an intentional section rather than a mistake.
+// Every category carries an icon, a name and one line about it.
+//
+// That line used to be a syllabus heading: "Equations, structures, and the
+// rules that govern them", "Shapes, space, and the logic of form". Six of
+// those in a row tell a reader nothing they could not have guessed from the
+// word above them, and a reader choosing where to spend an evening is not
+// choosing between definitions. Every chapter in this project opens by
+// saying the surprising thing rather than naming the topic, and these are
+// the six doors into those chapters, so they do the same: one claim each,
+// the one that makes the discipline worth an evening.
+// TWO LINES EACH, AND NEITHER OF THEM A CONTENTS PAGE.
+// The first version of this banner opened with a list of what is inside the
+// discipline, set small and coloured above the claim. It was accurate and it
+// was dead: a reader who has just scrolled past the chapter grid can see
+// what is inside, and naming it again in six point mono is a table of
+// contents introducing a table of contents. Simone: "levala, e inutile,
+// preferisco piuttosto due righe di testo un po piu carine... che pero sia
+// interessante ma riguardi proprio quella sezione in particolare."
+//
+// So: a claim about the discipline, and then the turn, the thing that makes
+// the claim worth having read. The turn carries the discipline's colour, the
+// same way the hero line and every coach panel put the colour on the half
+// that does the work. Each pair is about THAT discipline and could not be
+// moved to any of the other five.
+// The six families the chapter grid is cut into. A description used to
+// hang off each one; see the note where the heading is rendered for why
+// there is nothing here now but a name and a glyph.
 const CATS = [
-  { name:"Algebra",     icon:"🔢", desc:"Equations, structures, and the rules that govern them." },
-  { name:"Analysis",    icon:"📊", desc:"Functions, limits, and the mathematics of change." },
-  { name:"Geometry",    icon:"📐", desc:"Shapes, space, and the logic of form." },
-  { name:"Discrete",    icon:"➗", desc:"Counting, probability, and the mathematics of whole numbers." },
-  { name:"Applied",     icon:"🌍", desc:"Where mathematics meets the real world." },
-  { name:"Foundations", icon:"🧭", desc:"How to think and argue like a mathematician." },
+  { name:"Algebra",     icon:"🔢" },
+  { name:"Analysis",    icon:"📊" },
+  { name:"Geometry",    icon:"📐" },
+  { name:"Discrete",    icon:"➗" },
+  { name:"Applied",     icon:"🌍" },
+  { name:"Foundations", icon:"🧭" },
 ]
 
-// One hand-drawn diagram per module rather than one per category: a shared
-// category motif plus a giant ghost emoji reads as arbitrary rather than
-// meaningful. Each of the 22 modules gets a small line-art sketch of the
-// idea it teaches, the classic textbook diagram for that topic rather than
-// a generic decoration: Quadratic Equations draws its parabola and vertex,
-// Limits the open-circle hole at the limit point, Trigonometry the unit
-// circle with its wave, Number Theory a sieve with primes ringed. Keyed by
-// module number so the mapping stays 1:1 and unambiguous as MODULES grows.
-function ModuleMotif({ n, tint, fade }) {
-  // The same 22 diagrams do double duty: full size and pale over the
-  // header's colour gradient by default, or small, cropped and tinted in
-  // the module's own colour for the emblem stamped into the content area
-  // below. Passing `tint`/`fade` reuses this line art there instead of
-  // needing a second icon set.
-  const s = tint || "rgba(255,255,255,0.3)"
-  const line = { fill:"none", stroke:s, strokeWidth:2.5, strokeLinecap:"round", strokeLinejoin:"round" }
-  const dash = { fill:"none", stroke:s, strokeWidth:1.6, strokeDasharray:"4 5" }
-  const wrap = { position:"absolute", inset:0, width:"100%", height:"100%", opacity: fade ?? 1 }
-  const svg = (children) => (
-    <svg viewBox="0 0 300 92" preserveAspectRatio="xMidYMid meet" style={wrap}>{children}</svg>
-  )
-  switch (n) {
-    case 1: // Quadratic Equations: the parabola, its axis, its vertex
-      return svg(<>
-        <path d="M20,80 Q150,-14 280,80" {...line} />
-        <line x1="150" y1="10" x2="150" y2="82" {...dash} />
-        <circle cx="150" cy="35" r="4.5" fill={s} stroke="none" />
-      </>)
-    case 2: // Quadratic Inequalities: the same curve read as a sign chart
-      return svg(<>
-        <path d="M20,78 Q150,-16 280,78" {...line} />
-        <line x1="10" y1="50" x2="290" y2="50" {...dash} />
-        <text x="55" y="30" fontSize="20" fill={s} fontFamily="serif">+</text>
-        <text x="150" y="72" fontSize="20" fill={s} fontFamily="serif">−</text>
-        <text x="235" y="30" fontSize="20" fill={s} fontFamily="serif">+</text>
-      </>)
-    case 3: // Systems of Equations: two lines, one intersection
-      return svg(<>
-        <line x1="24" y1="24" x2="276" y2="72" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-        <line x1="24" y1="72" x2="276" y2="24" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="150" cy="48" r="6" fill="none" stroke={s} strokeWidth="2.5" />
-      </>)
-    case 4: // Polynomials: a higher-degree curve with more than one bend
-      return svg(<>
-        <path d="M8,66 C55,10 92,10 138,50 C184,90 214,90 258,32 C272,14 282,10 292,8" {...line} />
-      </>)
-    case 5: // Function Analysis: a curve hugging two asymptotes
-      return svg(<>
-        <line x1="10" y1="18" x2="290" y2="18" {...dash} />
-        <line x1="205" y1="8" x2="205" y2="88" {...dash} />
-        <path d="M18,84 Q120,84 168,52 Q192,26 198,20" {...line} />
-        <path d="M212,20 Q216,40 240,26 Q265,20 288,19" {...line} />
-      </>)
-    case 6: // Sequences: discrete terms, gaps shrinking as they converge
-      return svg(<>
-        {[26,64,96,122,142,157,168].map((x,i) => (
-          <circle key={i} cx={x} cy="46" r={4.4 - i*0.25} fill={s} stroke="none" />
-        ))}
-        <circle cx="200" cy="46" r="12" fill="none" stroke={s} strokeWidth="1.6" strokeDasharray="3 4" />
-      </>)
-    case 7: // Limits: approached from both sides, hollow at the limit
-      return svg(<>
-        <line x1="178" y1="10" x2="178" y2="82" {...dash} />
-        <path d="M20,78 Q95,18 172,44" {...line} />
-        <path d="M184,44 Q255,18 280,78" {...line} />
-        <circle cx="178" cy="44" r="5.5" fill="none" stroke={s} strokeWidth="2.5" />
-      </>)
-    case 8: // Trigonometry: the unit circle, a radius, and the wave it traces
-      return svg(<>
-        <circle cx="82" cy="46" r="30" {...line} />
-        <line x1="82" y1="46" x2="105" y2="20" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M128,46 C144,18 160,74 176,46 C192,18 208,74 224,46 C240,18 256,74 272,46" stroke={s} strokeWidth="2" fill="none" />
-      </>)
-    case 9: // Analytic Geometry 2D: axes, with a line and a circle
-      return svg(<>
-        <line x1="20" y1="46" x2="280" y2="46" stroke={s} strokeWidth="1.6" />
-        <line x1="150" y1="8" x2="150" y2="84" stroke={s} strokeWidth="1.6" />
-        <circle cx="150" cy="46" r="26" {...line} />
-        <line x1="66" y1="80" x2="234" y2="14" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-      </>)
-    case 10: // Logarithms & Exp: accelerating growth
-      return svg(<>
-        <path d="M20,80 Q120,78 178,54 Q234,30 280,8" {...line} />
-        {[ [70,79],[160,63],[240,20] ].map(([x,y],i) => <circle key={i} cx={x} cy={y} r="3.6" fill={s} stroke="none" />)}
-      </>)
-    case 11: // Combinatorics: Pascal's triangle
-      return svg(<>
-        {[0,1,2,3].map(row => (
-          Array.from({length:row+1}).map((_,col) => {
-            const x = 150 + (col - row/2) * 34
-            const y = 18 + row * 18
-            return <circle key={`${row}-${col}`} cx={x} cy={y} r="4.6" fill={s} stroke="none" />
-          })
-        ))}
-      </>)
-    case 12: // Probability: the bell curve, plus the dice it starts from
-      return svg(<>
-        <path d="M18,80 C70,80 76,10 150,10 C224,10 230,80 282,80" {...line} />
-        <rect x="24" y="62" width="20" height="20" rx="4" fill="none" stroke={s} strokeWidth="2" />
-        <circle cx="34" cy="72" r="2.2" fill={s} stroke="none" />
-      </>)
-    case 13: // Complex Numbers: the Argand plane and a rotating vector
-      return svg(<>
-        <line x1="20" y1="46" x2="280" y2="46" stroke={s} strokeWidth="1.6" />
-        <line x1="150" y1="8" x2="150" y2="84" stroke={s} strokeWidth="1.6" />
-        <line x1="150" y1="46" x2="212" y2="18" stroke={s} strokeWidth="2.5" strokeLinecap="round" />
-        <polygon points="212,18 200,22 206,30" fill={s} stroke="none" />
-        <path d="M150,46 A40,40 0 0,1 190,20" fill="none" stroke={s} strokeWidth="1.4" strokeDasharray="3 4" />
-      </>)
-    case 14: // Euclidean Geometry: a triangle inscribed in its circumcircle
-      return svg(<>
-        <circle cx="150" cy="46" r="34" {...line} />
-        <polygon points="150,14 184,64 116,64" fill="none" stroke={s} strokeWidth="2.5" strokeLinejoin="round" />
-      </>)
-    case 15: // Number Theory: a number grid with primes ringed (a sieve)
-      return svg(<>
-        {Array.from({length:4}).map((_,r) => Array.from({length:7}).map((_,c) => {
-          const x = 30 + c*36, y = 24 + r*16
-          const idx = r*7+c
-          const isPrime = [1,2,4,6,10,12].includes(idx)
-          return <circle key={`${r}-${c}`} cx={x} cy={y} r={isPrime ? 6.5 : 2.6}
-            fill={isPrime ? "none" : s} stroke={isPrime ? s : "none"} strokeWidth={isPrime ? 2 : 0} />
-        }))}
-      </>)
-    case 16: // Financial Math: compounding growth, marked at each step
-      return svg(<>
-        <path d="M20,80 Q120,78 180,55 Q236,32 280,10" {...line} />
-        {[ [55,80],[130,68],[205,42],[268,15] ].map(([x,y],i) => (
-          <circle key={i} cx={x} cy={y} r={4+i} fill="none" stroke={s} strokeWidth="2" />
-        ))}
-      </>)
-    case 17: // Parametric Equations: a curve traced by a moving point
-      return svg(<>
-        <path d="M16,46 C50,-8 90,100 130,46 C170,-8 210,100 250,46 C270,20 280,10 288,4" {...line} />
-        <circle cx="130" cy="46" r="5" fill={s} stroke="none" />
-      </>)
-    case 18: // Analytic Geometry 3D: three axes, with a cube ghosted in
-      return svg(<>
-        <line x1="150" y1="46" x2="150" y2="10" stroke={s} strokeWidth="2" />
-        <line x1="150" y1="46" x2="248" y2="46" stroke={s} strokeWidth="2" />
-        <line x1="150" y1="46" x2="92" y2="80" stroke={s} strokeWidth="2" />
-        <polygon points="92,80 92,50 150,20 150,46" fill="none" stroke={s} strokeWidth="1.6" />
-        <polygon points="150,46 150,20 208,50 208,76" fill="none" stroke={s} strokeWidth="1.6" />
-      </>)
-    case 19: // Mathematical Proofs: premises chained by logic to a conclusion
-      return svg(<>
-        {[54,132,210].map((x,i) => <circle key={i} cx={x} cy="46" r="16" fill="none" stroke={s} strokeWidth="2.2" />)}
-        <line x1="70" y1="46" x2="116" y2="46" stroke={s} strokeWidth="2" markerEnd="none" />
-        <line x1="148" y1="46" x2="194" y2="46" stroke={s} strokeWidth="2" />
-        <path d="M244,38 L254,50 L272,28" fill="none" stroke={s} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      </>)
-    case 20: // Olympic Mathematics: the podium
-      return svg(<>
-        <rect x="40" y="46" width="54" height="34" fill={s} stroke="none" />
-        <rect x="102" y="20" width="54" height="60" fill={s} stroke="none" />
-        <rect x="164" y="56" width="54" height="24" fill={s} stroke="none" />
-        <circle cx="129" cy="10" r="9" fill="none" stroke={s} strokeWidth="2.4" />
-      </>)
-    case 21: // Derivatives: the tangent line meeting the curve at one point
-      return svg(<>
-        <path d="M20,78 Q90,10 160,42 Q210,64 280,20" {...line} />
-        <line x1="110" y1="80" x2="212" y2="6" stroke={s} strokeWidth="2" />
-        <circle cx="161" cy="43" r="5" fill={s} stroke="none" />
-      </>)
-    case 22: // Integrals: area under the curve, built from thin strips
-      return svg(<>
-        <path d="M20,66 Q120,10 280,50" {...line} />
-        {[50,84,118,152,186,220,254].map((x,i) => {
-          const yTop = 66 - Math.sin((x-20)/300*Math.PI) * 58
-          return <line key={i} x1={x} y1="80" x2={x} y2={yTop} stroke={s} strokeWidth="4" opacity="0.7" />
-        })}
-      </>)
-    default:
-      return null
-  }
-}
+// The twenty-two line drawings moved to moduleMotif.jsx, so the chapter's
+// opening page can draw its own diagram without importing the home page.
+// See the note at the top of that file.
 
 // ── "Up next" engine ─────────────────────────────────────────────────────────
 function latestActivity(s) {
@@ -321,7 +202,13 @@ function latestActivity(s) {
 
 
 
-function pickUpNext(modules) {
+// `recommended` is the chapter list the onboarding answers produce, in the
+// order that track puts them. Something already in progress always wins:
+// a recommendation is for somebody who has not started, and abandoning an
+// open chapter to honour a questionnaire would be the wrong kind of
+// obedient. It only decides WHERE TO BEGIN, which is exactly what the
+// invite promises and what, until now, nothing delivered.
+function pickUpNext(modules, recommended = []) {
   let best = null, bestTime = null
   for (const m of modules) {
     const s = getModuleStats(m.n)
@@ -331,6 +218,11 @@ function pickUpNext(modules) {
     if (!bestTime || t > bestTime) { bestTime = t; best = { mod: m, stats: s } }
   }
   if (best) return { ...best, kind: "continue" }
+  for (const n of recommended) {
+    const m = modules.find(x => x.n === n)
+    if (m && !getModuleStats(m.n).introSeen)
+      return { mod: m, stats: getModuleStats(m.n), kind: "start", fromProfile: true }
+  }
   const next = modules.find(m => !getModuleStats(m.n).introSeen)
   if (next) return { mod: next, stats: getModuleStats(next.n), kind: "start" }
   return { kind: "mastered" }
@@ -341,219 +233,400 @@ function pickUpNext(modules) {
 // tracked skills, at the top of the fold, so the page reads as a training
 // app from the first screen rather than putting anything resembling a
 // dashboard six paragraphs down.
-function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, onStartTraining,
-                            showOnboardingInvite, onAcceptOnboarding, onDismissOnboarding }) {
+// ── Rank ridge ────────────────────────────────────────────────────────────
+// The nine ranks drawn as a rising skyline, filled up to the one you hold.
+// It replaces the giant translucent emoji that used to sit in this card's
+// corner: that watermark was decoration with text running over it, and it
+// said nothing. This says the one thing the card never said anywhere, which
+// is how far the whole run goes. The bar below it measures the distance
+// inside a single step; this measures the step inside the staircase.
+function RankRidge({ idx, total, color, bdr, ink2 }) {
+  const H = 18
+  return (
+    <div style={{ marginTop: "0.7rem" }}>
+      <div aria-hidden="true"
+        style={{ display: "flex", alignItems: "flex-end", gap: 4, height: H }}>
+        {Array.from({ length: total }, (_, i) => {
+          // Heights climb across the row, so the shape itself says the
+          // later ranks are the taller jumps.
+          const h = 4 + Math.round((i / (total - 1)) * (H - 4))
+          const done = i < idx, here = i === idx
+          // Every rank owns a colour already, and the ridge was drawn in one
+          // of them: the colour of wherever you happen to be standing,
+          // repeated nine times at three opacities. It is the nine hues now,
+          // each bar in its own, which makes the staircase a thing worth
+          // looking at and says something the old one could not: the ranks
+          // ahead are not more of this, they are their own colours, and you
+          // can see them coming.
+          //
+          // THAT CLAIM WAS FALSE OF FOUR OF THEM UNTIL THE TABLE WAS FIXED.
+          // Rank 3 and rank 9 were the same hex, rank 2 and rank 8 were one
+          // gold worn twice, and rank 5 and rank 6 were two blues a
+          // deuteranope could not separate at all. The measurement, and the
+          // ladder that came out of it, are in useSkillRating.js; the probe
+          // that holds it is ux/rankhues.mjs.
+          const c = (RANKS[i] && RANKS[i].color) || color
+          return (
+            <div key={i} style={{
+              flex: 1, height: h, borderRadius: 2,
+              background: here ? c : done ? `${c}9e` : `${c}33`,
+              boxShadow: here ? `0 0 0 1.5px ${c}40, 0 2px 8px ${c}55` : "none",
+            }}/>
+          )
+        })}
+      </div>
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem",
+                    letterSpacing: "0.1em", textTransform: "uppercase",
+                    color: ink2, fontWeight: 700, marginTop: "0.45rem" }}>
+        Rank {idx + 1} of {total}
+      </div>
+    </div>
+  )
+}
+
+// THE CARD HAS NOTHING TO PRESS, AND THAT IS THE POINT OF IT.
+// It used to end with the page's main button and, under that, a panel
+// headed "Asking to be seen again" offering six questions that were due.
+// Simone: take the queue out, and the button too, we have the others now.
+// He is right on both. The four doors and the side rail above already send
+// a reader to the chapters, so the button was a third door to the same
+// room; and the card's own first line says "none of this was set by you,
+// it is read off your answers", which a panel asking you to do something
+// flatly contradicts. What is left is one object that does one thing:
+// shows you where you stand. The column it lives in now ends within twenty
+// pixels of the column of text beside it, which is the balance Simone
+// asked for, and it came from taking things out rather than adding any.
+// ── WHAT COMES BACK TODAY ────────────────────────────────────────────────────
+// The one line on this page that is about TIME rather than about standing.
+//
+// Everything else here answers "where am I": the rank, the shape, the open
+// beliefs, the twenty-two doors. None of them answers the question somebody
+// opening Kaus for the fourth Tuesday in a row is actually asking, which is
+// "is there anything I should do today". Without an answer to that, coming
+// back is something the reader has to organise for themselves, and the
+// record quietly rots while they read the chapters they already know.
+//
+// There was a panel on the training card that tried this once and it was
+// removed at Simone's request, rightly: it was a second queue with its own
+// explanation sitting beside two that already existed. This is deliberately
+// not that. It is one row, it says a number and a reason, it opens the same
+// kind of session the belief card opens, and when the diary is empty it is
+// not on the page at all. Nothing on the home page moves when there is
+// nothing due.
+//
+// The queue it counts is reviewSchedule's diary merged with the two older
+// queues, so a reader whose record predates the diary still gets a sensible
+// answer on the first day. See mergeDue in reviewSchedule.js.
+function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
+  let list = []
+  try {
+    const beliefs = dueBeliefs({ includeRechecks: true }).filter(b => beliefExists(b.id))
+    let skills = []
+    try { skills = dueSkills() } catch {}
+    list = mergeDue({ beliefs, skills })
+  } catch { list = [] }
+  if (!list.length) return null
+  const n = list.length
+  const warmT = textSafe(warm, darkMode)
+  const WORDS = ["no", "One", "Two", "Three", "Four", "Five", "Six", "Seven",
+    "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+  const word = (k) => WORDS[k] || String(k)
+  // WHAT IS DUE, NOT JUST HOW MANY. "Five things" is a number nobody can
+  // picture. The two halves of the model have names the rest of the page
+  // already uses, so the line says how many of each: ideas that caught you
+  // before, and skills that have gone quiet.
+  const ideas = list.filter(x => x.kind === "belief").length
+  const rusty = n - ideas
+  const parts = []
+  if (ideas) parts.push(`${word(ideas).toLowerCase()} idea${ideas === 1 ? "" : "s"} that caught you before`)
+  if (rusty) parts.push(`${word(rusty).toLowerCase()} skill${rusty === 1 ? "" : "s"} going quiet`)
+  const what = parts.join(", ")
+  const top = list[0]
+  const late = (top.overdueDays || 0) >= 1
+  return (
+    <motion.div initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.2 }}
+      // THE QUIET VERSION OF THIS ROW DID NOT WORK. A hairline, a small
+      // label and a pill, in a column that already holds the training
+      // card: Simone, on seeing it, "esteticamente e davvero brutto, devi
+      // darci colore e renderlo piu importante e di valore altrimenti non
+      // lo leggera o capira nessuno". It is the one thing on this page
+      // with a date on it, so it is now built like the cards around it: a
+      // coloured edge along the top, its own tinted paper, the count as a
+      // figure rather than as a word in a sentence, and one filled button
+      // across the foot.
+      style={{ position:"relative", overflow:"hidden", width:"100%", boxSizing:"border-box",
+               background: darkMode ? `${warm}1f` : `${warm}14`,
+               border:`1px solid ${warm}${darkMode ? "4d" : "3d"}`, borderRadius:16,
+               padding:"1.15rem 1.15rem 1.2rem",
+               boxShadow:`0 4px 18px ${warm}1f` }}>
+      <div aria-hidden="true" style={{ position:"absolute", top:0, left:0, right:0, height:4,
+                                       background:warm }}/>
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem",
+                    letterSpacing:"0.2em", textTransform:"uppercase",
+                    color:warmT, fontWeight:800, marginBottom:"0.7rem" }}>
+        Back today
+      </div>
+      <div style={{ display:"flex", alignItems:"baseline", gap:"0.6rem", flexWrap:"wrap" }}>
+        <div style={{ fontFamily:"'Fraunces',serif", fontSize:"2.6rem", fontWeight:800,
+                      color:warmT, lineHeight:1, letterSpacing:"-0.02em" }}>{n}</div>
+        <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.3rem", fontWeight:700,
+                      color:ink, lineHeight:1.25, minWidth:0, flex:"1 1 140px" }}>
+          {n === 1 ? "thing worth meeting again" : "things worth meeting again"}
+        </div>
+      </div>
+      <div style={{ fontSize:"0.95rem", color:ink2, lineHeight:1.5, marginTop:"0.5rem" }}>
+        {what}
+        {late ? `, the oldest waiting ${top.overdueDays} day${top.overdueDays === 1 ? "" : "s"}` : ""}.
+      </div>
+      <button onClick={onStart} disabled={busy}
+        aria-label={`Answer six questions on the ${n} ${n === 1 ? "thing" : "things"} due today`}
+        // whiteOn() deepens the FILL until white type clears on it. It is
+        // not a text colour: painting the label with it puts the accent on
+        // the accent, which is how the first draft of this came out
+        // unreadable.
+        style={{ width:"100%", marginTop:"1rem", minHeight:48, borderRadius:999,
+                 border:"none", background: busy ? `${warm}33` : whiteOn(warm),
+                 color: busy ? warmT : "#fff", cursor: busy ? "default" : "pointer",
+                 fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:800,
+                 letterSpacing:"0.12em", textTransform:"uppercase",
+                 display:"flex", alignItems:"center", justifyContent:"center", gap:"0.5rem" }}>
+        {busy ? "Getting them" : <>Six questions <span aria-hidden="true">→</span></>}
+      </button>
+    </motion.div>
+  )
+}
+
+function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode }) {
   // An accent used as TEXT needs more separation from the paper than the
   // same accent used as a fill. textSafe() returns it untouched when it
   // already clears 4.5:1 and deepens it only when it does not.
-  const warmT = textSafe(warm, darkMode), sandT = textSafe(sand, darkMode)
   const { rank, next, pct, into, span } = getRankProgress()
+  const rankT = textSafe(rank.color, darkMode)
+  const warmT = textSafe(warm, darkMode)
+  const idx = RANKS.findIndex(r => r.name === rank.name)
   const prog = getProgress()
+  // ── THE RUN OF DAYS, COUNTED FROM THE DIARY ──────────────────────────────
+  // There were two streaks in this app and the one on screen was the weaker
+  // of them. useProgress keeps a number it only ever increments, written
+  // forward on an active day, and a number that is only incremented cannot be
+  // checked against anything: if it is wrong there is no way to find out. The
+  // diary holds the days themselves, so the run can be counted backwards from
+  // today and read twice to see whether it agrees with itself. It also counts
+  // the right days: reading slides keeps it alive, where the stored one is
+  // only touched when a practice run is scored.
+  //
+  // The cost of the change, stated plainly: a reader's displayed run restarts
+  // at the day the diary began, because the diary cannot know about days it
+  // was not there for, and inventing them would be the one thing a training
+  // record must never do. Nothing now reads prog.streak.
+  const dayStreak = (() => { try { return streakFrom() } catch { return 0 } })()
   // The count of skills being watched, not the overall rating: the mind card
   // below already shows that number at the centre of the shape it is the
   // average of, so printing it here too would be one fact stated twice.
   const skillCount = Object.keys(getAllSkills()).length
+  // Zero skills means zero evidence, and a rating with no evidence behind it
+  // is not a measurement, it is a starting value. The band begins at 900 and
+  // every account begins at 1000, so a reader who has answered nothing was
+  // being shown a bar two thirds of the way to the second rank. The number
+  // was not wrong; calling it progress was. Until the first skill is rated
+  // the bar reads empty and says why.
+  const rated = skillCount > 0
+  const away = next ? Math.max(0, span - into) : 0
   return (
     <motion.div initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.15 }}
       style={{ position:"relative", overflow:"hidden",
-               background: darkMode
-                 ? `linear-gradient(160deg, ${rank.color}22, ${card} 65%)`
-                 : `linear-gradient(160deg, ${rank.color}16, ${card} 65%)`,
-               border:`1.5px solid ${rank.color}38`, borderRadius:20, padding:"1.5rem 1.6rem",
-               width:"100%", maxWidth:340, boxShadow:`0 14px 38px ${rank.color}26` }}>
-      {/* Large faint watermark of the current rank's own icon, decorative
-          and aria-hidden. The same oversized-glyph trick used on the
-          about note (the translucent quote mark), so this card picks up
-          some of the scenic quality of the hero text beside it instead of
-          reading as a flat stats widget. */}
-      <div aria-hidden="true" style={{ position:"absolute", top:"-1.4rem", right:"-0.6rem",
-                    fontSize:"7rem", lineHeight:1, opacity:darkMode?0.09:0.07,
-                    pointerEvents:"none", userSelect:"none" }}>
-        {rank.icon}
-      </div>
+               // Flat, not a wash. A gradient from the rank colour into the
+               // paper puts every row of this card on a slightly different
+               // background, which is why the top of it always read as
+               // slightly dirty. The colour now arrives as one edge.
+               background: card,
+               border:`1.5px solid ${rank.color}38`, borderRadius:20,
+               padding:"1.5rem 1.6rem", width:"100%", maxWidth:560,
+               boxShadow:`0 14px 38px ${rank.color}22` }}>
+      {/* The card's identity, as an edge rather than a tint. */}
+      {/* A FLAT BAR ACROSS A 20px CORNER IS A SMUDGE. It was 4px of solid
+          rank colour, square-ended, clipped by the card's radius, so each
+          end came to a tapering wedge that read as a line slipped out from
+          under the card rather than as the card's own edge. At rank one the
+          colour is a grey, which made the whole top of the card look dirty.
+          Same device, following the corner it sits in, and fading out. */}
+      <div aria-hidden="true" style={{ position:"absolute", top:0, left:0, right:0, height:3,
+                    borderRadius:"20px 20px 0 0",
+                    background:`linear-gradient(90deg, ${rank.color}, ${rank.color}22)` }}/>
 
-      {/* Three named zones with a rule between them, each answering one
-          question: who you are right now (rank), how far to the next one
-          (progress, with its own labelled row rather than a grey caption),
-          and what you have going (streak and skills tracked, in two
-          different colours). An undivided stack of title, explainer, badge,
-          bar, caption, tiles and button says nothing about where one thing
-          ends and the next begins. */}
+      {/* Four zones, in the order a reader needs them: what this card is,
+          who you are now, how far the next rank is, and what you have
+          going. Then the one thing you can actually do. */}
       <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"0.88rem",
-                    letterSpacing:"0.18em", textTransform:"uppercase", color:rank.color,
+                    letterSpacing:"0.18em", textTransform:"uppercase", color:rankT,
                     fontWeight:800, marginBottom:"0.5rem" }}>
         Your training card
       </div>
-      {/* One line saying what this card is. A rank badge with two numbers
-          under it explains nothing on its own. */}
-      <div style={{ position:"relative", fontSize:"1.08rem", color:ink2, lineHeight:1.55,
-                    marginBottom:"1.15rem" }}>
-        {/* Names the three things actually on the card: the rank, the
-            streak, and the count of tracked skills. */}
-        Your rank, your streak, and how many skills Kaus is keeping a number on.{" "}
-        <strong style={{ color:ink }}>None of it is anything you set yourself.</strong>
+      {/* One line, and it says what the card is FOR rather than listing
+          what is printed on it. The reader can see what is printed on it. */}
+      <div style={{ position:"relative", fontSize:"1.06rem", color:ink2, lineHeight:1.5,
+                    marginBottom:"1.2rem" }}>
+        None of this was set by you.{" "}
+        <strong style={{ color:ink }}>It is read off your answers.</strong>
       </div>
 
-      {/* Zone 1: who you are right now. */}
-      <div style={{ position:"relative", display:"flex", alignItems:"center", gap:"0.95rem",
-                    marginBottom:"1rem" }}>
+      {/* Zone 1: who you are right now, and where that sits in the whole run. */}
+      <div style={{ position:"relative", display:"flex", alignItems:"center", gap:"0.95rem" }}>
         <div style={{ position:"relative", width:62, height:62, flexShrink:0 }}>
           <motion.div aria-hidden="true"
             animate={{ scale:[1, 1.16, 1], opacity:[0.5, 0, 0.5] }}
             transition={{ duration:2.6, repeat:Infinity, ease:"easeInOut" }}
             style={{ position:"absolute", inset:0, borderRadius:"50%",
                      border:`1.5px solid ${rank.color}` }}/>
-          <div style={{ width:62, height:62, borderRadius:"50%", background:`${rank.color}1c`,
+          {/* How far into this rank you are, drawn as a ring round the
+              badge. The card already carried the number twice, as a bar and
+              as a count of points, and the badge itself said nothing at all
+              beyond which rank you hold. One conic sweep turns it into the
+              most colourful object on the card and the most informative. */}
+          <div aria-hidden="true" style={{ position:"absolute", inset:-5, borderRadius:"50%",
+                        background:`conic-gradient(from -90deg, ${rank.color} ${rated ? pct : 0}%, ${rank.color}1f 0)`,
+                        WebkitMask:"radial-gradient(circle, transparent 60%, #000 61%)",
+                        mask:"radial-gradient(circle, transparent 60%, #000 61%)" }}/>
+          <div style={{ position:"relative", width:62, height:62, borderRadius:"50%",
+                        background:`${rank.color}1c`,
                         border:`1.5px solid ${rank.color}45`, display:"flex", alignItems:"center",
-                        justifyContent:"center", fontSize:"1.9rem", lineHeight:1 }}>
+                        justifyContent:"center", fontSize:"1.9rem", lineHeight:1,
+                        boxShadow:`inset 0 0 14px ${rank.color}1f` }}>
             {rank.icon}
           </div>
         </div>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", letterSpacing:"0.14em",
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.14em",
                         textTransform:"uppercase", color:ink2, fontWeight:700,
                         marginBottom:"0.15rem" }}>
             Current rank
           </div>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.6rem", fontWeight:700, color:ink,
-                        lineHeight:1.15, letterSpacing:"-0.01em" }}>
+          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.55rem", fontWeight:700, color:ink,
+                        lineHeight:1.12, letterSpacing:"-0.01em" }}>
             {rank.name}
+          </div>
+          {/* The blurb belongs to the name, so it sits under the name. On
+              its own line across the card it described nothing in
+              particular, and a reader could not tell whether it was the
+              rank they hold or the one they are heading for. */}
+          <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"0.98rem",
+                        color:ink2, lineHeight:1.35, marginTop:"0.22rem" }}>
+            {rank.blurb}
           </div>
         </div>
       </div>
-      <div style={{ position:"relative", fontFamily:"'Fraunces',serif", fontStyle:"italic",
-                    fontSize:"1.04rem", color:ink2, lineHeight:1.45, marginBottom:"1.1rem" }}>
-        {rank.blurb}
-      </div>
+      <RankRidge idx={Math.max(0, idx)} total={RANKS.length} color={rank.color}
+                 bdr={bdr} ink2={ink2}/>
 
-      {/* Zone 2: how far to the next rank. The bar arrives already labelled
-          on both ends, so the number underneath reads as a gauge rather
-          than as a loose grey sentence. */}
+      {/* Zone 2: how far the next rank is. The bar arrives labelled on both
+          ends and carries exactly one number underneath, because the bar is
+          already the percentage and printing it again beside the bar was
+          the same fact twice. */}
       {next ? (
-        <div style={{ position:"relative", padding:"0.85rem 0.9rem", borderRadius:14,
+        <div style={{ position:"relative", padding:"0.9rem 0.95rem", borderRadius:14,
                       border:`1.5px solid ${rank.color}3d`, background:`${rank.color}0d`,
-                      marginBottom:"0.9rem" }}>
+                      marginTop:"1.1rem", marginBottom:"1rem" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline",
-                        gap:"0.6rem", marginBottom:"0.5rem" }}>
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.76rem", letterSpacing:"0.12em",
+                        gap:"0.6rem", marginBottom:"0.55rem" }}>
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.12em",
                            textTransform:"uppercase", color:ink2, fontWeight:700 }}>
               Next rank
             </span>
+            {/* In the NEXT rank's colour, not this one's. The line names
+                the rank you are climbing towards, and the bar under it ends
+                in that same hue, so the two agree about where it goes. */}
             <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.08rem", fontWeight:700,
-                           color:rank.color, lineHeight:1.1 }}>
+                           color:textSafe(next.color, darkMode), lineHeight:1.1 }}>
               {next.name}
             </span>
           </div>
           <div style={{ height:9, background:bdr, borderRadius:5, overflow:"hidden" }}>
-            <motion.div initial={{ width:0 }} animate={{ width:`${pct}%` }}
+            <motion.div initial={{ width:0 }} animate={{ width:`${rated ? pct : 0}%` }}
               transition={{ duration:0.9, ease:"easeOut", delay:0.5 }}
               style={{ height:"100%", borderRadius:5,
-                       background:`linear-gradient(90deg, ${rank.color}8c, ${rank.color})` }}/>
+                       background:`linear-gradient(90deg, ${rank.color}, ${next.color})` }}/>
           </div>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline",
-                        fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", color:ink2,
-                        marginTop:"0.45rem" }}>
-            <span><strong style={{ color:ink }}>{into}</strong> of {span} points</span>
-            <span style={{ color:rank.color, fontWeight:800 }}>{pct}%</span>
-          </div>
+          {rated ? (
+            <>
+              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", color:ink2,
+                            marginTop:"0.5rem", lineHeight:1.3 }}>
+                <strong style={{ color:ink, fontSize:"1.05rem" }}>{away}</strong> rating points away
+              </div>
+              {/* The card named a unit nobody had been told the meaning of.
+                  One line, and it is a chain rather than a rule: answering
+                  moves the number, how hard the question was decides how
+                  far, so the way up is harder questions and not more of
+                  the same ones. */}
+              <div style={{ fontSize:"0.92rem", color:ink2, lineHeight:1.42, marginTop:"0.5rem",
+                            paddingTop:"0.5rem", borderTop:`1px solid ${rank.color}2e` }}>
+                Every answer moves it. Harder questions move it further.
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize:"0.92rem", color:ink2, lineHeight:1.42, marginTop:"0.55rem" }}>
+              <strong style={{ color:ink }}>Not rated yet.</strong>{" "}
+              The first question you answer puts a number here.
+            </div>
+          )}
         </div>
       ) : (
         <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
-                      color:rank.color, fontWeight:700, marginBottom:"0.9rem" }}>
+                      color:rankT, fontWeight:700, marginTop:"1.1rem", marginBottom:"1rem" }}>
           Highest rank reached
         </div>
       )}
 
       {/* Zone 3: what you have going. Two stats in two colours; identical
           grey twins read as one thing split in half rather than as two
-          different facts. */}
+          different facts. The emoji that used to sit above each number are
+          gone: they cost a line of height each, the labels had to wrap
+          around them, and the card already carries one emoji that means
+          something, which is the rank's own. */}
+      {/* Two counters that both read nought are not a record, they are a
+          scoreboard for a match that has not started. They arrive with the
+          first answer, like everything else on this card. */}
+      {(dayStreak > 0 || skillCount > 0) && (
       <div style={{ position:"relative", display:"flex", gap:"0.7rem" }}>
         {[
-          { icon:"🔥", col:warm, val: prog.streak || 0, label:"days in a row",
-            pulse: prog.streak >= 3 },
-          { icon:"🧠", col:sand, val: skillCount, label:"skills tracked", pulse:false },
-        ].map(({ icon, col, val, label, pulse }) => (
-          <div key={label} style={{ flex:1, minWidth:0, borderRadius:14, textAlign:"center",
-                                    border:`1.5px solid ${col}45`, background:`${col}12`,
-                                    padding:"0.8rem 0.6rem 0.85rem" }}>
-            <motion.div
-              animate={pulse ? { scale:[1,1.14,1] } : {}}
-              transition={{ duration:1.6, repeat:Infinity, ease:"easeInOut" }}
-              style={{ fontSize:"1.35rem", lineHeight:1 }}>{icon}</motion.div>
-            <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.75rem", fontWeight:800,
-                          color:col, marginTop:"0.3rem", lineHeight:1.05 }}>
+          // "1 days in a row" is not English, and one is the number this
+          // tile shows on the day anybody first sees it.
+          { key:"streak", col:warm, val: dayStreak,
+            label: dayStreak === 1 ? "day in a row" : "days in a row",
+            pulse: dayStreak >= 3 },
+          { key:"skills", col:sand, val: skillCount, label:"skills rated", pulse:false },
+        ].map(({ key, col, val, label, pulse }) => (
+          <div key={key} style={{ position:"relative", flex:1, minWidth:0, borderRadius:14,
+                                  textAlign:"center", border:`1.5px solid ${col}45`,
+                                  background:`${col}12`, padding:"0.75rem 0.5rem 0.8rem" }}>
+            {/* The streak's liveliness used to be a bouncing flame. It is
+                now the tile itself breathing, which costs no height. */}
+            {pulse && (
+              <motion.div aria-hidden="true"
+                animate={{ opacity:[0, 0.5, 0] }}
+                transition={{ duration:2.4, repeat:Infinity, ease:"easeInOut" }}
+                style={{ position:"absolute", inset:-1.5, borderRadius:14,
+                         border:`1.5px solid ${col}`, pointerEvents:"none" }}/>
+            )}
+            <div style={{ position:"relative", fontFamily:"'Fraunces',serif", fontSize:"2rem",
+                          fontWeight:800, color:textSafe(col, darkMode), lineHeight:1.02 }}>
               {val}
             </div>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", color:ink2,
-                          letterSpacing:"0.05em", textTransform:"uppercase", marginTop:"0.25rem",
-                          lineHeight:1.3 }}>
+            <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"0.8rem",
+                          color:ink2, letterSpacing:"0.04em", textTransform:"uppercase",
+                          marginTop:"0.3rem", lineHeight:1.3 }}>
               {label}
             </div>
           </div>
         ))}
       </div>
-
-      {onStartTraining && (
-        <motion.button whileHover={{ y:-2, scale:1.02, boxShadow:`0 14px 32px ${warm}5e` }}
-          whileTap={{ scale:0.98 }} onClick={onStartTraining}
-          style={{ position:"relative", overflow:"hidden", width:"100%", marginTop:"1.1rem",
-                   display:"flex", alignItems:"center", gap:"0.75rem", textAlign:"left",
-                   background:`linear-gradient(135deg, ${warm}, ${warm}cc)`,
-                   border:`1.5px solid ${warm}`, borderRadius:14, padding:"0.9rem 1.1rem",
-                   color:"#fff", fontFamily:"inherit", cursor:"pointer",
-                   boxShadow:`0 10px 24px ${warm}45` }}>
-          <motion.span aria-hidden="true"
-            animate={{ x:["-130%","230%"] }}
-            transition={{ duration:2.8, repeat:Infinity, repeatDelay:2.6, ease:"easeInOut" }}
-            style={{ position:"absolute", top:0, bottom:0, width:"45%",
-                     background:"linear-gradient(100deg, transparent, rgba(255,255,255,0.3), transparent)",
-                     pointerEvents:"none" }}/>
-          <span style={{ width:38, height:38, flexShrink:0, borderRadius:12, position:"relative",
-                         background:"rgba(255,255,255,0.22)",
-                         border:"1.5px solid rgba(255,255,255,0.45)",
-                         display:"flex", alignItems:"center", justifyContent:"center",
-                         fontSize:"1.2rem", lineHeight:1 }}>
-            🏋️
-          </span>
-          <span style={{ position:"relative", minWidth:0 }}>
-            <span style={{ display:"block", fontSize:"1.15rem", fontWeight:800, lineHeight:1.15 }}>
-              Start your training →
-            </span>
-            <span style={{ display:"block", fontFamily:"'DM Mono',monospace", fontSize:"0.8rem",
-                           lineHeight:1.35, marginTop:"0.15rem", color:"rgba(255,255,255,0.86)" }}>
-              Straight to the chapters
-            </span>
-          </span>
-        </motion.button>
       )}
 
-      {/* Optional, low-pressure invite to the onboarding questions. A new
-          visitor sees this card and the rest of Home first, rather than
-          being made to answer questions before either. "Not now" remembers
-          the choice through dismissOnboardingPrompt in useProgress instead
-          of asking again on every visit. */}
-      {showOnboardingInvite && onAcceptOnboarding && (
-        <div style={{ position:"relative", marginTop:"0.9rem", borderTop:`1px dashed ${bdr}`,
-                      paddingTop:"0.85rem", textAlign:"center" }}>
-          <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"1.05rem",
-                        color:ink2, lineHeight:1.45, marginBottom:"0.6rem" }}>
-            Three quick questions and Kaus picks your starting chapters for you.
-          </div>
-          <div style={{ display:"flex", gap:"0.9rem", justifyContent:"center", alignItems:"center" }}>
-            <button onClick={onAcceptOnboarding}
-              style={{ background:"none", border:"none", color:warmT, fontWeight:700,
-                       fontSize:"1rem", cursor:"pointer", fontFamily:"inherit" }}>
-              Answer them →
-            </button>
-            <button onClick={onDismissOnboarding}
-              style={{ background:"none", border:"none", color:ink2, fontSize:"0.95rem",
-                       cursor:"pointer", textDecoration:"underline", textUnderlineOffset:"3px",
-                       fontFamily:"inherit" }}>
-              Not now
-            </button>
-          </div>
-        </div>
-      )}
+      {/* The invite to the three questions used to live here, under the
+          one button on this card. It is gone to the top of the chapter
+          grid, where somebody is actually looking at twenty-two chapters
+          and wondering which one is theirs. Two requests in a card whose
+          job is to start a session was one too many, and it is also what
+          kept the account offer from ever having a place to stand. */}
     </motion.div>
   )
 }
@@ -563,180 +636,196 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, onStartT
 // hurdle course where every hurdle is a mathematical symbol. Inline SVG
 // plus framer motion, no external assets, built as plain coordinate arrays
 // so the jumps land exactly on each hurdle and the "cleared" ring pulses in
-// step. Runner and rings share the SAME keyframe and `times` arrays, so
-// nothing can drift out of sync with anything else.
+// step. Runner, bars, symbols and rings all share the SAME keyframe and
+// `times` arrays, so nothing can drift out of sync with anything else.
 //
-// Three things the lap says, and each one is a claim Kaus also makes in
-// words elsewhere:
+// What the lap says, and each one is a claim Kaus also makes in words
+// elsewhere:
 //
-//   1. THE COURSE RISES. The four hurdles are not the same height. They
-//      climb from 28 to 50, so the jump at the end is not the jump at the
-//      start. That is the rating, drawn.
-//   2. ONE IS CLIPPED. At the third hurdle the brain comes up short, hits
-//      the bar, is knocked back, sits on the floor for a beat, takes it
+//   1. WHAT YOU CLEAR BECOMES WHAT YOU STAND ON. A cleared hurdle does not
+//      vanish and it does not fly up onto a trophy shelf. The bar tips
+//      forward about its own right foot and lies flat as the surface of a
+//      step, and the runner lands on it. By the flag the lane is a
+//      staircase built out of the four things that were in the way, and
+//      the runner is standing on top of it. A symbol parked on a rail is
+//      inert: it says "collected". A step under the feet is load-bearing:
+//      the fourth jump is only possible because the first three are
+//      underneath it. That is the same claim the Sequences coach makes in
+//      words, that a step cannot exist until the one under it does.
+//   2. THE COURSE RISES. Each hurdle stands one step higher than the last,
+//      so the fourth jump starts from ground the first three built. The
+//      staircase carries that on its own, which is why the bars themselves
+//      only climb gently: two things encoding one idea is one too many.
+//   3. ONE IS CLIPPED. At the third hurdle the brain comes up short, knocks
+//      the bar, is thrown back, sits on the step below for a beat, takes it
 //      again from further out with a deeper crouch, and clears it higher
 //      than any of the others. The failed attempt is the most interesting
 //      thing in the lap rather than an interruption of it.
-//   3. WHAT IS CLEARED IS KEPT. Each symbol lifts off its own crossbar the
-//      moment it is cleared and rises to a shelf along the top, where it
-//      stays for the rest of the lap, leaving the hurdle bare. By the flag
-//      the empty sky has become the four symbols, and they pulse together
-//      at the crossing, so the lap closes on the collection and not on the
-//      flag.
-function buildRunPath(hurdles, trackStart, trackEnd, groundY, gap, missIndex) {
+
+const TRACK_START = 16, TRACK_END = 326, GAP = 22, FLAG_X = 360
+const MISS_INDEX = 2
+// The runner stands ON the ground line rather than straddling it, so he
+// never sits inside the stone of his own step.
+const LIFT = 17
+
+// Four hurdles, climbing gently. The staircase now carries most of the
+// "it gets harder" meaning, so the bars themselves no longer have to climb
+// steeply: two things encoding one idea is one thing too many.
+const HURDLES = [
+  { x:58,  symbol:"√", height:30, rise:22 },
+  { x:132, symbol:"Σ", height:36, rise:25 },
+  { x:206, symbol:"π", height:42, rise:28 },
+  { x:280, symbol:"∞", height:48, rise:31 },
+]
+const G0 = 176                       // the ground before anything is cleared
+// ground[i] is the surface hurdle i stands on; ground[i+1] is the step its
+// own bar becomes, and therefore what the runner lands on.
+const GROUND = HURDLES.reduce((a, h) => [...a, a[a.length - 1] - h.rise], [G0])
+const STEP_X0 = HURDLES.map(h => h.x + 18)
+const STEP_X1 = HURDLES.map((h, i) => i < HURDLES.length - 1 ? HURDLES[i + 1].x + 18 : FLAG_X)
+const LANE_X0 = TRACK_START - 4
+const TOP_G = GROUND[GROUND.length - 1]
+const BASE_Y = G0 + 10               // where the stone of the staircase ends
+
+
+// The ground directly under any x, which is what the shadow rides on and
+// what the lane is drawn along.
+function groundAt(x) {
+  for (let i = HURDLES.length - 1; i >= 0; i--) if (x >= STEP_X0[i]) return GROUND[i + 1]
+  return G0
+}
+
+// The lane is a staircase, so "how much is behind the runner" is a length
+// along a polyline and not a fraction of the width. Measured properly, or
+// the fill drifts ahead of the runner at every riser.
+const LANE_PTS = (() => {
+  const p = [[LANE_X0, G0]]
+  HURDLES.forEach((h, i) => { p.push([STEP_X0[i], GROUND[i]], [STEP_X0[i], GROUND[i + 1]]) })
+  p.push([STEP_X1[HURDLES.length - 1], TOP_G])
+  return p
+})()
+const LANE_D = LANE_PTS.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ")
+const LANE_SEG = LANE_PTS.slice(1).map(([x, y], i) => {
+  const [px, py] = LANE_PTS[i]
+  return Math.hypot(x - px, y - py)
+})
+const LANE_TOTAL = LANE_SEG.reduce((a, b) => a + b, 0)
+function lenAt(x) {
+  let acc = 0
+  for (let i = 1; i < LANE_PTS.length; i++) {
+    const [px] = LANE_PTS[i - 1], [cx] = LANE_PTS[i]
+    if (cx === px) { if (x >= cx) acc += LANE_SEG[i - 1]; continue }   // a riser
+    if (x <= px) break
+    acc += LANE_SEG[i - 1] * Math.min(1, (x - px) / (cx - px))
+    if (x < cx) break
+  }
+  return Math.min(1, Math.max(0, acc / LANE_TOTAL))
+}
+
+function buildRunPath() {
   const xs = [], ys = [], rotate = [], scaleX = [], scaleY = [], weight = []
-  // Effort is the through-line of the lap rather than one event at the
-  // third hurdle, written into the numbers rather than into more things on
-  // the screen. Two quantities do all of it, both read off the hurdle's own
-  // height: the CROUCH deepens and lasts longer the taller the bar, so the
-  // gathering before an expensive jump is visibly longer; the LANDING holds
-  // longer after a tall one, because the beat is needed. `grow` is the
-  // picture in one number: the runner is 16% bigger at the flag than at the
-  // line, and the only thing that made it bigger is what it cleared. The
-  // course rises and so does the runner.
   let grow = 1
-  const push = (x, y, r, sx, sy, w) => {
-    xs.push(x); ys.push(y); rotate.push(r)
+  const push = (x, g, r, sx, sy, w) => {
+    xs.push(x); ys.push(g - LIFT); rotate.push(r)
     scaleX.push(sx * grow); scaleY.push(sy * grow); weight.push(w)
   }
-  // A forward-only lap. These two held keyframes, one at the start line and
-  // one at the flag, are where the loop happens: the runner fades in on the
-  // first and out on the second, so a lap never restarts in the middle of a
-  // sprint.
-  push(trackStart, groundY, 0, 1, 1, 0)
-  push(trackStart, groundY, 0, 1, 1, 0.45)
+  push(TRACK_START, G0, 0, 1, 1, 0)
+  push(TRACK_START, G0, 0, 1, 1, 0.45)
   const clearIdx = [], takeoffIdx = []
-  let missAt = null, recoverAt = null
-  hurdles.forEach((h, i) => {
-    // 0 at the shortest hurdle, 1 at the tallest: everything about how much
-    // this jump costs is scaled by it.
-    const cost = Math.min(1, Math.max(0, (h.height - 28) / 22))
-    // Clearance is measured from THIS hurdle's own bar, so a taller hurdle
-    // genuinely demands a higher jump rather than being flown over by a
-    // trajectory that was already high enough for all of them.
-    const apexY = groundY - h.height - 22
-    // A neutral running frame between every jump. Without it the runner
-    // eases straight from the landing squash into the next crouch and
-    // spends the whole lap flattened, which reads as a brain being dragged
-    // rather than a brain running.
-    push(h.x - gap - 24, groundY - 2, 0, 1, 1, 0.62 - cost * 0.14)
-    const crouchY = 0.90 - cost * 0.07          // lower over the knees
-    const crouchW = 0.42 + cost * 0.30          // and there for longer
-    const lean    = -(17 + cost * 7)            // leaning further into it
-    const landW   = 0.42 + cost * 0.26          // and needing the beat after
-    if (i === missIndex) {
-      push(h.x - gap,      groundY,                 -8,  1.10, crouchY, crouchW)
-      push(h.x - 6,        groundY - h.height + 8,  -10, 0.98, 1.02,    0.62)  // short: into the bar
+  let missAt = null
+  HURDLES.forEach((h, i) => {
+    const gB = GROUND[i], gA = GROUND[i + 1]
+    const cost = Math.min(1, Math.max(0, (h.height - 30) / 18))
+    const apexG = gB - h.height - 8
+    push(h.x - GAP - 24, gB - 2, 0, 1, 1, 0.62 - cost * 0.14)
+    const crouchY = 0.90 - cost * 0.07
+    const crouchW = 0.42 + cost * 0.30
+    const lean    = -(17 + cost * 7)
+    const landW   = 0.42 + cost * 0.26
+    if (i === MISS_INDEX) {
+      push(h.x - GAP,      gB,                   -8,  1.10, crouchY, crouchW)
+      push(h.x - 14,       gB - h.height + 7,    -10, 0.98, 1.02,    0.62)
       missAt = xs.length - 1
-      push(h.x - gap - 16, groundY,                  30, 1.18, 0.82,    0.40)  // knocked back
-      push(h.x - gap - 16, groundY,                  0,  1.00, 1.00,    0.95)  // a beat on the floor
+      push(h.x - GAP - 16, gB,                    30, 1.18, 0.82,    0.40)
+      push(h.x - GAP - 16, gB,                    0,  1.00, 1.00,    0.95)
       takeoffIdx.push(xs.length)
-      push(h.x - gap - 2,  groundY,                 -12, 1.18, crouchY - 0.05, crouchW + 0.12)
-      push(h.x,            apexY - 12,          lean - 6, 0.90, 1.14,   0.95)  // higher than any other
-      clearIdx.push(xs.length - 1); recoverAt = xs.length - 1
-      grow += 0.04
-      push(h.x + gap,      groundY,                  6,  1.14, 0.86,    landW)
-    } else {
-      takeoffIdx.push(xs.length)
-      push(h.x - gap, groundY, -8,   1.10, crouchY, crouchW)
-      push(h.x,       apexY,   lean, 0.92, 1.12,    0.90)
+      push(h.x - GAP - 2,  gB,                   -12, 1.18, crouchY - 0.05, crouchW + 0.12)
+      push(h.x,            apexG - 10,       lean - 6, 0.90, 1.14,   0.95)
       clearIdx.push(xs.length - 1)
       grow += 0.04
-      push(h.x + gap, groundY, 6,    1.14, 0.86,    landW)
+      push(h.x + GAP,      gA,                     6,  1.14, 0.86,   landW)
+    } else {
+      takeoffIdx.push(xs.length)
+      push(h.x - GAP, gB,     -8,   1.10, crouchY, crouchW)
+      push(h.x,       apexG,  lean, 0.92, 1.12,    0.90)
+      clearIdx.push(xs.length - 1)
+      grow += 0.04
+      push(h.x + GAP, gA,      6,   1.14, 0.86,    landW)
     }
-    push(h.x + gap + 18, groundY - 2, 0, 1, 1, 0.40 + cost * 0.22)
+    push(h.x + GAP + 18, gA - 2, 0, 1, 1, 0.40 + cost * 0.22)
   })
-  push(trackEnd, groundY, 0, 1, 1, 1.05)
-  push(trackEnd, groundY, 0, 1, 1, 0.55)
-  // Weighted `times` rather than one frame per equal slice: the beat on the
-  // floor after the clip has to LAST, or the recovery reads as a stumble in
-  // the rendering rather than as a decision to go again.
+  // A real pause at the top: the finished staircase is the point of the
+  // whole lap, so it is held long enough to be read before it resets.
+  push(TRACK_END, TOP_G, 0, 1, 1, 0.75)
+  push(TRACK_END, TOP_G, 0, 1, 1, 0.45)
+  push(TRACK_END, TOP_G, 0, 1, 1, 2.0)
+  push(TRACK_END, TOP_G, 0, 1, 1, 0.5)
   const total = weight.reduce((a, b) => a + b, 0)
   let acc = 0
   const times = weight.map(w => { acc += w; return Math.min(1, acc / total) })
-  return { xs, ys, rotate, scaleX, scaleY, times, clearIdx, takeoffIdx, missAt, recoverAt }
+  return { xs, ys, rotate, scaleX, scaleY, times, clearIdx, takeoffIdx, missAt }
 }
-
-const TRACK_START = 18, TRACK_END = 362, GROUND_Y = 134, GAP = 22
-const SHELF_Y = 26          // where a cleared symbol goes to live
-const MISS_INDEX = 2        // the hurdle not cleared first time
-const HURDLES = [
-  { x:68,  symbol:"√", height:28 },
-  { x:152, symbol:"Σ", height:36 },
-  { x:236, symbol:"π", height:44 },
-  { x:320, symbol:"∞", height:50 },
-]
-
-// Legend naming what each piece of the illustration stands for, set in real
-// readable prose (Fraunces, not a monospace micro-caption) so each line
-// lands as an idea rather than a decorative label. A legend has one job:
-// point at a thing in the picture and say what it stands for, so each row
-// is a named thing plus what it means, and the three meanings are three
-// different ideas rather than one idea and two echoes of the card's own
-// title and caption. The middle one carries the argument the project rests
-// on: the hurdle is not the obstacle to the training, it IS the training.
-// The picture draws the same three claims, the clip at the third hurdle and
-// the shelf filling up along the top among them.
-const LEGEND = [
-  { icon:"🧠", term:"You",        label:"Not watching. Running.",              accent:"warm" },
-  { icon:"√",  term:"A hurdle",   label:"Not in the way of the work. It is the work.", accent:"sage" },
-  { icon:"🏁", term:"The flag",   label:"What you clear stays cleared.",       accent:"sand" },
-]
 
 function HurdleTrack({ ink, ink2, bdr, card, warm, sage, sand, darkMode }) {
   const warmT = textSafe(warm, darkMode)
-  const { xs, ys, rotate, scaleX, scaleY, times, clearIdx, takeoffIdx, missAt, recoverAt } =
-    buildRunPath(HURDLES, TRACK_START, TRACK_END, GROUND_Y, GAP, MISS_INDEX)
-  const hurdleColors = [warm, sage, sand, warm]
+  const { xs, ys, rotate, scaleX, scaleY, times, clearIdx, takeoffIdx, missAt } = buildRunPath()
+  const colors = [warm, sage, sand, warm]
   const N = xs.length
-  // `ease` given as a STRING is applied by framer as a single curve across
-  // the WHOLE keyframe track for some value types rather than per segment,
-  // which slides every event off its own entry in `times`. Measured in the
-  // browser with a string ease: the apex over the first hurdle fell at
-  // 13.8% of the lap, exactly where `times` puts it, while that hurdle's
-  // burst, sparkle and glow fired at 25.9%, a full second later with the
-  // runner already halfway to the next hurdle, so every reward celebrated
-  // the jump before it. An ease ARRAY, one entry per segment, is the
-  // per-segment path, and all four bursts then land on their own apex to
-  // within a frame. The duration is long because the lap carries a fall and
-  // a second attempt; the running itself keeps its pace.
   const EASE = times.slice(1).map(() => "easeInOut")
-  const RUN_TRANSITION = { duration:9.4, times, ease:EASE, repeat:Infinity, repeatType:"loop" }
-  // Invisible on the two held frames, which is the whole trick: the runner
-  // arrives at the flag, fades, and the next lap fades in at the start line.
+  // GRAVITY, NOT A FLOAT.
+  // Every segment carried the same easeInOut, and easeInOut decelerates at
+  // BOTH ends of a segment. So the brain slowed on its way up to the apex,
+  // and then slowed again on its way down from it, which is the one thing
+  // falling never does: it hung at the top of each hurdle and drifted to the
+  // ground. A jump has two halves with opposite curves. The rise is thrown
+  // and bleeds off speed into the apex; the fall starts at nothing and
+  // gathers all the way to the landing. `ease[i]` governs the move from
+  // keyframe i to keyframe i+1, and each leap is laid down as three frames
+  // in a row (crouch, apex, land), so the two indices are known exactly.
+  takeoffIdx.forEach((t, i) => {
+    const apex = clearIdx[i]
+    if (t < EASE.length)    EASE[t]    = "easeOut"
+    if (apex < EASE.length) EASE[apex] = "easeIn"
+  })
+  const RUN = { duration:11, times, ease:EASE, repeat:Infinity, repeatType:"loop" }
+  // Everything fades out on the last keyframe and in on the first, so the
+  // loop seam is a breath and not a jump cut.
   const runnerOpacity = times.map((_, i) => (i === 0 || i === N - 1) ? 0 : 1)
-  // Fires on arrival, one frame before the hold.
-  const finishPulse = times.map((_, i) => i === N - 2 ? 1 : 0)
-  // How much of the lane is behind the runner at each keyframe, 0 to 1. The
-  // fill is drawn at full length and revealed with pathLength rather than by
-  // animating the line's x2: pathLength is a first-class motion value, so it
-  // does not depend on framer choosing to drive a raw SVG attribute.
-  const LANE_X0 = TRACK_START - 4, LANE_X1 = TRACK_END
-  const laneRun = xs.map(x => Math.min(1, Math.max(0, (x - LANE_X0) / (LANE_X1 - LANE_X0))))
-  // Everything the lap accumulates lets go during the final held beat, at the
-  // same moment the runner fades. Without this the loop would snap the whole
-  // scene back to empty in a single frame, which reads as a glitch rather
-  // than as a new lap.
+  const finishPulse = times.map((_, i) => i === N - 4 ? 1 : 0)
+  const laneRun = xs.map(lenAt)
   const LANE_ALPHA = darkMode ? 0.92 : 0.85
-  const laneFade = times.map((_, i) => i === N - 1 ? 0 : LANE_ALPHA)
-  // Contact shadow under the runner, derived straight from the same `ys`
-  // keyframes so there is nothing new to keep in sync: big and dark at
-  // ground contact, small and faint at the apex. The cheap trick that sells
-  // height and weight in a flat 2D jump. The ceiling is measured rather
-  // than a constant, because the hurdles are not all the same height and
-  // the highest jump of the lap is the recovery one.
+  const laneFade = times.map((_, i) => (i === 0 || i === N - 1) ? 0 : LANE_ALPHA)
+  // The shadow rides the staircase, not a constant floor.
+  const gUnder = xs.map(groundAt)
   const TOP_Y = Math.min(...ys)
-  const shadowT = ys.map(y => (y - TOP_Y) / (GROUND_Y - TOP_Y))
-  const shadowRx = shadowT.map(t => 7 + t * 8)
-  const shadowOpacity = shadowT.map(t => (darkMode ? 0.16 : 0.22) * (0.3 + t * 0.7))
-  // The shelf appears with the first symbol that reaches it and holds to the
-  // end of the lap, so it reads as something the run built rather than as a
-  // rule that was always drawn there.
-  const shelfOn = times.map((_, i) => (i > clearIdx[0] && i < N - 1) ? (darkMode ? 0.3 : 0.22) : 0)
+  const shadowT = ys.map((y, i) => Math.min(1, Math.max(0, (y - TOP_Y) / (gUnder[i] - LIFT - TOP_Y))))
+  // One stone, not four tinted blocks: the staircase is a single mass and
+  // only the treads are coloured.
+  // AND IT WAS SO FAINT THE STAIRCASE WAS NOT THERE. At 0.10 of a fill
+  // that is itself a gradient to transparent, the three steps the run has
+  // built read as white on white, so the picture was four hurdles floating
+  // in a row over one orange ledge, which is the opposite of what it is
+  // for: the whole claim is that each cleared hurdle BECOMES the step the
+  // next one is taken from.
+  const STONE = darkMode ? 0.26 : 0.17
 
   return (
     <motion.div initial={{ opacity:0, y:18 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.4 }}
-      style={{ position:"relative", overflow:"hidden", width:"100%", maxWidth:400,
+      // ONE WIDTH FOR THE THREE CARDS IN THIS COLUMN. They were 560, 340
+      // and 400, which on a desktop is invisible because the column is
+      // narrower than all three, and on a stacked layout is three boxes
+      // with three different left edges down one page.
+      style={{ position:"relative", overflow:"hidden", width:"100%", maxWidth:560,
                background: darkMode
                  ? `linear-gradient(160deg, ${warm}14, ${card} 65%)`
                  : `linear-gradient(160deg, ${warm}0c, ${card} 65%)`,
@@ -748,316 +837,266 @@ function HurdleTrack({ ink, ink2, bdr, card, warm, sage, sand, darkMode }) {
       <div aria-hidden="true" style={{ position:"absolute", top:-70, right:-70, width:180, height:180,
                     borderRadius:"50%", background:sage, opacity:darkMode?0.16:0.09,
                     filter:"blur(50px)", pointerEvents:"none" }}/>
-
-      {/* Eyebrow header matching the icon-plus-title pattern every other
-          card on this page uses (TrainingSnapshot's own label, the
-          medallion on the about note, the one on the feedback card), so
-          this illustration does not start cold with the SVG. */}
       <div style={{ position:"relative", display:"flex", alignItems:"center", gap:"0.65rem", marginBottom:"0.9rem" }}>
         <div style={{ width:34, height:34, borderRadius:"50%", background:`${warm}22`,
-                      border:`1.5px solid ${warm}55`, display:"flex", alignItems:"center",
-                      justifyContent:"center", fontSize:"1.05rem", flexShrink:0 }}>
-          🧠
-        </div>
-        {/* The title is set at full weight and in a text-safe accent, not
-            as the smallest and palest thing on a card whose whole point is
-            to catch the eye. */}
+          border:`1.5px solid ${warm}55`, display:"flex", alignItems:"center",
+          justifyContent:"center", fontSize:"1.05rem", flexShrink:0 }}>🧠</div>
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", letterSpacing:"0.16em",
-                      fontWeight:800, textTransform:"uppercase", color:warmT }}>
-          Mind, in motion
-        </div>
+          fontWeight:800, textTransform:"uppercase", color:warmT }}>Mind, in motion</div>
       </div>
-      <svg viewBox="0 0 380 180" style={{ position:"relative", width:"100%", height:"auto", display:"block" }}>
+
+      {/* DECORATION, AND IT WAS BEING READ ALOUD. The only unlabelled
+          picture left on the site, and the four symbols drifting through it
+          are real <text> nodes, so a screen reader announced "root sigma pi
+          infinity" in the middle of a card whose heading and sentence
+          already say what it is. There is nothing here to describe that the
+          words beside it do not: it is hidden from the reading order rather
+          than given an invented caption. */}
+      <svg viewBox="0 0 380 196" aria-hidden="true" focusable="false"
+        style={{ position:"relative", width:"100%", height:"auto", display:"block" }}>
         <defs>
-          {/* A soft "stage light" pooling under the track, plus a gloss
-              gradient reused on every hurdle's crossbar: two small touches
-              that give the scene depth instead of flat shapes on a flat
-              background. */}
-          <radialGradient id="hurdleStageGlow" cx="50%" cy="80%" r="65%">
-            <stop offset="0%" stopColor={warm} stopOpacity={darkMode ? 0.18 : 0.10} />
-            <stop offset="100%" stopColor={warm} stopOpacity="0" />
+          <radialGradient id="stGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={warm} stopOpacity={darkMode ? 0.20 : 0.12}/>
+            <stop offset="55%" stopColor={warm} stopOpacity={darkMode ? 0.07 : 0.04}/>
+            <stop offset="100%" stopColor={warm} stopOpacity="0"/>
           </radialGradient>
-          <linearGradient id="hurdleBarGloss" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+          <linearGradient id="stGloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.55"/>
+            <stop offset="100%" stopColor="#fff" stopOpacity="0"/>
           </linearGradient>
-          {/* The colour the run leaves on the lane behind it. */}
-          <linearGradient id="hurdleLaneRun" gradientUnits="userSpaceOnUse"
-            x1={TRACK_START} y1="0" x2={TRACK_END} y2="0">
-            <stop offset="0%"   stopColor={warm} />
-            <stop offset="52%"  stopColor={sage} />
-            <stop offset="100%" stopColor={sand} />
+          <linearGradient id="stStone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={ink} stopOpacity="1"/>
+            <stop offset="55%" stopColor={ink} stopOpacity="0.34"/>
+            <stop offset="100%" stopColor={ink} stopOpacity="0"/>
+          </linearGradient>
+          <linearGradient id="stLane" gradientUnits="userSpaceOnUse" x1={TRACK_START} y1="0" x2={TRACK_END} y2="0">
+            <stop offset="0%" stopColor={warm}/><stop offset="52%" stopColor={sage}/><stop offset="100%" stopColor={sand}/>
           </linearGradient>
         </defs>
+        <ellipse cx="192" cy="146" rx="215" ry="128" fill="url(#stGlow)"/>
 
-        <rect x="0" y="0" width="380" height="180" fill="url(#hurdleStageGlow)" />
+        {/* The staircase, one slab per cleared hurdle. Each appears at the
+            instant its own bar is cleared and stays for the rest of the lap:
+            the ground the run is standing on is the ground the run built.
+            All four share one neutral fill so they read as a single block of
+            stone that the coloured treads sit on top of. */}
+        <motion.rect x={LANE_X0} y={G0} width={STEP_X0[0] - LANE_X0} height={BASE_Y - G0}
+          fill="url(#stStone)" initial={{ opacity:0 }}
+          animate={{ opacity: times.map((_, ti) => (ti === 0 || ti === N - 1) ? 0 : STONE) }}
+          transition={RUN}/>
+        {HURDLES.map((h, i) => {
+          const lit = times.map((_, ti) => (ti >= clearIdx[i] && ti < N - 1) ? 1 : 0)
+          return (
+            <motion.rect key={`slab-${i}`} x={STEP_X0[i]} y={GROUND[i + 1]}
+              width={STEP_X1[i] - STEP_X0[i]} height={BASE_Y - GROUND[i + 1]}
+              fill="url(#stStone)" initial={{ opacity:0 }}
+              animate={{ opacity: lit.map(v => v * STONE) }} transition={RUN}/>
+          )
+        })}
 
-        {/* The shelf the cleared symbols settle onto. */}
-        <motion.line x1="34" y1={SHELF_Y + 8} x2="346" y2={SHELF_Y + 8}
-          stroke={ink2} strokeWidth="1.2" strokeDasharray="2 7" strokeLinecap="round"
-          initial={{ opacity:0 }} animate={{ opacity:shelfOn }} transition={RUN_TRANSITION}/>
-
-        {/* Track: a solid lane plus a lighter dashed centre guide rather
-            than one thin dashed rule, so the ground reads as a surface with
-            some weight to it. */}
-        <line x1={TRACK_START - 4} y1={GROUND_Y + 3} x2={TRACK_END + 20} y2={GROUND_Y + 3}
-          stroke={bdr} strokeWidth="5" strokeLinecap="round" opacity={darkMode ? 0.5 : 0.75}/>
-        <line x1={TRACK_START - 4} y1={GROUND_Y + 3} x2={TRACK_END + 20} y2={GROUND_Y + 3}
-          stroke={card} strokeWidth="1.4" strokeDasharray="1 9" strokeLinecap="round"/>
-
-        {/* Ground already covered. Drawn from the same xs keyframes the
-            runner uses, so it cannot drift out of sync by a frame. It also
-            runs BACKWARDS during the knock-back, which is the honest thing
-            for it to do and the only moment in the lap where it does. */}
-        <motion.line x1={LANE_X0} y1={GROUND_Y + 3} x2={LANE_X1} y2={GROUND_Y + 3}
+        {/* The lane: a staircase outline, then the coloured part the run has
+            actually covered, revealed along the same polyline. */}
+        <path d={LANE_D} fill="none" stroke={bdr} strokeWidth="5" strokeLinecap="round"
+          strokeLinejoin="round" opacity={darkMode ? 0.5 : 0.75}/>
+        <motion.path d={LANE_D} fill="none" stroke="url(#stLane)" strokeWidth="5"
+          strokeLinecap="round" strokeLinejoin="round"
           initial={{ pathLength: laneRun[0], opacity: laneFade[0] }}
-          animate={{ pathLength: laneRun, opacity: laneFade }} transition={RUN_TRANSITION}
-          stroke="url(#hurdleLaneRun)" strokeWidth="5" strokeLinecap="round"/>
+          animate={{ pathLength: laneRun, opacity: laneFade }} transition={RUN}/>
 
-        {/* Runner's contact shadow: shrinks and lightens as the brain
-            gets higher, grows back dark on landing. Keyed to the exact
-            same times as the runner, so it cannot drift loose. */}
-        <motion.ellipse initial={{ cx:xs[0], rx:shadowRx[0], opacity:shadowOpacity[0] }}
-          cy={GROUND_Y + 5} ry="4" fill="#000"
-          animate={{ cx:xs, rx:shadowRx, opacity:shadowOpacity }}
-          transition={RUN_TRANSITION}/>
+        <motion.ellipse initial={{ cx:xs[0], cy:gUnder[0] + 2, rx:7 + shadowT[0] * 8,
+            opacity:(darkMode ? 0.16 : 0.22) * (0.3 + shadowT[0] * 0.7) }}
+          ry="3" fill="#000"
+          animate={{ cx:xs, cy:gUnder.map(g => g + 2), rx:shadowT.map(t => 7 + t * 8),
+            opacity:shadowT.map(t => (darkMode ? 0.16 : 0.22) * (0.3 + t * 0.7)) }}
+          transition={RUN}/>
 
         {HURDLES.map((h, i) => {
+          const gB = GROUND[i], gA = GROUND[i + 1]
           const apexIdx = clearIdx[i]
           const pulse = times.map((_, ti) => ti === apexIdx ? 1 : 0)
-          // The kick at takeoff: the only thing on the lane that shows effort
-          // rather than result, and it is bigger the taller the bar.
-          const puff = times.map((_, ti) => ti === takeoffIdx[i] ? 1 : 0)
-          // Stays on from the moment it is cleared until the lap ends, so the
-          // scene fills up as the run goes rather than flashing once and
-          // forgetting. This is the picture of what is cleared staying
-          // cleared.
-          const lit = times.map((_, ti) => (ti >= apexIdx && ti < N - 1) ? 1 : 0)
-          const color = hurdleColors[i % hurdleColors.length]
+          const puff  = times.map((_, ti) => ti === takeoffIdx[i] ? 1 : 0)
+          const color = colors[i]
+          const colorT = textSafe(color, darkMode)
           const isMiss = i === MISS_INDEX
-          // The clipped hurdle takes the hit: it shakes on contact and its
-          // colour flashes, so the miss reads as an event in the story rather
-          // than as the animation going wrong.
           const hitShake = times.map((_, ti) =>
-            missAt != null && (ti === missAt) ? 6 : (missAt != null && ti === missAt + 1) ? -3.5 : 0)
-          const hitFlash = times.map((_, ti) => (missAt != null && ti === missAt) ? 1 : 0)
-          // The symbol lifts off the bar the instant the hurdle is cleared
-          // and flies to the shelf, where it stays. The bar is left bare.
-          const symY  = times.map((_, ti) => ti <= apexIdx ? GROUND_Y - h.height - 11 : SHELF_Y)
-          // They all swell together on the frame the runner crosses the
-          // line: the lap closes on the collection, not on the flag.
-          const symSc = times.map((_, ti) =>
-            ti === N - 2 ? 1.02 : ti <= apexIdx ? 1 : 0.82)
+            !isMiss || missAt == null ? 0 : ti === missAt ? 6 : ti === missAt + 1 ? -3.5 : 0)
+          const hitFlash = times.map((_, ti) => (isMiss && missAt != null && ti === missAt) ? 1 : 0)
+          const hitTilt = times.map((_, ti) =>
+            !isMiss || missAt == null ? 0 : ti === missAt ? 7 : ti === missAt + 1 ? -3 : 0)
+          // The bar: standing across the lane until it is cleared, then laid
+          // flat as the surface of the step. Same keyframe track as the
+          // runner, so the step is finished at the exact frame it is landed on.
+          const barX = times.map((_, ti) => ti <= apexIdx ? h.x - 18 : STEP_X0[i])
+          const barY = times.map((_, ti) => ti <= apexIdx ? gB - h.height : gA - 3)
+          const barW = times.map((_, ti) => ti <= apexIdx ? 36 : STEP_X1[i] - STEP_X0[i])
+          const barOp = times.map((_, ti) => ti === 0 ? 0 : 1)
+          // The legs hold the bar up and have nothing to do once it is down.
+          const legOp = times.map((_, ti) => (ti === 0 || ti > apexIdx) ? 0 : 1)
+          // The symbol travels with the bar and is left engraved in the face
+          // of the step, just under its own nosing, where the runner's feet
+          // can never cover it.
+          const symX  = times.map((_, ti) => ti <= apexIdx ? h.x : STEP_X0[i] + 20)
+          const symY  = times.map((_, ti) => ti <= apexIdx ? gB - h.height / 2 + 6 : gA + 18)
+          const symSc = times.map((_, ti) => ti <= apexIdx ? 1 : 0.84)
           const symOp = times.map((_, ti) =>
-            ti < apexIdx ? 0.3 : ti === apexIdx ? 1 : ti === N - 1 ? 0 : 0.95)
+            ti === 0 ? 0 : ti < apexIdx ? 0.34 : ti === apexIdx ? 1 : ti === N - 1 ? 0 : 0.72)
           return (
             <g key={h.x}>
-              {/* Grounded footprint, static, just enough to keep the hurdle
-                  from looking like it is floating on the lane. */}
-              <ellipse cx={h.x} cy={GROUND_Y + 4} rx="17" ry="3.2" fill="#000"
-                opacity={darkMode ? 0.3 : 0.15}/>
-              {/* A cleared hurdle keeps a pool of its colour under it. */}
-              <motion.ellipse cx={h.x} cy={GROUND_Y + 4} rx="20" ry="4.2" fill={color}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: lit.map(v => v * 0.5) }} transition={RUN_TRANSITION}/>
-
-              {/* Dust off the takeoff. */}
-              <motion.ellipse cx={h.x - GAP - 6} cy={GROUND_Y + 3} ry="3.4" fill={ink2}
+              <motion.ellipse cx={h.x} cy={gB + 4} rx="17" ry="3.2" fill="#000"
+                initial={{ opacity:0 }}
+                animate={{ opacity: legOp.map(v => v * (darkMode ? 0.24 : 0.11)) }} transition={RUN}/>
+              <motion.ellipse cx={h.x - GAP - 6} cy={gB + 3} ry="3.4" fill={ink2}
                 initial={{ rx:3, opacity:0 }}
                 animate={{ rx: puff.map(v => 3 + v * (9 + h.height * 0.3)),
-                           opacity: puff.map(v => v * (darkMode ? 0.34 : 0.26)) }}
-                transition={RUN_TRANSITION}/>
-
-              {/* "Cleared" burst: a double ring plus a tiny sparkle, timed
-                  to the instant the runner is at the apex of THIS hurdle.
-                  The one taken twice gets a third, wider ring, because it
-                  is the moment in the lap that cost something. */}
-              <motion.circle cx={h.x} cy={GROUND_Y} r="20" fill="none" stroke={color} strokeWidth="2.5"
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: pulse, opacity: pulse.map(v => v * 0.55) }}
-                transition={RUN_TRANSITION}/>
-              <motion.circle cx={h.x} cy={GROUND_Y} r="28" fill="none" stroke={color} strokeWidth="1.4"
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: pulse, opacity: pulse.map(v => v * 0.28) }}
-                transition={RUN_TRANSITION}/>
+                           opacity: puff.map(v => v * (darkMode ? 0.34 : 0.26)) }} transition={RUN}/>
+              <motion.circle cx={h.x} cy={gB - h.height} r="20" fill="none" stroke={color} strokeWidth="2.5"
+                initial={{ scale:0, opacity:0 }}
+                animate={{ scale:pulse, opacity:pulse.map(v => v * 0.55) }} transition={RUN}/>
+              <motion.circle cx={h.x} cy={gB - h.height} r="28" fill="none" stroke={color} strokeWidth="1.4"
+                initial={{ scale:0, opacity:0 }}
+                animate={{ scale:pulse, opacity:pulse.map(v => v * 0.28) }} transition={RUN}/>
               {isMiss && (
-                <motion.circle cx={h.x} cy={GROUND_Y} r="38" fill="none" stroke={color} strokeWidth="1.2"
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: pulse, opacity: pulse.map(v => v * 0.2) }}
-                  transition={RUN_TRANSITION}/>
+                <motion.circle cx={h.x} cy={gB - h.height} r="38" fill="none" stroke={color} strokeWidth="1.2"
+                  initial={{ scale:0, opacity:0 }}
+                  animate={{ scale:pulse, opacity:pulse.map(v => v * 0.2) }} transition={RUN}/>
               )}
-              <motion.text x={h.x + 22} y={GROUND_Y - h.height - 20} textAnchor="middle" fontSize="14"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: pulse, scale: pulse.map(v => 0.6 + v * 0.6) }}
-                transition={RUN_TRANSITION}>
-                ✨
-              </motion.text>
+              <motion.text x={h.x + 22} y={gB - h.height - 20} textAnchor="middle" fontSize="14"
+                initial={{ opacity:0, scale:0.6 }}
+                animate={{ opacity:pulse, scale:pulse.map(v => 0.6 + v * 0.6) }} transition={RUN}>✨</motion.text>
 
-              {/* The hurdle itself. Its height comes from the data, because
-                  the four of them climb. */}
-              <motion.g initial={{ x: 0 }} animate={{ x: hitShake }} transition={RUN_TRANSITION}>
-                <rect x={h.x - 15} y={GROUND_Y - 3} width="6" height="7" rx="1.5" fill={color}/>
-                <rect x={h.x + 9}  y={GROUND_Y - 3} width="6" height="7" rx="1.5" fill={color}/>
-                <line x1={h.x - 12} y1={GROUND_Y} x2={h.x - 12} y2={GROUND_Y - h.height - 2}
-                  stroke={color} strokeWidth="3.4" strokeLinecap="round"/>
-                <line x1={h.x + 12} y1={GROUND_Y} x2={h.x + 12} y2={GROUND_Y - h.height - 2}
-                  stroke={color} strokeWidth="3.4" strokeLinecap="round"/>
-                <rect x={h.x - 16} y={GROUND_Y - h.height} width="32" height="6" rx="3" fill={color}/>
-                <rect x={h.x - 16} y={GROUND_Y - h.height} width="32" height="6" rx="3" fill="url(#hurdleBarGloss)"/>
-                {isMiss && (
-                  <motion.rect x={h.x - 18} y={GROUND_Y - h.height - 2} width="36" height="10" rx="4"
-                    fill="#fff" initial={{ opacity: 0 }}
-                    animate={{ opacity: hitFlash.map(v => v * 0.8) }}
-                    transition={RUN_TRANSITION}/>
-                )}
+              <motion.g initial={{ x:0, rotate:0 }} animate={{ x:hitShake, rotate:hitTilt }}
+                transition={RUN}
+                style={{ transformBox:"view-box", transformOrigin:`${h.x}px ${gB}px` }}>
+                <motion.rect x={h.x - 17} y={gB - 3} width="6" height="7" rx="1.5" fill={color}
+                  initial={{ opacity:0 }} animate={{ opacity:legOp }} transition={RUN}/>
+                <motion.rect x={h.x + 11} y={gB - 3} width="6" height="7" rx="1.5" fill={color}
+                  initial={{ opacity:0 }} animate={{ opacity:legOp }} transition={RUN}/>
+                <motion.line x1={h.x - 14} y1={gB} x2={h.x - 14} y2={gB - h.height - 2}
+                  stroke={color} strokeWidth="3.4" strokeLinecap="round"
+                  initial={{ opacity:0 }} animate={{ opacity:legOp }} transition={RUN}/>
+                <motion.line x1={h.x + 14} y1={gB} x2={h.x + 14} y2={gB - h.height - 2}
+                  stroke={color} strokeWidth="3.4" strokeLinecap="round"
+                  initial={{ opacity:0 }} animate={{ opacity:legOp }} transition={RUN}/>
+                <motion.rect height="7" rx="3.5" fill={color}
+                  initial={{ x:barX[0], y:barY[0], width:barW[0], opacity:0 }}
+                  animate={{ x:barX, y:barY, width:barW, opacity:barOp }} transition={RUN}/>
+                <motion.rect height="7" rx="3.5" fill="url(#stGloss)"
+                  initial={{ x:barX[0], y:barY[0], width:barW[0], opacity:0 }}
+                  animate={{ x:barX, y:barY, width:barW, opacity:barOp }} transition={RUN}/>
               </motion.g>
-              {/* Impact at the bar. Without it the clip is just a brain
-                  that happens to be low for one frame, which reads as the
-                  animation going wrong rather than as the runner coming
-                  up short, and coming up short is the point of the lap. */}
-              {isMiss && [-42, -8, 30].map((deg, k) => {
+
+              {isMiss && [-52, -8, 36].map((deg, k) => {
                 const rad = (deg - 90) * Math.PI / 180
-                const bx = h.x - 6, by = GROUND_Y - h.height + 1
+                const bx = h.x + 5, by = gB - h.height - 1
+                const len = k === 1 ? 19 : 15
                 return (
-                  <motion.line key={`clip-${k}`} x1={bx} y1={by}
-                    x2={bx + Math.cos(rad) * 15} y2={by + Math.sin(rad) * 15}
-                    stroke={color} strokeWidth="2.4" strokeLinecap="round"
-                    initial={{ opacity:0 }}
-                    animate={{ opacity: hitFlash.map(v => v * 0.9) }}
-                    transition={RUN_TRANSITION}/>
+                  <motion.line key={`clip-${k}`} x1={bx + Math.cos(rad) * 4} y1={by + Math.sin(rad) * 4}
+                    x2={bx + Math.cos(rad) * len} y2={by + Math.sin(rad) * len}
+                    stroke={color} strokeWidth="3" strokeLinecap="round"
+                    initial={{ opacity:0 }} animate={{ opacity:hitFlash }} transition={RUN}/>
                 )
               })}
 
-              {/* The symbol, which is what the lap is actually after: dim
-                  while it is still the hurdle's, bright for the instant it
-                  is taken, and then up on the shelf for the rest of the lap
-                  wearing its own hurdle's colour. */}
               <motion.text textAnchor="middle" fontFamily="'DM Mono',monospace"
-                fontSize="20" fontWeight="800" fill={textSafe(color, darkMode)}
-                x={h.x}
-                initial={{ y: symY[0], opacity: symOp[0], scale: symSc[0] }}
-                animate={{ y: symY, opacity: symOp, scale: symSc }}
-                transition={RUN_TRANSITION}
-                style={{ transformBox:"fill-box", transformOrigin:"center" }}>
-                {h.symbol}
-              </motion.text>
+                fontSize="17" fontWeight="800" fill={colorT}
+                initial={{ x:symX[0], y:symY[0], opacity:0, scale:symSc[0] }}
+                animate={{ x:symX, y:symY, opacity:symOp, scale:symSc }} transition={RUN}
+                style={{ transformBox:"fill-box", transformOrigin:"center" }}>{h.symbol}</motion.text>
             </g>
           )
         })}
 
-        {/* Finish line: a small drawn checkered flag on a pole rather than
-            a pulsing emoji, with a column-by-column ripple so it reads as
-            fluttering rather than blinking. Sized and placed to stay inside
-            the 380-wide viewBox, since a root <svg> clips to its own
-            viewport by default. */}
-        {/* The lap ends on something, not just on the runner stopping. */}
-        <motion.circle cx={TRACK_END + 4} cy={GROUND_Y} r="24" fill="none" stroke={sand} strokeWidth="2.5"
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: finishPulse, opacity: finishPulse.map(v => v * 0.6) }}
-          transition={RUN_TRANSITION}/>
-        <line x1={TRACK_END + 4} y1={GROUND_Y + 6} x2={TRACK_END + 4} y2={GROUND_Y - 46}
+        {/* The flag is at the top of the staircase, because that is where the
+            lap now ends. */}
+        <motion.circle cx={TRACK_END} cy={TOP_G - LIFT} r="20" fill="none" stroke={sand} strokeWidth="2.5"
+          initial={{ scale:0, opacity:0 }}
+          animate={{ scale:finishPulse, opacity:finishPulse.map(v => v * 0.55) }} transition={RUN}/>
+        <line x1={FLAG_X} y1={TOP_G + 4} x2={FLAG_X} y2={TOP_G - 40}
           stroke={ink2} strokeWidth="2.2" strokeLinecap="round"/>
-        <rect x={TRACK_END + 4} y={GROUND_Y - 46} width="12" height="12" fill={card}
-          stroke={ink2} strokeWidth="1"/>
+        <rect x={FLAG_X} y={TOP_G - 40} width="12" height="12" fill={card} stroke={ink2} strokeWidth="1"/>
         {[0,1,2].flatMap(r => [0,1,2].map(c => (
           (r + c) % 2 === 0 ? (
-            <motion.rect initial={{opacity:1}} key={`flag-${r}-${c}`} x={TRACK_END + 4 + c * 4} y={GROUND_Y - 46 + r * 4}
-              width="4" height="4" fill={ink}
+            <motion.rect key={`f-${r}-${c}`} x={FLAG_X + c * 4} y={TOP_G - 40 + r * 4}
+              width="4" height="4" fill={ink} initial={{ opacity:1 }}
               animate={{ opacity:[1, 0.5, 1] }}
               transition={{ duration:1.8, repeat:Infinity, ease:"easeInOut", delay:c * 0.12 }}/>
           ) : null
         )))}
 
         <motion.g initial={{ x:xs[0], y:ys[0], rotate:rotate[0], scaleX:scaleX[0], scaleY:scaleY[0], opacity:0 }}
-          animate={{ x:xs, y:ys, rotate, scaleX, scaleY, opacity:runnerOpacity }} transition={RUN_TRANSITION}
+          animate={{ x:xs, y:ys, rotate, scaleX, scaleY, opacity:runnerOpacity }} transition={RUN}
           style={{ filter:`drop-shadow(0 4px 6px ${warm}55)` }}>
           <text x="0" y="0" textAnchor="middle" dominantBaseline="middle" fontSize="34">🧠</text>
         </motion.g>
       </svg>
 
-      <div style={{ position:"relative", fontFamily:"'Fraunces',serif", fontStyle:"italic", fontWeight:500,
-                    fontSize:"1.24rem", color:ink, textAlign:"center", lineHeight:1.45, margin:"0.9rem 0.4rem 1.2rem" }}>
-        Every hurdle is a problem. Every landing, a rep.
+      <div style={{ position:"relative", fontFamily:"'Fraunces',serif", fontWeight:700,
+        fontSize:"1.3rem", color:ink, textAlign:"center", lineHeight:1.4, margin:"0.9rem 0.4rem 1.2rem",
+        letterSpacing:"-0.015em" }}>
+        Every hurdle you clear becomes the step you clear the next one from.
       </div>
 
-      {/* Legend: a small stack of icon chips, a mini medallion per concept
-          in its own accent colour paired with its line of prose, rather
-          than three flat colour bars with nothing to them. Same
-          rounded-pill-plus-badge language already used for the rank icon
-          and the info-card icons elsewhere on this page. */}
-      <div style={{ position:"relative", display:"flex", flexDirection:"column", gap:"0.55rem",
-                    borderTop:`1px solid ${bdr}`, paddingTop:"1.1rem" }}>
-        {LEGEND.map((item, i) => {
-          const accentColor = { warm, sage, sand }[item.accent]
-          return (
-            <motion.div key={item.term}
-              initial={{ opacity:0, x:-10 }} animate={{ opacity:1, x:0 }}
-              whileHover={{ x:3, boxShadow:`0 6px 16px ${accentColor}30` }}
-              transition={{ delay:0.7 + i * 0.12, duration:0.4 }}
-              style={{ display:"flex", alignItems:"center", gap:"0.75rem", cursor:"default",
-                       background: darkMode ? `${accentColor}16` : `${accentColor}0d`,
-                       border:`1.5px solid ${accentColor}40`, borderRadius:14,
-                       padding:"0.5rem 0.9rem 0.5rem 0.5rem" }}>
-              <motion.div whileHover={{ scale:1.14, rotate:-6 }}
-                style={{ width:34, height:34, borderRadius:"50%", flexShrink:0,
-                         background:accentColor, color:"#fff", fontFamily:"'DM Mono',monospace",
-                         fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center",
-                         fontSize:"1.05rem", lineHeight:1, boxShadow:`0 3px 10px ${accentColor}55` }}>
-                {item.icon}
-              </motion.div>
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
-                              letterSpacing:"0.12em", textTransform:"uppercase", lineHeight:1.2,
-                              color:textSafe(accentColor, darkMode), marginBottom:"0.12rem" }}>
-                  {item.term}
-                </div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic",
-                              fontWeight:500, fontSize:"1.05rem", color:ink, lineHeight:1.38 }}>
-                  {item.label}
-                </div>
-              </div>
-            </motion.div>
-          )
-        })}
-      </div>
+      {/* THE LEGEND IS GONE, AND THAT IS THE IMPROVEMENT.
+          Under the picture there was a heading, "what you are looking at",
+          and three medallioned rows explaining that the runner is you, that
+          a hurdle is the work and that what you clear stays cleared. A
+          drawing that needs a key is a drawing that has not landed, and
+          three slogans under it do not fix that, they announce it. The
+          picture already says all three: the runner runs, each bar he
+          clears lies down as the step he climbs next, and he ends the lap
+          standing on all four. One line under it is the most it should ever
+          have had. */}
     </motion.div>
   )
 }
 
 // ── "How training works" ─────────────────────────────────────────────────────
 // Three systems, one card each, in plain readable prose rather than tiny
-// captions. Each card carries an accent rail down its left edge, a ringed
+// captions. The coach has a card here again, because a reader who has just
+// been greeted by him still wants the one-paragraph answer to "what is he
+// for", and a card is the right place for that answer. What the card must
+// not be is the INTRODUCTION: that happens on its own, in the corner, the
+// moment the page settles. See PiArrival.jsx. Each card carries an accent rail down its left edge, a ringed
 // icon tile, a one-line ANSWER set larger than the body and marked off with
 // a rail of its own so it reads as the answer rather than as the first line
 // of the paragraph, and the paragraph underneath as support. `n` is a
 // label, not a count: three systems that run at the same time are not an
 // order, so a numeral in the corner would be decoration wearing the costume
 // of information.
-function InfoCard({ icon, accent, title, lead, children, card, bdr, ink, ink2, extra, n,
-                    dark = false, delay = 0 }) {
+function InfoCard({ icon, accent, title, lead, beats, kicker, children, card, bdr, ink, ink2,
+                    extra, n, dark = false, delay = 0 }) {
   return (
     <motion.div initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }} transition={{ delay }}
       whileHover={{ y:-3 }}
       style={{ position:"relative", overflow:"hidden", flex:"1 1 300px",
                background:`linear-gradient(160deg, ${accent}14, ${card} 60%)`,
-               border:`1.5px solid ${accent}40`, borderLeft:`5px solid ${accent}`,
-               borderRadius:18, padding:"1.25rem 1.4rem 1.4rem" }}>
-      <div style={{ position:"relative", display:"flex", alignItems:"center", gap:"0.8rem",
-                    paddingBottom:"0.75rem", marginBottom:"0.85rem",
+               borderTop: `1.5px solid ${accent}40`, borderRight: `1.5px solid ${accent}40`, borderBottom: `1.5px solid ${accent}40`, borderLeft:`5px solid ${accent}`,
+               borderRadius:18, padding:"1.05rem 1.2rem 1.15rem" }}>
+      {/* The header was 50px of tile beside a 1.44rem title over its own
+          rule, which is a card's worth of furniture before a word of the
+          card is read. Everything in it is a step smaller and the rule sits
+          closer, so three cards in a column lose most of a screen. */}
+      <div style={{ position:"relative", display:"flex", alignItems:"center", gap:"0.7rem",
+                    paddingBottom:"0.6rem", marginBottom:"0.7rem",
                     borderBottom:`1px solid ${accent}33` }}>
-        <div style={{ width:50, height:50, borderRadius:15, background:`${accent}22`,
+        <div style={{ width:42, height:42, borderRadius:13, background:`${accent}22`,
                       border:`1.5px solid ${accent}55`, display:"flex", alignItems:"center",
-                      justifyContent:"center", fontSize:"1.5rem", flexShrink:0, lineHeight:1,
+                      justifyContent:"center", fontSize:"1.26rem", flexShrink:0, lineHeight:1,
                       boxShadow:`inset 0 0 0 3px ${accent}12` }}>
           {icon}
         </div>
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.14em",
-                        textTransform:"uppercase", color:accent, fontWeight:800,
+                        // The accent DEEPENED, not raw. 12px at weight 800
+                        // needs 4.5:1, and raw warm measures 3.77 against
+                        // this paper while raw sand measures 3.08. Both
+                        // failed, on three cards, since the day they were
+                        // written.
+                        textTransform:"uppercase", color:textSafe(accent, dark), fontWeight:800,
                         marginBottom:"0.14rem" }}>
             {n}
           </div>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.44rem", fontWeight:700, color:ink,
+          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.32rem", fontWeight:700, color:ink,
                         lineHeight:1.14, letterSpacing:"-0.012em" }}>
             {title}
           </div>
@@ -1065,31 +1104,62 @@ function InfoCard({ icon, accent, title, lead, children, card, bdr, ink, ink2, e
       </div>
       {lead && (
         <div style={{ position:"relative", display:"flex", gap:"0.6rem", alignItems:"flex-start",
-                      marginBottom:"0.5rem" }}>
+                      marginBottom:"0.65rem" }}>
           <span aria-hidden="true" style={{ flexShrink:0, width:3.5, alignSelf:"stretch",
             borderRadius:2, background:accent, marginTop:"0.28rem", minHeight:"1.2rem" }} />
-          <div style={{ fontSize:"1.26rem", color:ink, lineHeight:1.38 }}>{lead}</div>
+          <div style={{ fontSize:"1.26rem", color:ink, lineHeight:1.36 }}>{lead}</div>
         </div>
       )}
-      <div style={{ position:"relative", fontSize:"1.06rem", color:ink2, lineHeight:1.6 }}>
-        {children}
-      </div>
+      {/* The body used to be one paragraph per card, which on a phone is six
+          or seven lines of flat prose under a lead that has already made the
+          claim. Where the content is a list, and on all three cards it was,
+          it is broken into one beat per block.
+
+          The dots are gone. A coloured dot at the head of three consecutive
+          blocks reads as a divider between them rather than as a bullet in
+          front of each, and the space between the blocks was already saying
+          everything the dots were. */}
+      {beats && (
+        <div style={{ position:"relative", display:"flex", flexDirection:"column",
+                      gap:"0.58rem" }}>
+          {beats.map((b, i) => (
+            <div key={i} style={{ fontSize:"1.17rem", color:ink, lineHeight:1.55 }}>{b}</div>
+          ))}
+        </div>
+      )}
+      {children && (
+        <div style={{ position:"relative", fontSize:"1.06rem", color:ink2, lineHeight:1.6 }}>
+          {children}
+        </div>
+      )}
+      {/* The one line on the card worth carrying away, on its own rule.
+          Buried as the last clause of the paragraph it read as more of the
+          same, and on every one of these three cards it was the best
+          sentence in the card. */}
+      {kicker && (
+        <div style={{ position:"relative", marginTop:"0.85rem", paddingTop:"0.7rem",
+                      borderTop:`1px solid ${accent}3a`, fontSize:"1.17rem", color:ink,
+                      lineHeight:1.5 }}>
+          {kicker}
+        </div>
+      )}
       {extra}
     </motion.div>
   )
 }
 
-function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sand }) {
+function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
   // An accent used as TEXT needs more separation from the paper than the
   // same accent used as a fill. textSafe() returns it untouched when it
   // already clears 4.5:1 and deepens it only when it does not.
-  const warmT = textSafe(warm, darkMode), sandT = textSafe(sand, darkMode)
+  const warmT = textSafe(warm, darkMode), sageT = textSafe(sage, darkMode)
   const { rank, next, into, span } = getRankProgress()
 
   return (
     <div style={{ marginBottom:"3rem" }}>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
-                    textTransform:"uppercase", color:sandT, fontWeight:800, marginBottom:"0.55rem" }}>
+                    textTransform:"uppercase", color:textSafe(sand, darkMode), fontWeight:800,
+                    marginBottom:"0.55rem" }}>
         Under the hood
       </div>
       <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.9rem,5.4vw,2.15rem)",
@@ -1097,19 +1167,64 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sand }) {
                     marginBottom:"0.6rem" }}>
         How training works
       </div>
-      <div style={{ fontSize:"1.18rem", color:ink2, marginBottom:"1.6rem", maxWidth:700, lineHeight:1.65 }}>
-        <strong style={{ color:ink }}>Three things run behind every chapter you open</strong>: a coach,
-        a rank, and a single rating. Here is what each one does.
+      {/* The standfirst of the section, set like one: the serif, a size up
+          from body, full ink. The three nouns in it wear the three colours
+          the three cards below are drawn in, so the sentence and the row
+          under it are visibly the same three things in the same order
+          before a word of either is read. Nothing is added to say so.
+
+          The hand-drawn stroke under "a name" is gone. It is the mark this
+          page keeps for the one claim in the hero, and spending it a second
+          time two screens later makes it decoration. */}
+      <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.24rem,4.2vw,1.42rem)",
+                    color:ink, marginBottom:"1.7rem", maxWidth:"52ch", lineHeight:1.52 }}>
+        Three things run behind every chapter you open, and they are not three scores. The{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>coach</strong> watches, the{" "}
+        <strong style={{ color:sageT, fontWeight:700 }}>rating</strong> measures what you can do
+        today, and a{" "}
+        <strong style={{ color:textSafe(rank.color, darkMode), fontWeight:700 }}>rank</strong> is
+        only a name for where the rating has got to.
       </div>
       <div style={{ display:"flex", gap:"1.1rem", flexWrap:"wrap" }}>
-        <InfoCard icon="🎓" accent={warm} n="The coach" title="Pi, your coach" dark={darkMode} card={card} bdr={bdr} ink={ink} ink2={ink2}
-          lead={<>A companion, <strong style={{ color:warmT }}>not a marker</strong>.</>}>
-          Pi sits with you inside every chapter: a hint when you stall, a worked explanation when
-          you ask for one, silence when you're flowing. Never grades you, never lectures, and is
-          not above telling you when you have made the same mistake three times.
-        </InfoCard>
+        {/* The row follows the sentence above it: the voice, the
+            measurement, then the name the measurement earns. Warm for the
+            coach, sage for the rating, the rank's own colour for the rank,
+            so the three are told apart before a word of any of them is
+            read, and the only one that is not a warm colour is the only one
+            of the three that is a number. */}
+        <InfoCard icon="🎓" accent={warm} n="The coach" title="Pi, your coach" dark={darkMode}
+          card={card} bdr={bdr} ink={ink} ink2={ink2}
+          lead={<>A companion, <strong style={{ color:warmT }}>not a marker</strong>.</>}
+          beats={[
+            <>A hint when you stall.</>,
+            <>A worked explanation when you ask for one.</>,
+            <>Silence while you are flowing.</>,
+          ]}
+          kicker={<>Never grades you, never lectures, and not above saying so when the same
+            mistake turns up a <strong style={{ color:warmT }}>third time</strong>. Mostly he is
+            there to point at the good part, which is the whole difference between a subject you
+            get through and one you fall for.</>}/>
 
-        {/* This card is the same shape as the other two: one icon, one
+        {/* The swing is not a flat +32 either way. It depends on the
+            question's own rating and on how many answers the skill already
+            has, and a symmetric move only happens when the two ratings are
+            level, so the beats describe the match rather than quoting a
+            fixed number. */}
+        <InfoCard icon="🎯" accent={sage} n="Your rating" title="One rating per skill" dark={darkMode}
+          card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.06}
+          lead={<>It goes <strong style={{ color:sageT }}>down as well as up</strong>.</>}
+          beats={[
+            <>Every skill starts at <strong style={{ color:ink }}>1000</strong>, and every practice
+              question carries a rating of its own, so answering one is a match against it.</>,
+            <>Beat something above your level and the number{" "}
+              <strong style={{ color:ink }}>jumps</strong>. Lose to something below it and it falls
+              just as hard.</>,
+            <>Beat what you were always going to beat and it barely moves, because that proved
+              very little.</>,
+          ]}
+          />
+
+        {/* This card is the same shape as the one beside it: one icon, one
             title, one paragraph, and no progress ring of its own. An icon,
             a donut and prose fighting for one 300px card is what made the
             figure read as badly placed, and the ring then repeated itself
@@ -1119,108 +1234,26 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sand }) {
             else rather than by a separate career-points total that only
             ever climbed, so it is genuinely one system and, like a real
             rating, it can dip on a rough day rather than only climb. */}
-        <InfoCard icon={rank.icon} accent={rank.color} n="Your rank" title={rank.name} dark={darkMode} card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.06}
+        <InfoCard icon={rank.icon} accent={rank.color} n="Your rank" title={rank.name} dark={darkMode}
+          card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.12}
           lead={next
-            ? <><strong style={{ color:rank.color }}>Nine ranks</strong>, First Principles up to
-              Grandmaster.</>
-            : <><strong style={{ color:rank.color }}>Grandmaster</strong>, the top of the scale.</>}>
-          {next
-            ? <>Each one is a threshold on the same rating number below, so a rank is never a
-                separate score. You're a <strong style={{ color:ink }}>{rank.name}</strong> right now,
-                with <strong style={{ color:ink }}>{into}</strong> of{" "}
-                <strong style={{ color:ink }}>{span}</strong> points banked towards{" "}
-                <strong style={{ color:ink }}>{next.name}</strong>.</>
-            : <>It sits on the same rating scale every skill card uses. There is no tenth rank.</>}
-        </InfoCard>
-
-        <InfoCard icon="🎯" accent={sand} n="Your rating" title="One rating per skill" dark={darkMode} card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.12}
-          lead={<>It goes <strong style={{ color:sandT }}>down as well as up</strong>.</>}>
-          {/* The swing is not a flat +32 either way. It depends on the
-              question's own rating and on how many answers the skill
-              already has, and a symmetric move only happens when the two
-              ratings are level, so the copy below describes the match
-              rather than quoting a fixed number. */}
-          Every skill starts at <strong style={{ color:ink }}>1000</strong>, and every Practice
-          question carries a rating of its own, so answering one is a match against it. Beat
-          something above your level and the number{" "}
-          <strong style={{ color:ink }}>jumps</strong>; lose to something below it and it falls
-          just as hard. The other two cases barely move it, because beating something you were
-          always going to beat proves very little either way. And every move shrinks as a skill
-          collects answers, because by then the number knows you.
-        </InfoCard>
+            ? <><strong style={{ color:textSafe(rank.color, darkMode) }}>Nine ranks</strong>, First
+              Principles up to Grandmaster.</>
+            : <><strong style={{ color:textSafe(rank.color, darkMode) }}>Grandmaster</strong>, the
+              top of the scale.</>}
+          beats={next
+            ? [<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
+               <>You are at <strong style={{ color:ink }}>{rank.name}</strong> now,{" "}
+                 <strong style={{ color:ink }}>{into}</strong> points into the{" "}
+                 <strong style={{ color:ink }}>{span}</strong> that reach{" "}
+                 <strong style={{ color:ink }}>{next.name}</strong>.</>]
+            : [<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
+               <>There is no tenth rank.</>]}
+          kicker={<>It can go backwards. A rank you hold is a rating you are{" "}
+            <strong style={{ color:textSafe(rank.color, darkMode) }}>still holding</strong>, not a
+            badge you were handed once.</>}/>
       </div>
     </div>
-  )
-}
-
-// ── one sentence already earned ──────────────────────────────────────────────
-// Every practice question carries a `point`: the one line saying what the
-// question is about, written as a claim rather than a procedure. A run
-// keeps the ones answered correctly, and this puts one of them back in
-// front of the reader days later. It is not a test and it has no button:
-// asking "do you still know this" collects a self-report, which is exactly
-// the weak evidence the belief model refuses on principle, and it turns a
-// pleasant reminder into a small exam standing between somebody and what
-// they came here to do. One line, the day it was earned, nothing asked.
-function EarnedIdeaLine({ ink, ink2, bdr, card, sage }) {
-  const [idea] = useState(() => { try { return ideaToResurface({ minDays: 3 }) } catch { return null } })
-  const [total] = useState(() => { try { return ideaCount() } catch { return 0 } })
-  const ref = useRef(null)
-  // The idea is marked as shown when it is actually on screen rather than
-  // on mount: Home unmounts every time a chapter, the room or the skills
-  // page is opened, so marking on mount spends a sentence nobody scrolled
-  // to and then suppresses it for twenty hours.
-  //
-  // `total` is frozen alongside `idea` for the same reason the sentence is:
-  // a count that moved while the sentence stayed put made the two halves of
-  // one card disagree about the same store.
-  useEffect(() => {
-    if (!idea || !ref.current) return
-    if (typeof IntersectionObserver !== "function") {
-      try { markIdeaShown(idea.point) } catch {}
-      return
-    }
-    const el = ref.current
-    const io = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) {
-        try { markIdeaShown(idea.point) } catch {}
-        io.disconnect()
-      }
-    }, { threshold: 0.6 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [idea])
-  if (!idea) return null
-  const when = (() => {
-    const d = Math.floor((Date.now() - new Date(idea.at)) / 86400000)
-    if (d < 7) return `${d} days ago`
-    if (d < 14) return "last week"
-    if (d < 40) return `${Math.round(d / 7)} weeks ago`
-    return `${Math.round(d / 30)} months ago`
-  })()
-  return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay: 0.08 }}
-      style={{ background: card, border: `1.5px solid ${bdr}`,
-               borderLeft: `6px solid ${sage}`, borderRadius: 18,
-               padding: "1.15rem 1.35rem 1.2rem", marginBottom: "1.6rem" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: "0.65rem",
-                    flexWrap: "wrap", marginBottom: "0.55rem" }}>
-        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.9rem", fontWeight: 800,
-                       letterSpacing: "0.14em", textTransform: "uppercase", color: sage }}>
-          you worked this out {when}
-        </span>
-        {total > 1 && (
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.95rem", color: ink2 }}>
-            {total} ideas kept
-          </span>
-        )}
-      </div>
-      <div style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(1.14rem,3.8vw,1.32rem)",
-                    fontWeight: 700, color: ink, lineHeight: 1.5 }}>
-        {idea.point}
-      </div>
-    </motion.div>
   )
 }
 
@@ -1241,78 +1274,53 @@ function EarnedIdeaLine({ ink, ink2, bdr, card, sage }) {
 // cause IS, and nothing on the page said. Read start to finish it did not
 // explain what it was for.
 //
-// So the card now leads with one, quoted, under a label that makes it explain
-// itself: you answered as if this were true. One sentence and the reader knows
-// what the file holds, why there is a file, and what the numbers beside it are
-// counting. The commentary survives as a single clause at the end, where it is
-// a fact about a thing already on screen rather than a riddle about a thing
-// that is not.
+// So the card shows the causes themselves, in the reader's own words, one per
+// row, under one sentence saying where they came from. The rows are the
+// evidence and the explanation at once: nothing on the card describes a thing
+// that is not on the card.
+//
+// A later version led with ONE of them quoted at 1.9rem beside a panel whose
+// first row was that same sentence again, which is how a badge reading
+// "quoted" came to exist. Both are gone. See the branch below.
 const COUNT_WORD = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six",
                      7: "Seven", 8: "Eight" }
 const countWord = k => COUNT_WORD[k] || String(k)
-const agoWord = d => (d <= 0 ? "today" : d === 1 ? "yesterday"
-  : d < 90 ? `${d} days ago` : "a while back")
-const timesWord = k => (k === 1 ? "caught once" : k === 2 ? "caught twice" : `caught ${k} times`)
+// `agoWord` and `timesWord` lived here, phrasing an age and a hit count for
+// the row that used to carry them. The row is gone, so they are too: a
+// helper nobody calls is a promise that the thing it formats is on the
+// screen somewhere.
 
-function fileHook(live, ink) {
-  const n = live.length
-  const hits = live.reduce((a, b) => a + (b.hits || 1), 0)
-  const topHits = live.reduce((a, b) => Math.max(a, b.hits || 1), 1)
 
-  const byChapter = new Map()
-  for (const b of live) {
-    const m = getMisconception(b.id)
-    const ch = m && m.fix && m.fix.mod
-    if (ch) byChapter.set(ch, (byChapter.get(ch) || 0) + 1)
-  }
-  const chapters = byChapter.size || 1
-  let densest = null
-  for (const [ch, k] of byChapter) if (!densest || k > densest.k) densest = { ch, k }
-  const denseName = densest && CHAPTERS[densest.ch] ? CHAPTERS[densest.ch].short : null
-  const dense = densest && densest.k >= 2 && denseName ? densest : null
-
-  const ages = live.map(b => (b.lastHit
-    ? Math.floor((Date.now() - new Date(b.lastHit)) / 86400000) : 99))
-  const newest = ages.reduce((a, d) => Math.min(a, d), 99)
-  const oldest = ages.reduce((a, d) => Math.max(a, d), 0)
-
-  // Four facts, none of them the one already printed across the top of the
-  // panel. "Open 3" sat directly under a header reading "3 causes" and "caught
-  // 3" beside it, so two of the four were the same number twice.
-  const stat = [
-    ["times caught", String(hits)],
-    ["chapters", String(chapters)],
-    ["last one", agoWord(newest)],
-    ["longest open", oldest === newest ? "same day" : agoWord(oldest)],
-  ]
-
-  // One clause, about rows the reader can already see. Ordered so the most
-  // specific true thing wins.
-  if (n === 1) return { stat,
-    shape: <>Closing it takes <b style={{ color: ink }}>three clean answers on three separate
-      days</b>, so the only slow part is the waiting.</> }
-
-  if (topHits >= 3) return { stat,
-    shape: <>One of them has caught you <b style={{ color: ink }}>{topHits} times</b>, which is
-      no longer something that happens to you.</> }
-
-  if (n === 2) return { stat,
-    shape: <>Closing either one <b style={{ color: ink }}>halves the file</b>.</> }
-
-  if (dense && dense.k === n) return { stat, denseSaid: true,
-    shape: <>All {countWord(n).toLowerCase()} sit in{" "}
-      <b style={{ color: ink }}>{denseName}</b>, so one chapter closes the file.</> }
-
-  if (dense && dense.k * 2 >= n) return { stat, denseSaid: true,
-    shape: <><b style={{ color: ink }}>{countWord(dense.k)} of the {countWord(n).toLowerCase()}</b>{" "}
-      sit in {denseName}, so one chapter takes most of it.</> }
-
-  return { stat,
-    shape: <>No two sit in the same chapter, which is what an idea looks like when{" "}
-      <b style={{ color: ink }}>it is not about the chapter</b>.</> }
+// What fills the gap while the practice runner arrives. One line in the
+// page's own voice rather than a spinner, because the wait is a fetch and
+// not a computation, and a spinner on a fast connection is a flash of
+// something that says nothing.
+function SessionLoading({ dark }) {
+  return (
+    <div role="status" aria-live="polite"
+      style={{ padding:"3rem 0", textAlign:"center", fontFamily:"'DM Mono',monospace",
+               fontSize:"1rem", letterSpacing:"0.08em", textTransform:"uppercase",
+               color: dark ? "#8a7b6c" : "#837c75" }}>
+      Dealing the questions
+    </div>
+  )
 }
 
-function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyCount = 0, ink, ink2, bdr, card, warm, sage, darkMode }) {
+// The line a start wears when the questions behind it did not come down.
+// One sentence, the cure, and nothing else: the card it sits in has already
+// said what the run is for, and a reader who pressed a button and got
+// nothing needs to know it was the network and not them.
+function DidNotCome({ ink2, warm, darkMode }) {
+  return (
+    <div role="status" style={{ marginTop: "0.7rem", fontSize: "0.98rem", lineHeight: 1.55,
+                                color: ink2, maxWidth: "40ch" }}>
+      <b style={{ color: textSafe(warm, darkMode), fontWeight: 800 }}>Those questions did not
+      come down.</b>{" "}Nothing of yours is lost. Reloading the page gets them.
+    </div>
+  )
+}
+
+function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyCount = 0, poolBusy, poolFailed, ink, ink2, bdr, card, warm, sage, darkMode }) {
   let due = [], withRechecks = []
   try { due = dueBeliefs() } catch {}
   try { withRechecks = dueBeliefs({ includeRechecks: true }) } catch {}
@@ -1320,33 +1328,50 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
   // has no sentence to quote. Filtering here stops the card counting it in
   // the CAUSES badge and then falling through to the empty state, which
   // announced open causes and said nothing was open directly underneath.
-  const live = due.filter(b => getMisconception(b.id))
+  const live = due.filter(b => beliefExists(b.id))
   // A belief closed weeks ago is not something currently believed, so it is
-  // never quoted under this heading. It is still a reason to train, so it
+  // never listed under this heading. It is still a reason to train, so it
   // can still start a run.
-  const rechecks = withRechecks.filter(b => b.status === "retired" && getMisconception(b.id))
-  // The first open belief that has a trial written for it, or nothing.
-  const testable = live.map(b => b.id).find(id => CLAIM_IDS.includes(id)) || null
-  const top = live.length ? getMisconception(live[0].id) : null
-  const col = live.length ? warm : sage
-  const hook = top ? fileHook(live, ink) : null
+  const rechecks = withRechecks.filter(b => b.status === "retired" && beliefExists(b.id))
+  // WHETHER THERE IS A FILE, WHICH IS NOT THE SAME QUESTION AS WHETHER ITS
+  // SENTENCES HAVE ARRIVED. This was `getMisconception(live[0].id)`, so a
+  // reader with two open causes whose chapter file was still on the wire,
+  // or had failed, fell through to the other branch of this card and was
+  // told "Nothing has landed here yet" with two things sitting in the
+  // file. Nothing inside the branch prints a sentence any more: it is a
+  // count, a chapter total and an age, all of which are resident. So the
+  // question to ask is the resident one.
+  const top = live.length > 0
+  // THREE THINGS THIS CARD TRIED AND DOES NOT DO ANY MORE, so that the
+  // fourth attempt is not made a fifth time:
+  //   three facts about the file, a count of open causes, a count of the
+  //   chapters they touch and the age of the oldest, which were still being
+  //   computed on every render of this page long after the rows that
+  //   printed them came out. One of them walked the belief spine and one
+  //   read Date.now() during render, for nothing;
+  //   the three sentences themselves, which Simone turned down because a
+  //   door should not empty itself out;
+  //   the three skills they corrupt, computed here from the spine, which
+  //   he turned down as a line that nags rather than tells.
+  // What the card carries instead is one paragraph and one door.
+  // Not the orange. Every chapter card on this page is orange, the hero is
+  // orange, and a panel in the same hue as everything around it has to
+  // shout to be seen. Ochre is still in the family and still warm, and it
+  // is the colour of a record rather than of an alarm, which is what this
+  // is: a ledger of things left open, not a warning light.
+  const col = live.length ? (darkMode ? "#c9a227" : "#a8893e") : sage
 
-  // The one that gets quoted: the belief caught most often, because the file
-  // opening on the thing that keeps happening is the file opening on its own
-  // point. Ties keep the order the record already had.
-  const starRec = live.length
-    ? live.reduce((a, b) => ((b.hits || 1) > (a.hits || 1) ? b : a), live[0]) : null
-  const star = starRec ? getMisconception(starRec.id) : null
-  const starHits = starRec ? Math.max(1, starRec.hits || 1) : 0
-  const starDays = starRec && starRec.lastHit
-    ? Math.floor((Date.now() - new Date(starRec.lastHit)) / 86400000) : 99
-  const starChapter = star && star.fix ? CHAPTERS[star.fix.mod] || null : null
+  // AND THIS ONE WAITS TOO. Same reason as the shape card above it: an
+  // empty file explaining that it is empty is the third zero in a row on a
+  // page somebody has just opened. It has everything to say the moment one
+  // wrong answer has a name on it, and nothing to say before.
+  if (live.length === 0 && rechecks.length === 0 && rustyCount === 0) return null
 
-  // Severity, as a colour. One slip is a note, two is a pattern, three is a
-  // habit, and the tiles below say which without saying what.
-  const sand = darkMode ? "#c9a227" : "#a8893e"
-  const bad = darkMode ? "#cf6a5e" : "#a3362c"
-  const heat = h => (h >= 3 ? bad : h === 2 ? warm : sand)
+  // Severity as a colour is gone in full: `heat`, the ochre it never used,
+  // and `bad`. I kept `bad` on the last pass with a comment saying the
+  // empty-file branch below still read it. It does not, and did not: the
+  // lint run said so and a search of the whole component confirmed it. A
+  // comment asserting that something is used is not evidence that it is.
 
   // The three doors, held as a value because the card's two states put them
   // in different places: beside the voice in the open file, and under the
@@ -1364,7 +1389,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                    fontSize: "clamp(1.14rem,3.4vw,1.26rem)", cursor: "pointer",
                    fontFamily: "'Fraunces',serif", letterSpacing: "-0.01em",
                    boxShadow: `0 8px 26px ${col}55`, minHeight: 56 }}>
-          Open the file
+          {live.length > 0 ? "Take them apart" : "Open the file"}
           <motion.span aria-hidden="true" animate={{ x: [0, 4, 0] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
             style={{ fontFamily: "'DM Mono',monospace", fontSize: "1.1rem" }}>&rarr;</motion.span>
@@ -1378,16 +1403,18 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
           one without an arrow, which is what pushed it onto a line of its
           own and left the card looking unfinished. */}
       {(live.length > 0 || rechecks.length > 0 || rustyCount > 0) && onStartCase && (
-        <button onClick={onStartCase}
+        <button onClick={onStartCase} disabled={poolBusy} aria-busy={poolBusy || undefined}
           style={{ background: "none", border: `1.5px solid ${col}77`, borderRadius: 12,
                    padding: "0.7rem 1.15rem", color: textSafe(col, darkMode), fontWeight: 700,
-                   fontSize: "1.02rem", cursor: "pointer", fontFamily: "inherit",
-                   minHeight: 46, whiteSpace: "nowrap" }}>
-          {live.length > 0 ? "Six questions instead \u2192"
+                   fontSize: "1.02rem", cursor: poolBusy ? "default" : "pointer", fontFamily: "inherit",
+                   minHeight: 46, whiteSpace: "nowrap", opacity: poolBusy ? 0.65 : 1 }}>
+          {poolBusy ? "Dealing the questions\u2026"
+            : live.length > 0 ? "Six questions instead \u2192"
             : rechecks.length > 0 ? "Six questions, one is a recheck \u2192"
             : "Six questions, on what has gone quiet \u2192"}
         </button>
       )}
+      {poolFailed && <DidNotCome ink2={ink2} warm={warm} darkMode={darkMode} />}
       {/* The map had a button here and two more in the card directly above
           this one, which is how a third door ends up leading somewhere the
           reader can already reach without leaving the screen. It is gone from
@@ -1409,48 +1436,27 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45 }}
       style={{ position: "relative", overflow: "hidden",
-               // A file that opens by saying the reader has been coasting
-               // cannot be the palest thing on the page, and the old wash
-               // had reached paper white by the time it was two thirds
-               // across. It now holds colour the whole way, with the two
-               // blurred lights below adding the depth a flat ramp has no
-               // way to carry. Ruled paper was tried here and rejected: at
-               // this width the lines read as grey banding over white, which
-               // is the opposite of the problem being fixed.
-               background: top
-                 ? (darkMode
-                     ? `linear-gradient(140deg, ${col}3c 0%, ${sand}24 48%, ${card} 100%)`
-                     : `linear-gradient(140deg, ${col}30 0%, ${sand}1c 48%, ${card} 100%)`)
-                 : card,
-               border: `1.5px solid ${top ? `${col}55` : bdr}`,
-               borderLeft: `${top ? 8 : 6}px solid ${col}`, borderRadius: 22,
+               // This is a record, not an alarm. A full-strength wash
+               // across the whole panel made it the loudest thing on a page
+               // of warm cards and left the rows inside it fighting their
+               // own background for attention, which is backwards: the rows
+               // are the content and the panel is the folder they sit in.
+               // The colour is spent in three places instead, where it
+               // carries meaning: the rail down the side, the count, and
+               // the one button that opens the thing.
+               // Flat, not a gradient. A wash that starts tinted and fades
+               // to paper puts a diagonal edge across the panel that belongs
+               // to nothing in it, and every card inside then sits on a
+               // slightly different background from its neighbour.
+               background: top ? (darkMode ? `${col}16` : `${col}0e`) : card,
+               borderTop: `1.5px solid ${top ? `${col}3a` : bdr}`, borderRight: `1.5px solid ${top ? `${col}3a` : bdr}`, borderBottom: `1.5px solid ${top ? `${col}3a` : bdr}`,
+               borderLeft: `${top ? 7 : 6}px solid ${col}`, borderRadius: 22,
                padding: top ? "clamp(1.3rem,3.4vw,1.9rem) clamp(1.3rem,3.4vw,1.9rem) clamp(1.4rem,3.4vw,1.8rem)"
                             : "1.3rem 1.4rem 1.35rem",
                marginBottom: "1.6rem",
-               boxShadow: top && !darkMode ? `0 16px 44px ${col}1f` : "none" }}>
+               boxShadow: top && !darkMode ? "0 12px 34px rgba(26,24,20,0.07)" : "none" }}>
 
-      <style>{`
-        .bc-split { display:grid; grid-template-columns:1fr; gap:1.6rem; align-items:start; }
-        @media (min-width:880px) { .bc-split { grid-template-columns:1fr 376px; gap:2.1rem; } }
-        @media (min-width:1180px) { .bc-split { grid-template-columns:1fr 410px; } }
-      `}</style>
-
-      {top && (
-        <>
-          {/* Decorative, aria-hidden, and the same device the opening of
-              this page uses behind the name. Two lights under the surface
-              are what keep a large tinted panel from reading as one flat
-              swatch of colour. */}
-          <div aria-hidden="true" style={{ position: "absolute", top: -90, left: -70,
-            width: 300, height: 300, borderRadius: "50%", background: col,
-            opacity: darkMode ? 0.20 : 0.16, filter: "blur(78px)", pointerEvents: "none" }}/>
-          <div aria-hidden="true" style={{ position: "absolute", bottom: -120, right: -80,
-            width: 340, height: 340, borderRadius: "50%", background: sand,
-            opacity: darkMode ? 0.16 : 0.13, filter: "blur(92px)", pointerEvents: "none" }}/>
-        </>
-      )}
-
-      {top && star ? (
+      {top ? (
         // ── the open file ──────────────────────────────────────────────────
         // One column of stacked paragraphs is what this was, and a stack of
         // paragraphs has no object in it: nothing on the card was a THING,
@@ -1461,112 +1467,186 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
         // with the count in it, one ruled row per cause in the colour of the
         // part of mathematics it came out of, and the four facts underneath
         // as numbers rather than as a sentence with separators in it.
-        <div className="bc-split">
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
-                          flexWrap: "wrap", marginBottom: "0.85rem" }}>
-              {/* Three identical dots said nothing. Edges of paper say how
-                  thick the file is, and they grow with it. */}
-              <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
-                                                gap: 3, height: 16 }}>
-                {[0, 1, 2, 3].map(k => (
-                  <span key={k} style={{ width: 4, borderRadius: 2, background: col,
-                    height: 6 + k * 3,
-                    opacity: k < Math.min(4, live.length) ? 0.95 : 0.22 }} />
-                ))}
-              </span>
-              {/* It used to say whose file this is. Naming the keeper turns the
-                  card into somebody's remark about the reader, which is the one
-                  reading it does not want: the sentences below are harder when
-                  they are simply what the record says. Pi still reads the line
-                  aloud and is still the hand behind all of this; he just stops
-                  introducing himself first. */}
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.9rem",
-                             fontWeight: 800, letterSpacing: "0.18em",
-                             textTransform: "uppercase", color: textSafe(col, darkMode) }}>
-                the file on you
-              </span>
-              <span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
-                background: `linear-gradient(90deg, ${col}55, ${col}00)` }}/>
-            </div>
+        // ── the open file ──────────────────────────────────────────────────
+        // One column, one list, one sentence.
+        //
+        // It was two columns: a quoted sentence set at 1.9rem on the left and
+        // a second panel on the right whose first row was THE SAME SENTENCE,
+        // with a badge reading "quoted" trying to explain the duplication
+        // away. Around them were four separate explanations (a pill, a
+        // paragraph about what a named idea is, the panel's own intro line,
+        // and a caption under the buttons) and two aggregate numbers that
+        // every row already carried. A reader arriving at that had to work
+        // out what they were looking at before they could decide whether
+        // they wanted it, which is backwards for a panel whose whole job is
+        // to be decided about in three seconds.
+        //
+        // What a reader needs here is small: what these are, how many, and
+        // one way in. The list is the evidence and the explanation at once,
+        // because the rows are the sentences, so the quote is gone and
+        // nothing is said twice.
+        <div>
+          {/* The heading.
 
-            {/* The label does the work the whole card was failing to do. A
-                quoted sentence on its own is ambiguous: it could be a tip, a
-                definition, a thing somebody said. Prefixed by what the reader
-                DID with it, it needs no explaining at all, and everything
-                underneath finally has something to refer to. */}
-            {/* Set as a second line of small uppercase mono it read as a
-                second eyebrow and floated free of the sentence under it. It is
-                the same filled pill the belief cards put over the same kind of
-                quote, which both binds it to the quote and says, without a
-                word, that the thing below is one of those. */}
-            <span style={{ display: "inline-block", background: col, color: "#fff",
-                           fontFamily: "'DM Mono',monospace", fontSize: "0.73rem",
-                           fontWeight: 800, letterSpacing: "0.14em",
-                           textTransform: "uppercase", borderRadius: 999,
-                           padding: "0.3rem 0.72rem", marginBottom: "0.7rem" }}>
-              you answered as if this were true
-            </span>
-
-            <div style={{ fontFamily: "'Fraunces',serif",
-                          fontSize: star.you.length > 104 ? "clamp(1.26rem,3.4vw,1.6rem)"
-                                                          : "clamp(1.42rem,4vw,1.92rem)",
-                          fontWeight: 700, color: ink, lineHeight: 1.19,
-                          letterSpacing: "-0.018em", marginBottom: "0.9rem",
-                          maxWidth: "34ch" }}>
-              <span style={{ color: col }}>&ldquo;</span>{star.you}<span style={{ color: col }}>&rdquo;</span>
-            </div>
-
-            {/* Where it was caught, how often, and when. Three facts that turn
-                the quote from a sentence into a record of something that
-                happened. */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem",
-                          marginBottom: "1.15rem" }}>
-              {[starChapter && `${starChapter.icon || ""} ${starChapter.short}`.trim(),
-                timesWord(starHits), agoWord(starDays)].filter(Boolean).map(t => (
-                <span key={t} style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.82rem",
-                  fontWeight: 700, color: textSafe(col, darkMode),
-                  background: darkMode ? `${col}1e` : `${col}12`,
-                  border: `1px solid ${col}3a`, borderRadius: 999,
-                  padding: "0.26rem 0.62rem" }}>
-                  {t}
-                </span>
+              It used to read "the file on you" over a count, which named a
+              metaphor and not a subject: a reader learned that there is a
+              file and that it has three things in it, and nothing about
+              what the three things ARE. The heading now says exactly that,
+              in the grammar the rest of this project uses for a heading, a
+              statement and a turn, and the count is inside the sentence
+              where it belongs rather than in a badge beside it. */}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
+                        marginBottom: "0.85rem" }}>
+            {/* Edges of paper, thickening with the file. */}
+            <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
+                                              gap: 3, height: 18 }}>
+              {[0, 1, 2, 3].map(k => (
+                <span key={k} style={{ width: 4, borderRadius: 2, background: col,
+                  height: 7 + k * 3.4,
+                  opacity: k < Math.min(4, live.length) ? 0.95 : 0.22 }} />
               ))}
-            </div>
-
-            {/* What the thing above actually is, said once, plainly. Without
-                this sentence a reader who has never picked a wrong option has
-                no way to know that the quote is their own reasoning rather
-                than a rule the app is teaching. */}
-            <div style={{ fontSize: "clamp(1rem,2.7vw,1.08rem)", color: ink2,
-                          lineHeight: 1.64, marginBottom: "1.5rem", maxWidth: "50ch" }}>
-              Every wrong option in Kaus is a named idea, so picking one records{" "}
-              <b style={{ color: ink }}>what you were thinking</b> and not just that you were
-              wrong. {live.length === 1 ? "This is the one that is open."
-                : `${countWord(live.length)} are open.`}{" "}
-              {hook.shape}
-            </div>
-
-            {actions}
-
-            {/* "Open the file" and "Six questions instead" are both decent
-                names and neither says what is behind it, so the reader had to
-                click to find out what clicking did. Captions under each button
-                were tried first and came out as two ragged mono columns of
-                different widths. One line under the pair says what each leads
-                to and, more usefully, how they differ: one is reading, one is
-                answering. */}
-            <div style={{ marginTop: "0.85rem", fontSize: "0.95rem", color: ink2,
-                          opacity: 0.92, lineHeight: 1.55, maxWidth: "50ch" }}>
-              The file takes each cause apart and gives it a retest that closes it. The six
-              questions are a short run built from this same list.
-            </div>
+            </span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.95rem",
+                           fontWeight: 800, letterSpacing: "0.18em",
+                           textTransform: "uppercase", color: textSafe(col, darkMode) }}>
+              caught in your own answers
+            </span>
+            <span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
+              background: `linear-gradient(90deg, ${col}44, ${col}00)` }}/>
           </div>
 
-          <Dossier live={live} hook={hook} col={col} heat={heat} ink={ink} ink2={ink2}
-            bdr={bdr} card={card} sand={sand} darkMode={darkMode}
-            starId={starRec ? starRec.id : null} onOpenRepair={onOpenRepair} />
+          <h2 style={{ fontFamily: "'Fraunces',serif", fontWeight: 500, color: ink,
+                       fontSize: "clamp(2rem,6vw,2.75rem)", lineHeight: 1.05,
+                       letterSpacing: "-0.028em", margin: "0 0 0.85rem" }}>
+            {live.length === 1 ? "One thing you believe" : `${countWord(live.length)} things you believe`}<br />
+            <span style={{ color: textSafe(col, darkMode), fontStyle: "italic" }}>
+              that {live.length === 1 ? "is" : "are"} not true.
+            </span>
+          </h2>
+
+          {/* One short paragraph, and then the file stays shut.
+
+              The three causes used to be listed here in full, each in its
+              own card, with a strip naming the pattern underneath. That is
+              a detail page printed on a home page: a reader scrolling past
+              had to read nine lines of other people's sentences before
+              reaching anything they could act on, and the page already has
+              twenty-two chapters below it wanting the same attention.
+
+              What belongs out here is what the thing is, why it is worth
+              opening, and one fact interesting enough to make somebody
+              open it. Everything else is one click away, in the room built
+              to hold it. */}
+          <div style={{ fontSize: "clamp(1.1rem,3vw,1.24rem)", color: ink2,
+                        lineHeight: 1.6, maxWidth: "56ch", marginBottom: "0.9rem" }}>
+            {/* THE THREE STEPS WERE RIGHT AND THE BULLETS WERE NOT.
+                Simone: those three concepts belong in one piece of text,
+                a numbered structure here is irritating. He is right about
+                the form: a list is for things a reader has to compare or
+                count, and these are three moments of one walk, which is a
+                sentence. The second complaint went with it, and it was
+                harder to hear and also correct: the line naming the three
+                skills these are costing was a fact about the reader
+                dropped at the end of a card about a door, and it read as
+                a nag rather than as a reason.
+                What is left is one paragraph that says what the sentences
+                are and what happens if you open one, and then the door. */}
+            Not a slip and not a bad day. Each one is a wrong option{" "}
+            <b style={{ color: ink, fontWeight: 700 }}>you chose on purpose</b>, so it is a
+            thought you were having, and Kaus has written it down in the words you were
+            having it in.
+          </div>
+
+          {/* Prose, as asked, but not fourteen lines of it in one block: a
+              paragraph break is not a bullet. The first half says what
+              these are, the second says what happens if you open one, and
+              the break is exactly where the subject changes. */}
+          <div style={{ fontSize: "clamp(1.1rem,3vw,1.24rem)", color: ink2,
+                        lineHeight: 1.6, maxWidth: "56ch", marginBottom: "1.35rem" }}>
+            Open one and you get where it came from, the place the rule you were using
+            stops holding, with the mathematics in your hands rather than on a page, and
+            then a retest that counts: three right answers, on three different days, and{" "}
+            <b style={{ color: ink, fontWeight: 700 }}>it is off your file for good</b>.
+          </div>
+
+          {/* One button, and it is the door this card is about.
+
+              It carried two: this one, and "six questions, no reading",
+              which starts the quick drill. Both were tried as cards with a
+              paragraph each, then as short buttons with a legend under
+              them, then as two labels long enough to say what the click
+              does. Every version had the same fault, and it was not the
+              wording: a card whose subject is the causes still open offers
+              one obvious thing to do with them, and a second button beside
+              it of nearly equal weight asks the reader to compare two
+              journeys before they have decided to take either.
+
+              The drill has not gone anywhere. It belongs to the state with
+              nothing open, where there is no file to take apart and six
+              questions is the only move on the table, and that is where it
+              is offered now. With causes on file: one door. */}
+          <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap",
+                        alignItems: "center" }}>
+            {onOpenRepair && (
+              <motion.button type="button" onClick={() => onOpenRepair(null)}
+                whileHover={{ y: -3, boxShadow: `0 16px 34px ${col}5e` }}
+                whileTap={{ scale: 0.97 }}
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem",
+                         // The deepened ochre, not the raw one: white on
+                         // #a8893e measures 3.3:1, which only passes
+                         // because the label is large and bold. The
+                         // deepened value clears 6:1 and looks richer.
+                         // Solid for the same reason as the training
+                         // button: the pale end of a ramp decides the
+                         // contrast, not the dark one.
+                         background: textSafe(col, darkMode),
+                         border: "none", borderRadius: 14, padding: "0.9rem 1.5rem",
+                         color: "#fff", fontWeight: 800, fontFamily: "'Fraunces',serif",
+                         fontSize: "clamp(1.1rem,3.2vw,1.2rem)", letterSpacing: "-0.01em",
+                         cursor: "pointer", minHeight: 54,
+                         boxShadow: `0 8px 24px ${col}4d` }}>
+                {/* THE ARROW WAS A FLEX CHILD AND THE LABEL WRAPPED.
+                    Measured at 390: the label needs about 290px and the
+                    button gives it 280, so it broke onto two lines and the
+                    arrow, being its own column, stayed pinned to the right
+                    edge level with the first one. It reads as a rendering
+                    fault. The arrow belongs to the last word of the label,
+                    so it goes inside the label. */}
+                <span style={{ minWidth: 0 }}>
+                  {live.length > 1 ? "Take them apart, then retest"
+                                   : "Take it apart, then retest"}{" "}
+                  <motion.span aria-hidden="true" style={{ display: "inline-block",
+                      fontFamily: "'DM Mono',monospace", fontSize: "1.05rem" }}
+                    animate={{ x: [0, 4, 0] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}>
+                    &rarr;
+                  </motion.span>
+                </span>
+              </motion.button>
+            )}
+            {/* The second way in: the same beliefs, on the map, beside
+                everything else that is known about this reader. It opens the
+                map ON the beliefs rather than on the chapters, because that
+                is what the words on it say. */}
+            {openSkills && (
+              <Btn weight="soft" hue={col} onClick={() => openSkills("beliefs")}>
+                See them on the map →
+              </Btn>
+            )}
+            {/* The third way: out of the app altogether. A list of
+                sentences somebody is acting on is the only thing this site
+                produces that a stranger would stop to read, so the card is
+                offered where the beliefs are, and it is drawn here on the
+                device rather than anywhere else. It appears only when
+                there is something real to put on it. */}
+            <ShareCardAction render={openCard => (
+              <Btn weight="soft" hue={col} onClick={openCard}>
+                Make a card of these →
+              </Btn>
+            )}/>
+          </div>
         </div>
+
       ) : (
         <>
           {/* The heading tells the two empty states apart instead of
@@ -1612,205 +1692,6 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
 }
 
 
-// ── Dossier ──────────────────────────────────────────────────────────────────
-// The file, drawn as a file. Everything in it is already known to the card
-// above; what it adds is that the reader can SEE it: a tab, a saturated
-// header with the count in it, one ruled row per cause, and the four numbers
-// underneath. Each row wears the colour of the part of mathematics its cause
-// came out of, which is the only honest way to colour a row here, since
-// nothing on this panel is allowed to say what any cause actually claims.
-function Dossier({ live, hook, col, heat, ink, ink2, bdr, card, sand, darkMode, starId,
-                   onOpenRepair }) {
-  const rows = live.slice(0, 5)
-  const byChapter = new Map()
-  for (const b of live) {
-    const m = getMisconception(b.id)
-    const ch = m && m.fix && m.fix.mod
-    if (!ch) continue
-    byChapter.set(ch, (byChapter.get(ch) || 0) + 1)
-  }
-  let dense = null
-  for (const [ch, k] of byChapter) if (k > 1 && (!dense || k > dense.k)) dense = { ch, k }
-  const denseName = dense && CHAPTERS[dense.ch] ? CHAPTERS[dense.ch].short : null
-
-  const hits = live.reduce((a, b) => a + (b.hits || 1), 0)
-
-  return (
-    // minWidth 0, because a grid item is sized by its min-content and a row
-    // whose sentence is set on one line has a min-content the width of the
-    // whole sentence. Without this the panel quietly widened the column to
-    // around 850px on a phone and took the paragraph beside it along.
-    <div style={{ alignSelf: "start", minWidth: 0 }}>
-      {/* the tab, which is the whole reason a file in a drawer can be found */}
-      <div aria-hidden="true" style={{ width: 76, height: 15, marginLeft: 20,
-        borderRadius: "9px 9px 0 0", background: col }}/>
-      <div style={{ background: card, border: `1.5px solid ${col}44`, borderRadius: 15,
-                    overflow: "hidden",
-                    boxShadow: darkMode ? "none" : `0 12px 30px ${col}24` }}>
-
-        <div style={{ background: col, color: "#fff", padding: "0.62rem 0.9rem",
-                      display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem", fontWeight: 800,
-                         letterSpacing: "0.17em", textTransform: "uppercase", opacity: 0.9 }}>
-            case file
-          </span>
-          <span style={{ fontFamily: "'Fraunces',serif", fontSize: "1.55rem", fontWeight: 700,
-                         lineHeight: 1, marginLeft: "auto" }}>
-            {live.length}
-          </span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.76rem", opacity: 0.85 }}>
-            {live.length === 1 ? "cause" : "causes"}
-          </span>
-        </div>
-
-        {/* "CASE FILE / 3 causes" over a list of sentences told the reader
-            nothing about what the list was or that it could be used. One line
-            says both, which is cheaper than any amount of styling. */}
-        <div style={{ padding: "0.5rem 0.9rem", background: darkMode ? `${col}16` : `${col}0e`,
-                      borderBottom: `1px solid ${bdr}`, fontSize: "0.88rem",
-                      color: ink2, lineHeight: 1.45 }}>
-          {live.length === 1 ? "The idea still open" : "Every idea still open"}, in your own
-          words. <b style={{ color: ink }}>Open any one</b> to see what it costs you and how
-          to close it.
-        </div>
-
-        {/* A row used to print its chapter and nothing else, so a file with
-            two causes in Quadratics showed two rows reading "Quadratics" and
-            there was no way to tell them apart or to care which was which. A
-            row now leads with the skill the cause attacks, which is the thing
-            that differs, and carries its own age underneath, which is what
-            made the four-box grid of dates below redundant.
-            And it opens. The id was always there and the card was always one
-            click from the room that takes a cause apart; the panel just was
-            not wired to it, so an index of five causes was a picture of an
-            index. */}
-        {rows.map((b, k) => {
-          const m = getMisconception(b.id)
-          const ch = m && m.fix && m.fix.mod
-          const chapter = CHAPTERS[ch] || null
-          const chName = (chapter && chapter.short) || "a chapter"
-          const c0 = (chapter && CAT_COLOR[chapter.cat]) || sand
-          const h = Math.max(1, b.hits || 1)
-          const hc = heat(h)
-          const isStar = starId && b.id === starId
-          const d = b.lastHit
-            ? Math.floor((Date.now() - new Date(b.lastHit)) / 86400000) : 99
-          const open = onOpenRepair ? () => onOpenRepair(b.id) : undefined
-          return (
-            <motion.button key={b.id} type="button" onClick={open} disabled={!open}
-              initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.14 + k * 0.08 }}
-              whileHover={open ? { backgroundColor: darkMode ? `${col}24` : `${col}14` } : undefined}
-              style={{ display: "block", width: "100%", textAlign: "left",
-                       font: "inherit", cursor: open ? "pointer" : "default",
-                       padding: "0.6rem 0.78rem 0.62rem 0.66rem",
-                       borderLeft: `4px solid ${c0}`, borderRight: "none", borderBottom: "none",
-                       borderTop: k ? `1px solid ${bdr}` : "none",
-                       background: isStar ? (darkMode ? `${col}1e` : `${col}12`) : "transparent" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: "0.52rem" }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.72rem",
-                               fontWeight: 800, color: textSafe(c0, darkMode), opacity: 0.7,
-                               flexShrink: 0 }}>
-                  {String(k + 1).padStart(2, "0")}
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  {/* The skill was tried here first and two rows came back
-                      reading "Discriminant", because a skill is attacked by
-                      more than one belief. A cause's own sentence is the only
-                      field that is unique across the whole catalogue, so the
-                      row leads with it, cut to one line. */}
-                  {/* One line cut most causes mid-clause, which left a row
-                      that could be told apart from its neighbour but still
-                      not read. Two lines carry almost all of them whole, and
-                      wrapping text has none of the min-width trouble that a
-                      single nowrap line caused. */}
-                  <span style={{ display: "-webkit-box", WebkitLineClamp: 2,
-                                 WebkitBoxOrient: "vertical", overflow: "hidden",
-                                 fontFamily: "'Fraunces',serif", fontSize: "0.97rem",
-                                 fontWeight: 700, color: ink, lineHeight: 1.32 }}>
-                    {(m && m.you) || skillLabel(m && m.skill)}
-                  </span>
-                  <span style={{ display: "flex", alignItems: "center", gap: "0.32rem",
-                                 marginTop: "0.1rem", fontFamily: "'DM Mono',monospace",
-                                 fontSize: "0.74rem", color: ink2, opacity: 0.88,
-                                 whiteSpace: "nowrap", overflow: "hidden" }}>
-                    {chapter && chapter.icon && <span aria-hidden="true">{chapter.icon}</span>}
-                    <span>{chName}</span>
-                    <span aria-hidden="true" style={{ opacity: 0.5 }}>&middot;</span>
-                    <span>{agoWord(d)}</span>
-                    {/* On the top line this pill stole the width the line
-                        under it needed and cut "today" in half on a phone.
-                        Down here it has the slack the meta line always has. */}
-                    {isStar && (
-                      <span style={{ fontSize: "0.64rem", fontWeight: 800,
-                        letterSpacing: "0.1em", textTransform: "uppercase", color: "#fff",
-                        background: col, borderRadius: 999, flexShrink: 0,
-                        padding: "0.1rem 0.4rem", marginLeft: "0.3rem" }}>
-                        quoted
-                      </span>
-                    )}
-                  </span>
-                </span>
-                {/* The three dashes and the count said the same thing twice.
-                    One chip, coloured by how often, says it once. */}
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem",
-                               fontWeight: 800, color: textSafe(hc, darkMode), flexShrink: 0,
-                               background: darkMode ? `${hc}26` : `${hc}16`,
-                               border: `1px solid ${hc}44`, borderRadius: 7,
-                               padding: "0.04rem 0.32rem" }}>
-                  &times;{h}
-                </span>
-                {open && (
-                  <span aria-hidden="true" style={{ flexShrink: 0, fontFamily: "'DM Mono',monospace",
-                    fontWeight: 800, color: textSafe(col, darkMode), opacity: 0.75 }}>
-                    &rarr;
-                  </span>
-                )}
-              </span>
-            </motion.button>
-          )
-        })}
-
-        {live.length > rows.length && (
-          <div style={{ borderTop: `1px solid ${bdr}`, padding: "0.5rem 0.8rem",
-                        fontFamily: "'DM Mono',monospace", fontSize: "0.84rem",
-                        fontWeight: 700, color: textSafe(col, darkMode) }}>
-            +{live.length - rows.length} more in the file
-          </div>
-        )}
-
-        {/* The heading on the left names the cluster whenever there is one to
-            name, so printing it again here was the same sentence twice on one
-            card. It stays for the files whose heading had something else to
-            say. */}
-        {denseName && !hook.denseSaid && (
-          <div style={{ borderTop: `1px solid ${bdr}`, padding: "0.55rem 0.85rem",
-                        background: darkMode ? `${col}14` : `${col}0c`,
-                        fontSize: "0.92rem", color: ink2, lineHeight: 1.45 }}>
-            {countWord(dense.k)} of them live in{" "}
-            <b style={{ color: ink }}>{denseName}</b>.
-          </div>
-        )}
-
-        {/* Two aggregates on one line. It was a two-by-two grid of four, and
-            two of the four were dates that every row now carries itself. */}
-        <div style={{ borderTop: `1px solid ${bdr}`, padding: "0.6rem 0.85rem",
-                      display: "flex", alignItems: "baseline", gap: "0.45rem",
-                      fontFamily: "'DM Mono',monospace", fontSize: "0.82rem",
-                      color: ink2 }}>
-          <b style={{ fontFamily: "'Fraunces',serif", fontSize: "1.05rem",
-                      color: ink }}>{hits}</b>
-          <span>{hits === 1 ? "time caught" : "times caught"}</span>
-          <span aria-hidden="true" style={{ opacity: 0.45 }}>&middot;</span>
-          <b style={{ fontFamily: "'Fraunces',serif", fontSize: "1.05rem",
-                      color: ink }}>{byChapter.size || 1}</b>
-          <span>{(byChapter.size || 1) === 1 ? "chapter" : "chapters"}</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ── readTheShape ─────────────────────────────────────────────────────────────
 // What the figure on the home page is saying, in two chapter names. A
 // chapter's number is the mean of its skills weighted by how many answers
@@ -1832,6 +1713,7 @@ function readTheShape(skills, ids) {
   const rows = [...byCh.entries()]
     .filter(([, e]) => e.answers >= 4)
     .map(([ch, e]) => ({ ch, rating: Math.round(e.sum / e.w), answers: e.answers,
+                         icon: (CHAPTERS[ch] && CHAPTERS[ch].icon) || null,
                          name: (CHAPTERS[ch] && CHAPTERS[ch].short) || `Chapter ${ch}` }))
     .sort((a, b) => b.rating - a.rating)
   return { best: rows[0] || null, worst: rows.length > 1 ? rows[rows.length - 1] : null }
@@ -1843,10 +1725,26 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
   const skills = getAllSkills()
   const ids = Object.keys(skills)
   const overall = getOverallRating()
-  const tier = tierForRating(overall)
+  // THE READER WEARS A RANK, A SKILL WEARS A TIER. This card named the
+  // overall rating with the skill ladder, so at 1000 it read "Novice" while
+  // the training card higher up the same page read "First Principles" off
+  // the same number. See rankBandOf in ui.jsx.
+  const tier = rankForPoints(overall)
   const tierT = textSafe(tier.color, darkMode)
   const attempts = ids.reduce((n, id) => n + (skills[id].attempts || 0), 0)
   const empty = ids.length === 0
+  // A CARD THAT EXISTS ONLY TO SAY YOU HAVE DONE NOTHING IS NOT HONESTY,
+  // IT IS AN APOLOGY, AND IT IS THE SECOND THING A NEW VISITOR MET.
+  // Read in order, the home page handed somebody who had just arrived a
+  // training card of zeros, then this card saying nothing was measured,
+  // then the belief card saying nothing had landed, then a counter reading
+  // nought chapters opened and nought finished. Four blocks and two
+  // screens of being told, in four different ways, that they had not
+  // started yet, before a single chapter came into view. Nothing is lost
+  // by waiting: the moment one question is answered this card appears,
+  // which makes it something that arrives rather than something that was
+  // standing there empty.
+  if (empty) return null
   // Naming the single skill that is holding the rest back is the deficit
   // framing the skills page has stopped using, and for the same reason:
   // with 193 skill tags the lowest number is nearly always the one with a
@@ -1875,9 +1773,15 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                border:`1px solid ${bdr}`, marginBottom:"2.8rem", maxWidth:1020,
                background:darkMode ? `linear-gradient(120deg, ${warm}14, ${sage}0c)`
                                    : `linear-gradient(120deg, ${warm}0e, ${sage}08)` }}>
+      {/* Measured before changing it: stretching the figure column so the
+          two halves end on the same line only moves the empty space from
+          under the figure to inside its own border. Centred, the slack is
+          split above and below it and the figure sits opposite the middle
+          of the column it belongs to, which is what it should do. */}
       <style>{`
         .dmind { display:grid; grid-template-columns:1fr; gap:0; align-items:center; }
         @media (min-width:780px) { .dmind { grid-template-columns:1fr 1.05fr; } }
+        .dmind > * { min-width:0; }
       `}</style>
       <div className="dmind">
         <div style={{ padding:"1.7rem 1.7rem 1.5rem" }}>
@@ -1890,19 +1794,44 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
                         letterSpacing:"0.13em", textTransform:"uppercase", color:sandT,
                         fontWeight:800, marginBottom:"0.85rem" }}>
-            {empty ? "Nothing measured yet" : "Your analysis · redrawn on every answer"}
+            {/* "redrawn on every answer" moved into the sentence under the
+                heading: it is a fact about the line, and the heading below
+                now needs the word "answers" for itself. */}
+            {empty ? "Nothing measured yet" : "Your analysis"}
           </div>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.62rem,5.3vw,2.3rem)",
-                        fontWeight:400, color:ink, lineHeight:1.14, letterSpacing:"-0.02em",
-                        marginBottom:"0.9rem" }}>
-            {empty ? <>Your mathematical mind<br/>
-              <span style={{ color:warmT, fontStyle:"italic" }}>has no shape yet.</span></>
-              : <>Your mathematical mind<br/>
-                <span style={{ color:warmT, fontStyle:"italic" }}>
-                  has a shape, and this is it.</span></>}
-          </div>
+          {/* A real heading. This page ran 12,000 pixels with three of
+              them in it, so anybody navigating by heading met the hero,
+              one card, and nothing else. */}
+          <h2 style={{ margin:"0 0 0.95rem", fontFamily:"'Fraunces',serif",
+                       fontSize:"clamp(1.75rem,5.6vw,2.5rem)",
+                       fontWeight:400, color:ink, lineHeight:1.12,
+                       letterSpacing:"-0.022em" }}>
+            {/* Five words, and the colour on the two that matter.
+
+                "and nobody else’s" was tried here and taken out: it says
+                a personal measurement is personal, which the reader has
+                already assumed, and it says it as a negation, which is
+                the weakest way to claim anything. What is worth saying is
+                not that the shape is yours but WHERE IT CAME FROM: nobody
+                assigned it and no test set it, it is the residue of every
+                answer the reader has given. That carries "it is yours"
+                far better, because it is positive and it names the
+                evidence.
+
+                nowrap holds "your answers" together, and the hard space
+                before "make." keeps the verb with its subject, so a title
+                that needs two lines breaks after "The shape" rather than
+                stranding "make." on a line of its own. */}
+            {empty
+              ? <>The shape{" "}
+                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>your answers</span>
+                  {"\u00a0will\u00a0make."}</>
+              : <>The shape{" "}
+                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>your answers</span>
+                  {"\u00a0make."}</>}
+          </h2>
           {empty ? (
-            <div style={{ fontSize:"1.12rem", fontWeight:500, color:ink, lineHeight:1.7,
+            <div style={{ fontSize:"1.24rem", fontWeight:500, color:ink, lineHeight:1.62,
                           marginBottom:"1.2rem" }}>
               One rating per chapter, and one line across the whole of it that moves every
               time you answer anything. Right now{" "}
@@ -1917,49 +1846,99 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
             // under the contrast bar, and the row label is the smallest type
             // on the card.
             const ROWS = [
-              read.best && { c: sage, t: sageT, k: "Strongest",
+              read.best && { c: sage, t: sageT, k: "Strongest", ic: read.best.icon,
                 v: read.best.name, n: read.best.rating,
-                why: `${read.best.answers} answers behind it, which is what makes it the one worth calling strongest.` },
+                why: `${read.best.answers} ${read.best.answers === 1 ? "answer" : "answers"} behind it.` },
               read.worst && read.worst.ch !== read.best?.ch && { c: warm, t: warmT,
-                k: "Thinnest of the measured",
+                k: "Thinnest of the measured", ic: read.worst.icon,
                 v: read.worst.name, n: read.worst.rating,
-                why: `${read.best.rating - read.worst.rating} points below your strongest, on ${read.worst.answers} answers.` },
-              untouched > 0 && { c: sand, t: sandT, k: "Never opened",
+                why: `${read.best.rating - read.worst.rating} points below your strongest, on ${read.worst.answers} ${read.worst.answers === 1 ? "answer" : "answers"}.` },
+              // THE LABEL SAID "NEVER OPENED" AND IT WAS NOT TRUE.
+              // `chapters` counts the chapters that have a RATING, which is
+              // to say the ones with a practice answer in them. Opening a
+              // chapter and reading it end to end records no answer, so a
+              // reader who had opened twenty-one of the twenty-two and
+              // practised in three was told, on this card, that nineteen
+              // had never been opened, forty pixels under a strip saying
+              // twenty-one were. Measured, not opened, and the line
+              // underneath now says which of the two it means.
+              untouched > 0 && { c: sand, t: sandT, k: "No rating yet",
                 v: `${untouched} chapter${untouched === 1 ? "" : "s"}`, n: null,
-                why: "Nothing in them has been asked, so they have no rating at all rather than a low one." },
+                why: `Opened or not, no practice answer has landed in ${untouched === 1 ? "it" : "them"} yet, so there is no rating at all rather than a low one.` },
             ].filter(Boolean)
             return (
               <div style={{ marginBottom:"1.25rem" }}>
-                <div style={{ fontSize:"1.16rem", color:ink2, lineHeight:1.65,
-                              marginBottom:"1rem" }}>
-                  {/* Two of the three rows below only exist when there is
-                      something for them to say, so the sentence counts them
-                      rather than promising three and showing two. */}
-                  The line beside this is your overall rating, redrawn after every single
-                  answer.{" "}
-                  {ROWS.length === 1
-                    ? "The reading under it is what it is made of."
-                    : `These ${ROWS.length === 2 ? "two" : "three"} readings are what it is made of.`}
+                {/* THE CARD LEADS WITH THE READING, NOT WITH THE MECHANIC.
+                    It used to open by explaining what the line is and that
+                    it is redrawn on every answer, which is a sentence about
+                    the instrument. The reader can see the instrument. What
+                    they cannot see without being told is what it currently
+                    SAYS about them, so that is the first thing said, in one
+                    sentence, with the dial beside it. */}
+                <div style={{ display:"flex", alignItems:"center", gap:"1rem",
+                              marginBottom:"1rem", flexWrap:"wrap" }}>
+                  <Dial rating={overall} band={rankBandOf(overall)} delta={0} size={84}/>
+                  <div style={{ minWidth:200, flex:1 }}>
+                    <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.5rem",
+                                  color:ink, lineHeight:1.15 }}>{tier.name}</div>
+                    <div style={{ fontSize:"1.12rem", color:ink, lineHeight:1.5,
+                                  marginTop:"0.3rem" }}>
+                      {read.best && read.worst && read.worst.ch !== read.best.ch
+                        ? <>{read.best.name} carries the figure, {read.worst.name} is the
+                            short arm, and {read.best.rating - read.worst.rating} points
+                            separate them.</>
+                        : read.best
+                          // ARMS AND A FIGURE, NOT A POINT. The line above
+                          // this one, for a reader with two chapters, says
+                          // one "carries the figure" and the other "is the
+                          // short arm". With one chapter the figure is one
+                          // arm, which is what the mind panel itself says
+                          // ("One arm so far"), so this said the wrong thing
+                          // about the drawing and in a second metaphor.
+                          ? <>{read.best.name} is the whole figure so far. A second chapter
+                              turns one arm into a shape.</>
+                          : <>Two answers and this starts to have a shape.</>}
+                    </div>
+                  </div>
                 </div>
                 <div style={{ display:"grid", gap:"0.7rem" }}>
                   {ROWS.map(r => (
                     <div key={r.k} style={{ display:"flex", gap:"0.7rem", alignItems:"flex-start",
                                             padding:"0.8rem 1rem", borderRadius:14,
-                                            background: darkMode
-                                              ? `linear-gradient(135deg, ${r.c}26, ${card} 72%)`
-                                              : `linear-gradient(135deg, ${r.c}1e, ${card} 72%)`,
-                                            border:`1px solid ${r.c}33`,
+                                            // Flat, like the panel above: a
+                                            // diagonal fade across a 440px
+                                            // row leaves its right half a
+                                            // different colour from its
+                                            // left for no reason anybody
+                                            // can read.
+                                            // 4.40 against the 4.5 the label
+                                            // needs, measured on the warm row
+                                            // with the stops composited. The
+                                            // deepened hue is guaranteed
+                                            // against the paper, so the way to
+                                            // clear it is to take a point off
+                                            // the wash, not to darken the word
+                                            // further.
+                                            background: darkMode ? `${r.c}1c` : `${r.c}0f`,
+                                            borderTop: `1px solid ${r.c}33`, borderRight: `1px solid ${r.c}33`, borderBottom: `1px solid ${r.c}33`,
                                             borderLeft:`5px solid ${r.c}` }}>
                       <div style={{ minWidth:0, flex:1 }}>
-                        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem",
+                        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem",
                                       fontWeight:800, letterSpacing:"0.13em",
                                       textTransform:"uppercase", color:r.t }}>{r.k}</div>
+                        {/* The chapter's own icon, the same one it wears in
+                            the grid below and on every card on this page,
+                            so a reading is recognisably about a chapter the
+                            reader has already met rather than a name in a
+                            box. */}
                         <div style={{ display:"flex", alignItems:"baseline", gap:"0.5rem",
-                                      flexWrap:"wrap", marginTop:"0.1rem" }}>
-                          <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.34rem",
+                                      flexWrap:"wrap", marginTop:"0.14rem" }}>
+                          {r.ic && <span aria-hidden="true"
+                            style={{ fontSize:"1.15rem" }}>{r.ic}</span>}
+                          <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.42rem",
                                          fontWeight:800, color:ink }}>{r.v}</span>
                           {r.n != null && (
-                            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.12rem",
+                            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.2rem",
                                            fontWeight:800, color:r.t }}>{r.n}</span>
                           )}
                         </div>
@@ -1969,9 +1948,9 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                             only labelled. Without it the number is a figure
                             rather than a position. */}
                         {r.n != null && (
-                          <div style={{ position:"relative", height:7, borderRadius:999,
-                                        marginTop:"0.45rem",
-                                        background: darkMode ? `${r.c}2e` : `${r.c}22` }}>
+                          <div style={{ position:"relative", height:9, borderRadius:999,
+                                        marginTop:"0.5rem", overflow:"hidden",
+                                        background: darkMode ? `${r.c}2e` : `${r.c}24` }}>
                             <motion.div initial={{ width:0 }}
                               animate={{ width:`${Math.max(4, Math.min(100,
                                 ((r.n - 850) / (1600 - 850)) * 100))}%` }}
@@ -1980,43 +1959,71 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                                        borderRadius:999, background:r.c }} />
                           </div>
                         )}
-                        <div style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.52,
-                                      marginTop:"0.45rem" }}>{r.why}</div>
+                        <div style={{ fontSize:"1.18rem", color:ink, lineHeight:1.5,
+                                      marginTop:"0.5rem" }}>{r.why}</div>
                       </div>
                     </div>
                   ))}
                 </div>
                 {/* The three coverage bands as one honest line, rather than
                     a legend grid of small print under what it describes. */}
-                <div style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.62,
+                {/* "1 are getting there" was on screen for weeks. Every
+                    count here agrees with its own verb now, and the line
+                    says the three bands rather than arguing for them. */}
+                <div style={{ fontSize:"1.18rem", color:ink, lineHeight:1.58,
                               marginTop:"1rem" }}>
-                  A rating is only as honest as the answers under it:{" "}
-                  <b style={{ color:sage }}>{band.real}</b> of your skills are settled,{" "}
-                  <b style={{ color:sand }}>{band.half}</b> are getting there and{" "}
-                  <b style={{ color:warmT }}>{band.thin}</b> still rest on fewer than four answers.
+                  A rating is only as honest as the answers under it.{" "}
+                  <b style={{ color:sageT }}>{band.real}</b>{" "}
+                  {band.real === 1 ? "skill is" : "skills are"} settled,{" "}
+                  <b style={{ color:sandT }}>{band.half}</b>{" "}
+                  {band.half === 1 ? "is" : "are"} getting there, and{" "}
+                  <b style={{ color:warmT }}>{band.thin}</b>{" "}
+                  {band.thin === 1 ? "still rests" : "still rest"} on fewer than four answers.
                 </div>
               </div>
             )
           })()}
           <motion.button whileHover={{ y:-2, scale:1.02 }} whileTap={{ scale:0.97 }}
             onClick={openSkills}
-            style={{ background:warm, border:"none", borderRadius:14,
+            // 18.4px at weight 800 falls a quarter of a pixel short of
+            // the size where bold text may drop to 3:1, so this label is
+            // held to 4.5 and white on raw warm is 3.77.
+            style={{ background:textSafe(warm, darkMode), border:"none", borderRadius:14,
                      padding:"0.95rem 1.8rem", color:"#fff",
                      fontFamily:"'Fraunces',serif", fontSize:"1.15rem", fontWeight:800,
                      cursor:"pointer", boxShadow:`0 8px 22px ${warm}44` }}>
-            {empty ? "See how it works →" : "Open the full analysis →"}
+            {empty ? "See how it works →" : "Open the map →"}
           </motion.button>
+
         </div>
 
+        {/* THE ONLY WAY INTO THE SKILLS MAP FROM HERE WAS A MOUSE CLICK.
+            Every other card on this page opens through a real button; this
+            one carried a bare onClick on its wrapper and nothing inside it
+            was focusable, so a keyboard reached the whole home page except
+            this one door. It is a button now, with a name that says what is
+            behind it and whether there is anything in it yet. */}
         <motion.div whileHover={{ scale:1.02 }}
           transition={{ type:"spring", stiffness:260, damping:22 }}
+          role="button" tabIndex={0}
+          aria-label={empty
+            ? "Open your skills map. Nothing measured in it yet."
+            : "Open your skills map"}
+          onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openSkills()}}}
           onClick={openSkills}
-          style={{ padding:"0 1.4rem 1.6rem", cursor:"pointer" }}>
+          style={{ padding:"0 1.4rem 1.6rem", cursor:"pointer", outlineOffset:3 }}>
           {empty ? (
             <div style={{ textAlign:"center", padding:"1.5rem 0" }}>
               <div style={{ fontSize:"3rem", lineHeight:1 }}>🧠</div>
-              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", color:ink2,
-                            marginTop:"0.7rem" }}>nothing to draw yet</div>
+              {/* Named even while empty, so the reader knows what the
+                  space is being held for rather than meeting a shrug. */}
+              <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.14rem", fontWeight:700,
+                            color:ink, marginTop:"0.75rem", lineHeight:1.25 }}>
+                Your rating,{" "}
+                <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span>
+              </div>
+              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", color:ink2,
+                            marginTop:"0.4rem" }}>nothing to draw yet</div>
             </div>
           ) : (
             <>
@@ -2041,23 +2048,34 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                             background:darkMode ? "rgba(255,255,255,0.025)"
                                                 : "rgba(255,255,255,0.62)",
                             boxShadow:darkMode ? "none" : "0 14px 34px rgba(26,24,20,0.08)" }}>
-                <div style={{ padding:"1.1rem 1.15rem 0.9rem" }}>
+                {/* The figure had no name. The heading in the left
+                    column says what the picture IS, "the shape your
+                    answers make", and this says what it is OF. Same warm
+                    on the coloured phrase as that heading, deliberately:
+                    the two are one claim continuing, the answers on the
+                    left and the mind they add up to on the right. */}
+                {/* The panel says what the picture is OF. It was called
+                    "your mathematical mind", which is the name of the other
+                    half of the analysis: the one bar per chapter that says
+                    what you are good at. This is one line, the rating, with
+                    every answer you have ever given behind it, and calling
+                    it a mind promised a reader something it does not draw. */}
+                <div style={{ padding:"1.05rem 1.15rem 0",
+                              fontFamily:"'Fraunces',serif", fontSize:"1.14rem",
+                              fontWeight:700, color:ink, lineHeight:1.25,
+                              letterSpacing:"-0.012em" }}>
+                  Your rating,{" "}
+                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span>
+                </div>
+                <div style={{ padding:"0.7rem 1.15rem 0.9rem" }}>
                   <MindProfile dark={darkMode} compact />
                 </div>
-                <div style={{ display:"flex", justifyContent:"space-between",
-                  alignItems:"center", gap:"0.6rem", flexWrap:"wrap",
-                  padding:"0.75rem 1.15rem 0.8rem",
-                  borderTop:`1px solid ${bdr}`,
-                  background:darkMode ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.018)" }}>
-                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
-                    color:ink2, letterSpacing:"0.04em" }}>
-                    reaching into <b style={{ color:ink }}>{chapters}</b> of 22 chapters
-                  </span>
-                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
-                    color:ink2, letterSpacing:"0.04em" }}>
-                    every answer moves this line
-                  </span>
-                </div>
+                {/* The two small captions that sat here are gone. "Every
+                    answer moves this line" is a fact the line itself makes
+                    obvious, and the chapter count is already on the card
+                    above and on the map. A chart with nothing printed under
+                    it reads as a chart; one with a strip of small grey type
+                    under it reads as a form. */}
               </div>
             </>
           )}
@@ -2078,30 +2096,19 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
 // number is worth quoting at all, a fortnight of silence before silence
 // means anything, and a drop big enough to be a real gap rather than
 // rounding.
+// ONE DEFINITION OF GOING STALE, NOT TWO. The arithmetic that used to live
+// here now lives in useSkillRating as dueSkills(), beside the decay and the
+// bestRating it reads, and this is the same call with the harsher numbers
+// that the word "rusty" means on this page: a fortnight of silence and
+// twenty-five points gone, rather than the eight days and twelve points
+// that put a skill on the day's queue. Verified against the arithmetic it
+// replaces on random records: same skills out, same drops in the same
+// sequence. The one difference is that two skills which have lost exactly
+// the same number of points now fall in a fixed order (the longer silence
+// first) instead of in whatever order the stored object happened to list
+// them, which is a tie the old sort left to chance.
 function rustySkills({ min = 4, minDrop = 25, minIdleDays = 14 } = {}) {
-  const sk = getAllSkills()
-  const now = Date.now()
-  const out = []
-  for (const id of Object.keys(sk)) {
-    const s = sk[id]
-    if ((s.attempts || 0) < min) continue
-    const best = s.bestRating || s.rating
-    const drop = best - s.rating
-    if (drop < minDrop) continue
-    // `lastPracticed` is an ISO STRING (useSkillRating writes
-    // new Date().toISOString()), and subtracting it from a number gives
-    // NaN. NaN fails every comparison, so an unparsed value would let every
-    // skill straight through the fortnight-of-silence gate this function is
-    // built around. The guard is written so that a date that cannot be read
-    // excludes the skill rather than admitting it.
-    const t = s.lastPracticed ? new Date(s.lastPracticed).getTime() : NaN
-    const idle = Number.isFinite(t) ? (now - t) / 86400000 : null
-    if (idle == null || !(idle >= minIdleDays)) continue
-    out.push({ skillId: id, rating: Math.round(s.rating), best: Math.round(best),
-               drop: Math.round(drop), idleDays: Math.round(idle) })
-  }
-  out.sort((a, b) => b.drop - a.drop)
-  return out
+  return dueSkills({ minAttempts: min, minDrop, minIdleDays })
 }
 
 // A skill is only worth naming as the weak one if there are enough answers
@@ -2119,6 +2126,649 @@ function weakestReal(min = 4) {
 
 
 
+// ── What Pi says when he arrives ──────────────────────────────────
+// PiArrival.jsx owns the arrival: the flight in, the timing, the drifting,
+// the bubble, the way out. It holds no opinion about the reader because it
+// has no access to one. This page does, so this page writes the script.
+//
+// THE CHARACTER, since every line below is bound by it.
+//
+// Pi is a coach, which is not a teacher and not a cheerleader. He stands
+// beside you and watches you work. He has been here a long time and has
+// watched everybody make the same mistakes, so nothing you do surprises
+// him and nothing you do disappoints him either. He is amused by
+// mathematics and mildly amused by his own situation, which is that he
+// lives in a web page and has no weekends.
+//
+// How he talks:
+//   SHORT. The way somebody talks standing next to you, not the way a
+//     product writes at you. Four lines of eight words beat one of forty.
+//   DRY AND WARM. Understated. He never exclaims and he never flatters.
+//     "Nice work" is not something he says; the reason it was right is.
+//   SPECIFIC. He never says keep going without saying at what.
+//   HONEST. If there is nothing worth saying he says that instead of
+//     inventing encouragement.
+//   DELIGHTED, occasionally, about mathematics itself, for no reason.
+//
+// What he never does: introduce himself twice, repeat a line, nag, or
+// speak when nothing has happened.
+//
+// THE PLAN, visit by visit. This is the part that decides whether somebody
+// gets tired of him, and the answer is variety plus memory: he opens
+// differently depending on the hour, how long it has been, and how often
+// you come, and then he says exactly one true thing read off the record.
+//
+//   first ever ...... four short lines: surprise, name, what he does, an
+//                     invitation with a joke in it
+//   second ever ..... he says outright that he remembers, then one thing
+//   long absence .... he counts the days, because he would
+//   twice in a day .. he notices
+//   late or early ... he notices that too, and admits he is also up
+//   on a streak ..... he mentions it once and refuses to make a fuss
+//   ordinary day .... one of a dozen openers, never the same twice running
+//
+// Every return visit ends on one TRUE THING, picked in order of how much
+// it is worth saying: a belief one answer from closing beats a belief that
+// keeps catching them, which beats a skill going quiet, which beats the
+// lowest number on the board. None of it is a greeting dressed up as an
+// observation, and when the record has nothing in it he says so.
+const PI_KEY = "kaus.pi.v1"
+
+// A pool that never hands back the line it handed back last time. Stored
+// per pool name, because a reader who sees "There you are" twice running
+// has met a script, not a character. With a dozen openers and four or five
+// phrasings for every observation, somebody who comes every day for a
+// fortnight should not hear the same sentence twice.
+// REPETITION IS WHAT KILLS A COMPANION.
+//
+// This used to remember one line back, which with a pool of three means the
+// reader hears the same sentence every other visit and the whole character
+// collapses into a recording. It now remembers the last THREE for each slot
+// and refuses them, and the pools below are six to twenty lines deep rather
+// than three, so a sentence has to wait a long time before it comes round
+// again. With a pool of n and a memory of three the expected gap between
+// repeats is roughly n visits instead of two.
+function pick(name, pool) {
+  const key = PI_KEY + ".seen." + name
+  let seen = []
+  try { seen = JSON.parse(localStorage.getItem(key)) || [] } catch {}
+  const fresh = pool.filter(x => !seen.includes(x))
+  const from = fresh.length ? fresh : pool
+  const out = from[Math.floor(Math.random() * from.length)]
+  try {
+    localStorage.setItem(key, JSON.stringify([out, ...seen].slice(0, Math.min(3, pool.length - 1))))
+  } catch {}
+  return out
+}
+
+const OPENERS = [
+  ["Back. I had nothing on.", "idle"],
+  ["There you are.", "correct"],
+  ["Oh good, you.", "correct"],
+  ["Right. Where were we.", "thinking"],
+  ["You again. Good.", "correct"],
+  ["Hello. I have had thoughts. Most of them about parabolas.", "thinking"],
+  ["Good, you are here. It gets quiet.", "idle"],
+  ["I was not waiting by the door.", "idle"],
+  ["You came. I will pretend I was busy.", "correct"],
+  ["I was in the middle of wondering about something. It can keep.", "thinking"],
+  ["Ah. The thinking starts again.", "correct"],
+  ["I like this part. The bit before you decide what to look at.", "thinking"],
+  ["You have that look. The one that means a question is coming.", "challenge"],
+  ["Here we are. Nothing here is urgent, which is the best thing about it.", "idle"],
+  ["I have been turning something over. You first, though.", "thinking"],
+  ["Good timing. I was getting ideas on my own, which is dangerous.", "challenge"],
+]
+
+// THE LINES PI SAYS ON THE HOME PAGE, one per chapter.
+//
+// This table has been wrong four times and every version failed differently,
+// which is why the reasons are kept. A nature fact, "throw anything and the
+// path is the same shape every time": «è orrendo e inutile, perché
+// realisticamente dice qualcosa che all'utente non interessa niente». A
+// complaint about school, "you were handed the formula in forty minutes and
+// nobody said where it came from": «ma a me che me ne frega». Al-Khwarizmi
+// and his six cases: «non è interessante». And then the fourth, which had
+// the right fact and the wrong length, the dish and the headlight and the
+// solar cooker being one curve: «è un ottimo messaggio da trovare dentro il
+// capitolo, ma qui nella home voglio che tu scherzi con l'utente, che lo
+// intrattieni, non che lo annoi con queste cose».
+//
+// So the rule, and it applies to this table and to nothing else in the
+// project: ON THE HOME PAGE PI IS FUNNY. One sentence. The surprise at the
+// end, the joke carried by the fact rather than bolted onto it, and the
+// reader left wanting the chapter instead of feeling they have already had
+// it. Anything that needs a paragraph to land belongs on a slide, where
+// there is room to earn it. Nothing here runs past about 130 characters,
+// which is two lines in the bubble on a phone.
+//
+// AND THE FIFTH VERSION KEPT THE FOURTH'S FIRST LINE. The rule above was
+// written and the dish, the headlight and the solar cooker were left
+// sitting in row 1 regardless: the one line in the table he had quoted back
+// at me was the one line that was never rewritten. Simone, finding it again
+// weeks later: "non mi piace, non interessa all'utente, non lo coinvolgi ne
+// diverti così, devi scherzare e fare messaggi migliori". Row 1 is now the
+// joke that was buried at the end of it, said on its own, and rows 7, 8 and
+// 17 were rewritten in the same pass because they were the three left that
+// carried a fact and no joke at all: a question a child can ask, a wave
+// that was one point going round a circle, and a curve that refuses to be
+// written down. Facts, truly told, and not funny once.
+const PI_HOOKS = {
+  1:  "Every shot you have ever missed flew a flawless parabola. The curve was never the problem. Your aim is not on the syllabus.",
+  2:  "No bridge was ever built to be exactly strong enough. Nor was your chair. That spare bit is a less-than sign.",
+  3:  "Your phone is solving four equations against four satellites right now, purely to locate your sofa. You are welcome.",
+  4:  "Nobody will ever find the formula for the fifth degree. Two twenty-somethings proved it, so you can stop looking.",
+  5:  "A vending machine, a recipe, a spell checker: one input, one output, no excuses. The most pedantic idea in mathematics.",
+  6:  "Add up infinitely many numbers and get an ordinary one. The Greeks spent two thousand years refusing to believe it.",
+  7:  "Calculus stands on a point nothing ever reaches. It was used for two hundred years before anybody could say what it meant.",
+  8:  "Sound, light and your wifi are one point going round one circle. You have been watching a circle from the side your whole life.",
+  9:  "Descartes got the idea watching a fly cross his ceiling, in bed. The best work anybody has done lying down.",
+  10: "Logarithms once gave astronomers years of their lives back. You get the same from one button, ungratefully.",
+  11: "A combination lock is not a combination. Order matters on those dials, so the name on the box is wrong.",
+  12: "A columnist got the three-door puzzle right in 1990 and a thousand PhDs wrote in to correct her. You would have too.",
+  13: "They called \u221a\u22121 impossible for three centuries and then used it anyway. It is holding your phone signal up right now.",
+  14: "For two thousand years people tried to prove Euclid\u2019s fifth rule. They all failed, and the failure runs the universe.",
+  15: "Primes look completely random. Your bank is betting your money that nobody finds the pattern. Sleep well.",
+  16: "The rate they quote you is never the rate you pay. It is legal, it is printed, and they are counting on you not checking.",
+  17: "Mathematicians argued over one curve so bitterly they nicknamed it the Helen of Geometers. Several friendships did not survive it.",
+  18: "Multiply two arrows in space and a third jumps out sideways. Every screw you have ever turned knew this already.",
+  19: "Hippasus proved \u221a2 is not a fraction and his school allegedly threw him in the sea. Mathematics has calmed down. Slightly.",
+  20: "Four professional number theorists spent six hours on one olympiad problem and solved none of it. A teenager did.",
+  21: "Newton and Leibniz both got here first, depending who you ask, and spent their lives arguing about who posted first.",
+  22: "Archimedes found the area under a curve by slicing it, two thousand years early, and a Roman soldier killed him mid-diagram.",
+}
+
+// ── WHAT HE IS ACTUALLY FOR ─────────────────────────────────────────────
+// A companion who only ever comments on your statistics is a dashboard with
+// a face. These are the lines that are about the THINKING rather than about
+// the reader's record: short, true, and never about a formula. One of them
+// lands on roughly a third of visits, in place of a sign-off, because the
+// thing worth being infectious about here is the pleasure of working
+// something out, not the ability to recite a rule.
+// THE TWENTY APHORISMS ARE GONE. This list held two different kinds of
+// line. One is a fact: 412412 divides by seven, eleven and thirteen; a bee
+// tiles in hexagons and nobody told it; Gauss kept a diary and published
+// almost none of it. Those are checkable, surprising, and worth the second
+// they take. The other kind was advice about thinking, twenty of them:
+// being stuck is the first half of understanding, a pattern you spotted
+// yourself is worth ten you were shown, curiosity is a habit and it is
+// trainable. Simone, on one of these arriving unprompted: "non mi fa capire
+// niente, non mi motiva, ne mi affascina o incuriosisce, e buttata li a
+// caso."
+// He is right, and the reason is structural rather than a matter of
+// wording. A fact lands on its own. A sentiment about learning only means
+// something when it is said about something the reader has just done, and
+// these fire at random on a page where nothing has been done yet, so they
+// arrive as a motivational poster taped to a wall. If a line of that kind
+// is worth keeping it belongs inside the slide where it has been earned.
+const WONDER = [
+  // THE OTHER HALF OF THIS POOL IS NOT ADVICE. The twenty lines above are
+  // all about how to think, which is the right subject and the wrong
+  // diet: twenty of them in a row and the companion becomes a man who
+  // only ever says wise things. These are the ones that are simply
+  // astonishing, with nothing asked of the reader at all, because being
+  // interesting is a thing you do before you are useful.
+  "Pick any two whole numbers at random. The chance they share no factor is six over pi squared. Nobody expects pi to be anywhere near that question.",
+  // THE DECK OF CARDS WAS TOLD FOUR TIMES ON THIS SCREEN, and this one was
+  // also the only claim in any of the pools that is not safely true: 52! is
+  // 8 times 10 to the 67, and estimates of the atoms in this galaxy run from
+  // 10 to the 67 up to 10 to the 68, so it is the same number and the
+  // comparison turns on whose estimate you pick. The other three tellings
+  // say atoms in the EARTH, which is 10 to the 50 and is safe by seventeen
+  // orders of magnitude, so the fact keeps its best home and this slot takes
+  // something the reader can do with a strip of paper.
+  "Give a strip of paper a half twist and join the ends. It has one side and one edge now. Cut it straight down the middle and it does not come apart, it comes out as one longer loop.",
+  "A sheet of paper folded forty-two times would reach the moon. That is only doubling, done patiently.",
+  "Twenty-three people in a room, and two of them probably share a birthday. Twenty-three. I still do not quite believe it.",
+  "Zero arrived thousands of years after addition did. People counted, traded and built for a very long time without it.",
+  "Euler kept working for seventeen years after he went blind. He did it in his head, and his output went up.",
+  "The shortest path between two cities is a curve. Straight is a local idea.",
+  "Nobody has ever found a formula that hands you the primes. Two thousand years of looking, and the looking built half of number theory.",
+  "There are exactly as many even numbers as there are numbers. Pair them off one by one and neither side ever runs out.",
+  "A clay tablet from 1800 BC gets Pythagoras right. English from a thousand years ago needs translating. That does not.",
+  "Light takes the fastest route, not the shortest one. Set that down as an equation and you get the law of refraction for free.",
+  "Four colours are enough for any map ever drawn. The proof needed a computer, and mathematicians argued about that for years.",
+  "The number of ways to line up fifteen people is bigger than the number of seconds since the pyramids were built.",
+  // TEN MORE OF THEM, because the mentor's whole effect is that you do not
+  // know what he is going to say. Thirteen marvels against twenty pieces of
+  // advice meant the advice came round twice as often as the thing people
+  // actually stay for.
+  "A bee builds in hexagons because it is the cheapest way to tile a floor. Nobody told the bee, and it took us until 1999 to prove the bee was right.",
+  "The story goes that Gauss was nine when a teacher set the class to adding every number up to a hundred. He had it in seconds, and the teacher never fully recovered.",
+  "There is a number so large that writing it out would not fit inside the universe, and somebody used it in a real proof.",
+  "Ramanujan was a clerk in Madras who posted his notebooks to Cambridge. Some of what was in them took fifty years to prove, and some of it is still being worked out.",
+  "Every even number anybody has ever checked is two primes added together. Nobody has managed to prove it must be. The question is nearly three hundred years old.",
+  "You cannot comb a hairy ball flat. There is always a parting somewhere, and that is a theorem rather than an opinion.",
+  "Put thirteen cards face down and guess the order. One chance in six billion. Now remember that a full deck has fifty-two.",
+  "The Greeks proved there is no largest prime, and the proof is four lines long. Nobody has needed to improve it in 2,300 years.",
+  "Probability starts with two Frenchmen writing letters to each other about a gambling problem. That is the entire origin story.",
+  "A map of the world cannot be flat and true at the same time. Every map you have ever seen is lying about something, and it has no choice.",
+]
+
+const CLOSERS = [
+  "Go on then.",
+  "Pick something.",
+  "I will be here.",
+  "Off you go.",
+  "Your move.",
+]
+
+export function buildPiScript() {
+  // The visit record. A gap shorter than a minute is the same arrival seen
+  // twice, which happens on a reload and happens in development every time
+  // React renders a component twice to check it behaves, so it does not
+  // count as a visit and nothing below moves.
+  let rec = { visits: 0, last: null }
+  try { rec = JSON.parse(localStorage.getItem(PI_KEY)) || rec } catch {}
+  const now = Date.now()
+  const prevT = rec.last ? new Date(rec.last).getTime() : null
+  const gapH = prevT ? (now - prevT) / 3600000 : null
+  const sameArrival = gapH != null && gapH < 1 / 60
+  const visits = sameArrival ? (rec.visits || 1) : (rec.visits || 0) + 1
+  if (!sameArrival) {
+    try {
+      localStorage.setItem(PI_KEY, JSON.stringify({ visits, last: new Date().toISOString() }))
+    } catch {}
+  }
+
+  // Every line carries the face he says it with. A companion whose
+  // expression never changes across four sentences is reading an
+  // autocue: the raised eyebrow belongs on the awkward-question line and
+  // nowhere else.
+  const L = (t, m = "idle") => ({ t, m })
+  // A body that is about the reader's own record, as against a remark about
+  // nothing. Only the first kind is worth spending a one-line visit on.
+  const news = (lines) => ({ lines, news: true })
+
+  // ── the first meeting, once ever ──────────────────────────────────────
+  // Four lines rather than three, and each shorter than the three were.
+  // Short lines read as speech; long ones read as copy. The joke comes
+  // first, because a character who is funny inside his first five words is
+  // somebody you let keep talking.
+  if (visits <= 1) {
+    return [
+      L("Oh. Somebody actually came."),
+      L("Right. I’m Pi. I live in here."),
+      L("My job is the awkward question, ten seconds after you think you have got it.",
+        "thinking"),
+      L("Go on, pick a chapter. I will be here, quietly delighted about parabolas.",
+        "correct"),
+    ]
+  }
+
+  // HOW MUCH HE SAYS DEPENDS ON HOW WELL YOU KNOW HIM.
+  //
+  // Measured on the page: the first visit ran four lines over fifteen and a
+  // half seconds, and every visit after it ran two or three over eight to
+  // eleven, whether it was the second visit or the fiftieth. A greeting
+  // that never shortens is not somebody pleased to see you, it is a
+  // recording with a good vocabulary, and by the twentieth hearing you are
+  // waiting for it to finish so you can open a chapter.
+  //
+  // So familiarity buys brevity. The introduction is earned once. After
+  // that the budget falls, and at one line the choice is not arbitrary: if
+  // the reader's record has something in it worth naming he says only
+  // that, and if it has not he simply says hello and stops. News outranks
+  // the budget either way, because a belief one answer from closing is
+  // worth a sentence however many times you two have met.
+  const budget = visits <= 6 ? 2
+    : visits <= 25 ? (Math.random() < 0.5 ? 2 : 1)
+    : 1
+
+  const say = []
+  // Set when the middle beat was itself a remark about the thinking, so
+  // the sign-off below does not follow one aphorism with another: two in
+  // a row and he stops sounding like a person having a thought and
+  // starts sounding like a calendar of them.
+  let bodyWasThought = false
+  // Set when the greeting has already named the run of days, so the remark
+  // below does not name it a second time.
+  let openerTookStreak = false
+
+  // ── the opener ────────────────────────────────────────────────────────
+  const hour = new Date().getHours()
+  const prog = getProgress()
+  // The same run of days the tile shows, counted from the diary rather than
+  // from the number useProgress increments. See TrainingSnapshot above.
+  const streak = (() => { try { return streakFrom() } catch { return 0 } })()
+  const days = gapH != null ? Math.floor(gapH / 24) : null
+
+  if (visits === 2) {
+    say.push(L(pick("second", [
+      "You came back. I was not certain you would.",
+      "Twice. That is a pattern, statistically.",
+      "You came back. Most people look once.",
+      "Second time. Something here caught you.",
+      "You are back. Whatever you were wondering about, bring it.",
+      "Twice is the hard one. After this it gets easy.",
+    ])))
+  } else if (gapH != null && gapH < 3) {
+    say.push(L(pick("sameday", [
+      "Twice in one day. Something has got into you.",
+      "Back already. I have not moved.",
+      "You again, same day. I approve and I am slightly alarmed.",
+      "Same day. Something is still bothering you, and that is a good sign.",
+      "You did not finish thinking about it, did you.",
+      "Back so soon. A question you cannot put down is the best kind.",
+    ])))
+  } else if (days != null && days >= 14) {
+    // HE DOES NOT KEEP THE REGISTER. This branch used to open with the
+    // number of days, which turns the first thing the reader hears after
+    // being away into an attendance note, and an attendance note from a
+    // character who is supposed to be glad to see you reads as a
+    // reproach however lightly it is written. He says hello, in one
+    // short sentence, and the interesting thing follows underneath: a
+    // reader who has been gone a fortnight needs a reason to stay, and
+    // the reason is never the arithmetic of their absence.
+    say.push(L(pick("long", [
+      "Well. Look who it is.",
+      "There you are. Nothing in here expired.",
+      "You are back. Thinking does not expire, it only goes stiff.",
+      "Hello again. I have been saving the chapters with the best surprises in them.",
+      "Oh good. I had been saving something.",
+      "There you are. Start anywhere, it all comes back faster than you expect.",
+    ]), "thinking"))
+  } else if (days != null && days >= 5) {
+    say.push(L(pick("gap", [
+      "There you are.",
+      "Hello again. The parabolas held up fine.",
+      "Back. Whatever you were stuck on, it waited.",
+      "You are here. That was the hard part.",
+      "Good timing. I have been turning something over.",
+      "Hello. Pick something small and the rest wakes up on its own.",
+    ])))
+  } else if (hour >= 23 || hour < 5) {
+    say.push(L(pick("late", [
+      "You are up late. So am I, technically.",
+      "This is a strange hour to want algebra. I like you.",
+      "Late. I will keep my voice down.",
+      "Late thinking is slower and stranger. Sometimes that is the useful kind.",
+      "Everyone else is asleep. Nothing here will rush you.",
+    ])))
+  } else if (hour < 8) {
+    say.push(L(pick("early", [
+      "Early. I respect it. I am not fully awake either.",
+      "Before eight. Whatever you are doing with your life, it is working.",
+      "This early the head is clear. Use it on something that needs it.",
+      "Morning. Best time to meet something you do not understand yet.",
+    ])))
+  } else if (streak >= 3) {
+    openerTookStreak = true
+    say.push(L(pick("streakopen", [
+      "Day " + streak + " in a row. I notice these things.",
+      "You keep turning up. I like that in a person.",
+      "Again today. The ones who come back are the ones it works for.",
+      "Day " + streak + ". Turning up is most of it.",
+      "Still here. That is how this actually works.",
+    ]), "correct"))
+  } else {
+    const [line, face] = pick("open", OPENERS.map(o => o.join("\u0000"))).split("\u0000")
+    say.push(L(line, face))
+  }
+
+  // ── the one true thing ────────────────────────────────────────────────
+  // ONE SENTENCE, AND IT IS NOT A REPORT.
+  //
+  // The line that made this rule necessary was: "Quadratic formula has gone
+  // quiet. 2019 at its best, 1700 now, and nothing has asked it in 4
+  // months." Three facts, two numbers and a date, delivered by a character
+  // who is supposed to be a companion. Nobody talks like that. It reads as
+  // a dashboard that has learned to speak, and the moment Pi sounds like a
+  // dashboard he stops being worth listening to.
+  //
+  // So: one sentence, at most one number in it, and it NAMES the thing
+  // rather than measuring it. Every number that was in these lines already
+  // lives on the skills page, in a table built for exactly that, and the
+  // reader who wants them is one press away from all of them. What a
+  // companion is for is the half-sentence that makes you want to open the
+  // thing, which is a different job.
+  // THE MIDDLE BEAT, AND WHY IT ROTATES.
+  //
+  // This was a ladder of ifs: the first branch that applied won, every
+  // visit, for as long as it applied. Measured over thirty simulated
+  // visits, one branch fired twenty-nine times and the reader heard the
+  // same skill named in almost every sentence Pi said. Two things fix it.
+  // The urgent branches still jump the queue, because a belief one answer
+  // from closing is genuinely the thing to say. Everything below them is a
+  // pool of EQUALS, and the one used last time is passed over, so the
+  // subject of the remark moves even when the reader's record does not.
+  const sk = getAllSkills()
+  const skIds = Object.keys(sk)
+  const vis = MODULES.filter(m => getModuleStats(m.n).visited).length
+  const done = MODULES.filter(m => getModuleStats(m.n).learnCompleted).length
+
+  let beliefs = []
+  try { beliefs = getLiveBeliefs() } catch {}
+  const nearly = beliefs.find(b =>
+    b.status === "fading" && b.progress && (b.progress.needs.more || 0) <= 1)
+  const stubborn = beliefs.find(b => (b.hits || 0) >= 3)
+  const nearlyM = nearly && getMisconception(nearly.id)
+  const stubbornM = stubborn && getMisconception(stubborn.id)
+  const rusty = (() => { try { return rustySkills() } catch { return [] } })()
+  const weak = skIds.length >= 3 ? weakestReal() : null
+
+  const body = (() => {
+    if (skIds.length === 0 && vis === 0) {
+      // A READER WITH NO RECORD IS THE ONE WHO MOST NEEDS A REASON. This
+      // branch outranks everything below it, which meant the only
+      // person Pi never told anything interesting to was the person who
+      // had not opened a chapter yet: all six lines were remarks about
+      // the emptiness of the record. The short line still goes first,
+      // because it is the one that sounds like a person, and then he
+      // names one astonishing thing and where it lives.
+      const open = L(pick("fresh", [
+        "Nothing opened yet. Start with whichever name annoys you most.",
+        "Blank record. Enjoy it, it does not last.",
+        "Clean slate. Open anything and I will start having opinions.",
+        "Nothing opened yet. Pick the one you were told you were bad at. Spite is an excellent teacher.",
+        "Completely empty. Go and be confused about something on purpose.",
+        "Nothing yet. Choose by curiosity, never by order.",
+      ]))
+      const pool = MODULES.filter(m => PI_HOOKS[m.n])
+      if (!pool.length || budget < 2) return news(open)
+      // Two lines, not three: the greeting above is already one, and the
+      // short remark about the empty record is the line the hook
+      // replaces rather than the line it follows. Four sentences on an
+      // ordinary visit is the introduction all over again.
+      const m = pool[Math.floor(Math.random() * pool.length)]
+      return news([L(PI_HOOKS[m.n], "thinking"),
+        L(pick("freshwhere", [
+          "That one is " + m.name + ".",
+          m.name + ", chapter " + m.n + ".",
+          "It is all in " + m.name + ".",
+          m.name + " has that in it.",
+        ]), "correct")])
+    }
+    // the two that outrank everything, because they are time-sensitive
+    if (nearlyM) {
+      return news(L(pick("nearly", [
+        "One right answer and an old mistake of yours is gone for good. Go on.",
+        "You are one question away. This is the satisfying bit, do not stop here.",
+        "Something on your map is wobbling. One push.",
+        "So close. One more and it never bothers you again.",
+        "An old mistake of yours is on its last legs. Finish it.",
+      ]), "correct"))
+    }
+    if (stubbornM) {
+      return news([
+        L(pick("stubborn", [
+          "Same trap, third time. We are going to fix this today.",
+          "One idea keeps catching you, and I keep watching it happen.",
+          "There is a thought you keep reaching for. It is a lovely thought. It is wrong.",
+          "You have a habit. Named habits are much easier to break.",
+          "Watch this one today. I will be insufferable about it if you get it.",
+        ]), "wrong"),
+        L("You still think: " + stubbornM.you, "thinking"),
+      ])
+    }
+
+    // NAMING A SKILL IS ONLY HALF A REMARK. Both of the branches below
+    // used to stop at the measurement: how many weeks since that skill
+    // was asked, or which skill carries the lowest number. The reader
+    // already has both of those, laid out properly, one press away on
+    // the map. What they do not have is a reason to want the thing, so
+    // each of these now names the skill in one short clause and then
+    // hands over the astonishing thing waiting in the chapter it
+    // belongs to. The hook is dropped on a one-line budget, which is
+    // the one case where the short clause has to carry it alone.
+    const hookFor = id => {
+      const ch = chapterOf(id)
+      return ch && PI_HOOKS[ch] ? PI_HOOKS[ch] : null
+    }
+    const options = []
+    // THE FACT LEADS, THE SKILL NAME FOLLOWS. These pools used to open on a
+    // quip with the skill name dropped into it, and a quip about a name is
+    // not about anything: "Completing the square. Let us settle this" tells
+    // the reader nothing they did not know and gives them no reason to
+    // press. Simone: "non aggiungono niente, non dicono nulla, non sono
+    // interessanti, divertenti o fantasiose." Every chapter already has a
+    // line that IS about something, so where one exists it goes first and
+    // the skill name becomes the address rather than the message.
+    if (rusty.length) options.push(["rusty", () => {
+      const r = rusty[0]
+      const lab = skillLabel(r.skillId)
+      const h = hookFor(r.skillId)
+      if (h) {
+        const out = [L(h, "thinking")]
+        if (budget >= 2) out.push(L(pick("rustywhere", [
+          "That is " + lab + ", and you have not been back in a while.",
+          lab + " holds that one, and it has not changed a line since you left.",
+          "All of that is sitting in " + lab + ", waiting.",
+        ]), "challenge"))
+        return out
+      }
+      return [L(pick("rusty", [
+        lab + " has not changed a line since you last looked. Relearning is far quicker than learning was, which feels like cheating and is not.",
+        "Nothing in " + lab + " has moved. The only thing that went rusty is the route back to it.",
+        lab + ", and the second time through a proof is a different experience from the first.",
+      ]), "thinking")]
+    }])
+    if (weak) options.push(["weak", () => {
+      const lab = skillLabel(weak.skillId)
+      const h = hookFor(weak.skillId)
+      if (h) {
+        const out = [L(h, "thinking")]
+        if (budget >= 2) out.push(L(pick("weakwhere", [
+          "That is " + lab + ", the one that keeps catching you. Which is the reason to go.",
+          lab + ", and the thing you keep missing is the thing it is built around.",
+          "It lives in " + lab + ". You and it have unfinished business.",
+        ]), "challenge"))
+        return out
+      }
+      return [L(pick("weak", [
+        lab + " is the one that trips you, which is exactly why it is worth today.",
+        "The skill you get wrong most is the one with the most left to give. Right now that is " + lab + ".",
+        lab + ", and getting it wrong repeatedly is how everyone who can do it learned.",
+      ]), "thinking")]
+    }])
+    // THE ONE THAT IS PURE CURIOSITY. A chapter the reader has never
+    // opened, named by what is inside it rather than by the fact that it
+    // is unopened. This is the line that makes Pi worth having on a home
+    // screen at all: not an account of what has been done, an account of
+    // what is waiting.
+    const unopened = MODULES.filter(m => PI_HOOKS[m.n] && !getModuleStats(m.n).visited)
+    if (unopened.length) options.push(["hook", () => {
+      const m = unopened[Math.floor(Math.random() * unopened.length)]
+      const out = [L(PI_HOOKS[m.n], "thinking")]
+      // NOT ONE OF THESE IS AN ATTENDANCE NOTE. Two of them used to end
+      // "and you have not opened it" and "still shut", which turns the
+      // sentence after a genuinely good fact back into a remark about
+      // the reader's record. The fact is the point; this line only says
+      // where it lives.
+      if (budget >= 2) out.push(L(pick("hookwhere", [
+        "That one is " + m.name + ", chapter " + m.n + ".",
+        m.name + ". That is where it lives.",
+        "It is sitting in " + m.name + ", waiting.",
+        "All of that is " + m.name + ".",
+        m.name + " holds that one.",
+      ]), "correct"))
+      return out
+    }])
+    if (vis > 0 && done === 0) options.push(["unfinished", () =>
+      L(pick("unfinished", [
+        vis + (vis === 1 ? " chapter open and unfinished. Go and give it an ending." : " chapters open and not one finished. Pick a favourite."),
+        "You are superb at starting things. Finishing, we are working on.",
+        "Plenty opened, nothing closed. One of them deserves an ending today.",
+        "Opening a chapter is the cheap part. Come on.",
+        "Pick the one you liked most and take it all the way.",
+      ]))])
+    if (streak >= 3 && !openerTookStreak) options.push(["streak", () =>
+      L(pick("streak", [
+        "Day " + streak + ". Most people quit at four. Just saying.",
+        streak + " days running. I am keeping count, obviously.",
+        "Day " + streak + " and still here. Do not look down.",
+        "Day " + streak + ". The hard part was day two and you walked straight past it.",
+        streak + " in a row. This is officially a habit now, congratulations.",
+      ]), "correct")])
+    // A remark about the thinking itself is always an option, so Pi is not
+    // forced to comment on the record every single visit.
+    if ((skIds.length || vis > 0) && budget >= 2)
+      options.push(["thought", () => L(pick("wonder", WONDER), "thinking")])
+
+    // Nothing true to say about the record: he greets you and stops, which
+    // is what a person does. He does not invent an observation to fill the
+    // beat.
+    if (!options.length) return null
+
+    let last = null
+    try { last = localStorage.getItem(PI_KEY + ".body") } catch {}
+    const fresh = options.filter(([n]) => n !== last)
+    const from = fresh.length ? fresh : options
+    const chosen = from[Math.floor(Math.random() * from.length)]
+    try { localStorage.setItem(PI_KEY + ".body", chosen[0]) } catch {}
+    bodyWasThought = chosen[0] === "thought"
+    return news(chosen[1]())
+  })()
+
+  // Two lines: the greeting and the remark, as before. One line: the remark
+  // alone when there is one, because it is the half-sentence that makes you
+  // open something, and the greeting alone when there is not.
+  let bodyRanLong = false
+  if (body) {
+    const lines = [].concat(body.lines)
+    bodyRanLong = lines.length >= 2
+    if (budget >= 2) say.push(...lines)
+    else { say.length = 0; say.push(...lines) }
+  }
+
+  // ── and sometimes a last word ─────────────────────────────────────────
+  // Not every visit. A character who always signs off the same way has a
+  // script; one who sometimes just stops talking has manners.
+  // A third of the time the last beat is a thought rather than a sign-off,
+  // because the thing worth leaving in a reader's head is not "go on then".
+  // AND NOT WHEN HE HAS ALREADY SAID TWO THINGS. A remark that names a
+  // chapter runs to two lines, and a sign-off on top of that is a
+  // four-sentence greeting, which is the introduction again. Measured on
+  // the page: three sentences is where it still reads as somebody
+  // speaking and four is where it starts reading as a script.
+  if (budget >= 2 && !bodyRanLong) {
+    const r = Math.random()
+    if (r < 0.34 && !bodyWasThought) say.push(L(pick("wonder", WONDER), "thinking"))
+    else if (r < 0.62) say.push(L(pick("close", CLOSERS)))
+  }
+  return say
+}
+
+// ── ShuffleMark ──────────────────────────────────────────────────────────────
+// Two streams that cross and come out the other side. It replaces the 🔀
+// emoji, which rendered as a different picture on every operating system
+// and said "shuffle" the way a road sign says it rather than the way this
+// project draws anything else. Two colours, because the point of the
+// session is that more than one subject is in it.
+function ShuffleMark({ a, b, size = 28 }) {
+  return (
+    <svg viewBox="0 0 28 28" width={size} height={size} aria-hidden="true"
+         style={{ display:"block", overflow:"visible" }}>
+      <g fill="none" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 8 H7.5 C10.5 8 12.5 20 15.5 20 H23" stroke={a}/>
+        <path d="M3 20 H7.5 C10.5 20 12.5 8 15.5 8 H23" stroke={b}/>
+        <path d="M19.6 4.6 L23.4 8 L19.6 11.4" stroke={b}/>
+        <path d="M19.6 16.6 L23.4 20 L19.6 23.4" stroke={a}/>
+      </g>
+    </svg>
+  )
+}
+
 // ── About the project ────────────────────────────────────────────────────────
 // A short, honest note on why this exists. The copy below is deliberately
 // first person throughout: this is the one place the app talks about
@@ -2130,6 +2780,21 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
   // same accent used as a fill. textSafe() returns it untouched when it
   // already clears 4.5:1 and deepens it only when it does not.
   const warmT = textSafe(warm, darkMode), sageT = textSafe(sage, darkMode)
+  // The note was set in the interface sans, at the same size and colour as
+  // every explanatory line on the page, so the one piece of writing here
+  // that is a person talking looked like product copy. It is set in the
+  // serif the chapters use for prose, a shade darker, with the measure held
+  // at 64 characters: a letter, in the same face the mathematics is written
+  // in. The words are untouched.
+  //
+  // One size and one ink for the whole letter, and both are the opening
+  // paragraph's. That paragraph ran a step larger and in full ink while the
+  // rest sat at 1.16rem in the quieter ink2, which made every block after
+  // the first read as a footnote to it. The fix is not to quieten the
+  // opening, it is to give the whole note the voice the opening had: a
+  // letter is read at one volume from the first word to the signature.
+  const PP = { fontFamily:"'Fraunces',serif", fontSize:"1.26rem", color:ink,
+               lineHeight:1.68, maxWidth:"64ch", margin:"0 0 1.25rem" }
   return (
     <motion.div initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }}
       transition={{ delay:0.1 }}
@@ -2137,81 +2802,162 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
                background:`linear-gradient(150deg, ${warm}10, ${card} 65%)`,
                border:`1px solid ${bdr}`, borderRadius:22, padding:"2.3rem 2.5rem",
                marginBottom:"1.6rem" }}>
-      {/* Large translucent quote mark, purely decorative and aria-hidden.
-          It gives this personal note some graphic weight instead of another
-          block of paragraph text on the page. */}
-      <div aria-hidden="true" style={{ position:"absolute", top:"-1.2rem", right:"1.6rem",
-                    fontFamily:"'Fraunces',serif", fontSize:"7rem", lineHeight:1, fontWeight:700,
-                    color:warmT, opacity:darkMode ? 0.1 : 0.07, userSelect:"none", pointerEvents:"none" }}>
-        “
+      {/* The ornament is the mark, very faint, not a quote mark: this is a
+          signed letter rather than a quotation, and the same three dots
+          close it at the foot. */}
+      {/* Measured on a phone: the card is narrow enough there that the
+          ornament sits on top of the second line of the heading. Faint is
+          not the same as absent, so below that width it goes. */}
+      <style>{`
+        @media (max-width:720px) { .kaus-about-mark { display:none; } }
+        /* A raised initial rather than a true drop cap. ::first-letter
+           takes the I and leaves the apostrophe of "I’ve" behind at body
+           size, and beside a three-line capital that reads as a typesetting
+           fault. At this size the two sit together as one word. */
+        .kaus-about-lede::first-letter {
+          font-family:'Fraunces',serif; font-weight:700;
+          font-size:2.1em; line-height:1; padding-right:0.02em;
+          color:${warmT};
+        }
+      `}</style>
+      <div aria-hidden="true" className="kaus-about-mark"
+           style={{ position:"absolute", top:"1.1rem", right:"1.8rem",
+                    fontSize:"7.5rem", lineHeight:1, opacity:darkMode ? 0.09 : 0.06,
+                    userSelect:"none", pointerEvents:"none" }}>
+        <KausMark color={warmT} size={1} />
       </div>
 
-      <div style={{ display:"flex", alignItems:"center", gap:"1rem", marginBottom:"1.4rem" }}>
-        <div style={{ width:56, height:56, borderRadius:"50%", background:`${warm}1c`,
-                      border:`1.5px solid ${warm}45`, display:"flex", alignItems:"center",
-                      justifyContent:"center", fontSize:"1.6rem", flexShrink:0 }}>
-          🧠
+      {/* The kicker is "In my own words" rather than "The idea behind it",
+          which named a category instead of saying anything, and the brain
+          in a circle is gone: an emoji is the one thing on this page that
+          could have been put there by anybody. The title then stands on
+          its own, with a rule under it. A second line in warm italic was
+          tried and taken out again: on a heading this plain it reads as a
+          strapline somebody added to fill the space. */}
+      <div style={{ marginBottom:"1.5rem", paddingBottom:"1.4rem",
+                    borderBottom:`1px solid ${bdr}`, maxWidth:700 }}>
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem",
+                      letterSpacing:"0.18em", textTransform:"uppercase", color:sageT,
+                      fontWeight:800, marginBottom:"0.6rem" }}>
+          In my own words
         </div>
-        <div>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", letterSpacing:"0.18em",
-                        textTransform:"uppercase", color:sageT, fontWeight:800, marginBottom:"0.25rem" }}>
-            The idea behind it
-          </div>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.85rem", color:ink, fontWeight:600,
-                        lineHeight:1.15, letterSpacing:"-0.01em" }}>
-            Why I built this
-          </div>
-        </div>
+        <h2 style={{ margin:0, fontFamily:"'Fraunces',serif", color:ink, fontWeight:500,
+                      fontSize:"clamp(2rem,6vw,2.65rem)", lineHeight:1.08,
+                      letterSpacing:"-0.025em" }}>
+          Why I built this
+        </h2>
       </div>
 
-      <p style={{ fontSize:"1.15rem", color:ink2, lineHeight:1.75, maxWidth:700, margin:"0 0 1.2rem" }}>
-        I've loved math since I was a kid, not because it looks nice on a blackboard, but
-        because of what it does to your head. When you're actually working through something,{" "}
-        <strong style={{ color:ink, fontWeight:700 }}>your mind is so locked onto the reasoning
-        that it can't wander anywhere else</strong>. It clears your head the way sport does,
-        maybe more. It's one of the only places I've ever felt completely, fully present.
+      {/* The note is a letter, so it is set like one: short paragraphs, two
+          lines lifted out of the prose where the voice actually rises, and
+          a signature at the foot. The previous version ran four blocks of
+          eleven lines each and the two best sentences in it were buried in
+          the middle of the third and fourth, where nobody reading at speed
+          would ever find them.
+
+          The olympiad passage is half what it was. It held the one piece of
+          the story a reader cannot get anywhere else, and it also held four
+          sentences circling the same feeling, which is how a confession
+          turns into a complaint. What is left is the wall, the reason, and
+          the feeling, once each. */}
+      {/* WHAT THIS NOTE IS FOR, AND WHAT IT STOPPED BEING.
+          Four of the seven paragraphs here were saying, in slightly
+          different words, what the athlete section at the top of the page
+          already says: that school issues formulas, that mathematics is the
+          language the universe is written in, that every chapter starts with
+          you trying before you are told, that there is a coach and a
+          practice and a Cross-Training. A letter that repeats the brochure
+          stops being a letter. What is left is only the part nobody else
+          could have written, and it is built around the one sentence that is
+          the whole reason this exists: learning to stay in front of
+          something you do not understand. */}
+      <p className="kaus-about-lede" style={PP}>
+        {/* The opening used to spend its first two sentences on what the
+            reason is NOT: not because it is tidy, not because it looks good
+            on a blackboard. Nobody opens a letter by listing the feelings
+            they do not have. It opens on the feeling itself now, and the
+            sport comparison that follows is explained rather than asserted,
+            because the analogy is the interesting part and it was being
+            used as a figure of speech. */}
+        I have loved mathematics since I was a child, and I have never been able to
+        explain why in a way that sounds reasonable to anybody else. The closest I
+        get is this.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>When I am really inside a problem,
+        the world goes quiet.</strong> Everything that was in my head a minute earlier is
+        simply not there any more. There is one thing in front of me and no room for
+        anything else, and that silence is the cleanest thing I know. It is one of the
+        very few places where I have ever been{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>completely present</strong>.
       </p>
-      <p style={{ fontSize:"1.15rem", color:ink2, lineHeight:1.75, maxWidth:700, margin:"0 0 1.2rem" }}>
-        School never taught it that way. It hands you formulas to memorize, aimed at nothing
-        more than the exercises on that one topic and the test at the end of it, so nothing
-        really sticks, because nothing was ever asked to mean anything. I got closer to the
-        real thing through <strong style={{ color:warmT, fontWeight:700 }}>math olympiads</strong>,
-        where math is in its purest, most alive form. And that's exactly where I hit a wall
-        that genuinely frustrated me. I'd sit in front of a problem I could feel was beautiful,
-        get close enough to almost taste it, and then fail anyway, not because I wasn't
-        capable and not because I hadn't put in the hours, but because{" "}
-        <strong style={{ color:ink, fontWeight:700 }}>no one had ever actually taught me how to
-        think through a real proof, how to sit with not knowing</strong>. That was a specific,
-        gutting kind of frustration, being stopped by something that had nothing to do with
-        how much I cared. It took me a while to even say that out loud. Once I had, I knew I
-        wanted to warn people before they got there, so they wouldn't have to go through what
-        I went through.
+
+      <p style={PP}>
+        Sport does the same thing to me, and I am fairly sure it is for the same reason.
+        Not that you cannot do either with your head somewhere else. You can. You can
+        play a whole match half absent, and you can push a proof around a page while
+        thinking about something entirely different. Nothing stops you.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>You just get nothing back for
+        it.</strong> They are two of the few things that pay you only if you are all the
+        way inside them. What they pay is the only reason anybody keeps doing either.
       </p>
-      <p style={{ fontSize:"1.15rem", color:ink2, lineHeight:1.75, maxWidth:700, margin:"0 0 1.2rem" }}>
-        But that's not even the main reason I built this. More than anything, I want people to
-        see math for what it actually is, not the hard, boring subject school makes it look
-        like, but{" "}
-        <strong style={{ color:warmT, fontWeight:700 }}>something fun, simple and clear once
-        it's actually explained well</strong>, and above all useful, because it describes
-        literally every phenomenon that happens in the universe. If you're in control of math,{" "}
-        <strong style={{ color:ink, fontWeight:700 }}>you're in control of, and have mastery
-        over, the laws that run the world</strong>. That's what I want this to give people
-        first.
+
+      <p style={PP}>
+        And both are built the same way.
+        Nobody ever got better by watching. You repeat the same movement until your hands
+        know it, and then you walk into a match where nothing happens the way you
+        rehearsed it, and that is the part that actually makes you good.
       </p>
-      <p style={{ fontSize:"1.15rem", color:ink2, lineHeight:1.75, maxWidth:700, margin:0 }}>
-        So I built this for that gap: <strong style={{ color:sageT, fontWeight:700 }}>22
-        chapters</strong> across algebra, geometry, analysis and more, each one starting with
-        you trying something and getting it wrong, before you're ever handed the name or the
-        formula for what you just discovered, because that's the only way it ever really
-        stuck for me, and I wish someone had built it for me back then. There's a coach who
-        nudges instead of lectures, practice that adapts to whatever you're actually weak at,
-        streaks and ranks that make showing up daily feel like training instead of homework,
-        and Cross-Training sessions once you're ready to stop thinking in silos and mix
-        chapters together. It's for anyone who wants to actually get better, not just survive
-        the next test, and fix the fundamentals nobody stopped to build properly the first
-        time, so the next person who falls in love with this the way I did doesn't have to
-        hit the same wall to find that out.
+
+      <p style={PP}>
+        The place where I met it in its most alive form was{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>math olympiads</strong>, and it is
+        also where I hit the wall. I would sit in front of a problem I could feel was
+        beautiful, go around it for an hour, get close enough to almost taste the answer,
+        and still not get there.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>It was not the hours.</strong> I had
+        put in the hours. And it was not that the mathematics was beyond me: every piece
+        of it made perfect sense the moment somebody showed me the way in. What was missing was the one thing
+        nobody had ever taught me:{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>what to do when you
+        do not know</strong>. How to stay in front of a problem that is not giving way,
+        keep thinking instead of reaching for a formula, and let the route out come from
+        my own reasoning.
       </p>
+
+      <p style={PP}>
+        That is what this is built around. Not a bigger pile of formulas, but the kind of
+        thinking that starts exactly where the formulas run out. You meet a problem you
+        have never seen, one that nothing you were taught covers, and instead of closing
+        the book you begin: you try something, you watch what it does, you notice, you
+        follow a hunch, and you build the way through yourself.{" "}
+        <strong style={{ color:sageT, fontWeight:700 }}>It will probably not be the way
+        anybody else found</strong>, and that is the best part of the whole thing. It is
+        also the only part that has ever really mattered to me.
+      </p>
+
+      <p style={{ ...PP, margin:0 }}>
+        So I built what I needed and could not find anywhere. I wish somebody had built it
+        for me back then. Nobody did, so this is my attempt at it for whoever comes next.
+      </p>
+
+      {/* The letter used to end on a line about the next person who falls in
+          love with it not being stopped by what stopped me, first as the
+          last clause of the paragraph above and then lifted out as a
+          closing statement. Both read as a note reaching for a last word it
+          did not need: everything that sentence claims has already been
+          said, and said less deliberately. It ends on what it built
+          instead, and then it is signed. */}
+
+      {/* It is signed, because an unsigned personal note is a brochure
+          written in the first person. */}
+      <div style={{ display:"flex", alignItems:"center", gap:"0.6rem", marginTop:"1.8rem",
+                    paddingTop:"1.2rem", borderTop:`1px solid ${bdr}`, maxWidth:700 }}>
+        <KausMark color={warmT} size={1.05} />
+        <span style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontWeight:700,
+                       fontSize:"1.34rem", color:warmT }}>
+          Simone
+        </span>
+      </div>
+
     </motion.div>
   )
 }
@@ -2252,6 +2998,15 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
   // because the quick reactions stay one-tap and anonymous on purpose.
   const [contactInfo, setContactInfo] = useState("")
   const [contactFocused, setContactFocused] = useState(false)
+  // PERMISSION TO QUOTE, ASKED ONCE AND NEVER ASSUMED.
+  //
+  // The site has no testimonials on it and will not have invented ones, so
+  // the only way it ever gets a real one is by asking the person who wrote
+  // the message whether their words may be shown. It starts off, it is
+  // never pre-ticked, and nothing about the message changes if it stays
+  // off: the box is sent either way, with one extra line saying which it
+  // was. Without this the inbox fills with sentences nobody is allowed to
+  // repeat, which is exactly where the project is now.
   // `reactionSent` only ever swaps out the reaction row itself for its own
   // small confirmation; the divider and the form below stay mounted and
   // usable either way, because a quick reaction and a written comment are
@@ -2313,57 +3068,74 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
       style={{ background:`linear-gradient(150deg, ${sand}12, ${card} 65%)`,
                border:`1px solid ${bdr}`, borderRadius:22, padding:"2.3rem 2.5rem",
                marginBottom:"3rem" }}>
-      {/* The ask is not buried. A tiny eyebrow over a light title, followed
-          by six lines of unbroken grey prose, is the last thing anyone
-          reads at the bottom of a long page, so the title carries real
-          weight and the request below it is set at full size in ink. */}
-      <div style={{ display:"flex", alignItems:"center", gap:"1rem", marginBottom:"1.2rem" }}>
-        <div style={{ width:60, height:60, borderRadius:18, background:`${sand}1c`,
-                      border:`1.5px solid ${sand}55`, display:"flex", alignItems:"center",
-                      justifyContent:"center", fontSize:"1.7rem", flexShrink:0, lineHeight:1 }}>
-          💬
+      {/* The ask is not buried. This is the last thing anybody reads at the
+          bottom of a very long page, so it is headed the way the note above
+          it is headed and the way every heading on this site is built: a
+          statement with a rule under it. The speech bubble in a rounded
+          square is gone with the brain upstairs. An emoji is a stock
+          illustration, and the one place on the page where somebody is
+          asked to be honest should not open with one. */}
+      {/* The rule runs the full width of the card, not the width of the
+          prose: everything under it (the reactions, the divider, the form)
+          is full width too, and a rule stopping two thirds of the way
+          across reads as a mistake rather than as a measure. */}
+      <div style={{ marginBottom:"1.5rem", paddingBottom:"1.4rem",
+                    borderBottom:`1px solid ${bdr}` }}>
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem",
+                      letterSpacing:"0.18em", textTransform:"uppercase", color:sandT,
+                      fontWeight:800, marginBottom:"0.6rem" }}>
+          Before you go
         </div>
-        <div>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", letterSpacing:"0.18em",
-                        textTransform:"uppercase", color:sandT, fontWeight:800, marginBottom:"0.25rem" }}>
-            Before you go
-          </div>
-          <div style={{ fontFamily:"'Fraunces',serif", fontSize:"2.1rem", color:ink, fontWeight:700,
-                        lineHeight:1.1, letterSpacing:"-0.015em" }}>
-            Tell me the truth
-          </div>
-        </div>
+        <h2 style={{ margin:0, fontFamily:"'Fraunces',serif", color:ink, fontWeight:500,
+                      fontSize:"clamp(2rem,6vw,2.65rem)", lineHeight:1.08,
+                      letterSpacing:"-0.025em" }}>
+          Tell me the truth
+        </h2>
       </div>
 
-      {/* One block, one voice, unbroken. Everywhere else on this page a
-          wall of prose is broken into zones, but here the prose IS the
-          message, and cutting it into a pull-quote and a follow-up makes it
-          read like copy that went through an editor rather than something
-          somebody wrote. What carries it instead of dividers is the
-          setting: a hanging quote mark, a wider measure, and generous line
-          height. */}
-      <div style={{ position:"relative", maxWidth:660, marginBottom:"1.5rem",
-                    paddingLeft:"2.1rem" }}>
-        <div aria-hidden="true" style={{ position:"absolute", left:0, top:"-0.85rem",
-                      fontFamily:"'Fraunces',serif", fontSize:"3.6rem", lineHeight:1,
-                      color:sandT, opacity:darkMode ? 0.28 : 0.22, userSelect:"none",
-                      pointerEvents:"none" }}>
-          “
-        </div>
-        <p style={{ margin:0, fontSize:"1.2rem", color:ink, lineHeight:1.8 }}>
-          I'm one person building this in whatever time I can find: no design team, no QA, just me
-          staring at the same screens for months, which means there may well be things in here that
-          are confusing, clumsy or outright broken that I can no longer see for myself. If something
-          felt off while you were using this, or you have any thought at all about it, I would be
-          truly grateful if you took a moment to share it with me. I read every single message
-          myself, and it genuinely shapes what I fix next.
+      {/* Two paragraphs rather than one, because the second one is the ask
+          and an ask buried in the middle of a block is an ask nobody
+          answers. The first says why the reader is better placed to see
+          this than its author, and the second says what to do about it.
+
+          The hanging quote mark is gone: nobody is being quoted here, the
+          heading rule above already opens the block, and a second ornament
+          directly under the one on the note above read as decoration
+          looking for a job.
+
+          No shop talk in here, and nothing asking to be excused. An earlier
+          version opened with the hours this got built in and the cost of
+          that, which is a stranger being told about the author's week: it
+          reads as a favour being claimed, and a reader who has been handed
+          a favour is less likely to say anything critical, not more. Only
+          two facts survive, and they are here because the ask rests on
+          them: one person built it, and that person has gone blind to it.
+          A reader who has just been invited to say what is wrong should be
+          hearing from somebody steady, not from somebody bracing for it. */}
+      {/* Set like the letter above it, in the same serif at the same size:
+          these are the two blocks on the page where a person is talking
+          rather than an interface, and they should sound like one person. */}
+      <div style={{ maxWidth:"64ch", marginBottom:"1.6rem" }}>
+        <p style={{ margin:"0 0 1rem", fontFamily:"'Fraunces',serif", fontSize:"1.26rem",
+                    color:ink, lineHeight:1.68 }}>
+          I built this alone, and I have been looking at the same screens for months. By now,
+          whatever is confusing here, or clumsy, or quietly broken, is exactly the part I have
+          stopped being able to see.
+        </p>
+        <p style={{ margin:0, fontFamily:"'Fraunces',serif", fontSize:"1.26rem",
+                    color:ink, lineHeight:1.68 }}>
+          <b style={{ color:ink, fontWeight:700 }}>You have just seen it for the first
+          time.</b> That is the one view of this I will never get back. So if something felt
+          wrong while you were here, or slow, or just not worth the time, tell me. One line is
+          plenty. It comes straight to me, I read all of it myself, and it decides what I work
+          on next.
         </p>
       </div>
 
       {textSent ? (
         <div style={{ display:"flex", alignItems:"center", gap:"0.7rem" }}>
           <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"1.05rem", color:sageT }}>
-            Got it. Thank you, truly.
+Got it. That is the part I cannot get any other way.
           </div>
         </div>
       ) : (
@@ -2375,18 +3147,23 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
             <div style={{ display:"flex", alignItems:"center", gap:"0.7rem", marginBottom:"1.4rem" }}>
               <div style={{ fontSize:"1.6rem", lineHeight:1 }}>{pickedReaction?.emoji}</div>
               <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"1.05rem", color:sageT }}>
-                Got it, and thank you for the two seconds.
+                Noted. Thank you for the two seconds.
               </div>
             </div>
           ) : (
             <>
+              {/* "It sends straight to me" was already said in the
+                  paragraph above, twice over. What this line has to do
+                  instead is lower the bar: pick the closest one, it does
+                  not have to be fair. */}
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.08em",
                             textTransform:"uppercase", color:ink, fontWeight:700,
-                            marginBottom:"0.15rem" }}>
-                No time to type?
+                            marginBottom:"0.2rem" }}>
+                No time to write?
               </div>
-              <div style={{ fontSize:"1.05rem", color:ink2, lineHeight:1.5, marginBottom:"0.8rem" }}>
-                Tap one. It sends straight to me, and it takes two seconds.
+              <div style={{ fontSize:"1.14rem", color:ink, lineHeight:1.5, marginBottom:"0.9rem" }}>
+                Then tap whichever one is closest to true. Two seconds, and it still tells me
+                something.
               </div>
               {/* Each reaction gets its own colour, so the row reads as a
                   scale from rough to great rather than as three identical
@@ -2399,14 +3176,21 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
                       disabled={status === "sending"}
                       whileHover={{ y:-3, scale:1.02, boxShadow:`0 10px 24px ${rc}3d` }}
                       whileTap={{ scale:0.96 }}
-                      style={{ flex:"1 1 160px", background:`${rc}10`, border:`1.5px solid ${rc}4d`,
+                      // 4.48 against 4.5 on the warm one, measured with the
+                      // card's own gradient composited under it. A point off
+                      // the fill, and the border carries the colour.
+                      style={{ flex:"1 1 160px", background:`${rc}0c`, border:`1.5px solid ${rc}59`,
                                borderRadius:16, padding:"1rem 0.9rem",
                                cursor: status === "sending" ? "default" : "pointer",
                                textAlign:"center", fontFamily:"inherit",
                                opacity: status === "sending" ? 0.6 : 1 }}>
                       <div style={{ fontSize:"1.85rem", lineHeight:1, marginBottom:"0.5rem" }}>{r.emoji}</div>
+                      {/* 1.12rem is 17.9px, which is under the 18.66px
+                          where bold text may drop to 3:1, so these need
+                          the full 4.5 and the raw accent does not reach
+                          it. */}
                       <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.12rem", fontWeight:700,
-                                    color:rc, lineHeight:1.3 }}>
+                                    color:textSafe(rc, darkMode), lineHeight:1.3 }}>
                         {r.label}
                       </div>
                     </motion.button>
@@ -2420,14 +3204,22 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
             <div style={{ flex:1, height:1, background:bdr }}/>
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", letterSpacing:"0.08em",
                           textTransform:"uppercase", color:ink2 }}>
-              or write it out
+              or say it properly
             </div>
             <div style={{ flex:1, height:1, background:bdr }}/>
           </div>
 
           <form onSubmit={handleSubmit}>
+            {/* A PLACEHOLDER IS NOT A NAME. Both of these fields said what
+                they were only in grey text inside themselves, which is gone
+                the moment anybody types a character, and which a screen
+                reader is free to ignore entirely. Measured with a probe that
+                asks every control on the page what it is called: these two
+                and nothing else came back with no answer. The visible text
+                stays exactly as it was. */}
             <input type="text" value={contactInfo} onChange={e => setContactInfo(e.target.value)}
               onFocus={() => setContactFocused(true)} onBlur={() => setContactFocused(false)}
+              aria-label="Your name or email, optional"
               placeholder="Your name or email (optional)"
               style={{ width:"100%", boxSizing:"border-box", fontFamily:"inherit", fontSize:"1.02rem",
                        color:ink, background:card, border:`1.5px solid ${contactFocused ? warm : bdr}`, borderRadius:12,
@@ -2435,16 +3227,31 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
                        boxShadow: contactFocused ? `0 0 0 3px ${warm}1c` : "none", transition:"border-color 0.15s, box-shadow 0.15s" }}/>
             <textarea value={text} onChange={e => setText(e.target.value)}
               onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-              placeholder="What's working, what isn't, what you wish existed..."
+              aria-label="What worked, what did not, what you wish was here instead"
+              placeholder="What worked, what didn’t, what you wish was here instead"
               rows={4}
               style={{ width:"100%", boxSizing:"border-box", fontFamily:"inherit", fontSize:"1.15rem",
                        color:ink, background:card, border:`1.5px solid ${focused ? warm : bdr}`, borderRadius:14,
                        padding:"1rem 1.1rem", resize:"vertical", marginBottom:"1rem", outline:"none",
                        boxShadow: focused ? `0 0 0 3px ${warm}1c` : "none", transition:"border-color 0.15s, box-shadow 0.15s" }}/>
+            {/* THE PERMISSION TO QUOTE IS GONE. It asked whether the
+                writer's words could appear on the site, and Simone: I do
+                not understand why you added it, if many people ticked it
+                it would only make the site confusing. He is right. Nobody
+                is quoted here and nobody is going to be, so the question
+                was asking for a permission the site has no use for, and
+                every box in a form is a thing somebody has to decide
+                about. */}
             <div style={{ display:"flex", alignItems:"center", gap:"1.1rem", flexWrap:"wrap" }}>
+              {/* REACHABLE WHILE IT CANNOT BE USED, as with the
+                  Cross-Training button: `disabled` would take it out of the
+                  tab order, so a reader moving by keyboard reaches the empty
+                  box and finds no send button at all, with nothing said about
+                  why. handleSubmit already returns on an empty message, so a
+                  press costs nothing. */}
               <motion.button type="submit" whileHover={text.trim() ? { scale:1.03 } : {}}
                 whileTap={text.trim() ? { scale:0.97 } : {}}
-                disabled={!text.trim() || status === "sending"}
+                aria-disabled={!text.trim() || status === "sending" || undefined}
                 style={{ background: text.trim() ? warm : bdr, border:"none", borderRadius:12,
                          padding:"0.85rem 1.9rem", color: text.trim() ? "#fff" : ink2, fontSize:"0.98rem",
                          fontWeight:700, cursor: text.trim() ? "pointer" : "not-allowed",
@@ -2452,11 +3259,13 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
                 {/* The reader does not know whose inbox this is, and the
                     paragraph above already says the message comes straight
                     through. A submit button only has to name the act. */}
-                {status === "sending" ? "Sending..." : "Send it →"}
+                {status === "sending" ? "Sending…" : "Send it →"}
               </motion.button>
               {status === "unconfigured" && (
                 <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:ink2 }}>
-                  Feedback form isn't connected yet: see FEEDBACK_ENDPOINT in Home.jsx.
+                  {/* Only reachable if FEEDBACK_ENDPOINT above is blank. A reader
+                      is never told a constant name or a file to go and look in. */}
+                  The form isn’t taking messages right now. Sorry about that.
                 </div>
               )}
               {status === "error" && (
@@ -2509,6 +3318,154 @@ function KausName({ warm, sage, darkMode }) {
   )
 }
 
+// ── the name, answered where it is asked ────────────────────────────────────
+// This is the panel from the end of the opening essay, which is what Simone
+// was asking for when he asked for the etymology near the top: causa, the
+// stem, the name, and the two paragraphs that make the word mean something.
+// What I built instead was a small dictionary slip with one sense on it, and
+// he was right that it was ugly: a slip is a label, and a label is exactly
+// what this project keeps saying it is not.
+// It is set here as an inset in the reading column rather than as a section
+// of its own, because it is an aside, and because the reader has just been
+// told what the place does and the only thing left to ask is what the word
+// on the door means.
+function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
+  const SERIF = "'Fraunces',serif", MONO = "'DM Mono',monospace"
+  const warmT = textSafe(warm, darkMode), sageT = textSafe(sage, darkMode)
+  const SHEET = darkMode ? card : "#fdfbf6"
+  const P = { fontSize:"1.12rem", color:ink, lineHeight:1.62, margin:"0 0 0.85rem" }
+  // THE THREE-COLOUR STRIP ACROSS THE TOP IS GONE.
+  // It was a banner, and a banner is what a card wears when it has not
+  // decided what it is. Simone: take it off, and organise the outlines
+  // instead.
+  // The outline it wants is the one this page already owns: the promise
+  // card in the hero is a one-pixel edge, a soft field and a four-pixel
+  // rule running warm into sage down its left side. The same rule here
+  // makes this card its sibling rather than a second kind of object, and
+  // it carries the same two colours the strip was carrying, vertically,
+  // where they also say which way the reading goes.
+  return (
+    <motion.div initial={{ opacity:0, y:16 }} whileInView={{ opacity:1, y:0 }}
+      viewport={{ once:true, amount:0.2 }} transition={{ duration:0.5 }}
+      style={{ position:"relative", overflow:"hidden", maxWidth:640,
+               margin:"1.6rem 0 0.4rem", borderRadius:18, background:SHEET,
+               border:`1px solid ${warm}2e`,
+               boxShadow: darkMode ? "none" : `0 14px 38px ${warm}12` }}>
+      <span aria-hidden="true" style={{ position:"absolute", left:0, top:0, bottom:0,
+               width:4, background:`linear-gradient(180deg, ${warm}, ${sage})` }}/>
+      <div style={{ padding:"1.35rem 1.5rem 1.4rem 1.7rem" }}>
+        {/* Smaller than it was at the foot of the essay, where nothing else
+            on the screen carried the name. Here the masthead is a thousand
+            pixels up and this is the word coming back to be explained, not
+            a second masthead. */}
+        {/* THE ONE THING A READER WANTS FROM A NAME THEY HAVE NEVER SEEN
+            IS HOW TO SAY IT, and this panel, whose whole subject is that
+            the word kept its sound, did not print the sound. */}
+        <div style={{ display:"flex", alignItems:"baseline", flexWrap:"wrap",
+                      gap:"0.3rem 0.75rem", marginBottom:"1.25rem" }}>
+          <span style={{ fontFamily:SERIF, fontWeight:600, letterSpacing:"-0.035em",
+            fontSize:"clamp(2.3rem, 9vw, 3rem)", lineHeight:1, color:ink,
+            display:"inline-flex", alignItems:"baseline", gap:"0.18em" }}>
+            Kaus
+            <KausMark color={warmT} size={0.44} style={{ transform:"translateY(-0.3em)" }} />
+          </span>
+          <span style={{ fontFamily:MONO, fontSize:"clamp(0.98rem,3vw,1.12rem)",
+                         color:warmT }}>|kaʊs|</span>
+        </div>
+
+        {/* The derivation, drawn rather than asserted. A reader who can see
+            causa lose its ending and keep its sound does not need to be told
+            where the name came from, and a name somebody works out for
+            themselves is a name they keep. It goes down on a phone: a
+            wrapped row ended with an arrow pointing at nothing. */}
+        <style>{`
+          .kaus-ety { display:flex; flex-direction:column; align-items:flex-start;
+                      gap:0.5rem; }
+          .kaus-ety .kaus-ety-step { flex-direction:column; align-items:flex-start;
+                                     gap:0.35rem; }
+          .kaus-ety .kaus-ety-arr { transform:rotate(90deg); padding-top:0 !important; }
+          @media (min-width:480px) {
+            .kaus-ety { flex-direction:row; flex-wrap:wrap; gap:0.7rem 0.9rem; }
+            .kaus-ety .kaus-ety-step { flex-direction:row; align-items:flex-start;
+                                       gap:0.7rem; }
+            .kaus-ety .kaus-ety-arr { transform:none; padding-top:0.15rem !important; }
+          }
+        `}</style>
+        {/* IT WAS THE FIGURE AND IT WAS DRAWN LIKE A FOOTNOTE.
+            Three words, two arrows and three captions, set at caption
+            size on the paper, directly under a thirty-pixel headword: the
+            one thing on the panel that a reader works out for themselves
+            was the quietest thing on it. It sits on a tinted plinth now,
+            at reading size, with the arrows pale enough to be joints
+            rather than words. */}
+        <div className="kaus-ety" style={{ marginBottom:"1.3rem",
+          background: darkMode ? `${warm}14` : `${warm}0d`,
+          border:`1px solid ${warm}26`, borderRadius:14,
+          padding:"0.9rem 1.05rem" }}>
+          {[["causa", "the reason", ink],
+            ["caus\u2011", "the stem", warmT],
+            ["Kaus", "the name", sageT]].map(([word, label, col], i, all) => (
+            <div key={word} className="kaus-ety-step" style={{ display:"flex" }}>
+              <div>
+                <div style={{ fontFamily:MONO, fontSize:"clamp(1.3rem,4.6vw,1.6rem)",
+                              fontWeight:700, color:col, letterSpacing:"0.01em",
+                              lineHeight:1.3 }}>
+                  {word}
+                </div>
+                <div style={{ fontFamily:MONO, fontSize:"0.82rem", letterSpacing:"0.14em",
+                              textTransform:"uppercase", color:ink2, opacity:0.75,
+                              marginTop:"0.3rem", whiteSpace:"nowrap" }}>
+                  {label}
+                </div>
+              </div>
+              {i < all.length - 1 && (
+                <span aria-hidden="true" className="kaus-ety-arr"
+                  style={{ fontFamily:MONO, fontSize:"1.2rem", color:warmT,
+                           opacity:0.4, lineHeight:1.5 }}>&rarr;</span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <p style={P}>
+          Latin’s <em>c</em> was always a <em>k</em>. It softened centuries later, and only
+          in front of an <em>e</em> or an <em>i</em>, and this word has neither: Italian
+          still says <em>causa</em>, English still says <em>cause</em>.{" "}
+          <strong style={{ color:ink, fontWeight:700 }}>Kaus is that word with its ending
+          taken off, written the way it was always said out loud.</strong>
+        </p>
+        <p style={{ ...P, marginBottom:"1.1rem" }}>
+          And <em>causa</em> never meant only the reason. In a Roman court it was{" "}
+          <strong style={{ color:ink, fontWeight:700 }}>the case itself</strong>: the claim,
+          the evidence, the thing somebody had to stand up and prove.
+        </p>
+
+        {/* THE LAST SENTENCE WAS THE POINT AND IT WAS THE TAIL OF A
+            PARAGRAPH. Everything above it is where the word comes from;
+            this is what it is doing on the door of a maths site, which is
+            the only line here a reader would repeat. It is set the way
+            this project sets the lines it wants repeated: a short rule,
+            then the sentence, in the serif, at display size. */}
+        {/* AND THE LITTLE DASH IN FRONT OF THE LAST LINE WENT WITH IT.
+            With a rule running down the whole left edge of the card, a
+            second coloured rule floating beside one sentence is two rules
+            disagreeing about where the margin is. What the line needs is
+            not a mark of its own but a gap before it, so it reads as the
+            conclusion of everything above rather than as another
+            paragraph. One hairline across the card does that, and it is
+            the only horizontal line in here. */}
+        <div style={{ borderTop:`1px solid ${warm}2e`, paddingTop:"1rem" }}>
+          <span style={{ fontFamily:SERIF, fontWeight:700, color:sageT,
+                         fontSize:"clamp(1.24rem, 4.2vw, 1.5rem)", lineHeight:1.3,
+                         letterSpacing:"-0.018em" }}>
+            It names the reason, and it keeps the case.
+          </span>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
   const SERIF = "'Fraunces',serif"
   const MONO  = "'DM Mono',monospace"
@@ -2516,7 +3473,7 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
         sageT = textSafe(sage, darkMode)
   const SHEET = darkMode ? card : "#fdfbf6"
 
-  const LABEL = { fontFamily:MONO, fontSize:"0.73rem", fontWeight:700,
+  const LABEL = { fontFamily:MONO, fontSize:"0.78rem", fontWeight:700,
                   letterSpacing:"0.15em", textTransform:"uppercase" }
 
   const rise = (d) => ({
@@ -2582,18 +3539,11 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
                   width:"100%", minWidth:0 }}>
 
       {/* ── 2 · the entry ──────────────────────────────────── */}
-      {/* A lexicon entry announces that a word is being defined; it does
-          not announce WHICH word, to somebody who has just read that same
-          word at 6rem and may not have joined the two. Three headings in
-          one voice do it: what the name means, where it comes from, and the
-          star. The card below then answers a question asked out loud. */}
-      <motion.div {...rise(0.08)}
-        style={{ fontFamily:SERIF, fontWeight:700, color:warmT, maxWidth:780,
-                 fontSize:"clamp(1.34rem,4.2vw,1.56rem)", lineHeight:1.2,
-                 letterSpacing:"-0.018em", marginBottom:"0.7rem" }}>
-        What the name means
-      </motion.div>
-
+      {/* The heading "What the name means" is gone. The card under it opens
+          with the word, its pronunciation and its part of speech, which is
+          a dictionary entry announcing itself: anybody who has ever opened
+          a dictionary knows what is about to happen, and a line of prose
+          explaining that a definition follows is a label on a label. */}
       <motion.div {...rise(0.14)}
         style={{ position:"relative", maxWidth:780, borderRadius:20, background:SHEET,
                  border:`1.5px solid ${warmT}33`, overflow:"hidden",
@@ -2606,160 +3556,106 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
         </div>
 
         <div style={{ padding:"1.25rem 1.3rem 1.35rem" }}>
+          {/* The headword carries the entry now that no heading stands over
+              it, so it is set at the size a dictionary sets one, and the
+              hairline under it is the line every printed entry has between
+              the word and its senses. */}
           <div style={{ display:"flex", alignItems:"baseline", flexWrap:"wrap",
-                        gap:"0.3rem 0.75rem", marginBottom:"1.1rem",
-                        paddingLeft:"0.2rem" }}>
+                        gap:"0.3rem 0.8rem", paddingLeft:"0.2rem",
+                        paddingBottom:"0.95rem", marginBottom:"1.15rem",
+                        borderBottom:`1px solid ${warmT}26` }}>
             <span style={{ fontFamily:SERIF, fontWeight:700, color:ink,
-                           fontSize:"clamp(1.95rem,6vw,2.4rem)", lineHeight:1.05,
-                           letterSpacing:"-0.025em" }}>
+                           fontSize:"clamp(2.3rem,8vw,3rem)", lineHeight:1,
+                           letterSpacing:"-0.035em" }}>
               kaus
             </span>
-            <span style={{ fontFamily:MONO, fontSize:"clamp(0.95rem,2.9vw,1.04rem)",
+            <span style={{ fontFamily:MONO, fontSize:"clamp(0.95rem,2.9vw,1.06rem)",
                            color:warmT }}>|kaʊs|</span>
             <span style={{ fontFamily:SERIF, fontStyle:"italic", color:ink2,
-                           fontSize:"clamp(1rem,3vw,1.1rem)" }}>noun</span>
+                           fontSize:"clamp(1rem,3vw,1.12rem)" }}>noun</span>
           </div>
 
-          <div style={{ display:"grid", gap:"0.8rem" }}>
+          {/* Three senses, set the way a dictionary sets senses: a numeral
+              in the margin, a hanging indent, the definition, then the
+              example in italic under a turned comma.
+
+              They were three tinted boxes with an icon in a rounded tile,
+              which is the house style for a CARD and the wrong one here:
+              boxed, the three read as three separate things to be dealt
+              with rather than as three senses of one word, and the card
+              they sit inside was already the object. Unboxed, the entry is
+              one column of type and the colour is spent where it carries
+              meaning, on the numeral, the mark and the example. */}
+          {/* IT WAS SET TOO SMALL TO BE AN ENTRY. Simone, on the card:
+              all this little writing, you can present it far better. He is
+              right. A dictionary entry is the one thing on this page whose
+              whole job is to be READ slowly, and it was the quietest block
+              on the screen: the sense in black at 1.5rem and then two
+              greyed lines under it at barely more than caption size. The
+              sense now takes its own colour, the definition is body size in
+              full ink, and the example sits on a tinted plaque instead of
+              hanging off a turned comma. */}
+          <div style={{ display:"grid", gap:"1.9rem" }}>
             {SENSES.map((x, i) => (
-              <div key={i}
-                style={{ display:"flex", gap:"0.9rem", borderRadius:15,
-                         padding:"0.95rem 1.05rem 1rem",
-                         border:`1.5px solid ${x.col}2b`,
-                         background: darkMode ? `${x.tint}14` : `${x.tint}0d` }}>
-                <span style={{ flexShrink:0, width:44, height:44, borderRadius:13,
-                               display:"grid", placeItems:"center",
-                               border:`1.5px solid ${x.col}3d`,
-                               background: darkMode ? `${x.tint}20` : `${x.tint}16` }}>
-                  {x.glyph}
-                </span>
+              <div key={i} style={{ display:"flex", gap:"1rem", alignItems:"flex-start",
+                                    position:"relative" }}>
+                {/* THE MARGIN BECOMES A SPINE.
+                    The three senses were a column of type with a small
+                    coloured numeral beside each, which reads as a list that
+                    happens to be numbered. A medallion per sense, in that
+                    sense's colour, with the mark under it and a hairline
+                    running from one medallion to the next, makes the entry a
+                    structure you can see before you read it: three stations
+                    on one thread, which is exactly what the three senses of
+                    this word are. */}
+                {i < SENSES.length - 1 && (
+                  <span aria-hidden="true" style={{ position:"absolute", left:21, top:52,
+                    bottom:-26, width:2, borderRadius:2,
+                    background:`linear-gradient(180deg, ${x.col}4d, ${SENSES[i + 1].col}4d)` }}/>
+                )}
+                <div style={{ flexShrink:0, width:44, display:"flex", flexDirection:"column",
+                              alignItems:"center", gap:"0.42rem" }}>
+                  <span style={{ width:44, height:44, borderRadius:"50%",
+                    display:"grid", placeItems:"center", flexShrink:0,
+                    background: darkMode ? `${x.col}26` : `${x.col}16`,
+                    border:`1.5px solid ${x.col}59`,
+                    boxShadow: darkMode ? "none" : `0 4px 14px ${x.col}1f` }}>
+                    <span style={{ fontFamily:SERIF, fontWeight:700, color:textSafe(x.col, darkMode),
+                                   fontSize:"1.5rem", lineHeight:1 }}>{i + 1}</span>
+                  </span>
+                  <span style={{ display:"grid", placeItems:"center", opacity:0.95 }}>
+                    {x.glyph}
+                  </span>
+                </div>
                 <div style={{ minWidth:0, flex:1 }}>
-                  <div style={{ fontFamily:SERIF, fontWeight:700, color:ink,
-                                letterSpacing:"-0.02em", lineHeight:1.2,
-                                fontSize:"clamp(1.24rem,4vw,1.5rem)" }}>
+                  <div style={{ fontFamily:SERIF, fontWeight:800,
+                                color:textSafe(x.col, darkMode),
+                                letterSpacing:"-0.024em", lineHeight:1.16,
+                                fontSize:"clamp(1.42rem,4.8vw,1.8rem)" }}>
                     {x.head}
                   </div>
-                  <div style={{ fontSize:"clamp(0.99rem,3vw,1.06rem)", color:ink2,
-                                lineHeight:1.5, marginTop:"0.2rem" }}>
+                  {/* The definition in the same face as the headword and the
+                      example. A dictionary entry set half in a serif and
+                      half in the interface sans reads as a quotation of a
+                      dictionary rather than as one. */}
+                  <div style={{ fontFamily:SERIF, fontSize:"clamp(1.14rem,3.5vw,1.28rem)",
+                                color:ink, lineHeight:1.55, marginTop:"0.38rem" }}>
                     {x.gloss}
                   </div>
-                  <div style={{ fontFamily:SERIF, fontStyle:"italic", fontWeight:500,
-                                color:x.col, lineHeight:1.4, marginTop:"0.45rem",
-                                paddingTop:"0.45rem",
-                                borderTop:`1px solid ${x.col}33`,
-                                fontSize:"clamp(1.02rem,3.1vw,1.12rem)" }}>
-                    {x.ex}
+                  {/* The example, marked the way a dictionary marks one. */}
+                  <div style={{ display:"inline-flex", gap:"0.6rem", alignItems:"flex-start",
+                                marginTop:"0.7rem", padding:"0.5rem 0.9rem 0.55rem",
+                                borderRadius:12, borderLeft:`3px solid ${x.col}`,
+                                background: darkMode ? `${x.col}1c` : `${x.col}12` }}>
+                    <div style={{ fontFamily:SERIF, fontStyle:"italic", fontWeight:700,
+                                  color:textSafe(x.col, darkMode), lineHeight:1.35,
+                                  fontSize:"clamp(1.1rem,3.4vw,1.24rem)" }}>
+                      {x.ex}
+                    </div>
                   </div>
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </motion.div>
-
-      {/* ── 3 · the pair ───────────────────────────────────── */}
-      <motion.div {...rise(0.24)}
-        // minmax(min(290px, 100%), 1fr), not minmax(290px, 1fr). The second
-        // form gives the grid a min-content width of two whole columns, and
-        // because this block sits inside a flex item whose min-width is
-        // auto, the column cannot shrink below 596px on a phone and the
-        // card is cut off by an ancestor's overflow. Nothing shows up in
-        // scrollWidth, which is why a probe does not catch it.
-        style={{ maxWidth:780, width:"100%", minWidth:0, marginTop:"1rem",
-                 display:"grid", gap:"1rem",
-                 gridTemplateColumns:"repeat(auto-fit, minmax(min(290px, 100%), 1fr))" }}>
-
-        {/* Card one: the etymology, on warm ground. */}
-        <div style={{ borderRadius:18, overflow:"hidden", background:SHEET,
-                      border:`1.5px solid ${warmT}2e`,
-                      boxShadow: darkMode ? "none" : `0 10px 28px ${warm}0f` }}>
-          <div style={{ height:96, display:"grid", placeItems:"center",
-                        background: darkMode
-                          ? `linear-gradient(140deg, ${warm}26, ${warm}12)`
-                          : `linear-gradient(140deg, ${warm}1f, ${warm}0b)` }}>
-            <div style={{ display:"flex", alignItems:"baseline", gap:"0.6rem",
-                          fontFamily:SERIF, lineHeight:1,
-                          fontSize:"clamp(1.75rem,5.4vw,2.15rem)" }}>
-              <span style={{ color:ink2, fontWeight:500, opacity:0.6, fontStyle:"italic",
-                             display:"flex", alignItems:"baseline" }}>
-                caus
-                <span style={{ position:"relative", display:"inline-block",
-                               fontStyle:"normal" }}>
-                  a
-                  <span aria-hidden="true" style={{ position:"absolute", left:"-18%",
-                    right:"-18%", top:"50%", height:3, borderRadius:2, background:warmT }} />
-                </span>
-              </span>
-              <span aria-hidden="true" style={{ fontFamily:MONO, fontSize:"0.9rem",
-                                                color:ink2, opacity:0.5 }}>&rarr;</span>
-              <span style={{ color:ink, fontWeight:600, letterSpacing:"-0.02em" }}>
-                <span style={{ color:warmT }}>K</span>aus
-              </span>
-            </div>
-          </div>
-          <div style={{ padding:"1rem 1.2rem 1.15rem" }}>
-            <div style={{ fontFamily:SERIF, fontWeight:700, color:warmT,
-                          fontSize:"clamp(1.2rem,3.8vw,1.38rem)", lineHeight:1.2,
-                          letterSpacing:"-0.015em", marginBottom:"0.4rem" }}>
-              Where it comes from
-            </div>
-            {/* The payoff is shown as well as said: "because" is set with
-                its second half in the accent, so the reader can SEE the
-                word hiding there as the sentence claims it is. */}
-            <div style={{ fontSize:"clamp(1.02rem,3vw,1.1rem)", color:ink2,
-                          lineHeight:1.52 }}>
-              The <b style={{ color:ink, fontWeight:700 }}>‑a</b> was grammar, not word.
-              Take it off and what is left is a sound you say out loud every day without
-              hearing it, because it hides in the middle of{" "}
-              <span style={{ fontFamily:SERIF, fontWeight:700, fontStyle:"italic",
-                             fontSize:"1.1em", whiteSpace:"nowrap" }}>
-                <span style={{ color:ink2, opacity:0.65 }}>be</span>
-                <span style={{ color:warmT }}>cause</span>
-              </span>.
-            </div>
-          </div>
-        </div>
-
-        {/* Card two: the star, on a night sky. */}
-        <div style={{ borderRadius:18, overflow:"hidden", background:SHEET,
-                      border:`1.5px solid ${sageT}2e`,
-                      boxShadow: darkMode ? "none" : `0 10px 28px ${sage}0f` }}>
-          <div style={{ height:96, position:"relative",
-                        background:"linear-gradient(160deg,#1d2733,#121a24 72%,#0d131b)" }}>
-            <svg viewBox="0 0 300 96" aria-hidden="true" preserveAspectRatio="xMidYMid slice"
-                 style={{ position:"absolute", inset:0, width:"100%", height:"100%" }}>
-              {/* Star charts join a constellation with straight segments
-                  rather than a drawn curve: a curve sits under the three
-                  halos and comes out as two unexplained diagonals. The
-                  stars ARE the bow, so the line only has to connect them. */}
-              <path d="M144 30 L 158 48 L 144 66" fill="none" stroke="#6fbb9c"
-                    strokeOpacity="0.5" strokeWidth="1.4" strokeLinecap="round"
-                    strokeLinejoin="round" />
-              {[[144,30,3.1],[158,48,3.9],[144,66,2.9]].map(([cx,cy,r],i) => (
-                <g key={i}>
-                  <circle cx={cx} cy={cy} r={r * 3.4} fill="#e8833f" opacity="0.19" />
-                  <circle cx={cx} cy={cy} r={r * 1.8} fill="#e8833f" opacity="0.26" />
-                  <circle cx={cx} cy={cy} r={r} fill="#fbf6ee" />
-                </g>
-              ))}
-              {[[48,30,1],[244,26,1.1],[256,68,0.9],[62,70,1],[212,50,0.8],[90,50,0.75],
-                [186,74,0.7],[30,52,0.8]].map(([cx,cy,r],i) => (
-                <circle key={`d${i}`} cx={cx} cy={cy} r={r} fill="#fbf6ee" opacity="0.4" />
-              ))}
-            </svg>
-          </div>
-          <div style={{ padding:"1rem 1.2rem 1.15rem" }}>
-            <div style={{ fontFamily:SERIF, fontWeight:700, color:sageT,
-                          fontSize:"clamp(1.2rem,3.8vw,1.38rem)", lineHeight:1.2,
-                          letterSpacing:"-0.015em", marginBottom:"0.4rem" }}>
-              It is also a star
-            </div>
-            <div style={{ fontSize:"clamp(1.02rem,3vw,1.1rem)", color:ink2,
-                          lineHeight:1.52 }}>
-              Three of them draw the archer’s bow in Sagittarius, and{" "}
-              <b style={{ color:ink, fontWeight:700 }}>all three are named Kaus</b>.
-              Three stars, three dots. Nobody arranged that.
-            </div>
           </div>
         </div>
       </motion.div>
@@ -2774,12 +3670,13 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
                    : `linear-gradient(130deg, ${sage}16, ${warm}0d 55%, transparent)` }}>
         <div style={{ display:"flex", gap:"0.85rem", alignItems:"flex-start" }}>
           <KausMark color={sageT} size={1.35} style={{ marginTop:"0.42rem" }} />
-          <div style={{ fontFamily:SERIF, fontStyle:"italic", fontWeight:500, color:ink,
-                        fontSize:"clamp(1.32rem,4.4vw,1.72rem)", lineHeight:1.38 }}>
+          <div style={{ fontFamily:SERIF, fontWeight:700, color:ink,
+                        fontSize:"clamp(1.34rem,4.5vw,1.76rem)", lineHeight:1.34,
+                        letterSpacing:"-0.016em" }}>
             From here you stop asking{" "}
-            <span style={{ color:warmT, fontWeight:700, fontStyle:"normal" }}>what you got
+            <span style={{ color:warmT, fontWeight:800 }}>what you got
             wrong</span>. You start asking{" "}
-            <span style={{ color:sageT, fontWeight:700, fontStyle:"normal" }}>what the kaus
+            <span style={{ color:sageT, fontWeight:800 }}>what the kaus
             was</span>.
           </div>
         </div>
@@ -2801,6 +3698,84 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
 // follows the type it underlines and never needs a second number when the
 // heading is re-tuned, and aria-hidden because it says nothing a reader of the
 // sentence does not already have.
+// ── TrackRule ────────────────────────────────────────────────────────────
+// The claim of this page is that a mathematician trains like an athlete, and
+// for three versions it was typeset: an italic in the accent colour, then a
+// drawn stroke, then a highlighter swipe. All three are ways of saying "this
+// sentence matters" and none of them says anything about the claim itself.
+//
+// This is the claim, drawn. Two lane lines with the dashes between them, a
+// finish line at the right, and somebody covering the distance once as the
+// page arrives and settling on the line. It is the same metaphor as the
+// hurdle track further down the column, cut to the width of a sentence, so
+// the heading is the only one on the page that illustrates itself.
+function TrackRule({ warm, sage, sand, dark }) {
+  const reduce = typeof window !== "undefined" && window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const W = 300, H = 18
+  const lane = dark ? "#8b8070" : "#b3a894"
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"
+      style={{ position:"absolute", left:"0.02em", right:"-0.06em", bottom:"-0.30em",
+               width:"100%", height:"0.42em", overflow:"visible", pointerEvents:"none" }}>
+      {/* the two lanes */}
+      <line x1={0} y1={3} x2={W} y2={3} stroke={lane} strokeWidth={1.1} opacity={.55}/>
+      <line x1={0} y1={15} x2={W} y2={15} stroke={lane} strokeWidth={1.1} opacity={.55}/>
+      {/* the surface between them, warm at the start and sage at the line */}
+      <defs>
+        <linearGradient id="kaus-track" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor={warm} stopOpacity={dark ? .5 : .42}/>
+          <stop offset="58%" stopColor={sand} stopOpacity={dark ? .44 : .36}/>
+          <stop offset="100%" stopColor={sage} stopOpacity={dark ? .5 : .42}/>
+        </linearGradient>
+      </defs>
+      <rect x={0} y={3} width={W} height={12} fill="url(#kaus-track)"/>
+      <line x1={0} y1={9} x2={W} y2={9} stroke="#ffffff" strokeWidth={1.4}
+            strokeDasharray="7 9" opacity={dark ? .22 : .7}/>
+      {/* the finish: a post and a small flag on it */}
+      <line x1={W - 3} y1={-9} x2={W - 3} y2={17} stroke={sage} strokeWidth={2.2}
+            strokeLinecap="round"/>
+      <path d={`M ${W - 2} -9 L ${W + 13} -5.4 L ${W - 2} -1.8 Z`} fill={sage} opacity={.92}/>
+      {/* and the runner, once */}
+      <motion.circle cy={9} r={5} fill={warm} stroke={dark ? "#1a1814" : "#faf7f2"}
+        strokeWidth={1.8}
+        initial={reduce ? { cx: W - 8 } : { cx: 5, opacity: 0 }}
+        animate={reduce ? { cx: W - 8 } : { cx: [5, W - 8], opacity: [0, 1, 1] }}
+        transition={reduce ? undefined
+          : { duration: 1.25, delay: 0.55, ease: [0.3, 0.75, 0.4, 1], times: [0, 0.12, 1] }}/>
+    </svg>
+  )
+}
+
+// ── Marker ───────────────────────────────────────────────────────────────
+// The claim of the whole page used to be an italic in the accent colour with
+// a drawn stroke under it, which is the quietest way there is to emphasise
+// something: a reader's eye passes over an underline. This is the other
+// move, the one somebody actually makes in a book, a swipe of highlighter
+// behind the words. It is drawn ON MOUNT, left to right, at the speed of a
+// hand, so the page arrives marking its own sentence.
+//
+// The words stay in full ink on top of it rather than turning accent
+// coloured: ink on a pale wash of the accent is both stronger to look at
+// and far better to read than accent-coloured type on paper.
+function Marker({ color, dark, delay = 0.45 }) {
+  const reduce = typeof window !== "undefined" && window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  return (
+    <motion.span aria-hidden="true"
+      initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+      animate={reduce ? false : { clipPath: "inset(0 0% 0 0)" }}
+      transition={{ duration: 0.72, delay, ease: [0.22, 0.61, 0.36, 1] }}
+      style={{ position: "absolute", left: "-0.14em", right: "-0.14em",
+               top: "0.12em", bottom: "0.04em", zIndex: 0, pointerEvents: "none",
+               transform: "rotate(-0.7deg)",
+               borderRadius: "0.26em 0.5em 0.3em 0.46em",
+               background: dark
+                 ? `linear-gradient(100deg, ${color}3d, ${color}26 60%, ${color}33)`
+                 : `linear-gradient(100deg, ${color}33, ${color}1c 60%, ${color}2e)` }}/>
+  )
+}
+
 function Underline({ color, dark }) {
   const reduce = typeof window !== "undefined" && window.matchMedia
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -2818,6 +3793,763 @@ function Underline({ color, dark }) {
   )
 }
 
+// ── RecordKeeping ─────────────────────────────────────────────────
+// THE SITE MADE A PROMISE ITS STORAGE COULD NOT KEEP.
+//
+// The training card says, in the present tense, that none of the numbers
+// on it were set by the reader and that all of them are read off their
+// answers. The rating underneath is an Elo that is meant to move over
+// months, and the beliefs file is built to notice an idea somebody has
+// been carrying since before they arrived. All of it lives in one
+// browser's localStorage, which is the right arrangement for a site with
+// no account and nothing to collect, and it means a cleared browser or a
+// second device erases the whole history without asking.
+//
+// That is not a missing feature. It is the site's own claim running out
+// before the reader does, and the honest repair is not an account, it is a
+// copy: a plain readable file that goes out and comes back. No upload, no
+// server, nothing collected, the same arrangement as before, with the one
+// thing added that lets a record outlive a browser.
+//
+// It shows whether or not there is a record here, because the reader who
+// most needs it is the one on a fresh machine with a file and nothing in
+// this browser to show them a button.
+// ── where this is being read, and only what the record depends on ──────────
+// Two facts, both of which change what the record card has to say:
+//
+//   iOS, because Safari deletes script-writable storage after seven days
+//   without a visit and grants persistence to no ordinary page, so on an
+//   iPhone the record card is making a promise the browser will break;
+//
+//   installed, because a Home Screen web app is given a storage container
+//   of its own and is off that clock, which turns the warning into an
+//   answer.
+//
+// iPadOS reports itself as a Mac, so the touch count is the only way to
+// tell it apart from a desktop, and that is what the second test is.
+function readDevice() {
+  try {
+    const ua = navigator.userAgent || ""
+    const iOS = /iPad|iPhone|iPod/.test(ua)
+      || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1)
+    const installed = (window.matchMedia
+        && window.matchMedia("(display-mode: standalone)").matches)
+      || navigator.standalone === true
+    return { iOS, installed }
+  } catch { return { iOS: false, installed: false } }
+}
+
+// ── The record, as the page's last section ───────────────────────────────────
+// A rule, a name and one line of what this is for, then the card itself.
+// Everything above it on this page is an argument; this is the only practical
+// note the site has to make, so it is marked as one rather than dressed as
+// another card in the run.
+function RecordSection({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
+  const sandT = textSafe(sand, darkMode)
+  return (
+    <section aria-label="Your record" style={{ marginTop:"2.6rem" }}>
+      <div style={{ display:"flex", alignItems:"center", gap:"0.9rem",
+                    marginBottom:"1.1rem" }}>
+        <span style={{ height:1, flex:"0 0 34px", background:bdr }}/>
+        {/* MEASURED AT 320px: the label is 27 characters of mono at 0.18em
+            tracking, about 291 units, and with the 34px rule, the gaps and
+            the page's own padding that is 386 against a 320 screen. Held on
+            one line it pushed the whole document 29px wider than the window.
+            It wraps instead, which costs one line on the narrowest phones
+            and nothing anywhere else. */}
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
+                       letterSpacing:"0.16em", textTransform:"uppercase", color:sandT,
+                       lineHeight:1.5 }}>
+          Moving to another machine
+        </span>
+        <span style={{ height:1, flex:1, background:bdr }}/>
+      </div>
+      {/* THE LEAD THAT STOOD HERE IS INSIDE THE CARD NOW. Simone: one
+          block. It was the same point twice over, once above the card and
+          once inside it: the record stays in this browser, and there is no
+          account, and therefore it is a file. Three sentences carry all of
+          it. */}
+      <RecordKeeping ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+        sage={sage} darkMode={darkMode}/>
+    </section>
+  )
+}
+
+function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
+  const [device] = useState(readDevice)
+  const warmT = textSafe(warm, darkMode)
+  const sageT = textSafe(sage, darkMode)
+  const fileRef = useRef(null)
+  const [note, setNote] = useState(null)       // {kind, text}
+  const [pending, setPending] = useState(null) // a parsed record waiting on a yes
+  // WHETHER THE BROWSER IS ACTUALLY KEEPING ANY OF IT. Two different
+  // things, and the card only ever says the one that is true: a write that
+  // has just failed, which is urgent and has a remedy one button away, or a
+  // browser that has made no promise about storage while the reader has
+  // never taken a copy. When neither holds, this says nothing at all.
+  const [measureOff, setMeasureOff] = useState(() => measurementOff())
+  const [health, setHealth] = useState(() => ({
+    trouble: storageTrouble(), persisted: persistedNow(), saved: recordSavedAt(),
+    savedDays: daysSinceSaved(),
+  }))
+  useEffect(() => {
+    let alive = true
+    const read = () => { if (alive) setHealth({ trouble: storageTrouble(), persisted: persistedNow(),
+      saved: recordSavedAt(), savedDays: daysSinceSaved() }) }
+    const off = onStorageChange(read)
+    readPersisted().then(read).catch(() => {})
+    return () => { alive = false; off() }
+  }, [])
+  // WHAT IS ACTUALLY AT STAKE, NOT HOW MANY KEYS THERE ARE. Counting
+  // localStorage keys told a reader on a fresh browser that there were
+  // "2 pieces here already" and to save them first, when both of them
+  // were an empty default the app had just written on load. What a reader
+  // would mourn is a rating and a chapter they have been inside, so that
+  // is what is counted and that is what the question names.
+  const mine = (() => {
+    try {
+      const rated = Object.keys(getAllSkills()).length
+      const prog = getProgress() || {}
+      const seen = prog.modules ? Object.keys(prog.modules).length : 0
+      return { rated, seen, any: rated > 0 || seen > 0 }
+    } catch { return { rated:0, seen:0, any:false } }
+  })()
+
+  function onSave() {
+    setPending(null)
+    setNote(saveRecord()
+      ? { kind:"good", text:"Saved to your downloads. Open it if you like, it is plain text." }
+      : { kind:"bad", text:"This browser would not write the file. There may be nothing here to save yet." })
+  }
+
+  function onPick(e) {
+    const f = e.target.files && e.target.files[0]
+    e.target.value = ""
+    if (!f) return
+    const r = new FileReader()
+    r.onerror = () => setNote({ kind:"bad", text:"That file could not be read." })
+    r.onload = () => {
+      const got = readRecord(r.result)
+      if (!got.ok) { setPending(null); setNote({ kind:"bad", text:got.why }); return }
+      setNote(null)
+      setPending(got)
+    }
+    r.readAsText(f)
+  }
+
+  function confirmLoad() {
+    const ok = writeRecord(pending.keys)
+    setPending(null)
+    if (!ok) { setNote({ kind:"bad", text:"This browser would not store the record." }); return }
+    setNote({ kind:"good", text:"Put back. Reloading so the whole site reads it." })
+    setTimeout(() => { try { window.location.reload() } catch {} }, 900)
+  }
+
+  const btn = (tone) => ({
+    fontFamily:"'Fraunces',serif", fontSize:"1.06rem", fontWeight:700,
+    padding:"0.8rem 1.4rem", borderRadius:12, cursor:"pointer", minHeight:52,
+    border:`2px solid ${tone === "warm" ? warm : bdr}`,
+    background: tone === "warm" ? (darkMode ? `${warm}22` : `${warm}10`) : "transparent",
+    color: tone === "warm" ? warmT : ink,
+  })
+
+  return (
+    <motion.div data-kaus-record initial={{ opacity:0, y:16 }} whileInView={{ opacity:1, y:0 }}
+      viewport={{ once:true, amount:0.2 }} transition={{ duration:0.5 }}
+      style={{ background:card, border:`1px solid ${bdr}`, borderRadius:22,
+               padding:"clamp(1.4rem, 4.5vw, 2.1rem) clamp(1.2rem, 4.5vw, 2.2rem)",
+               marginBottom:"1.6rem" }}>
+
+      {/* THE CARD'S OWN EYEBROW AND HEADING ARE GONE. The section this now
+          sits in carries the name and the one line of context, so the card
+          was announcing itself twice before two buttons. What is left is the
+          reason it is a file at all. */}
+
+
+      <div style={{ fontSize:"1.12rem", color:ink2, lineHeight:1.7, maxWidth:"62ch",
+                    marginBottom:"1.1rem" }}>
+        {/* ONE LINE. It was a warning and a plea, then a warning turned on
+            its head, and both times it was a paragraph. Simone, on the
+            second: I still do not like it presented this way. A card whose
+            whole content is two buttons does not need six lines of prose in
+            front of them, and the fact underneath is small: there is no
+            account, so the record is a file, so you can carry it. The
+            genuine failure message below is kept, because a browser that is
+            refusing to write right now is not a worry about the future. */}
+        {/* THE WHOLE THING, IN THREE SENTENCES: where the record lives, why
+            nobody here can hand it back, and what to do about it. It used to
+            be a paragraph above the card and another inside it, which said
+            the same fact twice before anybody reached a button. */}
+        Everything you have done here stays in this browser, so coming back to the same
+        machine needs nothing.{" "}
+        {MEASURING
+          ? <>There is no account either, and no answer of yours and no number of yours ever
+              leaves this browser</>
+          : <>There is no account either, so nothing of yours is on anybody’s server</>}, which
+        means nobody here could hand your record back to you. That is why it is a{" "}
+        <span style={{ color:ink, fontWeight:600 }}>file you own</span>: write it out, carry it
+        across, and the training picks up where it was.
+      </div>
+
+      {/* ── THE ONE BROWSER WHERE THE CARD ABOVE IS NOT ENOUGH ───────────
+          Everything else on this card is true everywhere. This is not:
+          Safari clears what a site has stored after seven days without a
+          visit, grants persistence to no ordinary page however politely it
+          asks, and every browser on an iPhone is Safari underneath. A
+          reader who trains here for a month and then goes away for a
+          fortnight comes back to nothing, and nothing on this page had
+          ever told them.
+          It is written as an answer rather than as a warning, because
+          there is one: the Home Screen app has a storage container of its
+          own and is not on that clock. The catch is real and goes with it,
+          not under it: the app opens with an empty record, because Safari's
+          storage does not travel into it. Saying that here is cheaper than
+          a reader finding out by losing a month twice. */}
+      {device.iOS && !device.installed && (
+        <div style={{ marginBottom:"1.1rem", borderLeft:`4px solid ${sageT}`,
+                      paddingLeft:"1rem", fontSize:"1.1rem", color:ink2, lineHeight:1.7,
+                      maxWidth:"62ch" }}>
+          {/* "after seven days away" was close enough to be wrong. WebKit's
+              own wording is "after seven days of Safari use without user
+              interaction on the site": the counter runs on days the reader
+              USES SAFARI, so a fortnight with the phone in a drawer costs
+              nothing and a fortnight of ordinary browsing costs everything.
+              The difference decides whether a reader believes the line. */}
+          <strong style={{ color:ink }}>On an iPhone, Safari empties this after seven days
+          of browsing without coming back here</strong>, whatever a site asks. The Home Screen app is given a store of its
+          own and is off that clock: share button, then{" "}
+          <span style={{ color:ink, fontWeight:600 }}>Add to Home Screen</span>.
+          <div style={{ marginTop:"0.5rem" }}>
+            It opens empty, though, because Safari’s copy does not travel into it. Trained
+            here already? Take the copy first, and bring it back inside the app.
+          </div>
+        </div>
+      )}
+
+      {/* And once they are inside it, the same two facts, the other way up. */}
+      {device.iOS && device.installed && (
+        <div style={{ marginBottom:"1.1rem", borderLeft:`4px solid ${sageT}`,
+                      paddingLeft:"1rem", fontSize:"1.1rem", color:ink2, lineHeight:1.7,
+                      maxWidth:"62ch" }}>
+          You are reading this in the Home Screen app, which keeps a store of its own and is
+          not cleared after a week away the way Safari is. The copy below is still the only
+          way to a second machine.
+        </div>
+      )}
+
+      {health.trouble && (
+        <div style={{ marginBottom:"1.1rem", borderLeft:`4px solid ${warmT}`, paddingLeft:"1rem",
+                      fontSize:"1.12rem", color:ink, lineHeight:1.7, maxWidth:"62ch" }}>
+          <strong>This browser is refusing to save {health.trouble.key}.</strong> It happens in a
+          private window, and it happens when a browser has run out of room. Answers you give
+          now are being graded and then forgotten, so take a copy while the page is still open
+          and put it back somewhere that will keep it.
+        </div>
+      )}
+
+      {/* A copy that is months old is a copy of somebody else's record. The
+          line appears only once the copy is a fortnight behind, says the
+          number rather than a judgement, and goes away the moment a new one
+          is written. */}
+      {!health.trouble && health.saved && health.savedDays != null && health.savedDays >= 14 && mine.any && (
+        <div style={{ marginBottom:"1.1rem", fontSize:"1.08rem", color:ink2, lineHeight:1.7,
+                      maxWidth:"62ch" }}>
+          Your last copy was written {health.savedDays} days ago, and you have answered
+          questions since. The one below would be up to date.
+        </div>
+      )}
+
+      {/* A LINE ABOUT WHAT MIGHT HAPPEN IS NOT WORTH THE FRIGHT IT CAUSES.
+          This said that the browser had not promised to keep the record,
+          that most of them clear storage they decide is idle, and that the
+          copy below was the only version nothing could reclaim. All true,
+          all about a future, and all of it arriving unprompted under a
+          heading about the reader's own training. The failure that is
+          actually happening is still reported, directly above this. */}
+
+      <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap" }}>
+        {/* The labels follow the framing above. "Save a copy of my record"
+            is what you press when you are afraid of losing something;
+            these are what you press when you are going somewhere. */}
+        <button type="button" onClick={onSave} style={btn("warm")}>
+          Take my record with me
+        </button>
+        <button type="button" onClick={() => fileRef.current && fileRef.current.click()}
+          style={btn("plain")}>
+          Bring one back
+        </button>
+        {/* The input is the thing a reader presses, dressed as the button
+            above it, because a bare file field is the one control on this
+            page that would look like somebody else's website. */}
+        <input ref={fileRef} type="file" accept="application/json,.json"
+          onChange={onPick} style={{ display:"none" }}
+          aria-label="Choose a Kaus record file to put back"/>
+      </div>
+
+      {MEASURING && (
+        <div style={{ marginTop:"1.6rem", paddingTop:"1.2rem", borderTop:`1px solid ${bdr}` }}>
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+                        letterSpacing:"0.18em", textTransform:"uppercase", color:ink2,
+                        marginBottom:"0.6rem" }}>
+            What is counted
+          </div>
+          <div style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.7, maxWidth:"62ch",
+                        marginBottom:"0.8rem" }}>
+            {EVENT_COUNT_WORD.charAt(0).toUpperCase() + EVENT_COUNT_WORD.slice(1)} things, and
+            this is all of them. A row carries which one happened and when, a chapter number
+            where there is one, and at the end of a run one of four words for how it went.
+            Nothing else about what you did on a screen. No name, no account, no identifier of
+            any kind, so two visits by you are two unrelated rows and neither of them is you. Your answers, your ratings
+            and your beliefs are not among them and never leave this browser. What any site
+            with a counter can still see is the request itself, which carries an address and
+            a browser name the same way opening any page does.
+          </div>
+          <ul style={{ margin:"0 0 0.9rem", paddingLeft:"1.1rem", fontSize:"1.04rem",
+                       color:ink2, lineHeight:1.65 }}>
+            {Object.keys(EVENTS).map(k => <li key={k}>{EVENTS[k]}</li>)}
+          </ul>
+          <button type="button" style={{ ...btn("plain"), fontSize:"1rem", padding:"0.6rem 1.1rem",
+                                         minHeight:44 }}
+            onClick={() => { setMeasurementOff(!measureOff); setMeasureOff(!measureOff) }}>
+            {measureOff ? "Counting is off. Turn it back on" : "Do not count my visits"}
+          </button>
+        </div>
+      )}
+
+      {pending && (
+        <div style={{ marginTop:"1rem", borderLeft:`4px solid ${warm}`, paddingLeft:"1rem" }}>
+          <div style={{ fontSize:"1.1rem", color:ink, lineHeight:1.65, marginBottom:"0.7rem" }}>
+            {/* What the file holds, said the way a reader holds it: skills
+                with a rating on them and chapters that have been opened.
+                "Three pieces of a record" is a count of storage keys and
+                tells nobody whether their own months are in there. */}
+            That file holds{" "}
+            {pending.rated > 0
+              ? <><strong>{pending.rated}</strong> rated {pending.rated === 1 ? "skill" : "skills"}</>
+              : <><strong>{pending.count}</strong> {pending.count === 1 ? "piece" : "pieces"} of a record</>}
+            {pending.seen > 0 && <> and {pending.seen} {pending.seen === 1 ? "chapter" : "chapters"} opened</>}
+            {pending.savedAt ? <>, saved on {String(pending.savedAt).slice(0, 10)}</> : null}.
+            {mine.rated > 0
+              ? <> Putting it back replaces what is in this browser now, including ratings for{" "}
+                  <strong>{mine.rated}</strong> {mine.rated === 1 ? "skill" : "skills"}. Save a
+                  copy of those first if you want to keep them.</>
+              : mine.seen > 0
+                ? <> Putting it back replaces what is in this browser now, including the chapters
+                    you have opened here.</>
+                : <> There is nothing of yours in this browser yet, so nothing is lost.</>}
+          </div>
+          <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap" }}>
+            <button type="button" onClick={confirmLoad} style={btn("warm")}>
+              {mine.any ? "Replace it with this one" : "Put it back"}
+            </button>
+            <button type="button" onClick={() => setPending(null)} style={btn("plain")}>
+              Leave it as it is
+            </button>
+          </div>
+        </div>
+      )}
+
+      {note && (
+        <div style={{ marginTop:"0.9rem", fontSize:"1.06rem", lineHeight:1.6,
+                      color: note.kind === "good" ? sageT : warmT }}>
+          {note.text}
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
+// ── the opening, and where its door went ────────────────────────────────────────
+// THE OPENING ESSAY HAD NO DOOR, AND NOT EVEN ITS AUTHOR COULD FIND IT.
+//
+// THE WAY BACK TO THE OPENING IS A LINE IN THE FOOTER NOW, NOT A CARD.
+//
+// There was a whole panel here offering the opening essay again: its first
+// sentence set the way the essay sets it, the reading time, and a filled
+// button. It was built because the essay had become unreachable from inside
+// the app, which was a real problem and is still worth solving. What it got
+// wrong is who it was solving it for. Simone: there is no sense in offering
+// the reader the opening again, it is made for somebody who has just arrived
+// for the first time. A panel at the foot of the home page is an offer, and
+// offering a returning reader three thousand words they have already been
+// persuaded by is the toll gate the essay was moved out of the way to avoid.
+// The door stays, in the one place a door can stand without asking anybody
+// to walk through it: the footer, beside the copyright, at the size the
+// copyright is set in. See PageFooter.
+
+// ── PartRail ────────────────────────────────────────────────────────────────
+// THE PAGE'S SPINE: ONE INTRODUCTION IN THE FLOW, ONE SIDE RAIL AFTERWARDS.
+//
+// The history matters because five attempts failed for five different
+// reasons. Four tall tiles under the hero read as a thing of their own,
+// pushed away from the page. A numbered heading at the start of each part
+// was a gate across a page that is supposed to run. A bare strip of four
+// names solved both and lost the one thing the tiles had, which is that it
+// said what each part HOLDS. A strip that explained itself in the flow and
+// then docked to the top of the window as four pills fixed that, and the
+// pills themselves were the next thing to go: Simone, looking at the docked
+// row, "these are very ugly like this, maybe a side bar would be far more
+// comfortable and far better looking for the whole project".
+//
+// He is right, and the reason is structural rather than cosmetic. A bar
+// across the top of the window is in the reading path: it takes a band of
+// height off every screen of a page that is nothing but reading, and it
+// sits exactly where the eye starts a line. A column at the left edge is
+// beside the reading path. It costs no height at all, it can stay up the
+// whole way down without ever being in front of anything, and a column is
+// the shape a table of contents has wanted to be since books had them.
+//
+// The fifth failure was the first version of that column: four numerals
+// with the names and their lines flying out beside them on hover. Simone:
+// "it is very uncomfortable and annoying to have to read all the
+// descriptions every time, they are useless because they are already
+// there; rather than this, improve what each section is CALLED and use its
+// name instead of only a number". Both halves of that are right. The lines
+// are written out in full in the introduction, forty pixels further up the
+// same page, so the fly-out was the page explaining itself twice; and a
+// numeral is a label you have to translate, every single time, from a
+// legend you have to open to read. The name IS the label.
+//
+// So there are two objects now, each doing one job.
+//
+// The INTRODUCTION is in the flow, once, under the hero, and it is the only
+// place the four parts are explained. Four doors, each in its own colour,
+// each with the line that says what is behind it.
+//
+// The SIDE RAIL takes over the moment the introduction has scrolled past:
+// four names down the left edge, the one you are reading lit. Nothing to
+// hover, nothing to open, nothing to read twice.
+//
+// Its width and its position are COMPUTED from the window rather than
+// chosen at a breakpoint, because what it needs is the empty margin beside
+// a 1180 pixel measure, and that margin is a number the window already
+// has. Below about 1360 pixels there is no margin worth the name, and down
+// there the docked strip at the top is still the right answer, because a
+// phone has no margin to put a column in at all.
+//
+// `sandT` is a prop and not a local: the eyebrow is drawn in it, and a
+// colour used as TEXT has to be the deepened one. esbuild does not catch an
+// identifier that is simply not there, so this arrived as a blank page and
+// a root boundary saying "sandT is not defined". Measured the hard way.
+function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
+  const [active, setActive] = useState(parts[0]?.id)
+  const [past, setPast] = useState(false)
+  const [rail, setRail] = useState({ show:false, w:0, left:0 })
+  const ref = useRef(null)
+
+  // THE RAIL IS MEASURED, NOT BROKEN AT A POINT.
+  // The page is a 1180 pixel measure centred in the window with two rem of
+  // padding inside it, so the first pixel of text is at half of whatever
+  // the window has over 1180, plus thirty-two. The rail takes what is left
+  // of that, up to 152 pixels, and stops existing when what is left is
+  // under a hundred, which is the width at which the shortest of the four
+  // names stops fitting on one line.
+  useEffect(() => {
+    const read = () => {
+      const textLeft = Math.max(0, (window.innerWidth - 1180) / 2) + 32
+      const right = textLeft - 10
+      const w = Math.min(152, right - 10)
+      const next = { show: w >= 100, w, left: Math.max(8, right - w) }
+      setRail(r => (r.show === next.show && r.w === next.w && r.left === next.left) ? r : next)
+    }
+    read()
+    window.addEventListener("resize", read)
+    return () => window.removeEventListener("resize", read)
+  }, [])
+
+  useEffect(() => {
+    let frame = 0
+    const read = () => {
+      frame = 0
+      // The part whose top has most recently passed the reading line. The
+      // line is a hundred and forty pixels down rather than at the very top
+      // so a part counts as entered when its first content is on screen,
+      // not when its anchor grazes the edge.
+      const line = window.scrollY + 140
+      let now = parts[0]?.id
+      for (const p of parts) {
+        const el = document.getElementById(p.id)
+        if (el && el.getBoundingClientRect().top + window.scrollY <= line) now = p.id
+      }
+      setActive(a => (a === now ? a : now))
+      // READ OFF THE ELEMENT, NOT GUESSED FROM A SCROLL NUMBER. The
+      // sentinel sits at the foot of the introduction, and the hero above
+      // it changes height with the viewport and with whether the reader has
+      // a record, so there is no number to compare against.
+      // THE RAIL USED TO WAIT FOR THE WHOLE INTRODUCTION TO GO BY.
+      // The sentinel sits at the foot of the opening, which on a phone is
+      // about four thousand pixels down, so a reader arriving at the top had
+      // no way to anything until they had scrolled past the argument. Simone
+      // wanted the bar there from the start. It still cannot be drawn OVER
+      // the untouched hero, which is the first impression and the best thing
+      // on the page, so it arrives on the first flick instead: eighty pixels
+      // of scroll, which is the gesture that says "I am moving", and from
+      // then on every part of this page is one tap away.
+      const t = ref.current ? ref.current.getBoundingClientRect().top : 1
+      const on = t <= 0 || window.scrollY > 80
+      setPast(v => (v === on ? v : on))
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read) }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll)
+    read()
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [parts])
+
+  const go = id => document.getElementById(id)?.scrollIntoView({ behavior:glide() })
+
+  return (
+    <>
+      {/* ONE RULE, AND ONLY ON A PHONE. Four columns on a three hundred
+          and ninety pixel screen leave each door eighty-five pixels, which
+          clips every line in the middle of a word: measured, and it looked
+          exactly as bad as that sounds. Down there they stack.
+          flex-basis 0 with grow 1 is what makes four equal COLUMNS on a
+          wide screen, and it is a trap the moment the row turns into a
+          column: the basis is then the HEIGHT, every door asks for zero,
+          the container collapses to the forty-four pixel minimum and every
+          line spills out over the door under it. Measured, and it looked
+          like four pills with somebody else's text through them. */}
+      <style>{`
+        @media (max-width: 760px) {
+          .kaus-doors { flex-direction: column; }
+          .kaus-doors > button { flex: 0 0 auto !important; }
+        }
+      `}</style>
+
+      {/* ── THE INTRODUCTION, IN THE FLOW, ONCE ─────────────────────────── */}
+      <nav aria-label="The four parts of this page" style={{ marginBottom:"3rem" }}>
+        {/* THE SENTENCE IS THE MAP, AND THE FOUR NAMES ARE THE POETRY.
+            What stood here was "Press one and you go straight to it. From
+            there on a slim rail keeps all four within reach", which is a
+            manual for a navigation bar: it described the MECHANISM, and
+            Simone said it was not pleasant to look at, which is what text
+            about mechanism always is. A page does not need to teach
+            somebody how to press a button.
+            What it does need is the plain-language version of its own four
+            parts, because the names themselves are figures of speech. So
+            the line names them again in four ordinary fragments, each in
+            its part's colour and in the same order: where you are, where
+            you train, where it counts, why any of it exists. The sentence
+            and the four doors under it say the same thing twice over, once
+            plainly and once in the house voice, and between them nothing
+            is left to guess. */}
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,
+                      letterSpacing:"0.22em", textTransform:"uppercase", color:sandT,
+                      marginBottom:"0.55rem" }}>
+          Four parts
+        </div>
+        <div style={{ fontFamily:"'Fraunces',serif",
+                      fontSize:"clamp(1.52rem, 4.8vw, 2.05rem)", fontWeight:700,
+                      color:ink, lineHeight:1.22, letterSpacing:"-0.022em",
+                      maxWidth:860, marginBottom:"1.2rem" }}>
+          <span style={{ color:sageT, fontWeight:800 }}>Where you are</span>,{" "}
+          <span style={{ color:warmT, fontWeight:800 }}>where you train</span>,{" "}
+          <span style={{ color:sandT, fontWeight:800 }}>where it counts</span>, and{" "}
+          <span style={{ color:sageT, fontWeight:800 }}>why any of it exists</span>.
+        </div>
+
+        <div className="kaus-doors"
+          style={{ display:"flex", alignItems:"stretch", gap:"0.6rem" }}>
+          {parts.map(({ id, n, name, blurb, col, colT }) => (
+            <motion.button key={id} type="button" onClick={() => go(id)}
+              whileHover={{ y:-3 }} whileTap={{ scale:0.985 }}
+              style={{ flex:"1 1 0", minWidth:0, textAlign:"left", cursor:"pointer",
+                       display:"flex", flexDirection:"column", gap:"0.5rem",
+                       padding:"1.05rem 1.15rem 1.2rem", borderRadius:20,
+                       border:`2px solid ${col}`,
+                       background:`linear-gradient(155deg, ${col}${darkMode ? "26" : "1a"}, ${card} 76%)`,
+                       boxShadow:`0 4px 16px ${col}26`, fontFamily:"inherit" }}>
+              {/* The numeral is a solid chip rather than a line of mono
+                  beside the name. Four captions with a number in front of
+                  them is a list; four coloured chips is four doors, and
+                  Simone has asked for the second of those twice. */}
+              <span aria-hidden="true"
+                style={{ alignSelf:"flex-start", display:"inline-flex",
+                         alignItems:"center", justifyContent:"center",
+                         minWidth:38, height:30, padding:"0 0.5rem", borderRadius:10,
+                         // THE CHIP IS A TEXT BACKGROUND, SO IT HAS TO BE THE
+                         // TEXT COLOUR. On the raw hue, paper-white numerals
+                         // measured 4.0 to 1 on warm and 3.27 to 1 on sand:
+                         // caught by the audit, which composites before it
+                         // judges. The deepened tint is the one guaranteed
+                         // against paper, and it is guaranteed in both
+                         // directions, so the numeral simply flips with it.
+                         background:colT, color:darkMode ? "#17140f" : "#fffdf8",
+                         fontFamily:"'DM Mono',monospace", fontSize:"1rem", fontWeight:800,
+                         letterSpacing:"0.06em" }}>
+                {n}
+              </span>
+              <span style={{ fontFamily:"'Fraunces',serif",
+                             fontSize:"clamp(1.42rem, 2.2vw, 1.64rem)", fontWeight:800,
+                             letterSpacing:"-0.022em", lineHeight:1.12, color:colT }}>
+                {name}
+              </span>
+              <span style={{ fontSize:"1.22rem", color:ink, lineHeight:1.44,
+                             letterSpacing:"-0.004em" }}>
+                {blurb}
+              </span>
+            </motion.button>
+          ))}
+        </div>
+      </nav>
+      {/* The sentinel. The side rail takes over the moment this passes the
+          top of the window, which is the moment the introduction above is
+          no longer on screen to be read. */}
+      <div ref={ref} aria-hidden="true" style={{ height:1, marginTop:"-1px" }}/>
+
+      {/* ── THE SIDE RAIL, FROM THERE ON ───────────────────────────────── */}
+      <AnimatePresence>
+        {past && rail.show && (
+          <motion.nav key="spine" aria-label="The four parts, side rail"
+            initial={{ opacity:0, x:-14 }} animate={{ opacity:1, x:0 }}
+            exit={{ opacity:0, x:-14 }} transition={{ duration:0.22 }}
+            style={{ position:"fixed", top:"50%", translateY:"-50%",
+                     left:rail.left, width:rail.w,
+                     zIndex:60, display:"flex", flexDirection:"column", gap:"0.2rem",
+                     padding:"0.5rem", borderRadius:18,
+                     border:`1px solid ${bdr}`,
+                     background: darkMode ? "rgba(24,21,17,0.92)" : "rgba(252,250,246,0.94)",
+                     backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
+                     boxShadow: darkMode ? "0 10px 30px rgba(0,0,0,0.4)"
+                                         : "0 10px 30px rgba(60,44,22,0.12)" }}>
+            {/* A NARROW RAIL KEEPS AN EVEN COLUMN. Between about 1360 and
+                1400 the margin only gives a hundred and five pixels, and
+                three of the four names turn over onto a second line while
+                "Training" does not: measured, rows of 53, 44, 53, 53, which
+                reads as a mistake rather than as a column. Under 132 the
+                type comes down a notch and every row is given the taller
+                height, so the four are level whatever each one does. */}
+            {parts.map(({ id, name, short, col, colT }) => {
+              const on = active === id
+              const tight = rail.w < 132
+              return (
+                <motion.button key={id} type="button" onClick={() => go(id)}
+                  aria-label={name} aria-current={on ? "true" : undefined}
+                  whileHover={{ x:2 }} whileTap={{ scale:0.97 }}
+                  style={{ display:"flex", alignItems:"center", gap:"0.5rem",
+                           width:"100%", minHeight: tight ? 54 : 44,
+                           cursor:"pointer", textAlign:"left",
+                           padding:"0.45rem 0.5rem", borderRadius:12,
+                           border: on ? `1.5px solid ${col}` : "1.5px solid transparent",
+                           background: on ? `${col}${darkMode ? "30" : "24"}` : "transparent",
+                           fontFamily:"inherit" }}>
+                  {/* A bar rather than a dot: at four pixels wide and the
+                      full height of the row it gives the column an edge to
+                      read down, and the lit one is then a position rather
+                      than a mark. */}
+                  <span aria-hidden="true"
+                    style={{ flex:"0 0 auto", width:4, alignSelf:"stretch", minHeight:22,
+                             borderRadius:3, background:col }}/>
+                  <span style={{ fontFamily:"'Fraunces',serif",
+                                 fontSize: tight ? "0.94rem" : "0.99rem",
+                                 fontWeight: on ? 800 : 700, lineHeight:1.16,
+                                 letterSpacing:"-0.012em",
+                                 // EVERY NAME IN ITS OWN COLOUR, NOT ONLY THE
+                                 // LIT ONE. Three greys and one colour made the
+                                 // rail look switched off, and the colour is
+                                 // what ties each name to the part it opens.
+                                 // The lit one is told apart by the tint behind
+                                 // it, its outline and its weight, which is
+                                 // three signals without spending the fourth.
+                                 color:colT }}>
+                    {short}
+                  </span>
+                </motion.button>
+              )
+            })}
+          </motion.nav>
+        )}
+      </AnimatePresence>
+
+      {/* ── NARROW: THE DOCKED STRIP, WHICH IS STILL RIGHT DOWN THERE ──── */}
+      <AnimatePresence>
+        {past && !rail.show && (
+          <motion.nav key="strip" aria-label="The four parts"
+            initial={{ opacity:0, y:-10 }} animate={{ opacity:1, y:0 }}
+            exit={{ opacity:0, y:-10 }} transition={{ duration:0.2 }}
+            style={{ position:"fixed", top:0, left:0, right:0, zIndex:60,
+                     display:"flex", gap:"0.45rem", overflowX:"auto",
+                     scrollbarWidth:"none", padding:"0.5rem 1rem 0.55rem",
+                     background: darkMode ? "rgba(17,15,12,0.92)" : "rgba(249,246,240,0.94)",
+                     backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
+                     borderBottom:`1px solid ${bdr}` }}>
+            {parts.map(({ id, name, short, col, colT }) => {
+              const on = active === id
+              return (
+                <button key={id} type="button" onClick={() => go(id)}
+                  aria-label={name} aria-current={on ? "true" : undefined}
+                  // THE STRIP TOLD YOU WHERE YOU WERE, EXCEPT IN THE ONE
+                  // PLACE IT COULD NOT SHOW YOU.
+                  //
+                  // The four pills measure 492px and the strip is the width
+                  // of the phone, so it scrolls sideways, which is right.
+                  // What it never did was carry itself: measured at 390,
+                  // reading part 04 lights "The kaus" at x=369 on a 390px
+                  // screen with scrollLeft still at 0, so the lit pill is
+                  // eighty-four pixels past the right edge and the strip
+                  // appears to be highlighting nothing at all. The reader
+                  // has to swipe a bar they have no reason to think moved.
+                  // The lit one brings itself into view, which is the whole
+                  // job of a thing that says where you are.
+                  // Only when it is genuinely off the edge. scrollIntoView
+                  // with "nearest" still counts the strip's own 1rem of
+                  // padding as room to scroll, so calling it unconditionally
+                  // pulled the first pill flush against the left edge every
+                  // time the reader arrived at part 01.
+                  ref={el => {
+                    if (!el || !on) return
+                    const strip = el.parentElement
+                    if (!strip) return
+                    try {
+                      // Part 01 is the start of the strip, so it goes home
+                      // rather than merely into view: left-aligning the first
+                      // pill would eat the strip's own left padding.
+                      if (el === strip.firstElementChild) {
+                        if (strip.scrollLeft > 0) strip.scrollTo({ left:0, behavior:glide() })
+                        return
+                      }
+                      const a = el.getBoundingClientRect(), b = strip.getBoundingClientRect()
+                      if (a.left < b.left + 4 || a.right > b.right - 4) {
+                        el.scrollIntoView({ inline:"nearest", block:"nearest",
+                                            behavior:glide() })
+                      }
+                    } catch {}
+                  }}
+                  style={{ flex:"0 0 auto", minHeight:44, cursor:"pointer",
+                           display:"flex", alignItems:"center", gap:"0.45rem",
+                           padding:"0.4rem 0.95rem", borderRadius:999,
+                           border: on ? `2px solid ${col}` : `1.5px solid ${bdr}`,
+                           background: on ? `${col}24` : "transparent",
+                           fontFamily:"'Fraunces',serif", fontSize:"1rem",
+                           fontWeight: on ? 800 : 700, letterSpacing:"-0.012em",
+                           color:colT }}>
+                  <span aria-hidden="true"
+                    style={{ width:4, height:16, borderRadius:3, background:col }}/>
+                  {short}
+                </button>
+              )
+            })}
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
+
+// An anchor and nothing else. The parts are named in the rail above and
+// nowhere in the flow, so what marks the start of one on the page is the
+// first thing in it: the map, the chapters, the Cross-Training card. This
+// exists only so the rail has something to scroll to and something to
+// measure against.
+function PartMark({ id }) {
+  return <div id={id} aria-hidden="true" style={{ scrollMarginTop:"4.6rem" }}/>
+}
+
 function PageFooter({ ink2, bdr, warm, darkMode }) {
   const warmT = darkMode ? "#d4703a" : "#c8602a"
   return (
@@ -2827,16 +4559,32 @@ function PageFooter({ ink2, bdr, warm, darkMode }) {
       <div aria-hidden="true"
            style={{ width: "100%", maxWidth: 420, height: 1, background: bdr, opacity: 0.7 }} />
       <KausMark color={warmT} size={0.9} />
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.74rem",
+      {/* THE OPENING IS NOT DOWN HERE ANY MORE. It was an underlined word
+          after the copyright, and Simone, correctly: you cannot even read
+          it, and it is ugly, put it somewhere properly. It is a pill beside
+          the wordmark at the top of the page now. The footer is a
+          copyright, which is all a footer has to be. */}
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.86rem",
                     letterSpacing: "0.06em", color: ink2, opacity: 0.8,
-                    textAlign: "center", lineHeight: 1.6 }}>
-        &copy; 2026 Simone Urciuoli. All rights reserved.
+                    textAlign: "center", lineHeight: 1.6,
+                    display: "flex", flexWrap: "wrap", justifyContent: "center",
+                    alignItems: "center", gap: "0 0.55rem" }}>
+        <span>&copy; 2026 Simone Urciuoli. All rights reserved.</span>
       </div>
     </footer>
   )
 }
 
 export default function Home({ darkMode, setDarkMode, profile, openModule, scrollToModule, openOnboarding, openSkills, onPutToWork, onOpenRepair }) {
+  useEffect(() => { track("home_seen") }, [])
+  // THE SENTENCES FOR THE READER'S OWN BELIEFS, AND NO OTHERS. The catalogue
+  // is one file per chapter now (see misconceptions.js), so this fetches the
+  // two or three that the beliefs in this browser belong to and redraws when
+  // they land. A reader holding none fetches nothing, which is the whole
+  // point: that used to be 172 KB of sentences on a first visit.
+  let myBeliefIds = []
+  try { myBeliefIds = (getLiveBeliefs() || []).map(b => b.id) } catch { myBeliefIds = [] }
+  useBeliefText(myBeliefIds)
   const ink  = darkMode ? "#e8e0d4" : "#1a1814"
   const ink2 = darkMode ? "#9e9080" : "#4a4540"
   const bdr  = darkMode ? "#2a2620" : "#ddd5c8"
@@ -2850,15 +4598,36 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   const warmT = textSafe(warm, darkMode)
   const sandT = textSafe(sand, darkMode)
   const sageT = textSafe(sage, darkMode)
-  // Holds the greeting TEXT, not a boolean: chosen once when the button
-  // is pressed, so the `message` prop handed to <Coach> never changes
-  // underneath it.
-  const [greeting, setGreeting] = useState(null)
-  // Onboarding is offered rather than forced (see App.jsx). This local flag
-  // lets "Not now" hide the invite immediately, without waiting for a
-  // re-render triggered some other way once the dismissal is saved.
-  const [onboardingPromptHidden, setOnboardingPromptHidden] = useState(false)
-
+  // A FOURTH HUE, FOR THE ONE PLACE THAT NEEDS A CALM SECOND COLOUR.
+  // The two halves of a chapter are drawn as a sage half and a cool half,
+  // and the project’s other two (warm and sand) read as orange and brown
+  // side by side, which Simone called loud. This is the blue the modules
+  // already use for a measured quantity, so it is not a new colour in the
+  // app, only a new one on this page.
+  // Whether this reader has a record at all. One question, asked once, so
+  // the hero can decide whether to lead with the argument or with their
+  // own card on a phone. See the order flip in the hero below.
+  // A RATED SKILL WAS TOO NARROW A TEST, and it decided the order of the
+  // whole first screen. A reader can have opened four chapters, read them
+  // to the end and kept a week of diary without a single skill rating,
+  // because ratings are written by practice runs and nothing else: that
+  // reader has a record by every ordinary meaning of the word and was
+  // still shown the pitch first, with their own season three and a half
+  // thousand pixels down. Measured by seasonlook at 390: top 3360 for a
+  // seeded reader with four chapters behind them.
+  // A SEASON COUNTS TOO, AND IT IS THE CASE THAT MATTERS MOST. Somebody who
+  // has just answered the three questions has a season and nothing else: no
+  // rated skill, no visited chapter. That reader was sent back to the top of
+  // the pitch to read it again, with the thing they had just built three and
+  // a half thousand pixels under it. A first visit, which is what the order
+  // below is protecting, is a reader with no profile at all.
+  const heroHasRecord = (() => {
+    try {
+      if (profile && profile.level) return true
+      if (Object.keys(getAllSkills()).length > 0) return true
+      return MODULES.some(m => getModuleStats(m.n).visited)
+    } catch { return false }
+  })()
   // Cross-Training: a session that shuffles questions from WHICHEVER
   // chapters are picked (one, a whole discipline, several at once) rather
   // than always being scoped to a single chapter, the way an athlete mixes
@@ -2868,16 +4637,66 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // (Module.jsx), which also tags each question with its home module, so
   // results still land on the right chapter when the session ends.
   const [ctCats, setCtCats]       = useState([])
+  // A TERRAIN IS A SHORTCUT, NOT A PACKAGE DEAL. Picking Algebra pulls in
+  // all five of its chapters, and a reader who has not opened one of them
+  // yet was stuck choosing between a run with questions they cannot touch
+  // and no run at all. Simone: "poter deselezionare i chapters dalla
+  // sezione selezionata, cosi che anche se uno non ha ancora fatto un
+  // chapter di una sezione puo comunque svolgere un cross training bene".
+  // This holds the chapter numbers left OUT of the deal. They keep their
+  // place in the deck, dimmed, so putting one back is the same tap.
+  const [ctOff, setCtOff]         = useState([])
   const [ctSession, setCtSession] = useState(null)
+  // Which run of the match this is, so a rematch gets its own component.
+  const [ctRun, setCtRun] = useState(0)
   function toggleCtCat(cat) {
-    setCtCats(cs => cs.includes(cat) ? cs.filter(c => c !== cat) : [...cs, cat])
+    setCtCats(cs => {
+      const off = cs.includes(cat)
+      // Dropping a terrain takes its own exclusions with it, so picking it
+      // up again a minute later offers the whole thing rather than
+      // whatever was left of it last time.
+      if (off) {
+        const ns = MODULES.filter(m => m.cat === cat).map(m => m.n)
+        setCtOff(o => o.filter(n => !ns.includes(n)))
+      }
+      return off ? cs.filter(c => c !== cat) : [...cs, cat]
+    })
   }
-  function endCrossTraining() { setCtSession(null); setCtCats([]) }
+  function toggleCtMod(n) {
+    setCtOff(o => o.includes(n) ? o.filter(x => x !== n) : [...o, n])
+  }
+  function endCrossTraining() { setCtSession(null); setCtCats([]); setCtOff([]) }
   // The same machinery as Cross-Training, pointed at the belief queue
   // instead of at a set of chapters. It is the only session in the project
   // assembled from sentences rather than from topics.
   const [caseSession, setCaseSession] = useState(null)
-  function startCase() {
+  // True only while the question pool is in flight, which is one fetch on a
+  // fast connection and long enough to notice on a slow one. The press has to
+  // say something, or a reader taps twice and starts two sessions.
+  const [poolLoading, setPoolLoading] = useState(false)
+  // A PRESS THAT DOES NOTHING IS WORSE THAN A PRESS THAT SAYS WHY. All three
+  // starters below ended with `if (qs.length) setCaseSession(qs)`, so when
+  // the chapters did not come down the reader got the busy label, then
+  // silence, then the same card they pressed. And an empty result can only
+  // mean that: the pickers choose from the resident index and the last
+  // branch of getCaseQuestions falls back to the whole bank, so six
+  // questions are always found. Zero means the files behind them did not
+  // arrive.
+  //
+  // IT HOLDS WHICH START FAILED, NOT THAT ONE DID. As a plain boolean it put
+  // the line under all three doors, so pressing "answer those six" in the
+  // training card printed a failure under the Cross-Training button further
+  // down the page, which the reader had not touched and which was greyed out
+  // for want of a discipline. A message belongs under the button that earned
+  // it.
+  const [poolFailed, setPoolFailed] = useState(null)
+  // Both of these build a session out of the question pool, which is 450 KB
+  // of questions, explanations and wrong-answer mappings. The pool is fetched
+  // here, on the press, rather than imported at the top of the file: this
+  // page is the first screen, and a reader who never starts a session should
+  // never have paid for the questions. The chunk is the same one a chapter
+  // loads, so a reader who has opened one already has it cached.
+  async function startCase() {
     let ids = []
     // Rechecks are included in the SESSION and never in the card above it:
     // a belief closed three weeks ago is worth meeting again, and it is not
@@ -2887,118 +4706,268 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
     let rusty = []
     try { rusty = rustySkills().map(r => r.skillId) } catch {}
     if (!ids.length && !rusty.length) return
-    const qs = getCaseQuestions(ids, { n: 6, skills: rusty })
-    if (qs.length) setCaseSession(qs)
+    setPoolFailed(null)
+    setPoolLoading(true)
+    try {
+      const { getCaseQuestions } = await import("./questionPool")
+      const qs = await getCaseQuestions(ids, { n: 6, skills: rusty })
+      if (qs.length) setCaseSession(qs)
+      else setPoolFailed("case")
+    } catch (e) {
+      console.warn("[case] the questions did not arrive", e)
+      setPoolFailed("case")
+    } finally { setPoolLoading(false) }
   }
-  function startCrossTraining() {
-    const modNs = MODULES.filter(m => ctCats.includes(m.cat)).map(m => m.n)
-    const qs = getQuestionsForModules(modNs)
-    if (qs.length) setCtSession(qs)
+  // THE SAME SESSION, ASKED ABOUT WHAT THE DIARY SAYS IS DUE.
+  // startCase above takes the belief card's queue. This takes the merged
+  // one, which is the diary in reviewSchedule.js first and the two older
+  // queues for anything the diary has never seen, so the questions match
+  // the number the row above actually printed. It sets the SAME state and
+  // renders through the SAME branch: one kind of session, as before.
+  async function startDue() {
+    let ids = [], rusty = []
+    try {
+      const beliefs = dueBeliefs({ includeRechecks: true }).filter(b => beliefExists(b.id))
+      let skills = []
+      try { skills = dueSkills() } catch {}
+      const list = mergeDue({ beliefs, skills })
+      ids = list.filter(x => x.kind === "belief").map(x => x.id)
+      rusty = list.filter(x => x.kind === "skill").map(x => x.id)
+    } catch {}
+    if (!ids.length && !rusty.length) return
+    setPoolFailed(null)
+    setPoolLoading(true)
+    try {
+      const { getCaseQuestions } = await import("./questionPool")
+      const qs = await getCaseQuestions(ids, { n: 6, skills: rusty })
+      if (qs.length) setCaseSession(qs)
+      else setPoolFailed("case")
+    } catch (e) {
+      console.warn("[due] the questions did not arrive", e)
+      setPoolFailed("case")
+    } finally { setPoolLoading(false) }
+  }
+
+  // THE SAME SESSION, ASSEMBLED FROM THE WHOLE RECORD INSTEAD OF FROM THE
+  // BELIEF FILE ALONE. startCase above is the belief card's door, and it is
+  // scoped to that card's subject: beliefs first, and skills only once they
+  // are rusty, which is a fortnight of silence away. This is the training
+  // card's door, and the training card is the one object on this page that
+  // reads the whole record, so its queue is both halves of the model: the
+  // beliefs that are due, and the skills that have started to drift, six
+  // days before the harsher test can see them.
+  //
+  // It sets the SAME state and renders through the SAME branch. A second
+  // kind of session would be a second thing to maintain and a second thing
+  // for a reader to learn, for a run of six questions built out of the two
+  // queues that already exist.
+  // startToday() used to live here: six questions built from the due
+  // beliefs and the due skills, offered by a panel on the training card.
+  // The panel is gone at Simone's request, and with it the only door to
+  // this. It is not a loss worth keeping dead code for: startCase() below
+  // builds the same kind of session out of the same two queues (due
+  // beliefs plus the skills that have gone quiet) and it is offered from
+  // the belief card, which is where a reader is already looking at the
+  // things that need answering again.
+  async function startCrossTraining() {
+    const modNs = MODULES.filter(m => ctCats.includes(m.cat) && !ctOff.includes(m.n)).map(m => m.n)
+    setPoolFailed(null)
+    setPoolLoading(true)
+    try {
+      // chapterPool: a cross-training run spans chapters and never asks
+      // about beliefs, so it has no use for the belief index.
+      const { getQuestionsForModules } = await import("./chapterPool")
+      const qs = await getQuestionsForModules(modNs)
+      // A NEW RUN HAS TO BE A NEW COMPONENT. PracticeSession deals its pack
+      // once, in a lazy initialiser, so handing the same mounted session a
+      // fresh array of questions changes nothing on screen. The counter is
+      // its key, so a rematch remounts and the run starts at one life lost
+      // of none rather than carrying the last one's scoreboard.
+      if (qs.length) { setCtRun(r => r + 1); setCtSession(qs) }
+      else setPoolFailed("cross")
+    } catch (e) {
+      console.warn("[cross-training] the questions did not arrive", e)
+      setPoolFailed("cross")
+    } finally { setPoolLoading(false) }
   }
 
   const prog = getProgress()
-  const showOnboardingInvite = !prog.onboardingDone && !prog.onboardingPromptDismissed && !onboardingPromptHidden
+  // THE CARD IS NO LONGER AN INVITE WITH A WAY OUT.
+  // "Not now" used to be honest: the questions were optional. They are not
+  // any more, they are asked at the first chapter anybody opens, so a button
+  // that says the reader can decline would be promising something the next
+  // tap takes back. The card is now the early door to a thing that is
+  // coming, and it is on screen exactly while the answers are missing.
+  const showOnboardingInvite = !(profile && profile.level)
   const visited   = MODULES.filter(m => getModuleStats(m.n).visited).length
   const completed = MODULES.filter(m => getModuleStats(m.n).learnCompleted).length
-  const upNext = pickUpNext(MODULES)
-  const upNextModN = upNext.kind !== "mastered" ? upNext.mod.n : null
-  const goToChapters = () => document.getElementById("chapters")?.scrollIntoView({ behavior:"smooth" })
-  const ctModCount = MODULES.filter(m => ctCats.includes(m.cat)).length
+  // The three answers, finally read by something. An empty or missing
+  // profile yields an empty list and the engine falls through to the
+  // catalogue order it always used.
+  const recommended = (profile && Object.keys(profile).length
+    ? (getRecommendation(profile) || {}).modules
+    : null) || []
+  // The three answers read as a season rather than as a list: where the
+  // reader is along it, what is next, and the fixture at the end. Computed
+  // once per render of the home page, and it reads the chapter stats and the
+  // fixture record, both of which are resident. Null without a profile.
+  // ── TODAY ────────────────────────────────────────────────────────────
+  // Recomputed on the same key as the season, which is what changes when the
+  // reader comes back from a chapter. `sheetBump` is the one thing that
+  // forces a fresh sheet, and it only moves when the reader asks for another
+  // three.
+  const [sheetBump, setSheetBump] = useState(0)
+  const sheet = useMemo(() => {
+    try { return todaySheet(profile) } catch { return null }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, visited, completed, sheetBump])
+  // The week, as volume. Seven days including today, rest days included, so a
+  // week is not read as however many sessions happen to be in it.
+  const week = useMemo(() => {
+    try {
+      const rows = lastDays(7)
+      const t = totals(rows)
+      const any = t.min || t.slides || t.reps || t.qs || t.fix
+      // AND THE WEEK BEFORE IT, which is the only comparison a training diary
+      // can honestly make. Nothing can say whether a week was good; the week
+      // before it is a fact, and it is the fact every athlete's diary is
+      // kept for. Carried only when that week had something in it, so a
+      // second week is never compared against a blank.
+      const prevRows = weekBefore(7)
+      const p = totals(prevRows)
+      const prevAny = p.min || p.slides || p.reps || p.qs || p.fix
+      // ONE SCALE FOR BOTH WEEKS, worked out here rather than inside the
+      // drawing: two rows of bars each scaled to their own biggest day are
+      // two pictures that cannot be compared, which is the only thing the
+      // second row is for.
+      const scale = Math.max(1, ...rows.map(r => r.min), ...prevRows.map(r => r.min))
+      // HAS THIS READER ALREADY LEARNED WHAT THE CARD IS? Counted over four
+      // months rather than this week, because the question the card's intro
+      // answers is asked once in a reader's life and not once a week. Five
+      // sessions is the point at which the explanation has been read enough
+      // times to be in the way.
+      const known = sessionsIn(lastDays(120)) >= 5
+      return { ...t, sessions: sessionsIn(rows), any: !!any, days: rows, scale,
+               usual: usualSession() || 0, known,
+               prev: prevAny ? { ...p, sessions: sessionsIn(prevRows), days: prevRows } : null }
+    } catch { return null }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visited, completed, sheetBump])
 
-  // Pi's greeting is not a hardcoded string. getGreeting in Coach.jsx
-  // separates the two questions (has Pi been met, versus has any training
-  // happened) and keys the introduction off a persisted first-meeting flag
-  // rather than off progress.
+  // DOES THE SHEET ALREADY OPEN THE CHAPTER THE SEASON NAMES? If it does,
+  // the strip above gives up its button: two doors into the same room, one
+  // of them saying "Back into Functions" and the other "Start a run of 16",
+  // is a choice nobody asked for and the reader has to read both to find out
+  // they are the same place.
+  // THE DAY, SAID ONCE, AT THE TOP OF THE CARD. A training diary that does
+  // not know what day it is reads as a brochure, and the card underneath is
+  // about today. en-GB rather than the browser's locale because every other
+  // word on this page is English and a card that says "mercoledì 27 novembre"
+  // over "Three things, in the order of a session" is two voices.
+  const todayWords = useMemo(() => {
+    try {
+      return new Date().toLocaleDateString("en-GB",
+        { weekday: "long", day: "numeric", month: "long" })
+    } catch { return "" }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visited, completed, sheetBump])
+  // The run of days for the top bar, counted from the diary. See the comment
+  // in TrainingSnapshot: one number, and one that can be checked.
+  const dayStreak = useMemo(() => {
+    try { return streakFrom() } catch { return 0 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visited, completed, sheetBump])
+  const upNext = pickUpNext(MODULES, recommended)
+  const upNextModN = upNext.kind !== "mastered" ? upNext.mod.n : null
+  const goToChapters = () => document.getElementById("chapters")?.scrollIntoView({ behavior:glide() })
+
+  // THE FOUR PARTS, DECLARED ONCE. THE NAMES ARE SIMONE'S, ON THE FOURTH
+  // ATTEMPT, AND THEY ARE BETTER THAN ANY OF MINE.
   //
-  // The greeting is chosen exactly once, at the moment the button is
-  // pressed, and held in state. Computed inline on every render it changes
-  // on any re-render of Home (a hover, a streak animation, a resize),
-  // because getPersonalizedLine picks at random, and <Coach> treats a new
-  // `message` prop as a new thing to say, so it cuts itself off mid-sentence
-  // and restarts.
+  // Mine, in order: Where you stand / The gym / Cross-Training / About this
+  // place; then Your file / The twenty-two / Everything at once / Why it
+  // exists; then What your answers show / The work itself / No warning. The
+  // first eight named the CONTAINER instead of the thing inside it, and the
+  // third set over-corrected into description: accurate, flat, and with
+  // nothing in them a reader would repeat.
   //
-  // `piObservation` is what Pi has noticed, in order of how much it is
-  // worth saying. Every branch is read off state this page already holds,
-  // so none of it is a greeting dressed up as an observation.
-  const piObservation = (() => {
-    const sk = getAllSkills()
-    const skIds = Object.keys(sk)
-    const weak = skIds.length >= 3 ? weakestReal() : null
-    if (skIds.length === 0 && visited === 0) {
-      return <>Nothing opened yet, which is the right amount to have opened. Start with the
-        chapter whose name annoys you the most: that reaction is information.</>
-    }
-    // Before the weakest skill, the nearest belief. A rating a few dozen
-    // points below its best is a number moving about; a belief one clean
-    // answer from closing is a thing that can actually be finished today,
-    // and one that has caught the same person repeatedly is the most
-    // expensive thing on the board. Neither of those is visible in a
-    // rating, which is why this line would otherwise go straight to the
-    // lowest point on the shape and say nothing about either.
-    //
-    // Nothing else in this field schedules at this level: every adaptive
-    // engine picks the next TOPIC. This picks the next SENTENCE.
-    let beliefs = []
-    try { beliefs = getLiveBeliefs() } catch {}
-    const nearlyDone = beliefs.find(b =>
-      b.status === "fading" && b.progress && (b.progress.needs.more || 0) <= 1)
-    const stubborn = beliefs.find(b => (b.hits || 0) >= 3)
-    if (nearlyDone) {
-      const m = getMisconception(nearlyDone.id)
-      if (m) {
-        return <>One thing on your map is a single clean answer from closing:{" "}
-          <b style={{ color:ink }}>{m.you}</b> That is the cheapest thing on the board to
-          finish today, and it has been open since{" "}
-          {nearlyDone.hits === 1 ? "a single slip" : `${nearlyDone.hits} separate slips`}.</>
-      }
-    }
-    if (stubborn) {
-      const m = getMisconception(stubborn.id)
-      if (m) {
-        return <>The same idea has caught you <b style={{ color:ink }}>{stubborn.hits} times</b>:{" "}
-          {m.you} I am not calling that a slip any more. If you think I have it wrong,
-          the map will let you argue and settle it in one question.</>
-      }
-    }
-    const rusty = (() => { try { return rustySkills() } catch { return [] } })()
-    if (rusty.length) {
-      const r = rusty[0]
-      const when = r.idleDays < 21 ? `${r.idleDays} days`
-        : r.idleDays < 60 ? `${Math.round(r.idleDays / 7)} weeks`
-        : `${Math.round(r.idleDays / 30)} months`
-      return <>You were better at <b style={{ color:ink }}>{skillLabel(r.skillId)}</b> than
-        you are now: <b style={{ color:ink }}>{r.best}</b> at its best, {r.rating} today,
-        and nothing has asked it in {when}. That gap is not something you lost, it is
-        something nobody put in front of you.</>
-    }
-    if (weak) {
-      return <>Of the points on your shape with enough answers to be believed, the lowest is{" "}
-        <b style={{ color:ink }}>{skillLabel(weak.skillId)}</b>, on {weak.attempts} answers.
-        I am not going to pretend the others matter more today.</>
-    }
-    if (visited > 0 && completed === 0) {
-      return <>{visited} chapter{visited === 1 ? "" : "s"} opened, none finished. Not a
-        criticism: finishing one is worth more than opening four, and you already know which
-        one you would finish.</>
-    }
-    if ((prog?.streak || 0) >= 3) {
-      return <>{prog.streak} days running. The streak is not the point, but it is the reason
-        the numbers on this page have started meaning something.</>
-    }
-    return <>Not enough answers yet for me to tell you anything you did not already know.
-      Give me a dozen and that changes.</>
+  // His four are a single extended metaphor, and the metaphor is the one
+  // the opening essay already runs on. The essay says a mathematician is an
+  // athlete and that the part school leaves out is the MATCH. So:
+  //   01 YOUR MATHEMATICAL MIND - the thing being trained, named as a mind
+  //      rather than as a file or a position. Nothing else on the web
+  //      offers to show you yours.
+  //   02 THE TRAINING GROUND - where an athlete works. House vocabulary
+  //      already: the chapters were called the training ground long before
+  //      the parts had names.
+  //   03 THE REAL MATCH - Cross-Training, named by what it IS in that same
+  //      metaphor, and the line the essay has been building to. A chapter
+  //      test cannot be a match. This can.
+  //   04 THE KAUS OF KAUS - a kaus is the reason behind what you did, which
+  //      is the first sense in the lexicon this part contains. So the name
+  //      is the question the part answers, said in the site's own word.
+  //
+  // The arc is: who you are, where you train, where it counts, and why any
+  // of it exists. The sentence above the four doors says exactly that, in
+  // plain words, so the metaphor never has to be decoded.
+  //
+  // Each carries the line shown under it in the introduction, and a short
+  // form for the side rail and the docked strip, where the four full names
+  // want six hundred pixels.
+  const PARTS = [
+    // FOUR LINES, ONE SENTENCE EACH, AND EVERY WORD DOING WORK.
+    // Simone, on the four doors: the cards are nice and colourful, the one
+    // thing is the text inside, it is small, boring, and it does not excite
+    // me to read it, graphically or in what it says; it has to be clear and
+    // explain properly and also matter at every word. The lines before this
+    // were inventories: four, five, six things each, joined with commas,
+    // which is the shape of a contents page and reads at the speed of one.
+    // Each is one sentence now, the four are built the same way so they
+    // read as a set, and the phrase that carries the claim is set in the
+    // part's own colour at full weight.
+    { id:"you",   n:"01", name:"Your mathematical mind", short:"Your mind",   col:sage, colT:sageT,
+      blurb:<>The shape your answers make, the ideas that <b style={{ color:sageT, fontWeight:800 }}>keep
+        catching you</b>, and how much of the map is already yours.</> },
+    { id:"gym",   n:"02", name:"The training ground",    short:"Training",    col:warm, colT:warmT,
+      blurb:<>Twenty-two chapters. The <b style={{ color:warmT, fontWeight:800 }}>problem lands in your
+        hands first</b>, and the formula arrives after.</> },
+    { id:"cross", n:"03", name:"The real match",         short:"The match",   col:sand, colT:sandT,
+      blurb:<>Questions from anywhere you point it, with <b style={{ color:sandT, fontWeight:800 }}>nothing
+        above them</b> telling you which tool to reach for.</> },
+    { id:"about", n:"04", name:"The kaus of Kaus",       short:"The kaus",    col:sage, colT:sageT,
+      // IT USED TO SAY THAT THIS WAS THE ONE PART ABOUT ME RATHER THAN
+      // ABOUT YOU, which is the one thing about this section that gives a
+      // reader no reason at all to open it. Simone: "non ha senso, e
+      // brutto, stupido, non interessante, e poi invece nella quarta
+      // sezione ci stanno tante cose interessanti che vale la pena
+      // menzionare". There are two of them: why the thing was built at
+      // all, and the only place on the site where the reader answers back.
+      blurb:<>Why this was built, in full, and the one place here where
+        you <b style={{ color:sageT, fontWeight:800 }}>get to answer back</b>.</> },
+  ]
+  // The chapters currently in the mix, as a list rather than only a number:
+  // the deck under the terrain picker draws them, and the button counts
+  // them, and two separate filters over the same condition is how those
+  // two end up disagreeing.
+  // Everything the chosen terrains hold, which is what the deck draws,
+  // and the part of it actually in the deal, which is what the button
+  // counts and what the session is built from.
+  const ctMods = MODULES.filter(m => ctCats.includes(m.cat))
+  const ctModsOn = ctMods.filter(m => !ctOff.includes(m.n))
+  const ctModCount = ctModsOn.length
+  // Whether THIS deal would end on a last one. The run closes on the
+  // weakest skill the chosen chapters ask about, so the promise is only
+  // made when the reader has a rating on one of them. See pickBoss in
+  // chapterPool.js.
+  const ctEndsOnWeakest = (() => {
+    if (!ctModCount) return false
+    try {
+      const ns = new Set(ctModsOn.map(m => m.n))
+      return Object.keys(getAllSkills() || {}).some(id => ns.has(chapterOf(id)))
+    } catch { return false }
   })()
 
-  const buildGreeting = () => {
-    let firstMeeting = true
-    try { firstMeeting = !localStorage.getItem("delta.piMet") } catch {}
-    try { localStorage.setItem("delta.piMet", "1") } catch {}
-    const { rank, next, pct } = getRankProgress()
-    return getGreeting({
-      firstMeeting, completed, visited, streak: prog?.streak || 0,
-      rankName: rank?.name, rankPct: pct, nextRankName: next?.name,
-    })
-  }
+  const [piScript] = useState(buildPiScript)
 
   // "Back to Modules" from inside a chapter (Module.jsx) returns to the
   // training ground scrolled to the category the chapter belongs to, rather
@@ -3024,7 +4993,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
     const mod = MODULES.find(m => m.n === scrollToModule)
     if (!mod) return
     const t = setTimeout(() => {
-      document.getElementById(`cat-${mod.cat}`)?.scrollIntoView({ behavior:"smooth", block:"start" })
+      document.getElementById(`cat-${mod.cat}`)?.scrollIntoView({ behavior:glide(), block:"start" })
     }, 120)
     return () => clearTimeout(t)
   }, [])
@@ -3045,8 +5014,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           style={{ marginBottom:"1.8rem" }} hue={warm} dark={darkMode}>
           Back to training ground
         </BackPill>
+        <Suspense fallback={<SessionLoading dark={darkMode}/>}>
         <PracticeSession questions={caseSession} dark={darkMode}
           onDone={() => setCaseSession(null)} doneLabel="Back to training ground"/>
+        </Suspense>
       </div>
     )
   }
@@ -3054,12 +5025,26 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   if (ctSession) {
     return (
       <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem 2rem 6rem" }}>
+        {/* NOT "back to the training ground". That is the name of part 02,
+            the twenty-two chapters, and leaving a mixed run does not go
+            there: it goes back out to the page this section lives on.
+            Cross-Training is part 03, the real match, so leaving it is
+            leaving the match, and the label says what it does. */}
         <BackPill onClick={endCrossTraining}
           style={{ marginBottom:"1.8rem" }} hue={warm} dark={darkMode}>
-          Back to training ground
+          Back out of the match
         </BackPill>
-        <PracticeSession questions={ctSession} dark={darkMode}
-          onDone={endCrossTraining} doneLabel="Back to training ground"/>
+        <Suspense fallback={<SessionLoading dark={darkMode}/>}>
+        {/* THE MATCH HAD NO REMATCH. Three lives gone at question four of
+            a mixed run left one button, the way out, and the deal that was
+            just chosen is still sitting right there. onRetry re-deals the
+            same terrains: a different sixteen out of the same chapters,
+            because the pick is weighted and the chapters hold far more
+            than one run. */}
+        <PracticeSession key={`ct-${ctRun}`} questions={ctSession} dark={darkMode} kind="cross"
+          onDone={endCrossTraining} onRetry={startCrossTraining}
+          doneLabel="Back out of the match"/>
+        </Suspense>
       </div>
     )
   }
@@ -3070,15 +5055,13 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       {/* Top bar: the streak, and nothing else. */}
       <div style={{ display:"flex", justifyContent:"flex-end", alignItems:"center", marginBottom:"2rem" }}>
         <div style={{ display:"flex", gap:"1rem", alignItems:"center" }}>
-          {prog.streak > 0 && (
-            <motion.div
-              animate={prog.streak >= 3 ? { scale:[1,1.08,1] } : {}}
-              transition={{ duration:1.6, repeat:Infinity, ease:"easeInOut" }}
-              style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:sandT,
-                       fontWeight:700 }}>
-              🔥 {prog.streak} day streak
-            </motion.div>
-          )}
+          {/* THE STREAK WAS PRINTED TWICE, TWO HUNDRED PIXELS APART: here,
+              as a flame in the top corner, and inside the training card as
+              "3 days in a row" beside the skills counted. The card is where
+              the record lives and where the number can be read against
+              something, so the corner gives it up. It also means the page
+              no longer opens on a lone statistic floating above everything
+              else. */}
           {/* No rating in this corner. The overall rating appears exactly
               once on this page, in the middle of the shape it is the
               average of, and a printing here would carry no scale and no
@@ -3090,19 +5073,61 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           the training-as-sport idea shows up in the STRUCTURE of the very
           first screen and not only in the paragraph copy, and there is
           something to look at besides scrolling through text. */}
-      <div style={{ position:"relative", overflow:"hidden", marginBottom:"2.8rem" }}>
+      {/* THE CLIPPING MOVED OFF THIS BOX AND ONTO THE BLOBS.
+          overflow:hidden here is what kept the two glows from pushing the
+          page sideways, and it also silently killed position:sticky on the
+          column inside it, because a sticky element sticks to its nearest
+          scrolling ancestor and this box does not scroll. The glows are
+          now clipped by a layer of their own, which is all the clipping
+          was ever for, and the card column can follow the argument down. */}
+      <div style={{ position:"relative", marginBottom:"2.8rem" }}>
         {/* Soft glow blobs, decorative and aria-hidden, the same device
             other cards on this page use. The name mounts straight
             inside this relative container and shares this exact background,
             so it has no card of its own. */}
-        <div aria-hidden="true" style={{
-          position:"absolute", top:-140, left:-120, width:420, height:420, borderRadius:"50%",
-          background:warm, opacity:darkMode?0.16:0.10, filter:"blur(90px)", pointerEvents:"none" }}/>
-        <div aria-hidden="true" style={{
-          position:"absolute", top:-60, right:-160, width:380, height:380, borderRadius:"50%",
-          background:sage, opacity:darkMode?0.14:0.08, filter:"blur(100px)", pointerEvents:"none" }}/>
+        <div aria-hidden="true" style={{ position:"absolute", inset:0, overflow:"hidden",
+          borderRadius:20, pointerEvents:"none" }}>
+          <div style={{
+            position:"absolute", top:-140, left:-120, width:420, height:420, borderRadius:"50%",
+            background:warm, opacity:darkMode?0.16:0.10, filter:"blur(90px)" }}/>
+          <div style={{
+            position:"absolute", top:-60, right:-160, width:380, height:380, borderRadius:"50%",
+            background:sage, opacity:darkMode?0.14:0.08, filter:"blur(100px)" }}/>
+        </div>
 
-        <div style={{ position:"relative", display:"flex", gap:"2.6rem", flexWrap:"wrap",
+        {/* ON A PHONE, A READER WITH A RECORD WAS SHOWN THE PITCH FIRST,
+            EVERY SINGLE TIME.
+            The hero is two columns: the argument on the left, the hurdle
+            track and the training card on the right. On a desktop both are
+            above the fold and the order is right. On a phone the columns
+            stack in source order, so somebody who has trained here before
+            opened the app and got the wordmark, the thesis, "every
+            mathematician is an athlete" and a hundred and seventy words of
+            why this exists, with their own rank, rating and streak three
+            screens below it. A returning reader does not need to be sold
+            the place again; they came to train, and the first thing they
+            should meet is where they are. One CSS order flip at phone
+            width, applied only when there is a record to show, and nothing
+            moves on a desktop or for a first visit. */}
+        {/* AND ON A DESKTOP, THE COLUMN BESIDE THE ARGUMENT RAN OUT.
+            The right column is one card tall and the left one is the whole
+            opening, so from the promise card downwards there were six
+            hundred pixels of empty paper beside the text. It was not
+            visible while a second card stood there, and the second card is
+            now kept for readers who have a record to put in it.
+            Sticky rather than another card: the staircase is the picture
+            of the argument being made beside it, so it stays beside it,
+            and releases at the end of the hero. */}
+        <style>{`
+          @media (max-width: 760px) {
+            .kaus-hero-known .kaus-hero-card { order: -1; }
+          }
+          @media (min-width: 761px) {
+            .kaus-hero-card { position: sticky; top: 1.5rem; }
+          }
+        `}</style>
+        <div className={heroHasRecord ? "kaus-hero kaus-hero-known" : "kaus-hero"}
+          style={{ position:"relative", display:"flex", gap:"2.6rem", flexWrap:"wrap",
                       alignItems:"flex-start" }}>
           <motion.div initial={{ opacity:0, y:24 }} animate={{ opacity:1, y:0 }}
                       transition={{ duration:0.5 }} style={{ flex:"2 1 480px", maxWidth:680 }}>
@@ -3120,6 +5145,149 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 so a reader arriving from a pasted link meets the shape
                 twice. Set below the display heading that follows it, since
                 two statements competing at the same size is neither. */}
+            {/* ── THE OPENING CHORD ────────────────────────────────────
+                SEDUCTION BEFORE MECHANISM, AND THAT ORDER IS SIMONE'S.
+                The promise card used to stand here, first thing under the
+                name: six lines of body text in a box, explaining how the
+                thing works to somebody who did not yet want it. Simone, on
+                the first impression a stranger gets: organise the first page
+                so that a user arriving learns what the site is and is
+                fascinated, in an interesting way.
+                So the arresting line goes first. "Every mathematician is an
+                athlete" is the best sentence this project owns and it needs
+                no setup, and the two paragraphs under it earn the claim with
+                a football pitch and a tennis court before a word of
+                mathematics is asked of anybody. The card follows, where it
+                reads as the answer to the question those paragraphs raise
+                rather than as a preface nobody requested. */}
+            {/* THE EYEBROW IS GONE. It read "22 chapters · train your mind",
+                which is a tagline: a count the page states properly four
+                screens down, and an instruction nobody needs. Above a
+                display line as good as the one under it, a small grey
+                caption only delays it. */}
+            {/* A display serif at this size needs negative tracking, which
+                the wordmark above and every section title on this page
+                already carry. clamp keeps the desktop setting identical and
+                lets it down gracefully: a fixed 3.3rem overflows its own
+                column on a phone and clips "Every mathematician". */}
+            {/* h2, not h1. Two h1 elements on one page make a screen reader
+                announce two page titles and read as a flat outline to
+                anything that parses the document. The name is the title;
+                this is the first section under it. Nothing visual changes,
+                because the type is set inline here and not by the tag. */}
+            <h2 style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(2.15rem,8.2vw,3.3rem)",
+                         // 400 was the lightest weight on the whole page,
+                         // on the largest words on it.
+                         fontWeight:600, letterSpacing:"-0.02em",
+                         color:ink, lineHeight:1.05, margin:"0 0 1.3rem" }}>
+              <span style={{ display:"block", color:ink2, fontSize:"0.82em",
+                             letterSpacing:"-0.015em" }}>Every mathematician</span>
+              {/* The second line runs the palette across itself, warm at the
+                  start and sage at the finish, the same two colours the track
+                  underneath runs between, so the words and the drawing are one
+                  object. The flat colour is kept as the fallback: a browser
+                  without background-clip gets accent-coloured type rather
+                  than nothing. */}
+              <span style={{ position:"relative", display:"inline-block",
+                             fontStyle:"italic", marginTop:"0.1rem",
+                             paddingBottom:"0.12em" }}>
+                <span style={{ color: warmT,
+                  // Two colours, not three. The ochre in the middle is a pale
+                  // ink and every letter that landed on it dropped out of the
+                  // line. Warm holds for the first third, turns over the
+                  // middle, and the last third is the sage the finish line is
+                  // drawn in, so the sentence itself runs the track.
+                  backgroundImage:`linear-gradient(96deg, ${warmT} 0%, ${warmT} 30%, ${sageT} 78%, ${sageT} 100%)`,
+                  WebkitBackgroundClip:"text", backgroundClip:"text",
+                  // NO TEXT SHADOW HERE. With the fill transparent and the
+                  // background clipped to the glyphs, a shadow is painted
+                  // UNDER letters that have no fill of their own, so a white
+                  // one shows straight through them and the middle of the
+                  // word turns pale. Measured on screen: "athl" dropped two
+                  // steps of contrast against the paper.
+                  WebkitTextFillColor:"transparent" }}>
+                  is an athlete
+                </span>
+                <TrackRule warm={warm} sage={sage} sand={sand} dark={darkMode}/>
+              </span>
+            </h2>
+            <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
+              transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
+              style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, marginBottom:"0.9rem" }}>
+              Football players train every day: sprints, technique, tactics.
+              Tennis players hit a thousand forehands before they ever play a point that
+              counts.{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>Mathematicians are no
+              different.</strong>
+            </motion.p>
+
+
+            {/* THE WRITING THAT WAS HERE BEFORE IS BACK, AND IT IS BACK
+                BECAUSE IT WAS BETTER.
+                What I put here instead stated the same things and stated
+                them badly: a paragraph on formulas being issued, then the
+                five things everybody believes gathered into one block with
+                an answer under each. Simone, on that block: it sounds
+                artificial, say them naturally while you are talking, and do
+                not say five, only the ones that belong in the sentence you
+                are already writing.
+                He is right, and the proof is the paragraph below, which was
+                on this page months ago and was cut only because the opening
+                essay existed to carry it. It kills two of the five without
+                ever naming them: the formula to memorise with the exercise
+                built under it, and the hundred things a day nobody notices
+                are this subject. The third, that you have to be born with
+                it, belongs to the athlete, so the athlete answers it. */}
+            <motion.div className="kaus-pullquote"
+              initial={{ opacity:0, y:14, x:10, rotate:-1.1 }}
+              animate={{ opacity:1, y:0, x:0, rotate:-0.6 }}
+              whileHover={{ scale:1.015, rotate:0 }}
+              transition={{ duration:0.55, delay:0.62, ease:"easeOut" }}
+              style={{ borderLeft:`4px solid ${warm}`,
+                margin:"1.2rem 0 1.2rem -0.15rem",
+                background:darkMode ? "rgba(200,96,42,0.10)" : "rgba(200,96,42,0.07)",
+                borderRadius:"0 10px 10px 0", padding:"1rem 1.2rem 1rem 1.25rem",
+                cursor:"default" }}>
+              <p style={{ fontSize:"1.32rem", fontWeight:500, color:ink, lineHeight:1.62,
+                          margin:0 }}>
+                Somewhere along the way, mathematics stopped being explained and started
+                being issued: a formula to memorise, and directly beneath it the exercise
+                built so that formula drops straight in. You can fill a whole page that way
+                and still not know where the formula came from, how it actually works, or
+                when it stops working. No wonder it sounds abstract, distant, technical.{" "}
+                <em style={{ fontStyle:"italic", fontWeight:700 }}>It is not.</em>{" "}
+                It is{" "}
+                <strong style={{ color:warmT, fontWeight:700 }}>the language the universe
+                actually speaks</strong>: a bridge that holds, a planet’s orbit, the interest
+                quietly compounding in your account. Know it well enough and those stop being
+                things that merely happen around you.{" "}
+                <strong style={{ color:ink, fontWeight:700 }}>You start seeing why they
+                happen</strong>, including the hundred you use every day without ever
+                noticing they were mathematics at all.
+              </p>
+            </motion.div>
+
+            <motion.p initial={{ opacity:0, y:12, x:8 }} animate={{ opacity:1, y:0, x:0 }}
+              transition={{ duration:0.5, delay:0.78, ease:"easeOut" }}
+              style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7,
+                marginBottom:"1.3rem", marginLeft:"0.9rem" }}>
+              Nobody ever got stronger watching someone else lift, and nobody ever walked
+              into a gym already strong. It takes drills, repetition, and the part school
+              always skips:{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>real matches</strong>. Which is
+              the whole aim here: not a larger pile of formulas, but the reasoning that lets
+              you walk into a problem{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>you have never seen, with no
+              formula for it</strong>, and work your way to one.
+            </motion.p>
+
+            {/* AND NOW THE MECHANISM, WHICH IS WHAT THE PARAGRAPHS ABOVE
+                HAVE JUST EARNED THE RIGHT TO SAY. It used to be the first
+                thing on the page, which is why its own note below still
+                calls it the first sentence of the site: it was, and the
+                argument in that note about what the line has to carry is
+                unchanged. What changed is that a reader reaching it now
+                knows why anybody would want it. */}
             {/* The line stood on bare paper, which is the one place on this
                 page where nothing is behind anything: every other statement
                 here sits on a card, a tint or a rule. So it gets the lightest
@@ -3142,107 +5310,114 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               <p style={{ fontFamily:"'Fraunces',serif", fontWeight:500,
                           fontSize:"clamp(1.24rem,3.8vw,1.58rem)", lineHeight:1.42,
                           letterSpacing:"-0.012em", color:ink2, margin:0 }}>
-                Most math apps tell you{" "}
-                <span style={{ color:warmT, fontWeight:700 }}>what you got wrong</span>.
+                {/* THE FIRST SENTENCE OF THE SITE.
+                    Two versions ago it began "Most math apps", which spends
+                    the most valuable line on the page describing somebody
+                    else's product. What replaced it, "you do not get things
+                    wrong at random", was true and surprising and about the
+                    reader, and it had one fault that took a while to see: it
+                    is a sentence about the file of beliefs. Simone: "sembra
+                    piu focalizzata sulla parte delle skills e dei mistakes
+                    piuttosto che sull'intero progetto e sull'approccio."
+                    The misconception layer is one of two pillars, and the
+                    other one is the larger: a chapter here does not open with
+                    the formula, it opens with the situation the formula came
+                    out of. So the line now carries both, in the order the
+                    reader meets them, and the two halves still run warm then
+                    sage the way the rule down the left edge does. */}
+                {/* THE SECOND HALF EXPLAINED NOTHING, IT ONLY ASSERTED.
+                    "You work inside the situation it came out of until it
+                    turns up in your hands" leans on the opening essay for
+                    its sense and says "it" twice about two different things,
+                    and "a wrong answer is read rather than marked" is a good
+                    phrase standing in for a claim it never makes: READ how,
+                    and read for what? Both halves now say what actually
+                    happens. "Marked and moved past" is deliberate: it is the
+                    phrase the opening essay uses, so a reader arriving from
+                    there meets the promise in the same words as the
+                    complaint. */}
+                <span style={{ color:ink }}>Here the formula comes{" "}
+                  <span style={{ color:warmT, fontWeight:700 }}>last</span>.</span>
                 <br/>
-                <span style={{ color:ink }}>This one tells you{" "}
-                  <span style={{ color:sageT, fontWeight:700 }}>what in your reasoning
-                  made that answer look right</span>.</span>
+                <span style={{ color:ink }}>First comes the problem it was invented
+                for</span>, and the room to work it out yourself. A wrong answer is not
+                marked and moved past:{" "}
+                <span style={{ color:sageT, fontWeight:700 }}>you are shown the idea of
+                yours that produced it</span>.
               </p>
             </motion.div>
+            {/* THE WAY BACK TO THE OPENING, AND IT IS NOT A DOOR ANYBODY HAS
+                TO TAKE.
+                Three places in three rounds, and the reason the first two
+                were wrong is the same reason. At the foot of the page, after
+                the copyright, it was a small underlined word nobody could
+                read. Beside the wordmark it was the opposite mistake:
+                Simone, correctly, if you are going to offer the opening you
+                certainly do not put the button between the title and the
+                important sentence under it, because this is a plus for
+                somebody who wants to read it again, not a must.
+                Here is where it belongs. The two paragraphs above ARE the
+                opening, in short; a reader who has just finished them is
+                exactly the reader who might want the long version, and a
+                reader who has not is not being asked anything. Set as a
+                quiet line rather than a pill, because a pill in the house
+                style is something to press and this is something to notice. */}
+            {/* "So that is what Kaus is, and everything else on this page
+                is built on that one difference" STOOD HERE.
+                Simone: it is useless, and it sits directly under the best
+                writing on the site and ruins it. Both true. The card above
+                is the claim the whole place is built on, and following it
+                with a sentence whose only job is to say so is an announcer
+                talking over the end of a song. What comes after it now is
+                the one thing a reader actually wants next, which is what
+                the word on the door means. */}
+            <KausEtymology ink={ink} ink2={ink2} card={card} warm={warm} sand={sand}
+              sage={sage} darkMode={darkMode}/>
 
-            {/* Nothing leads this eyebrow: an accent rule in front of it
-                reads worse than the line on its own. */}
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", letterSpacing:"0.2em",
-                          textTransform:"uppercase", color:sandT, marginBottom:"0.9rem" }}>
-              22 chapters · train your mind
-            </div>
-            {/* A display serif at this size needs negative tracking, which
-                the wordmark above and every section title on this page
-                already carry. clamp keeps the desktop setting identical and
-                lets it down gracefully: a fixed 3.3rem overflows its own
-                column on a phone and clips "Every mathematician". */}
-            {/* h2, not h1. Two h1 elements on one page make a screen reader
-                announce two page titles and read as a flat outline to
-                anything that parses the document. The name is the title;
-                this is the first section under it. Nothing visual changes,
-                because the type is set inline here and not by the tag. */}
-            <h2 style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(2.15rem,8.2vw,3.3rem)",
-                         fontWeight:400, letterSpacing:"-0.02em",
-                         color:ink, lineHeight:1.05, margin:"0 0 1.3rem" }}>
-              Every mathematician<br/>
-              {/* The claim is the one sentence on this page a reader is meant
-                  to disagree with before they are convinced, and a flat
-                  italic asks for no reaction at all. The stroke under it is
-                  drawn rather than typeset, the way somebody marks the line
-                  they mean in a book, and it is drawn ON MOUNT so the page
-                  arrives doing something instead of having already finished. */}
-              <span style={{ position:"relative", display:"inline-block",
-                             color:warmT, fontStyle:"italic" }}>
-                is an athlete.
-                <Underline color={warm} dark={darkMode}/>
-              </span>
-            </h2>
-            <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
-              transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
-              style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, marginBottom:"0.9rem" }}>
-              Football players train every day: sprints, technique, tactics.
-              Tennis players hit a thousand forehands before they ever play a point that counts.{" "}
-              <strong style={{ color:ink, fontWeight:700 }}>Mathematicians are no different.</strong>
-            </motion.p>
+            {/* THE WORKED EXAMPLE THAT USED TO STAND HERE IS GONE.
+                It showed x squared minus nine, the wrong option a reader
+                reaches for, and the sentence Kaus says back, so that the
+                claim in the paragraph above was demonstrated rather than
+                asserted. Simone, looking at it on the page: it is ugly, it
+                is in the way, and to anybody who knows any mathematics at
+                all the example itself reads as slight. A demonstration that
+                makes the reader think less of the thing being demonstrated
+                is worse than no demonstration, and the sentence above makes
+                the claim on its own.
 
-            {/* Treated as a pull-quote: the slight rotation and offset
-                border break the paragraph rhythm on purpose, so this is the
-                sentence the eye actually stops on. */}
-            <motion.div initial={{ opacity:0, y:14, x:10, rotate:-1.1 }}
-              animate={{ opacity:1, y:0, x:0, rotate:-0.6 }}
-              whileHover={{ scale:1.015, rotate:0 }}
-              transition={{ duration:0.55, delay:0.62, ease:"easeOut" }}
-              // The rail and the tint a step stronger and the type a step
-              // larger, so the explanation carries a little more weight.
-              // Same block, same place, same words.
-              style={{ borderLeft:`4px solid ${warm}`, paddingLeft:"1.2rem", margin:"1.1rem 0 1.1rem -0.15rem",
-                       background:darkMode ? "rgba(200,96,42,0.10)" : "rgba(200,96,42,0.07)",
-                       borderRadius:"0 10px 10px 0", padding:"0.9rem 1.15rem 0.9rem 1.2rem", cursor:"default" }}>
-              <p style={{ fontSize:"1.32rem", fontWeight:500, color:ink, lineHeight:1.62, margin:0 }}>
-                Somewhere along the way, mathematics stopped being explained and started being
-                issued: a formula to memorize, and directly beneath it the exercise built so that
-                formula drops straight in. You can fill a whole page that way and still not know
-                where the formula came from, or when it stops working.
-                No wonder it sounds abstract, distant, technical.{" "}
-                <em style={{ fontStyle:"italic", fontWeight:700 }}>It isn't.</em>{" "}
-                It's <strong style={{ color:warmT, fontWeight:700 }}>
-                  the language the universe actually speaks
-                </strong>: the same logic behind a bridge that holds, a planet's orbit, the
-                interest compounding in your bank account. Learn to read it, and the world
-                stops being a black box.
-              </p>
-            </motion.div>
+                What it was defending is still worth defending: the
+                machinery behind the claim is invisible until somebody has
+                got a question wrong. If it is ever shown again it has to be
+                shown with a question worth the reader's attention, not the
+                easiest one in the bank. */}
 
-            <motion.p initial={{ opacity:0, y:12, x:8 }} animate={{ opacity:1, y:0, x:0 }}
-              transition={{ duration:0.5, delay:0.78, ease:"easeOut" }}
-              style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7,
-                       marginBottom:"0.9rem", marginLeft:"0.9rem" }}>
-              Nobody ever got stronger watching someone else lift. It takes drills, repetition,
-              and the part school always skips:{" "}
-              <strong style={{ color:ink, fontWeight:700 }}>
-                real matches, where you don't know the answer before you start.
-              </strong>
-            </motion.p>
-            <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
-              transition={{ duration:0.5, delay:0.92, ease:"easeOut" }}
-              style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, margin:0 }}>
-              So that is what <strong style={{ color:warmT, fontWeight:700 }}>Kaus</strong> is.
-              Every chapter opens with <strong style={{ color:ink, fontWeight:700 }}>Learn</strong>, where you
-              work the idea out yourself before anyone hands you the formula, then{" "}
-              <strong style={{ color:sageT, fontWeight:700 }}>Practice</strong>, where every answer moves your
-              rating. Wrong options are named mistakes, not plausible-looking numbers, so a miss tells Kaus{" "}
-              <strong style={{ color:ink, fontWeight:700 }}>what you were thinking</strong>, not just that you
-              were wrong. When something is actually wrong, six questions go straight at it: the causes
-              still open, and the skills nothing has asked in a while. And when you want the real thing,{" "}
-              <strong style={{ color:ink, fontWeight:700 }}>Cross-Training</strong> shuffles all 22 chapters
-              together and tells you nothing about which one you are in.
-            </motion.p>
+            {/* ── ONE TAP TO THE THING ITSELF ───────────────────────────────
+                Measured on a phone: even after the opening essay and after
+                two long blocks were cut out of this column, the first
+                chapter card is about six screens down, because the shape of
+                the reader’s own mind, the beliefs being held for them and
+                the training ground all stand in front of it, and all three
+                of them are worth standing there.
+
+                So the scroll stops being the only way past. Somebody who
+                has read the case and wants to get on with it presses this
+                and lands on the grid; somebody who wants to look around
+                scrolls and loses nothing. The pattern is the page’s own
+                primary button: a disc, the verb, and the line that would
+                otherwise be a grey caption underneath set INSIDE the
+                button, which is where it keeps the reader’s attention. */}
+            {/* THE SECOND DOOR TO THE SAME ROOM IS GONE.
+                There were two buttons on the first screen and both of them
+                called goToChapters: this one, carrying a four-colour grid
+                icon, the line "Open the chapters" and a mono caption
+                reading "twenty-two of them, and none of them is chapter
+                one", and the one on the record card beside it. Simone:
+                change it completely or take it out and keep only the
+                training button, and make that one say what it does.
+                Two doors to one room is not a choice, it is furniture. The
+                caption is not lost either: the same sentence introduces the
+                chapters further down the page, where somebody is actually
+                looking at them. */}
 
           </motion.div>
 
@@ -3253,148 +5428,166 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               the claim are read together. It stays inside the column rather
               than becoming a full-width band, because lifting it out leaves
               a hole beside the text column. */}
-          <div style={{ flex:"1 1 300px", display:"flex", flexDirection:"column", gap:"1.2rem", alignItems:"center" }}>
+          {/* minWidth 0 because a flex item will not go below its own
+              content by default, and at 320 wide this column held itself
+              at 290 against 256 of room, which pushed two pixels of
+              sideways scroll onto the whole page. */}
+          <div className="kaus-hero-card"
+            style={{ flex:"1 1 300px", minWidth:0, display:"flex", flexDirection:"column", gap:"1.2rem", alignItems:"center" }}>
+            {/* ── WHAT A RETURNING READER MEETS FIRST ──────────────────
+                This column is what a phone shows first once there is a
+                record (the order flip above), so what is in it, and in
+                which order, IS the answer to "what does this app open
+                on".
+
+                It opened on a drawing, then a rank, then a card saying one
+                skill had gone quiet, and the session for today was in the
+                other column underneath a hundred and seventy words of
+                manifesto. Simone: "quelle cose che hai messo all'inizio
+                nella home sono messe male lì".
+
+                The order now says what the app is for, in the order a
+                reader needs it:
+                  1  the hurdle track: the thesis, as a picture.
+                  2  TODAY: the work, and the only thing on the page with
+                     buttons that start something.
+                  3  the training card: the record that work is building.
+                THE PICTURE IS BACK AT THE TOP. It was moved under the other
+                two once there was a record, and the card that displaced it
+                has since lost the season strip, so there is nothing left up
+                there that earns the first screen more than the one drawing
+                that says what the place claims to be. Simone: «facendo così
+                il mind in motion l'hai abbassato, io direi che potresti
+                rimetterlo dove stava prima». It is also the same order on a
+                first visit and on the fiftieth, which it never was before.
+
+                THE SEASON IS GONE FROM THIS COLUMN. It named the eight
+                chapters of a profile, drew a mark per chapter and said which
+                one the reader was standing in. Simone: «non mi piace, al
+                momento lo ritengo inutile e lo devi rimuovere». Nothing is
+                lost from the record: season.js and Season.jsx are untouched
+                and nothing about a season was ever stored. */}
+              {/* ── THE PICTURE FIRST, THEN THE WORK ────────────────────────
+                  The hurdle track opens the column for everybody now, and
+                  what follows it is the one card on this page with buttons
+                  that start something. */}
             <HurdleTrack ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand} darkMode={darkMode}/>
-            <TrainingSnapshot ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} darkMode={darkMode}
-              onStartTraining={goToChapters}
-              showOnboardingInvite={showOnboardingInvite}
-              onAcceptOnboarding={openOnboarding}
-              onDismissOnboarding={() => { dismissOnboardingPrompt(); setOnboardingPromptHidden(true) }}/>
-          </div>
-        </div>
-      </div>
 
-      {/* Coach intro in its own full-width strip rather than in the cramped
-          hero column. Pi stays quiet until greeted: the button on the right
-          triggers the message, so meeting Pi is an actual interaction
-          instead of a paragraph of text that was already there. */}
-      <motion.div initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}
-        transition={{ delay:1.05, duration:0.55 }} style={{ marginBottom:"2.8rem" }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.2em",
-                      textTransform:"uppercase", color:sandT, marginBottom:"1rem", fontWeight:700 }}>
-          Your coach
-        </div>
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:"1.7rem",
-                      flexWrap:"wrap",
-                      background:darkMode ? `linear-gradient(120deg, ${warm}16, ${sage}0e)`
-                                          : `linear-gradient(120deg, ${warm}0f, ${sage}09)`,
-                      border:`1px solid ${bdr}`, borderRadius:24, padding:"1.7rem 2rem" }}>
-          <div style={{ flex:"1 1 260px" }}>
-            {greeting ? (
-              // Mounted fresh only now, with a real message from the very
-              // first render. Coach auto-narrates whatever it is first
-              // given, so mounting it earlier with an empty message lets it
-              // fire one of its own random quips and then the real greeting
-              // on top: two utterances back to back read as rushed. One
-              // clean mount, one message.
-              <Coach mood="idle" dark={darkMode} size={92}
-                message={greeting}/>
-            ) : (
-              /* Pi opens with whatever is actually true of this reader right
-                 now, in writing. A card about a companion that says nothing
-                 until a button is pressed is the deadest thing on the page,
-                 and the point of having a companion is that something has
-                 already been noticed. The button is still there and still
-                 makes Pi speak, but nothing here is ever silent. */
-              <div style={{ display:"flex", alignItems:"center", gap:"1rem" }}>
-                <div style={{ width:64, height:64, borderRadius:"50%", background:`${warm}1c`,
-                              border:`2px solid ${warm}50`, display:"flex", alignItems:"center",
-                              justifyContent:"center", fontSize:"1.8rem", color:warmT, fontWeight:700,
-                              fontFamily:"Georgia,serif", flexShrink:0 }}>
-                  π
-                </div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"1.16rem",
-                              color:ink2, lineHeight:1.55, maxWidth:470 }}>
-                  {piObservation}
-                </div>
-              </div>
+              {/* ── THE SESSION FOR TODAY ───────────────────────────────────
+                  It used to be the lower half of a card whose upper half was
+                  the season, with a head over both of them naming the day and
+                  explaining what the two parts were. With the season gone
+                  that head was a third voice saying "Today" over a card that
+                  already says it, so the card is the card: Today draws its own
+                  frame and carries the day in its own header.
+                  It renders nothing for a reader with no record, so a first
+                  visit is untouched. */}
+              {sheet && (
+                <Today sheet={sheet} dark={darkMode} week={week} day={todayWords}
+                  onFresh={() => { try { newSheet(profile) } catch {} ; setSheetBump(b => b + 1) }}
+                  onGo={go => {
+                    if (!go) return
+                    if (go.to === "repair") { onOpenRepair && onOpenRepair(go.id || null); return }
+                    // EVERY DOOR LANDS WHERE ITS LABEL SAYS. "Put me on" opens
+                    // the fixture, "Train Functions" opens the run, "Back into
+                    // Functions" opens the slide they stopped on. All three
+                    // used to call openModule(n) and drop the reader on the
+                    // chapter door, one or two taps short of the thing they
+                    // had just pressed a button for.
+                    if (go.to === "chapter" || go.to === "fixture") {
+                      openModule(go.n, { mode: go.mode, at: go.at })
+                      return
+                    }
+                  }}/>
+              )}
+            {/* A CARD WITH NOTHING ON IT IS NOT AN INTRODUCTION.
+                This card is a readout, and for somebody who has never
+                answered anything it reads "Not rated yet" under a rank
+                they have not earned, four screens into their first
+                visit, two thousand pixels above the section that says
+                what a rank even is. It was the first empty widget on
+                the page and it was in the hero.
+                It is worth keeping for everybody who has a record: it
+                is their own number in the first screen. So it waits for
+                one. The moment a chapter has been opened it is back. */}
+            {visited > 0 && (
+              <TrainingSnapshot ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+                sand={sand} darkMode={darkMode}/>
             )}
+            {/* And under the card, only when there is something to say: one
+                row for the reader who came back today. It renders nothing
+                at all when the diary is empty, and nothing at all before
+                the first chapter has been opened, so the first screen a new
+                visitor sees is exactly the one Simone built. */}
+            {/* BACK TODAY IS THE SHEET'S FIRST ROW, SAID TWICE. This card
+                reads "1 thing worth meeting again, one skill going quiet"
+                over a SIX QUESTIONS button; the sheet directly above it
+                reads "Arithmetic Sequence has gone quiet, 3 of them" over
+                a door into that chapter. Two cards, one fact, one of them
+                with a button that does something slightly different, which
+                is the worst way for a page to repeat itself. It stays for
+                the reader the sheet cannot serve, and stands down when the
+                sheet is on the page. */}
+            {visited > 0 && !(sheet && sheet.items && sheet.items.length) && (
+              <DueToday onStart={startDue} busy={poolLoading}
+                ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} darkMode={darkMode}/>
+            )}
+
           </div>
-          {!greeting && (
-            <motion.button onClick={() => setGreeting(buildGreeting())}
-              whileHover={{ scale:1.04 }} whileTap={{ scale:0.97 }}
-              style={{ flexShrink:0, background:`linear-gradient(120deg, ${warm}, ${sand})`,
-                       color:"#fff9f2", border:"none", borderRadius:999, padding:"0.85rem 1.5rem",
-                       fontFamily:"'Fraunces',serif", fontSize:"1rem", fontWeight:600, cursor:"pointer",
-                       boxShadow:`0 8px 22px ${warm}40`, whiteSpace:"nowrap" }}>
-              👋 Greet Coach Pi
-            </motion.button>
-          )}
         </div>
-      </motion.div>
-
-      {/* The three systems behind every chapter. */}
-      <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand}/>
-
-      {/* Stats: full-width tiles with an icon each, rather than a narrow
-          fit-content strip of bare numbers, so this reads as a proper
-          dashboard section instead of a leftover row. */}
-      {/* The overall rating is not a tile here. The mind card above already
-          puts that number in the middle of the shape it is the average of,
-          so printing it again two hundred pixels below makes one
-          measurement look like two. This strip keeps only the job the card
-          does not do, which is the chapters. */}
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
-                    textTransform:"uppercase", color:sandT, marginBottom:"0.55rem", fontWeight:800 }}>
-        Your way through the chapters
       </div>
-      {/* This line reads the three numbers underneath it and says what they
-          mean. A line that says the same thing whatever they are leaves a
-          fresh account with a heading, a sentence and two zeroes, and
-          nothing tying them together. */}
-      <div style={{ fontSize:"1.18rem", color:ink2, marginBottom:"1.1rem", maxWidth:720, lineHeight:1.65 }}>
-        {visited === 0
-          ? <>You have not been inside any of the <strong style={{ color:ink }}>22</strong> yet.
-            Nothing here needs you to start at chapter one.</>
-          : completed === 0
-            ? <><strong style={{ color:ink }}>{visited}</strong> opened, none finished. The
-              distance between those two numbers is the only one on this page worth closing.</>
-            : <><strong style={{ color:ink }}>{visited}</strong> of the{" "}
-              <strong style={{ color:ink }}>22</strong> opened,{" "}
-              <strong style={{ color:ink }}>{completed}</strong> seen all the way through.</>}
-      </div>
-      {/* Each tile says what its number MEANS underneath it. Bare counts
-          side by side leave the reader to work out why they are being
-          shown, and "opened" and "finished" are easy to read as the same
-          fact twice. */}
-      <motion.div initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }}
-                  transition={{ delay:0.2 }}
-                  style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",
-                           gap:"0.9rem", marginBottom:"2.8rem" }}>
-        {/* The sub-line under each number says something the number on its
-            own does not, rather than restating the label, and the two that
-            can be zero say something different when they are. */}
-        {[
-          { v: MODULES.length, l:"Chapters in all",   c:ink,  icon:"📖",
-            sub:"six disciplines, and not in difficulty order" },
-          { v: visited,        l:"Chapters opened",   c:sage, icon:"👣",
-            sub: visited === 0 ? "none of them, yet"
-              : `${MODULES.length - visited} you have never looked at` },
-          { v: completed,      l:"Chapters finished", c:warm, icon:"✅",
-            sub: completed === 0 ? "opening is easy, this is the one that counts"
-              : completed === 1 ? "one all the way through"
-              : "seen all the way through" },
-        ].map(({ v, l, c, icon, sub }) => (
-          <div key={l} style={{ background:`linear-gradient(160deg, ${c}14, ${card} 60%)`,
-                                border:`1.5px solid ${c}3d`, borderRadius:16,
-                                padding:"1.05rem 1.2rem 1.15rem" }}>
-            <div style={{ display:"flex", alignItems:"center", gap:"0.7rem" }}>
-              <span style={{ width:34, height:34, flexShrink:0, borderRadius:11,
-                             background:`${c}1f`, border:`1px solid ${c}45`,
-                             display:"flex", alignItems:"center", justifyContent:"center",
-                             fontSize:"1.05rem", lineHeight:1 }}>{icon}</span>
-              <div style={{ fontFamily:"'Fraunces',serif", fontSize:"2.15rem", fontWeight:800,
-                            color:c, lineHeight:1 }}>{v}</div>
-            </div>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", letterSpacing:"0.08em",
-                          textTransform:"uppercase", color:ink, fontWeight:700, marginTop:"0.6rem",
-                          lineHeight:1.3 }}>{l}</div>
-            <div style={{ fontSize:"0.95rem", color:ink2, lineHeight:1.4, marginTop:"0.2rem" }}>
-              {sub}
-            </div>
-          </div>
-        ))}
-      </motion.div>
+
+      {/* THE FIVE SENTENCES ARE GONE FROM THE PAGE.
+          They were a card with five beliefs to tick and a written answer
+          under each. Simone: this business of the convictions is not what
+          he wants on the front door, he would rather a short text, or
+          something else entirely, that makes a reader like the subject.
+          He is right about the form. A visitor who has been on the site
+          for forty seconds is being asked to confess what they believe
+          about mathematics before anything has been offered to them, and
+          the confession is a checklist. The five claims themselves were
+          worth keeping, so they are kept where they cost nothing: one
+          clause each, inside the introduction, each one answered in the
+          same sentence. The component is no longer imported. */}
+
+      {/* Pi lets himself in. Not a section and not in the flow: he is a
+          fixed layer over the page, he arrives on his own a second and a
+          half after it settles, and he stays in the corner afterwards.
+          Mounted here rather than in App.jsx because the script is written
+          out of this page's own reading of the record, and because he
+          belongs to the home screen: App.jsx already switches the ambient
+          CoachOverlay off while this screen is up, so there is never two of
+          him. */}
+      <PiArrival lines={piScript} dark={darkMode}/>
+
+      {/* The spine. The four parts explained once, here, and from the
+          moment this scrolls past, a slim rail down the left edge of the
+          window: the only door to Cross-Training that is not nine thousand
+          pixels down. */}
+      <PartRail parts={PARTS} ink={ink} bdr={bdr} card={card}
+        warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
+
+      <PartMark id="you"/>
+
+      {/* HOW THE PLACE WORKS, DIRECTLY UNDER THE OPENING, AND NOT AT THE END.
+          This has now been in three places. It began here, was moved to the
+          foot of the page because it was the biggest block between a new
+          reader and something to do, came back up to sit beside the two
+          halves of a chapter, and Simone said that was still not it: he
+          wanted it where it was, much higher, immediately under the site's
+          own introduction.
+          He is describing a reading order rather than a position. The hero
+          says what this place claims to be; a reader's next question is how
+          it can possibly do that, and the answer is these three machines.
+          Everything after it, their own shape, their own beliefs, the two
+          halves and the twenty-two doors, is read differently once they
+          know that a rating is a match result and a rank is only a name for
+          where the rating got to.
+          The cost is on the record and is not small: on a phone the first
+          chapter card is now about two screens further down than it was.
+          The button on the record card in the hero jumps straight to the
+          grid for anybody who does not want the tour. */}
+      <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
 
       {/* The reader's own shape, live. */}
       {/* The thing itself rather than an explanation of it: the shape,
@@ -3408,17 +5601,28 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       {/* The shape above says how far each chapter has come. This says the
           one thing a shape cannot: a sentence, in the reader's own voice,
           that they can disagree with. */}
-      <BeliefCard onPutToWork={onPutToWork} openSkills={openSkills} onStartCase={startCase}
+      <BeliefCard onPutToWork={onPutToWork} openSkills={openSkills} onStartCase={startCase} poolBusy={poolLoading} poolFailed={poolFailed === "case"}
         onOpenRepair={onOpenRepair}
         rustyCount={(() => { try { return rustySkills().length } catch { return 0 } })()}
         ink={ink} ink2={ink2}
         bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
 
-      {/* The card above is about what is still wrong. This one is about
-          something that went right, said back weeks later in the words the
-          reader met it in. It renders nothing at all until there is
-          something old enough to be worth resurfacing. */}
-      <EarnedIdeaLine ink={ink} ink2={ink2} bdr={bdr} card={card} sage={sage}/>
+      {/* "A WRONG IDEA ON ITS WAY OUT" STOOD HERE AND IT IS GONE.
+          It was the panel that said which belief was nearest to closing
+          and what was still owed on it: three answers, three days, and not
+          in the same breath as the mistake. It had been rewritten four
+          times, and the fourth time Simone said it plainly: not more
+          compact, not nicer, not clearer, and the button does not even
+          look like a button. He is right that it never recovered, and the
+          reason is upstream of the wording. A reader on the home page has
+          not asked about one particular belief yet, so a panel about the
+          closing conditions of one of them is an answer to a question
+          nobody has reached. Everything it knew still exists where it is
+          asked for: the file, one tap away, where the chosen belief has
+          its own page and the three conditions belong.
+          Its one fact worth having at a glance, how close something is to
+          going, has moved onto the row for that belief in the card above,
+          where it costs a line instead of a screen. */}
 
       {/* No door card and no room card on this page. */}
       {/* The door and the room are not rendered here. TheCase.jsx argues
@@ -3448,90 +5652,425 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       {/* The two halves of a chapter are two things, so they are two cards
           a reader can see are two things, each in its own colour, with the
           count and the invitation framing them above and below. */}
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", letterSpacing:"0.2em",
-                    textTransform:"uppercase", color:sandT, marginBottom:"0.6rem", fontWeight:800 }}>
-        22 chapters · six disciplines
+      {/* SIX BLOCKS, IN SIX COLOURS, AND EVERY CHAPTER VISIBLE IN ONE.
+          This was three numbers in three tiles, then a single row of
+          twenty-two discs on a hairline with a grey key under it. Simone on
+          that second attempt: it is horrible, there is no colour, no order,
+          no beauty and nothing interesting in it, and he is right. A line
+          of identical dashed circles is a loading bar, not a map, and the
+          one thing it had to show, WHERE in the subject the gaps are, was
+          exactly what a single undifferentiated row destroyed.
+          So it is built the way the subject is: one panel per discipline,
+          in that discipline's own colour, and inside it one bar per chapter
+          filled according to how far the reader got. Six coloured blocks
+          read at a glance, each one says how much of its own subject is
+          behind you, and a reader looking for somewhere to go can see that
+          Geometry is untouched without counting anything. */}
+      {/* THE HEADING WENT WITH THE MAP IT WAS HEADING.
+          Left on its own it was an eyebrow and one line with nothing
+          under either, a hundred pixels above the next eyebrow, and the
+          line it carried cold, that there is no first chapter, is said
+          where it can be acted on: on the plaque directly over the
+          twenty-two doors. */}
+      {visited > 0 && (<>
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
+                    textTransform:"uppercase", color:sandT, marginBottom:"0.5rem", fontWeight:800 }}>
+        Your way through the chapters
       </div>
-      <div style={{ fontFamily:"'Fraunces',serif", fontSize:"2.1rem", fontWeight:700, color:ink,
-                    marginBottom:"0.9rem", letterSpacing:"-0.015em" }}>
-        Your training ground
+      <div style={{ fontSize:"clamp(1.26rem, 4vw, 1.42rem)", color:ink, marginBottom:"1.2rem",
+                    maxWidth:720, lineHeight:1.5, fontWeight:500 }}>
+        {completed === 0
+          ? <><strong style={{ color:warmT, fontWeight:700 }}>{visited}</strong> opened and
+            none finished yet. That gap is the only one on this page worth closing.</>
+          : <><strong style={{ color:warmT, fontWeight:700 }}>{completed}</strong> behind
+            you{visited > completed && <>, <strong style={{ color:ink, fontWeight:700 }}>{visited - completed}</strong> still running</>},
+            and the rest of the map is below.</>}
       </div>
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",
-                    gap:"0.8rem", marginBottom:"1rem", maxWidth:820 }}>
-        {[
-          { tag:"Learn", icon:"📐", col:warm,
-            body:<>You work the idea out yourself, <strong style={{ color:warmT }}>before</strong> anyone
-              hands you the formula.</> },
-          { tag:"Practice", icon:"⚡", col:sage,
-            body:<>Every answer <strong style={{ color:sageT }}>moves your rating</strong>, question by
-              question.</> },
-        ].map(({ tag, icon, col, body }) => (
-          <div key={tag} style={{ borderRadius:16, padding:"1rem 1.15rem",
-                                  border:`2px solid ${col}`, background:`${col}0d` }}>
-            {/* The icon and the label lead the card. At 1.02rem against a
-                1.18rem body the name of each half was the smallest thing in
-                its own card. The tracking is eased off a little, because
-                mono uppercase at this size spreads on its own. */}
-            <div style={{ display:"flex", alignItems:"center", gap:"0.6rem", marginBottom:"0.55rem" }}>
-              <span style={{ fontSize:"1.65rem", lineHeight:1 }}>{icon}</span>
-              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.32rem", fontWeight:800,
-                             letterSpacing:"0.07em", textTransform:"uppercase", color:col }}>{tag}</span>
+
+      {/* AND IT WAITS, TOO, FOR A WAY THROUGH TO EXIST.
+          Six panels, twenty-two bars, every one of them dashed and every
+          counter reading nought: on a first visit this was nine hundred
+          pixels of empty progress bar between a stranger and the
+          chapters, and the only fact in it, how many chapters each
+          discipline holds, is printed again on the discipline headers of
+          the grid itself. The line above it carries the part that is
+          worth saying cold, which is that there is no first one.
+          For a reader with a record it is the best thing on the page:
+          where the gaps are, at a glance, without counting. So it
+          appears with the first chapter they open. */}
+      <div style={{ display:"grid", gap:"0.75rem", marginBottom:"3rem", maxWidth:900,
+                    gridTemplateColumns:"repeat(auto-fit, minmax(min(250px, 100%), 1fr))" }}>
+        {CATS.map(({ name:cat, icon:catIcon }) => {
+          const mods = MODULES.filter(m => m.cat === cat)
+          const col  = mods[0]?.color || warm
+          const colT = textSafe(col, darkMode)
+          const states = mods.map(m => {
+            const st = getModuleStats(m.n)
+            return st.learnCompleted ? "done" : st.visited ? "open" : "new"
+          })
+          const done = states.filter(x => x === "done").length
+          return (
+            <div key={cat} style={{ position:"relative", overflow:"hidden", borderRadius:16,
+                     padding:"0.85rem 1rem 0.95rem",
+                     border:`1.5px solid ${col}${done ? "66" : "33"}`,
+                     background:`linear-gradient(155deg, ${col}${darkMode ? "1c" : "14"}, ${card} 78%)` }}>
+              <div style={{ display:"flex", alignItems:"center", gap:"0.5rem",
+                            marginBottom:"0.6rem" }}>
+                <span aria-hidden="true" style={{ fontSize:"1.1rem", lineHeight:1 }}>{catIcon}</span>
+                <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.16rem", fontWeight:700,
+                               color:colT, letterSpacing:"-0.01em" }}>{cat}</span>
+                <span style={{ marginLeft:"auto", display:"inline-flex", alignItems:"center",
+                               gap:"0.3rem", fontFamily:"'DM Mono',monospace",
+                               fontSize:"0.9rem", fontWeight:800,
+                               color: done ? colT : ink2 }}>
+                  {done}/{mods.length}
+                  {/* A finished discipline earns a mark. Six identical
+                      counters say nothing about which of them is done. */}
+                  {done === mods.length && (
+                    <span aria-hidden="true" style={{ width:17, height:17, borderRadius:999,
+                      display:"grid", placeItems:"center", background:col, color:"#fff",
+                      fontSize:"0.64rem", lineHeight:1 }}>
+                      {"\u2713"}
+                    </span>
+                  )}
+                </span>
+              </div>
+              {/* One bar per chapter, in the order the grid lists them, so a
+                  gap here can be found again down there. Solid is walked
+                  through, outlined is opened and unfinished, dashed is a
+                  door nobody has touched. */}
+              {/* THREE STATES THAT DIFFERED BY AN OPACITY.
+                  Simone: these are nice but a bit annoying to read and to
+                  decipher. Measured on the bar itself: finished was the
+                  colour at full strength, open was the SAME colour at 20
+                  per cent inside the same solid border, and untouched was
+                  a dashed border of that colour at 30. Two of the three
+                  read as the same object in two lights, and the only thing
+                  on the page that said which was which was a line of mono
+                  underneath at the smallest size on the screen.
+                  Open is now half a bar, literally: the chapter is half
+                  done, so the mark is half filled. It is a shape rather
+                  than a shade, which survives a phone, a glance and a
+                  colour-blind reader. */}
+              <div style={{ display:"flex", gap:4, alignItems:"stretch" }}>
+                {mods.map((m, i) => (
+                  <span key={m.n} title={`${m.n}. ${m.name}`}
+                    style={{ position:"relative", overflow:"hidden",
+                             flex:"1 1 0", minWidth:0, height:16, borderRadius:5,
+                             background: states[i] === "done" ? col : "transparent",
+                             border: states[i] === "new" ? `1.5px dashed ${col}59`
+                                                         : `1.5px solid ${col}`,
+                             boxShadow: states[i] === "done" ? `0 2px 7px ${col}45` : "none" }}>
+                    {states[i] === "open" && (
+                      <span aria-hidden="true" style={{ position:"absolute", inset:0,
+                        width:"50%", background:col }}/>
+                    )}
+                  </span>
+                ))}
+              </div>
             </div>
-            <div style={{ fontSize:"1.18rem", color:ink, lineHeight:1.6 }}>{body}</div>
-          </div>
+          )
+        })}
+      </div>
+      {/* HOW TO READ A BAR, SAID ONCE. The key was taken out when the map
+          became six panels and the bars became unreadable without it: a
+          solid block and a dashed one look like a style choice until
+          somebody says which is which. One line, in the smallest voice on
+          the page, directly under the thing it explains. */}
+      {/* AND THE KEY IS DRAWN, NOT DESCRIBED.
+          It was one sentence of mono at 14px naming three states in words,
+          which asks a reader to hold three definitions in their head and
+          then map them onto six panels of small marks. Simone, on that
+          line: it is illegible. The key is now the three marks themselves
+          at the size they appear, each with one word beside it, so the
+          mapping happens in the eye instead of in the sentence. */}
+      <div style={{ display:"flex", alignItems:"center", gap:"1.1rem", flexWrap:"wrap",
+                    marginTop:"-2.1rem", marginBottom:"3rem", maxWidth:720 }}>
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", color:ink2,
+                       letterSpacing:"0.04em" }}>
+          one bar per chapter
+        </span>
+        {[["finished", "done"], ["open", "open"], ["untouched", "new"]].map(([word, st]) => (
+          <span key={st} style={{ display:"inline-flex", alignItems:"center", gap:"0.45rem" }}>
+            <span aria-hidden="true" style={{ position:"relative", overflow:"hidden",
+              width:26, height:14, borderRadius:5, flexShrink:0,
+              background: st === "done" ? warmT : "transparent",
+              border: st === "new" ? `1.5px dashed ${warmT}59` : `1.5px solid ${warmT}` }}>
+              {st === "open" && <span style={{ position:"absolute", inset:0, width:"50%",
+                                               background:warmT }}/>}
+            </span>
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", color:ink,
+                           fontWeight:700 }}>{word}</span>
+          </span>
         ))}
       </div>
-      <div style={{ fontSize:"1.22rem", color:ink, marginBottom:"1.6rem", maxWidth:700,
-                    lineHeight:1.6, fontWeight:600 }}>
-        Every chapter has both. Open the one that makes you curious.
+      </>)}
+
+      <PartMark id="gym"/>
+
+      {/* THE EYEBROW IS GONE AND THE CARDS ARE SHORT.
+          "22 chapters, six disciplines" sat above this heading and belongs
+          to the chapter grid, four screens down, not to the two halves of a
+          chapter. Simone: it has nothing to do with anything here.
+          And the cards: he asked for the explanation to be SHORTER and
+          clearer, the important words short and strong, and what was
+          delivered was longer. Three stacked blocks of prose each. They are
+          now one statement and one line, which is what they were asked to
+          be, set large enough to be the thing you read rather than the
+          thing you skim. */}
+      {/* THE TWO HALVES AND THE THREE MOVES WERE ONE THING SAID TWICE.
+          Measured in the finished page, read top to bottom: a paragraph
+          and two cards saying a chapter is Learn and Practice, the rule
+          turning up afterwards and a wrong answer getting named, and
+          then, immediately under it, three cards saying a chapter is
+          something behaving oddly, a formula turning up afterwards as a
+          summary, and the ideas behind a wrong answer named one at a
+          time. Fifteen hundred pixels, two headings, one claim.
+          The cards also contradicted the one section that depends on the
+          opposite: Practice said nothing tells you what to reach for,
+          and Cross-Training, which is the whole point of Cross-Training,
+          says that inside a chapter you always know, because the chapter
+          just taught it to you. That one is now true in both places.
+          So the two halves are the line under the heading, where they
+          frame the three moves instead of pre-empting them: one and two
+          are the first half, three is the second. */}
+      {/* 780 was the width of a column of prose, and the two halves below
+          are not prose. The paragraph keeps its own 660 so the reading
+          measure is unchanged; only the pair of cards uses the extra
+          room. */}
+      <div style={{ maxWidth:1040, marginBottom:"2.6rem" }}>
+        {/* The eyebrow takes the warm of the Learn card below it rather than
+            the sand it used to wear, so this section is one colour story and
+            not three. */}
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
+                      textTransform:"uppercase", color:warmT, marginBottom:"0.5rem",
+                      fontWeight:800 }}>
+          Inside a chapter
+        </div>
+        <h2 style={{ margin:"0 0 1.4rem", fontFamily:"'Fraunces',serif",
+                     fontSize:"clamp(1.9rem, 5.6vw, 2.35rem)", fontWeight:700, color:ink,
+                     letterSpacing:"-0.018em", lineHeight:1.12 }}>
+          What happens when you open one
+        </h2>
+
+        {/* THE CLAIM, AND THE TWO CARDS UNDER IT ARE THE ARGUMENT FOR IT.
+            This line used to describe both halves itself, which left the
+            cards repeating it. It makes the claim and stops; what the two
+            halves actually are is the job of the two cards. */}
+        <p style={{ fontSize:"clamp(1.2rem, 3.8vw, 1.36rem)", color:ink, lineHeight:1.5,
+                    maxWidth:660, margin:"-0.6rem 0 1.4rem", fontWeight:500 }}>
+          Every chapter is <strong style={{ color:warmT, fontWeight:700 }}>two halves</strong>,
+          and they do not weigh the same. One of them is the work: the place where the
+          understanding is actually made. The other is short, and its only job is to tell
+          you, honestly, whether the first one landed.
+        </p>
+
+      {/* THE TWO HALVES, DRAWN LIKE THE TWO DOORS OF A CHAPTER.
+          This block has been three cards, two stacked slabs, a split panel
+          and a pair of tinted washes, and Simone sent me to the place the
+          app had already solved it: the Learn and Practice doors on every
+          chapter landing (ChapterDoors in ChapterLanding.jsx). Those are a
+          plain card, a two-pixel border in the colour, the icon at the top
+          in the same colour, a name and one line. Warm for Learn, sage for
+          Practice, the pairing the whole app uses for these two words, and
+          the same lightning bolt for Practice that the door carries.
+          So: no wash behind the words, no rule above the name, one
+          paragraph each. A reader meeting Learn and Practice here sees the
+          object they will press at the top of every chapter.
+          Learn stays the wider column on any screen with a row to divide,
+          because it is the core of this project and the line above has just
+          said the two halves do not weigh the same. */}
+      <style>{`
+        .kaus-halves { display:grid; gap:1rem; grid-template-columns:1fr; }
+        @media (min-width:720px) { .kaus-halves { grid-template-columns:1.25fr 1fr; } }
+      `}</style>
+      <div className="kaus-halves">
+
+        <div style={{ display:"flex", flexDirection:"column", borderRadius:16,
+                 padding:"1.5rem 1.5rem 1.4rem",
+                 borderWidth:2, borderStyle:"solid", borderColor:warm,
+                 background:card }}>
+          <span aria-hidden="true" style={{ fontSize:"1.85rem", lineHeight:1,
+            color:warmT, fontFamily:"'Fraunces',serif", fontWeight:600,
+            marginBottom:"0.6rem" }}>
+            &#128214;
+          </span>
+          <div style={{ fontFamily:"'Fraunces',serif",
+                        fontSize:"clamp(2rem, 7vw, 2.5rem)", fontWeight:800,
+                        color:warmT, lineHeight:1.02, letterSpacing:"-0.03em",
+                        marginBottom:"0.5rem" }}>
+            Learn
+          </div>
+          <div style={{ fontFamily:"'Fraunces',serif",
+                        fontSize:"clamp(1.28rem, 4vw, 1.46rem)", fontWeight:700,
+                        color:ink, lineHeight:1.28, letterSpacing:"-0.015em",
+                        marginBottom:"0.7rem" }}>
+            Where the reasoning gets built, and it gets built by you.
+          </div>
+          <div style={{ fontSize:"1.16rem", color:ink, lineHeight:1.56 }}>
+            Nothing arrives as a rule to memorise. You are put in front of the thing
+            itself and made to reason about it, out loud, with your hands, until the
+            idea is yours. Only then does it get a name, and the name is the easy part.
+          </div>
+        </div>
+
+        <div style={{ display:"flex", flexDirection:"column", borderRadius:16,
+                 padding:"1.5rem 1.5rem 1.4rem",
+                 borderWidth:2, borderStyle:"solid", borderColor:sage,
+                 background:card }}>
+          {/* THE PENCIL, BECAUSE THAT IS WHAT PRACTICE WEARS EVERYWHERE
+              ELSE. This card explains the half of a chapter that the tab bar
+              calls "✏️ PRACTICE" and that every chapter door now opens with
+              the same pencil. It was a lightning bolt, which in this app is
+              chapter one's own mark, the Algebra category's mark in the
+              onboarding and the combo badge in a run: one glyph doing four
+              jobs, and the one job it was not doing was this. */}
+          <span aria-hidden="true" style={{ fontSize:"1.85rem", lineHeight:1,
+            color:sageT, fontFamily:"'Fraunces',serif", fontWeight:600,
+            marginBottom:"0.6rem" }}>
+            &#9999;&#65039;
+          </span>
+          <div style={{ fontFamily:"'Fraunces',serif",
+                        fontSize:"clamp(1.75rem, 6vw, 2.1rem)", fontWeight:800,
+                        color:sageT, lineHeight:1.04, letterSpacing:"-0.028em",
+                        marginBottom:"0.5rem" }}>
+            Practice
+          </div>
+          <div style={{ fontFamily:"'Fraunces',serif",
+                        fontSize:"clamp(1.22rem, 3.8vw, 1.36rem)", fontWeight:700,
+                        color:ink, lineHeight:1.28, letterSpacing:"-0.015em",
+                        marginBottom:"0.6rem" }}>
+            The day of the match.
+          </div>
+          <div style={{ fontSize:"1.14rem", color:ink, lineHeight:1.54 }}>
+            Nothing to lean on: no rule on the screen, no clue which idea the question
+            wants. You find out how much of the training became yours, and where it did
+            not, you are told exactly what to go back to.
+          </div>
+        </div>
+
       </div>
-      <div id="chapters"/>
-      {CATS.map(({ name:cat, icon:catIcon, desc:catDesc }) => {
+
+        {/* IT SAID THE WRONG THING, AND IT SAID IT TOO QUIETLY.
+            "Open whichever name you have been avoiding" aimed a reader at
+            dread, and Simone: that is wrong for the philosophy of the
+            project, it has to be the one you are most curious about. He is
+            right, and it is not a small difference: avoidance is the thing
+            this place is built to make unnecessary, so inviting it back in
+            at the last line of the catalogue undoes the invitation. The
+            line was also set in italic at weight five hundred, which on a
+            serif at display size is the lightest thing on the block. It is
+            upright, at eight hundred, in full colour, on its own plaque. */}
+        {/* AND NOW IT IS SET AS THE SENTENCE IT IS.
+            It was true, well placed and wearing a plaque: a bordered pill
+            with a wash behind it, which is the costume of a label, and a
+            label is read as furniture and skipped. Simone: make this line
+            more important, like a verdict, give it a better colour and
+            more weight.
+            A verdict is not boxed. It is given room, a rule to sit under,
+            and the two halves set apart, because they are doing two
+            different jobs: the first is the fact that there is no first
+            chapter, the second is what to do about it. The fact stays in
+            full ink and upright; the invitation takes the sage and the
+            italic, which is the voice this project uses for the line it
+            wants somebody to act on, and it is the colour the twenty-two
+            orange cards underneath are not. */}
+        <div style={{ margin:"2.1rem 0 0.6rem", maxWidth:720 }}>
+          <p style={{ margin:0, fontFamily:"'Fraunces',serif",
+                      fontSize:"clamp(1.5rem, 5.2vw, 2.05rem)", fontWeight:700,
+                      lineHeight:1.24, letterSpacing:"-0.022em", color:ink }}>
+            None of them is chapter one.<br/>
+            <span style={{ color:sageT, fontStyle:"italic" }}>
+              Open the one you are most curious about.
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div id="chapters" style={{ scrollMarginTop:"1rem" }}/>
+      {/* THE SIX DISCIPLINES ARE A WAY IN, NOT A FILTER.
+          They were a filter: pressing one showed its chapters and hid the
+          other seventeen. It did cut four screens of scrolling, and it cost
+          the thing the catalogue is for, which is seeing the whole of it at
+          once. So every chapter is on the page again, and this rail jumps
+          to a discipline instead of hiding the rest. It is also twice the
+          size it was: at the old scale the cards were too small to read,
+          which is the worst of both, a control that costs space and does
+          not work. */}
+      <style>{`
+        /* THE TILT ONLY WORKS ON A SHORT BLOCK.
+           The pull-quote below is given a 0.6 degree rotation so the eye
+           stops on it. On a desktop it is five lines tall and the tilt reads
+           as intended. On a 360px phone the same paragraph is about 1800px
+           tall, and 1800px at 0.6 degrees is a 19px skew: the orange rail
+           down its left edge becomes a visible diagonal, and the tinted
+           panel pokes out of the section that clips the decorative blobs,
+           so its right corner is sliced off flat. Below the width where the
+           block stays short, there is no tilt. !important because framer
+           writes the transform inline. */
+        @media (max-width: 760px) {
+          .kaus-pullquote { transform: none !important; }
+        }
+      `}</style>
+      {/* THE SIX DISCIPLINE CARDS USED TO STAND HERE AND THEY ARE GONE.
+          Six cards, each with an icon, a name, a chapter count, a claim, a
+          row of progress squares and a status line, and every one of them
+          did nothing but scroll the page down to a banner forty pixels
+          below carrying the same icon, the same name and the same count.
+          Simone: "la dovremmo totalmente levare, perche inutile e brutta
+          nell'economia dei moduli." The one thing on them worth keeping was
+          the claim about each discipline, and that has moved onto the
+          banner it used to point at, where the reader is actually choosing
+          a chapter rather than choosing which heading to scroll to. */}
+      {CATS.map(({ name:cat, icon:catIcon }) => {
         const mods = MODULES.filter(m => m.cat === cat)
         const catColor = mods[0]?.color || "#c8602a"
+        const catT = textSafe(catColor, darkMode)
         return (
           <div key={cat} id={`cat-${cat}`} style={{ marginBottom:"3rem", scrollMarginTop:"1.5rem" }}>
-            {/* Category banner: a bigger icon medallion and title, with a
-                solid-colour icon backing (the same move as the module
-                cards' band) rather than a pale tint, so the category reads
-                as clearly as the chapters inside it, plus a soft colour
-                glow on the banner's own edge. Restrained on purpose: no
-                full-width colour fill, just size and one strong accent. */}
-            <div style={{ display:"flex", alignItems:"center", gap:"1.3rem", flexWrap:"wrap",
-                          background:`linear-gradient(120deg, ${catColor}1c, transparent 75%)`,
-                          border:`1px solid ${bdr}`, borderLeft:`6px solid ${catColor}`,
-                          borderRadius:16, padding:"1.4rem 1.7rem", marginBottom:"1.4rem",
-                          boxShadow:`0 6px 20px ${catColor}14` }}>
-              <div style={{ width:60, height:60, borderRadius:"50%", background:catColor,
-                            border:`2px solid ${catColor}`, display:"flex", alignItems:"center",
-                            justifyContent:"center", fontSize:"1.7rem", flexShrink:0,
-                            boxShadow:`0 4px 14px ${catColor}45` }}>
+            {/* NOTHING BUT THE NAME. This heading has been a wash, a stack
+                and then a two-column row, and the two sentences cost space
+                in every one of them. Simone, on the last of those: "questo
+                modo di fare la scrittura laterale prende comunque spazio,
+                forse la cosa migliore e proprio levare queste scritte cosi
+                e tutto piu ordinato e preciso, tanto i nomi delle sezioni
+                sono chiari gia da soli." He is right that they were never
+                load-bearing: a reader scrolling to Geometry knows what
+                geometry is, and the thing they actually need from this row
+                is to find it. The icon, the name, how many chapters, and
+                then the chapters. */}
+            <div style={{ margin:"0 0 1rem", paddingBottom:"0.7rem",
+                          borderBottomWidth:1, borderBottomStyle:"solid",
+                          borderBottomColor:`${catColor}3d`,
+                          display:"flex", alignItems:"center", gap:"0.8rem" }}>
+              <span style={{ width:34, height:34, borderRadius:"50%", background:catColor,
+                            display:"grid", placeItems:"center", fontSize:"1.05rem",
+                            flexShrink:0, boxShadow:`0 3px 10px ${catColor}45` }}>
                 {catIcon}
-              </div>
-              <div style={{ flex:1, minWidth:180 }}>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.68rem", color:ink, fontWeight:700 }}>
-                  {cat}
-                </div>
-                <div style={{ fontSize:"1.15rem", color:ink2, marginTop:"0.3rem", lineHeight:1.5 }}>
-                  {catDesc}
-                </div>
-              </div>
-              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", fontWeight:700,
-                            color:catColor, background:`${catColor}18`, padding:"0.42rem 1rem",
-                            borderRadius:20, whiteSpace:"nowrap" }}>
+              </span>
+              <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.52rem", fontWeight:400,
+                             color:ink, lineHeight:1.12, letterSpacing:"-0.015em" }}>{cat}</span>
+              <span style={{ marginLeft:"auto", fontFamily:"'DM Mono',monospace",
+                fontSize:"0.88rem", fontWeight:700, letterSpacing:"0.09em",
+                color:catT, whiteSpace:"nowrap" }}>
                 {mods.length} chapter{mods.length !== 1 ? "s" : ""}
-              </div>
+              </span>
             </div>
-            {/* minmax(290px, 1fr) is the long-standing value, restored
+            {/* minmax(min(290px, 100%), 1fr) is the long-standing value, restored
                 after several passes that took the cards to 270, 250, 340
                 and 430px and back. Titles are allowed to wrap onto two
                 lines at this width (see the title style below) rather than
                 being forced onto one by an oversized card. */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(290px, 1fr))", gap:"1.1rem" }}>
+            {/* min(290px, 100%) rather than a bare 290px, because a track
+                with a fixed floor cannot shrink below it: at 320 wide the
+                column held 290 inside 256 of room and pushed two pixels of
+                sideways scroll onto the page. The min() lets the single
+                column collapse to the width it actually has, and changes
+                nothing at any width where 290 fits. */}
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(min(290px, 100%), 1fr))", gap:"1.1rem" }}>
               {mods.map((mod, i) => {
                 const stats     = getModuleStats(mod.n)
                 const pctScore  = getPctForModule(mod.n)
-                const pctColor  = pctScore !== null ? (pctScore >= 70 ? sage : warm) : null
                 const isDone    = stats.learnCompleted
                 const isCurrent = mod.n === upNextModN
                 // Analysis and Applied titles sit fine directly in the
@@ -3539,8 +6078,19 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 // for contrast on a light card. Computed here, where
                 // `darken` already lives, and handed to ModuleCard as a
                 // prop rather than duplicating the helper in PlayCard.jsx.
-                const titleColor = (mod.cat === "Analysis" || mod.cat === "Applied")
-                  ? mod.color : darken(mod.color, 0.22)
+                //
+                // NONE OF THAT SURVIVES A DARK CARD, where darkening is the
+                // wrong direction entirely. Measured on the dark theme with
+                // the titles at 31px: the Analysis sage read 2.35 against
+                // the card and the Geometry violet 2.82, against a bar of
+                // 3. textSafe already knows which way to move a colour for
+                // the surface it will be read on, so the dark theme asks it
+                // and the light theme keeps the values that were tuned by
+                // eye on the cream.
+                const titleColor = darkMode
+                  ? textSafe(mod.color, true)
+                  : (mod.cat === "Analysis" || mod.cat === "Applied")
+                    ? mod.color : darken(mod.color, 0.22)
 
                 // `mod` goes in with its HOOK in the desc slot: the card is
                 // the one place that has to earn a tap, so it gets the open
@@ -3550,16 +6100,18 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 return (
                   <ModuleCard key={mod.n} mod={{ ...mod, desc: HOOKS[mod.n] || mod.desc }} index={i}
                     isDone={isDone} isCurrent={isCurrent}
-                    pctScore={pctScore} pctColor={pctColor}
+                    pctScore={pctScore}
                     titleColor={titleColor} onOpen={() => openModule(mod.n)}
                     ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-                    motif={<ModuleMotif n={mod.n} tint="rgba(255,255,255,0.42)" fade={1} />}/>
+                    motif={<ModuleMotif n={mod.n} tint="rgba(255,255,255,0.52)" fade={1} />}/>
                 )
               })}
             </div>
           </div>
         )
       })}
+
+      <PartMark id="cross"/>
 
       {/* Cross-Training sits below the training ground: it is the final
           form of training, the thing to graduate to once the individual
@@ -3568,154 +6120,401 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           mixes disciplines in the same session, so nothing goes rusty. Pick
           any combination of disciplines and get back one shuffled session
           pulling from all of it. */}
-      <motion.div initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }}
+      <motion.div className="kaus-ct-card"
+        initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }}
         transition={{ delay:0.22 }}
         style={{ position:"relative", overflow:"hidden",
-                 background:`linear-gradient(135deg, ${sage}14, ${card} 65%)`,
-                 border:`1px solid ${bdr}`, borderRadius:22, padding:"2.2rem 2.4rem",
+                 background:`linear-gradient(135deg, ${sand}1c, ${card} 62%)`,
+                 // A GREY HAIRLINE AROUND THE MOST IMPORTANT THING ON THE
+                 // PAGE. Part three is the one activity here that no
+                 // chapter contains, and its card was outlined like a
+                 // footnote. Two pixels in its own colour, and a shadow
+                 // under it, so it reads as a destination.
+                 border:`2px solid ${sand}`, borderRadius:24, padding:"2.4rem 2.4rem 2.2rem",
+                 boxShadow:`0 10px 34px ${sand}2e`,
                  marginBottom:"3rem" }}>
         {/* Soft glow, the same device the hero uses, so this card has the
             same depth instead of being a flat tinted rectangle. */}
         <div aria-hidden="true" style={{ position:"absolute", top:-90, right:-90, width:280, height:280,
-          borderRadius:"50%", background:sage, opacity:darkMode?0.16:0.10, filter:"blur(80px)",
+          borderRadius:"50%", background:sand, opacity:darkMode?0.16:0.10, filter:"blur(80px)",
           pointerEvents:"none" }}/>
 
         <div style={{ position:"relative" }}>
-          {/* The section is staged rather than spoken at one pitch: the
-              setup line, the turn as its own struck block, the payoff on a
-              sand strip, and the three steps as three colour-coded cards
-              with a header rail each. A tiny eyebrow over a five-line grey
-              paragraph carrying setup, mechanics and payoff at one weight,
-              then three identical grey boxes, is one pitch. */}
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", letterSpacing:"0.18em",
-                        textTransform:"uppercase", color:sandT, marginBottom:"0.75rem", fontWeight:800 }}>
-            The one nothing prepares you for
+          {/* THE NAME IS BACK, AND BIG. It was taken out when every part
+              of this page carried a numbered heading that already said
+              "Cross-Training"; those headings were removed two rounds
+              later and nobody put the name back, so the most important
+              thing on the page had no title at all. Simone noticed, and
+              asked for it in large. It carries the part's name above it,
+              which is the one place in the site where the two vocabularies
+              have to meet: the rail calls this THE REAL MATCH, the thing
+              itself is called Cross-Training, and here they stand together
+              so neither has to be guessed. */}
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", fontWeight:800,
+                        letterSpacing:"0.22em", textTransform:"uppercase", color:sandT,
+                        marginBottom:"0.45rem" }}>
+            The real match
           </div>
-          <div style={{ display:"flex", alignItems:"center", gap:"1rem", marginBottom:"1.2rem" }}>
-            <div style={{ width:64, height:64, borderRadius:"50%", background:`${sage}22`,
-                          border:`1.5px solid ${sage}55`, display:"flex", alignItems:"center",
-                          justifyContent:"center", fontSize:"2rem", flexShrink:0 }}>
-              🔀
+          <h2 style={{ margin:"0 0 0.5rem", fontFamily:"'Fraunces',serif",
+                       fontSize:"clamp(2.3rem, 7vw, 3.4rem)", fontWeight:800, color:sandT,
+                       letterSpacing:"-0.03em", lineHeight:1.02 }}>
+            Cross-Training
+          </h2>
+          <div style={{ fontFamily:"'Fraunces',serif",
+                        fontSize:"clamp(1.3rem, 4vw, 1.62rem)", fontWeight:700, color:ink,
+                        letterSpacing:"-0.016em", lineHeight:1.28, maxWidth:720,
+                        marginBottom:"1.5rem" }}>
+            The one thing here that no chapter can teach you.
+          </div>
+          {/* IT WAS THREE PARAGRAPHS AND A PICKER, AND IT READ AS HOMEWORK.
+              Simone: it feels like one more card to read and understand,
+              and it does not give me the excitement a game or an activity
+              should. The argument was being made three times in a row
+              before anything on the card could be touched. It is made once
+              now, in two beats, and the rest of the card is the thing
+              itself: you choose terrain, you watch the deck fill up with
+              the chapters you have just pulled in, and you deal. */}
+          {/* TWO BEATS, SET AS TWO BEATS. The argument is a before and an
+              after, so it is drawn as one: the quiet half on the left of a
+              rule, the half that matters in the card's own colour under
+              it. It used to be two paragraphs of the same weight, which is
+              the shape of an explanation rather than of a turn. */}
+          <div style={{ display:"grid", gap:"0.9rem", maxWidth:760, marginBottom:"1.8rem" }}>
+            <div style={{ fontSize:"clamp(1.14rem,3.5vw,1.28rem)", color:ink2,
+                          lineHeight:1.6 }}>
+              Inside a chapter you always know which method the question wants. The chapter
+              just taught it to you.
             </div>
-            <div style={{ fontFamily:"'Fraunces',serif", fontSize:"2.4rem", color:ink, fontWeight:700,
-                          letterSpacing:"-0.015em", lineHeight:1.1 }}>
-              Cross-Training
+            <div style={{ borderLeft:`3px solid ${sand}`, paddingLeft:"1.05rem",
+                          fontSize:"clamp(1.24rem,4vw,1.46rem)", color:ink, lineHeight:1.5,
+                          letterSpacing:"-0.008em" }}>
+              <strong style={{ color:sandT, fontWeight:800 }}>Cross-Training takes that
+              away.</strong> Questions arrive with no order and no warning, and the first
+              thing you work out is{" "}
+              <strong style={{ color:ink, fontWeight:800 }}>which tool this one even
+              needs</strong>. That is the skill every exam is really testing, and the only
+              place on this site that trains it.
             </div>
           </div>
 
-          {/* The setup: inside a chapter the method is already known. */}
-          <div style={{ fontSize:"1.32rem", color:ink, lineHeight:1.6, maxWidth:700,
-                        marginBottom:"0.9rem" }}>
-            Inside a chapter you always know which method the question wants.{" "}
-            <strong style={{ color:ink }}>The chapter just taught it to you.</strong>
-          </div>
 
-          {/* the turn, given its own block so the reversal actually lands */}
-          <div style={{ maxWidth:700, marginBottom:"1rem", padding:"0.95rem 1.15rem",
-                        borderLeft:`4px solid ${sage}`, borderRadius:"0 14px 14px 0",
-                        background:`${sage}14` }}>
-            <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.45rem", fontWeight:700,
-                          color:sageT, lineHeight:1.25, marginBottom:"0.35rem" }}>
-              Cross-Training takes that away.
+          {/* ONE TAP FOR THE READER WHO DOES NOT WANT TO CHOOSE. The card
+              opens with a disabled button reading "choose a terrain first",
+              which is six decisions standing between arriving and playing,
+              and the honest answer for most readers is "all of it". So the
+              whole table is one press, and the same press takes it back
+              once something is in the deal. It sits on the heading's own
+              line because it belongs to the choosing, not to the deck. */}
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
+                        gap:"0.6rem 0.9rem", flexWrap:"wrap", marginBottom:"0.3rem" }}>
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem",
+                          letterSpacing:"0.16em", textTransform:"uppercase", color:ink,
+                          fontWeight:800 }}>
+              Choose your terrain
             </div>
-            <div style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.6 }}>
-              Pick any disciplines below and Kaus shuffles questions from every chapter inside them
-              into one session, <strong style={{ color:ink }}>in no order, with no warning</strong>.
-            </div>
+            <motion.button type="button" whileTap={{ scale:0.95 }}
+              onClick={() => { if (ctCats.length) { setCtCats([]); setCtOff([]) }
+                               else setCtCats(CATS.map(c => c.name)) }}
+              /* marginLeft auto rather than justify-content alone: the
+                 heading and this do not fit one 390px line, and a wrapped
+                 flex item starts the next line on the LEFT, under the
+                 heading's first word, where it reads as a second heading. */
+              style={{ minHeight:40, borderRadius:999, cursor:"pointer",
+                       marginLeft:"auto", padding:"0.35rem 0.9rem", fontFamily:"'DM Mono',monospace",
+                       fontSize:"0.88rem", fontWeight:800, letterSpacing:"0.06em",
+                       color:sandT, background:`${sand}16`,
+                       border:`1.5px solid ${sand}5c` }}>
+              {ctCats.length ? "Clear" : "Everything"}
+            </motion.button>
           </div>
-
-          {/* The payoff, on its own sand strip. */}
-          <div style={{ maxWidth:700, marginBottom:"1.6rem", padding:"0.85rem 1.1rem",
-                        borderRadius:14, border:`1.5px solid ${sand}4d`, background:`${sand}12`,
-                        display:"flex", gap:"0.7rem", alignItems:"flex-start" }}>
-            <span style={{ fontSize:"1.2rem", lineHeight:1.4, flexShrink:0 }}>🎯</span>
-            <div style={{ fontSize:"1.12rem", color:ink, lineHeight:1.6 }}>
-              Working out <em>which</em> tool a problem needs is{" "}
-              <strong style={{ color:sandT }}>the skill nothing else here trains</strong>, and it is the
-              one every exam and every real problem actually tests.
-            </div>
+          {/* ONE INSTRUCTION, AT READING SIZE. This was a 1.02rem sentence
+              carrying three facts at once: tap as many as you like, the
+              number is a chapter count, and chapters can be removed further
+              down. Simone: "perche questa parte la riempi di scritte piccole
+              e poi anche in piccolo ci metti la scelta e non fai capire che
+              si possono deselezionare i chapters che non si vogliono, fa in
+              modo di rendere il tutto meno pieno di scritte ma solo con le
+              poche importanti". The count is on each card already, and the
+              second instruction belongs over the deck, where the tapping
+              happens. */}
+          <div style={{ fontSize:"1.2rem", color:ink, lineHeight:1.6, maxWidth:700,
+                        marginBottom:"0.95rem" }}>
+            Tap a terrain to put its chapters in the deal.
           </div>
-
-          {/* Three beats, so nobody has to guess what tapping a chip
-              will do. */}
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(218px,1fr))",
-                        gap:"0.8rem", marginBottom:"1.8rem" }}>
-            {[
-              { n:"1", t:"Pick your mix", col:warm,
-                d:<>One discipline, two, or <strong style={{ color:warmT }}>all six</strong>.</> },
-              { n:"2", t:"Get one shuffled set", col:sage,
-                d:<>Questions drawn from <strong style={{ color:sageT }}>every chapter you picked</strong>,
-                  in no order.</> },
-              { n:"3", t:"It all still counts", col:sand,
-                d:<>Each answer lands on{" "}
-                  <strong style={{ color:sandT }}>its own chapter's rating</strong>, exactly as it would
-                  inside that chapter.</> },
-            ].map(({ n, t, d, col }) => (
-              <div key={n} style={{ background:card, border:`1.5px solid ${col}4d`, borderRadius:15,
-                                    padding:"0.95rem 1.05rem 1.05rem" }}>
-                <div style={{ display:"flex", alignItems:"center", gap:"0.55rem",
-                              paddingBottom:"0.6rem", marginBottom:"0.65rem",
-                              borderBottom:`1px solid ${col}33` }}>
-                  <span style={{ width:28, height:28, borderRadius:9, flexShrink:0,
-                                 background:`${col}22`, border:`1.5px solid ${col}59`, color:col,
-                                 fontFamily:"'DM Mono',monospace", fontWeight:800, fontSize:"0.92rem",
-                                 display:"flex", alignItems:"center", justifyContent:"center" }}>{n}</span>
-                  <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.24rem", fontWeight:700,
-                                color:ink, lineHeight:1.2 }}>{t}</div>
-                </div>
-                <div style={{ fontSize:"1.04rem", color:ink2, lineHeight:1.55 }}>{d}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", letterSpacing:"0.14em",
-                        textTransform:"uppercase", color:ink2, fontWeight:800,
-                        marginBottom:"0.8rem" }}>
-            Choose your terrain
-          </div>
-          <div style={{ display:"flex", flexWrap:"wrap", gap:"0.7rem", marginBottom:"1.7rem" }}>
+          <div style={{ display:"grid", gap:"0.7rem", marginBottom:"1.6rem",
+                        gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%),1fr))" }}>
             {CATS.map(({ name:cat, icon:catIcon }) => {
               const active = ctCats.includes(cat)
               const catColor = MODULES.find(m => m.cat === cat)?.color || sage
               const catCount = MODULES.filter(m => m.cat === cat).length
               return (
-                <button key={cat} onClick={() => toggleCtCat(cat)}
-                  style={{ display:"flex", alignItems:"center", gap:"0.65rem",
-                           fontFamily:"'DM Mono',monospace", fontSize:"0.98rem", fontWeight:700,
-                           padding:"0.55rem 1.2rem 0.55rem 0.55rem", borderRadius:26, cursor:"pointer",
-                           border:`1.5px solid ${active ? catColor : bdr}`,
-                           background: active ? `${catColor}20` : card,
-                           color: active ? catColor : ink2,
-                           boxShadow: active ? `0 4px 14px ${catColor}30` : "none",
-                           transition:"all 0.15s" }}>
-                  <span style={{ width:32, height:32, borderRadius:"50%", flexShrink:0,
-                                 background: active ? `${catColor}2a` : `${bdr}80`,
-                                 display:"flex", alignItems:"center", justifyContent:"center",
-                                 fontSize:"1.05rem" }}>
-                    {catIcon}
+                // THE TERRAIN IS CHOSEN THE SAME WAY A DISCIPLINE IS.
+                // These were pills with a number in them, which is the shape
+                // of a filter on a shop. Picking what a session is made of
+                // is a bigger decision than that, so they are the same card
+                // as the training ground's, in miniature, and a chosen one
+                // fills with its colour and takes a tick.
+                <motion.button key={cat} onClick={() => toggleCtCat(cat)}
+                  whileHover={{ y:-3, boxShadow:`0 14px 30px ${catColor}33` }}
+                  whileTap={{ y:0, scale:0.985 }}
+                  transition={{ type:"spring", stiffness:420, damping:30 }}
+                  style={{ position:"relative", overflow:"hidden",
+                           display:"flex", alignItems:"center", gap:"0.65rem",
+                           padding:"0.7rem 1rem 0.7rem 0.85rem", borderRadius:16,
+                           cursor:"pointer", minHeight:72, textAlign:"left",
+                           // SIX WHITE CARDS WITH GREY OUTLINES IS A FORM.
+                           // Unchosen, each one now carries its discipline's
+                           // colour at a third of the border and a breath of
+                           // it in the fill, so the row is six terrains
+                           // before anything is tapped. Chosen still reads
+                           // from across the page: full border, filled
+                           // medallion with a tick, lit bar down the left.
+                           border:`2px solid ${active ? catColor : catColor + "59"}`,
+                           background: active
+                             ? `linear-gradient(152deg, ${catColor}2e, ${card} 62%)`
+                             : `linear-gradient(152deg, ${catColor}12, ${card} 68%)`,
+                           boxShadow: active ? `0 10px 26px ${catColor}33, inset 0 1px 0 #ffffffcc`
+                                             : `0 2px 8px #1a181410, inset 0 1px 0 #ffffffcc` }}>
+                  {active && <span aria-hidden="true" style={{ position:"absolute", left:0,
+                    top:0, bottom:0, width:5,
+                    background:`linear-gradient(180deg, ${catColor}, ${catColor}66)` }}/>}
+                  {/* THE TICK USED TO REPLACE THE SYMBOL, so choosing a
+                      terrain cost it the one mark that said which terrain
+                      it was, and the row of six became a row of ticks. The
+                      symbol stays and the tick arrives as a small badge on
+                      its shoulder. Simone: "vorrei che sia il simbolo, che
+                      il titolo della sezione, che anche il numero dei
+                      chapters sia presentato meglio, piu carino, piu
+                      evidente e che rispecchi il valore che merita". */}
+                  <span style={{ position:"relative", width:44, height:44, borderRadius:14,
+                                 flexShrink:0,
+                                 background: active ? `${catColor}2e` : `${catColor}14`,
+                                 border:`1.5px solid ${active ? catColor : catColor+"3d"}`,
+                                 boxShadow: active ? `0 4px 12px ${catColor}45` : "none",
+                                 display:"grid", placeItems:"center", fontSize:"1.4rem" }}>
+                    <span aria-hidden="true">{catIcon}</span>
+                    {active && (
+                      <span aria-hidden="true" style={{ position:"absolute", right:-5, top:-5,
+                        width:19, height:19, borderRadius:"50%", background:catColor,
+                        color:"#fff", fontSize:"0.68rem", fontWeight:800,
+                        display:"grid", placeItems:"center",
+                        boxShadow:`0 2px 6px ${catColor}80` }}>✓</span>
+                    )}
                   </span>
-                  <span>{cat}</span>
-                  <span style={{ opacity:0.7, fontSize:"0.85rem" }}>· {catCount}</span>
-                </button>
+                  <span style={{ minWidth:0 }}>
+                    <span style={{ display:"block", fontFamily:"'Fraunces',serif",
+                      fontSize:"1.24rem", fontWeight:700, color:ink, lineHeight:1.1,
+                      letterSpacing:"-0.01em" }}>{cat}</span>
+                    {/* The count is a FIGURE, in the terrain's own colour,
+                        with the word after it in small caps. It used to be
+                        set entirely in 0.86rem mono, where the number that
+                        says how much is in there read as a footnote. */}
+                    <span style={{ display:"flex", alignItems:"baseline", gap:"0.3rem",
+                      marginTop:"0.18rem" }}>
+                      <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.08rem",
+                        fontWeight:800, lineHeight:1,
+                        color: textSafe(catColor, darkMode) }}>{catCount}</span>
+                      {/* 0.74rem is 11.84px, under the project's 12.4px floor for
+                          prose, and this word is prose: it is the unit on a count the
+                          reader is being asked to read. The six terrain buttons were
+                          the only text in the whole app below the floor that no probe
+                          had ever seen, because allslides walks the 195 slides and
+                          nothing walked the home page. 0.78rem clears it. */}
+                      <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem",
+                        letterSpacing:"0.12em", textTransform:"uppercase", fontWeight:800,
+                        color: ink2 }}>
+                        chapter{catCount === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                  </span>
+                </motion.button>
               )
             })}
           </div>
+          {/* THE DECK. The one part of this card that is not reading.
+              Tapping a terrain used to change a number inside a button four
+              hundred pixels below, which is the least a control can do.
+              Here the chapters it just pulled in arrive one at a time, in
+              their own colours, and the row grows under your hand. It is
+              the session being assembled in front of you, and it is the
+              reason to tap a second discipline. */}
+          <div style={{ minHeight:66, marginBottom:"1.1rem" }}>
+            <AnimatePresence initial={false}>
+              {ctModCount === 0 ? (
+                <motion.div key="empty" initial={{ opacity:0 }} animate={{ opacity:1 }}
+                  exit={{ opacity:0 }}
+                  // AN EMPTY SLOT RATHER THAN A SENTENCE IN A GAP. The deck
+                  // reserves its height whether or not anything is in it, so
+                  // before the first tap there was a line of grey mono
+                  // floating in sixty pixels of nothing. Drawn as the empty
+                  // tray it actually is, the space is explained by the thing
+                  // occupying it.
+                  style={{ display:"flex", alignItems:"center", gap:"0.6rem",
+                           border:`1.5px dashed ${sand}59`, borderRadius:14,
+                           padding:"0.7rem 1rem", background:`${sand}0a` }}>
+                  {/* THREE EMPTY SLOTS, DRAWN. A unicode playing-card glyph
+                      was the obvious mark and it is not in the fonts this
+                      site loads: it arrived as a tofu box. Three outlines
+                      the size of the chips that will land in them say the
+                      same thing and cannot fail to render. */}
+                  <span aria-hidden="true" style={{ display:"flex", gap:"0.25rem", flexShrink:0 }}>
+                    {[0,1,2].map(i => (
+                      <span key={i} style={{ width:14, height:18, borderRadius:4,
+                        border:`1.5px dashed ${sand}6b`, opacity: 1 - i*0.22 }}/>
+                    ))}
+                  </span>
+                  {/* NOT IN MONO. At 390 the card leaves about two hundred
+                      and fifty pixels for this line, and DM Mono put it on
+                      four, so the slot was taller than the thing it stands
+                      in for. The interface face fits it on two. */}
+                  <span style={{ fontSize:"1rem", color:ink2, lineHeight:1.45 }}>
+                    Nothing in the deal yet. Tap a terrain and watch it fill.
+                  </span>
+                </motion.div>
+              ) : (
+                <motion.div key="deck" initial={{ opacity:0 }} animate={{ opacity:1 }}>
+                  {/* THE DECK SAYS WHAT IT IS AND WHAT A TAP DOES. It used
+                      to be a row of 44px squares carrying nothing but an
+                      emoji, with the count trailing after them as a label.
+                      Simone: "se presenti i chapters solo con le emoji non e
+                      chiaro quali chapters sono e allora poi c'e fatica
+                      anche a deselezionarli". Each chip now carries its
+                      chapter's name, the count is the heading, and the line
+                      under it is the only place in this card that needs to
+                      say a chapter can be dropped. */}
+                  <div style={{ display:"flex", alignItems:"baseline", gap:"0.5rem",
+                                flexWrap:"wrap", marginBottom:"0.15rem" }}>
+                    <motion.span layout style={{ fontFamily:"'Fraunces',serif",
+                      fontSize:"1.3rem", fontWeight:800, color:ink, whiteSpace:"nowrap" }}>
+                      {ctModCount} chapter{ctModCount !== 1 ? "s" : ""} in the deal
+                    </motion.span>
+                  </div>
+                  <div style={{ fontSize:"1.1rem", color:ink2, lineHeight:1.5,
+                                marginBottom:"0.55rem" }}>
+                    Tap any of them to leave it out, and tap it again to put it back.
+                  </div>
+                  <div style={{ display:"flex", flexWrap:"wrap", gap:"0.42rem", alignItems:"center" }}>
+                  {/* EVERY CHIP IS A SWITCH. The deck used to be a
+                      read-out of what the terrains had pulled in. A reader
+                      who has not opened one of those chapters yet can now
+                      take it out of the deal with the same tap that
+                      everything else on this card responds to, and put it
+                      back the same way. A chapter left out keeps its place
+                      and its colour drains, so the deck still shows what
+                      the terrain holds and what the run is actually made
+                      of, which are two different facts. */}
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {ctMods.map(m => {
+                      const on = !ctOff.includes(m.n)
+                      return (
+                      <motion.button key={m.n} layout type="button"
+                        onClick={() => toggleCtMod(m.n)}
+                        initial={{ opacity:0, scale:0.5, y:10 }}
+                        animate={{ opacity:1, scale:1, y:0 }}
+                        exit={{ opacity:0, scale:0.5, y:-8 }}
+                        whileTap={{ scale:0.92 }}
+                        transition={{ type:"spring", stiffness:460, damping:28 }}
+                        title={on ? `${m.n}. ${m.name}. Tap to leave it out`
+                                  : `${m.n}. ${m.name}. Left out. Tap to put it back`}
+                        aria-pressed={on}
+                        // The two labels must not share a phrase, or a
+                        // reader listening to them cannot tell the states
+                        // apart by ear.
+                        aria-label={on ? `${m.name}, in the deal. Tap to leave it out`
+                                       : `${m.name}, left out. Tap to add it back`}
+                        style={{ position:"relative", minHeight:44, borderRadius:12,
+                                 flexShrink:0, padding:"0.42rem 0.72rem", cursor:"pointer",
+                                 display:"flex", alignItems:"center", gap:"0.45rem",
+                                 lineHeight:1.2, textAlign:"left",
+                                 background: on ? `${m.color}1f` : "transparent",
+                                 border:`1.5px ${on ? "solid" : "dashed"} ${m.color}${on ? "66" : "40"}`,
+                                 boxShadow: on ? `0 3px 10px ${m.color}2e` : "none",
+                                 filter: on ? "none" : "grayscale(1)",
+                                 opacity: on ? 1 : 0.5,
+                                 transition:"opacity 0.18s, filter 0.18s" }}>
+                        <span aria-hidden="true" style={{ fontSize:"1.15rem" }}>{m.icon}</span>
+                        <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.05rem",
+                          fontWeight:700, color:ink,
+                          textDecoration: on ? "none" : "line-through" }}>{m.name}</span>
+                      </motion.button>
+                      )
+                    })}
+                  </AnimatePresence>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* The one fact about this session a reader cannot work out from
+              the screen, said once, immediately above the button that
+              starts it. */}
+          {/* THE TERMS OF THE RUN, THE SAME FOUR CHIPS THE PRACTICE DOOR
+              OF EVERY CHAPTER SHOWS. A reader who has played a chapter
+              already knows what they mean, which is the whole reason they
+              are the same object in both places. The sentence under them
+              is the one fact about a MIXED run that a chapter run does not
+              have to explain, and it was two sentences saying it twice. */}
+          <RunTerms col={sand} colT={sandT} dark={darkMode} last={ctEndsOnWeakest}
+            style={{ marginBottom:"0.75rem" }}/>
+          <div style={{ fontSize:"1.15rem", color:ink, lineHeight:1.6, maxWidth:700,
+                        marginBottom:"1.4rem" }}>
+            Every answer lands on its own chapter’s rating,{" "}
+            <strong style={{ color:ink, fontWeight:700 }}>so nothing here is off the
+            record.</strong>
+          </div>
+
           {/* The status line rides inside the button as a second line
               rather than sitting beside it as loose grey text, so the
               button states its own readiness instead of delegating that to
               a caption. */}
+          {/* Measured on a phone: sized to its content the button is
+              narrow enough to break "Cross-Training" across two lines and
+              spill the status line over three. It takes the whole width
+              down there instead. */}
+          <style>{`
+            @media (max-width:620px) {
+              .kaus-ct-start { width:100%; padding:0.95rem 1.2rem !important; }
+              .kaus-ct-start .kaus-ct-icon { display:none !important; }
+              /* THIRTY-EIGHT PIXELS OF PADDING ON EACH SIDE OF A THREE
+                 HUNDRED AND NINETY PIXEL SCREEN is a fifth of the width
+                 spent on margin inside a card that is already inside the
+                 page’s own margin. The most important section on the page
+                 was the narrowest column on it. */
+              .kaus-ct-card { padding:1.6rem 1.25rem 1.5rem !important; }
+            }
+          `}</style>
           <div style={{ display:"flex", alignItems:"center", gap:"1.2rem", flexWrap:"wrap" }}>
-            <motion.button whileHover={ctModCount ? { y:-3, scale:1.02, boxShadow:`0 16px 34px ${sage}5e` } : {}}
+            {/* REACHABLE WHILE IT CANNOT BE USED. `disabled` takes a control
+                out of the tab order, so a reader moving by keyboard never
+                lands on this one and never hears the second line that says
+                WHY it cannot be used yet ("Choose a terrain first").
+                aria-disabled keeps it in the order and says the same thing to
+                a screen reader, and the press is refused in onClick instead
+                of by the browser. The cursor and the colours are unchanged. */}
+            <motion.button className="kaus-ct-start"
+              whileHover={ctModCount ? { y:-3, scale:1.02, boxShadow:`0 16px 34px ${sand}5e` } : {}}
               whileTap={ctModCount ? { scale:0.975 } : {}}
-              onClick={startCrossTraining} disabled={ctModCount === 0}
+              onClick={() => { if (ctModCount === 0 || poolLoading) return; startCrossTraining() }}
+              aria-disabled={ctModCount === 0 || poolLoading || undefined}
+              aria-busy={poolLoading || undefined}
               style={{ position:"relative", overflow:"hidden", textAlign:"left",
                        display:"flex", alignItems:"center", gap:"0.9rem",
-                       background: ctModCount ? `linear-gradient(135deg, ${sage}, ${sage}cc)` : bdr,
-                       border: ctModCount ? `1.5px solid ${sage}` : `1.5px solid ${bdr}`,
+                       // THE SECTION IS OCHRE NOW, AND WHITE DOES NOT SIT ON
+                       // OCHRE. The green this button used is dark enough to
+                       // carry white at both stops; #a8893e is not, and the
+                       // 80% stop over paper measures about 2.2:1. Both
+                       // stops are walked down until white clears, which is
+                       // exactly what whiteOn is for and what the solid
+                       // button in ui.jsx already does.
+                       background: ctModCount
+                         ? `linear-gradient(135deg, ${whiteOn(sand, 5.6)}, ${whiteOn(sand)})`
+                         : bdr,
+                       border: ctModCount ? `1.5px solid ${sand}` : `1.5px solid ${bdr}`,
                        borderRadius:16, padding:"1.05rem 1.6rem",
                        color: ctModCount ? "#fff" : ink2, fontFamily:"inherit",
                        cursor: ctModCount ? "pointer" : "not-allowed",
-                       boxShadow: ctModCount ? `0 10px 26px ${sage}45` : "none" }}>
+                       boxShadow: ctModCount ? `0 10px 26px ${sand}45` : "none" }}>
               {ctModCount > 0 && (
                 <motion.span aria-hidden="true"
                   animate={{ x:["-130%","230%"] }}
@@ -3724,37 +6523,72 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                            background:"linear-gradient(100deg, transparent, rgba(255,255,255,0.3), transparent)",
                            pointerEvents:"none" }}/>
               )}
-              <span style={{ width:44, height:44, flexShrink:0, borderRadius:14, position:"relative",
+              <span className="kaus-ct-icon"
+                    style={{ width:44, height:44, flexShrink:0, borderRadius:14, position:"relative",
                              background: ctModCount ? "rgba(255,255,255,0.22)" : "transparent",
                              border: ctModCount ? "1.5px solid rgba(255,255,255,0.45)" : `1.5px solid ${ink2}33`,
-                             display:"flex", alignItems:"center", justifyContent:"center",
-                             fontSize:"1.4rem", lineHeight:1, opacity: ctModCount ? 1 : 0.5 }}>
-                🔀
+                             display:"grid", placeItems:"center",
+                             opacity: ctModCount ? 1 : 0.5 }}>
+                <ShuffleMark a={ctModCount ? "#ffffff" : ink2}
+                             b={ctModCount ? "rgba(255,255,255,0.78)" : ink2} size={24}/>
               </span>
               <span style={{ position:"relative", minWidth:0 }}>
-                <span style={{ display:"block", fontSize:"1.35rem", fontWeight:800,
-                               lineHeight:1.15, letterSpacing:"-0.01em" }}>
-                  Start Cross-Training →
+                <span style={{ display:"block", fontSize:"clamp(1.12rem,4.4vw,1.35rem)",
+                               fontWeight:800, lineHeight:1.15, letterSpacing:"-0.01em" }}>
+                  {poolLoading ? "Dealing the questions…" : "Start Cross-Training →"}
                 </span>
-                <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
-                               fontSize:"0.88rem", lineHeight:1.4, marginTop:"0.2rem",
-                               color: ctModCount ? "rgba(255,255,255,0.86)" : ink2 }}>
-                  {ctModCount === 0
-                    ? "Pick at least one discipline above"
-                    : `${ctModCount} chapter${ctModCount!==1?"s":""} in the mix`}
-                </span>
+                {/* THE SECOND LINE IS A PROMPT, NOT A LABEL. It used to
+                    read "16 questions, from 5 chapters" with the ready
+                    button, which is the chip strip directly above it and
+                    the deck heading directly above that, three times in
+                    nine centimetres. The button says what it does; the
+                    prompt only appears while it cannot do it. */}
+                {ctModCount === 0 && (
+                  <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
+                                 fontSize:"0.88rem", lineHeight:1.4, marginTop:"0.2rem",
+                                 color:ink2 }}>
+                    Choose a terrain first
+                  </span>
+                )}
               </span>
             </motion.button>
+            {poolFailed === "cross" && <DidNotCome ink2={ink2} warm={warm} darkMode={darkMode} />}
           </div>
         </div>
       </motion.div>
+
+      <PartMark id="about"/>
 
       {/* Why this exists, then an honest ask for feedback, deliberately the
           last two things on the page and in that order: explain the why
           first, then invite the reader to help shape what comes next. */}
       <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
+
+      {/* Anything anybody has said about this, and nothing else. It draws
+          nothing at all while there is nothing real to draw, which is the
+          state it ships in: see voices.js. It sits directly above the box
+          that produces its own contents, so the two read as one thing. */}
+      <VoicesPanel ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} darkMode={darkMode}/>
+
       <FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
+
+      {/* THE RECORD GOES LAST, AND IT IS HOUSEKEEPING, NOT ARGUMENT.
+          It used to sit in the middle of the closing run, between the letter
+          about why this exists and the box asking for feedback, which put a
+          pair of file buttons in the middle of the one stretch of the page
+          that is trying to say something. Simone: give it a section, in a
+          place where it does not get in the way and where it makes sense,
+          at the very end of everything.
+          So it is the last thing before the footer, with a rule above it
+          saying what it is. Nobody has to meet it: a reader who stays on one
+          machine never needs it, and the site no longer pretends otherwise.
+          A reader who is moving to another machine comes looking for exactly
+          this, and the end of the page is where anybody looks for the
+          practical notes. */}
+      <RecordSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+        sand={sand} sage={sage} darkMode={darkMode}/>
+
       <PageFooter ink2={ink2} bdr={bdr} warm={warm} darkMode={darkMode}/>
     </div>
   )

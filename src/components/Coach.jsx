@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useId } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { carryOver } from "./kausStorage"
+import { litText } from "./textSafe"
+import { runningAudioCtx } from "./audio"
+import { voiceOn, writeVoicePref } from "./voicePref"
+import { sfxTap } from "./sfx"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // THE VOICE: the browser's own SpeechSynthesis, and nothing else. It costs no
@@ -21,14 +24,87 @@ const MOOD_SPEED = {
   challenge: 0.78,  // intense and slow
   thinking:  0.80,  // measured
   idle:      0.93,  // warm, unhurried
+  // Pointing at something on the page. A shade quicker than idle, because
+  // the line is getting out of the way of the thing it is pointing at.
+  exploring: 1.00,
 }
 
 
 let _userGestured = false
+// A LINE IS WAITING FOR THE FIRST TOUCH. Chrome refuses speechSynthesis
+// before the page has been interacted with, and refuses it silently, so
+// without something on screen the reader simply concludes the voice is
+// broken. This flag lets the bubble say what is actually happening, and it
+// clears itself the moment anything is pressed.
+let _audioBlocked = false
+const BLOCKED_EVT = "delta-audio-blocked"
+function setAudioBlocked(v) {
+  if (_audioBlocked === v) return
+  _audioBlocked = v
+  try { window.dispatchEvent(new Event(BLOCKED_EVT)) } catch {}
+}
+export function isAudioBlocked() { return _audioBlocked }
+export function useAudioBlocked() {
+  const [b, setB] = useState(_audioBlocked)
+  useEffect(() => {
+    const f = () => setB(_audioBlocked)
+    window.addEventListener(BLOCKED_EVT, f)
+    f()
+    return () => window.removeEventListener(BLOCKED_EVT, f)
+  }, [])
+  return b
+}
+const GESTURE_EVT = "delta-first-gesture"
 if (typeof window !== "undefined") {
-  const _markGesture = () => { _userGestured = true }
+  const _markGesture = () => {
+    const first = !_userGestured
+    _userGestured = true
+    setAudioBlocked(false)
+    if (first) { try { window.dispatchEvent(new Event(GESTURE_EVT)) } catch {} }
+  }
   window.addEventListener("pointerdown", _markGesture, { once: false, passive: true })
   window.addEventListener("keydown", _markGesture, { once: false, passive: true })
+  window.addEventListener("touchstart", _markGesture, { once: false, passive: true })
+}
+
+// ASKING THE BROWSER, INSTEAD OF FINDING OUT BY LOSING A SENTENCE.
+//
+// Chrome will not play speech in a tab that has never been interacted with,
+// and everything above this line is recovery after the fact: the line goes
+// out, nothing is heard, it is parked and replayed on the first press. That
+// is the best that can be done once a line has already been handed over,
+// but it is not the best that can be done, because the browser will say so
+// in advance. `navigator.userActivation.hasBeenActive` is false exactly
+// while the refusal is in force, and the home page can use it to hold the
+// greeting instead of spending it.
+//
+// Only Chrome and the browsers built on it implement this. Where it is
+// missing the answer is false, which is right: Firefox and Safari speak
+// without a gesture, so there is nothing to wait for.
+export function audioNeedsGesture() {
+  if (_userGestured) return false
+  try {
+    const ua = navigator.userActivation
+    return !!ua && ua.hasBeenActive === false
+  } catch { return false }
+}
+
+// The same question as a hook, so a component re-renders the moment the
+// page is first pressed.
+export function useAudioNeedsGesture() {
+  const [need, setNeed] = useState(audioNeedsGesture)
+  useEffect(() => {
+    if (!need) return
+    const f = () => setNeed(audioNeedsGesture())
+    window.addEventListener(GESTURE_EVT, f)
+    // A gesture the listeners above do not see (a form submit, a drag that
+    // started outside the window) still flips the browser's own flag, so
+    // the question is asked again on a slow pulse as well.
+    const t = setInterval(f, 1000)
+    f()
+    return () => { window.removeEventListener(GESTURE_EVT, f); clearInterval(t) }
+  }, [need])
+  return need
 }
 
 function getBestVoice(voices) {
@@ -60,12 +136,80 @@ function getBestVoice(voices) {
   ) || voices.find(v => v.lang.startsWith("en")) || voices[0]
 }
 
+// THE FIRST LINE OF A PAGE IS HANDED TO AN ENGINE THAT IS NOT AWAKE YET.
+//
+// Measured, not guessed: with a stub that drops a line while the voice list
+// is still empty, Pi's first two sentences went out in silence and the
+// third was the first one heard. That is exactly what was reported from
+// Windows Chrome, and it is the same thing every time: `getVoices()` is
+// empty for the first few hundred milliseconds of a page, an utterance
+// handed over in that window can be swallowed without an error, without an
+// onstart and without an onend, and the opening line of the home page is
+// always inside it.
+//
+// So the first utterance of a page waits for the list. Once `voiceschanged`
+// has fired, or the list is already there, nothing waits again: the promise
+// below is built once and resolved for ever after. The wait is capped,
+// because an engine with no voices at all (one synthetic voice, a locked
+// down build) would otherwise hold the first line until the cap and then
+// speak it anyway, which is what the cap is for.
+const VOICE_LIST_WAIT_MS = 1500
+let _voicesReady = null
+export function voicesReady() {
+  if (_voicesReady) return _voicesReady
+  _voicesReady = new Promise((done) => {
+    const synth = typeof window !== "undefined" && window.speechSynthesis
+    if (!synth) { done(); return }
+    let settled = false
+    let timer = 0
+    const finish = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      try { synth.removeEventListener("voiceschanged", finish) } catch {}
+      done()
+    }
+    try { if ((synth.getVoices() || []).length) { finish(); return } } catch { finish(); return }
+    try { synth.addEventListener("voiceschanged", finish) } catch {}
+    timer = setTimeout(finish, VOICE_LIST_WAIT_MS)
+    // Asking for the list is what makes some builds populate it.
+    try { synth.getVoices() } catch {}
+  })
+  return _voicesReady
+}
+
+// Set the first time any utterance anywhere produces a sign of life. Until
+// then the engine has proved nothing, and the watchdog below does not give
+// it the benefit of the doubt. See the grace period inside `attempt`.
+let _everSpoke = false
+
 // Every attempt builds a NEW utterance. Chrome can leave an utterance
 // object in a state where speaking it again reproduces the same silent
 // drop, so the retry in webSpeechFallback calls this a second time rather
 // than reusing the object that already failed.
+// WHAT THE ENGINE SAYS IS NOT ALWAYS WHAT IS WRITTEN. English spells the
+// present and the past of "read" the same way, and every speech engine
+// guesses the present, so "b and c are read straight off those two" came out
+// of Pi as "are reed". Simone caught it on the Vieta slide and asked for it
+// to be fixed properly.
+//
+// The rewrite happens HERE, on the way into the utterance, so the page keeps
+// its spelling and only the voice changes. It fires only after an auxiliary,
+// which is the one position where the word cannot be the present tense:
+// "are read", "is read", "can be read", "has read". A bare "read" is left
+// alone, because "read the next line" really is the present.
+const SPOKEN_FIXES = [
+  [/\b(are|is|was|were|been|be|being|has|have|had)(\s+)read\b/gi,
+   (_m, aux, gap) => `${aux}${gap}red`],
+]
+function forSpeech(text) {
+  let out = String(text || "")
+  for (const [re, to] of SPOKEN_FIXES) out = out.replace(re, to)
+  return out
+}
+
 function buildUtterance(text, mood) {
-  const utt = new SpeechSynthesisUtterance(text)
+  const utt = new SpeechSynthesisUtterance(forSpeech(text))
   utt.rate   = MOOD_SPEED[mood] || 0.95
   utt.pitch  = mood === "celebrate" ? 1.15 : mood === "wrong" ? 0.88 : 1.0
   utt.volume = 0.92
@@ -101,12 +245,81 @@ function buildUtterance(text, mood) {
 // it, so the line really does stop.
 const WATCHDOG_MS = (text) => Math.max(2500, 900 + (text || "").length * 5)
 
-function webSpeechFallback(text, mood, onEnd, onStart) {
+// CHROME WILL NOT SPEAK BEFORE THE PAGE HAS BEEN TOUCHED.
+//
+// speechSynthesis.speak() called before any user activation is refused, and
+// refused silently: no error, no onstart, nothing in the console. On this
+// site that is not an edge case, it is the first thing that happens. Pi
+// arrives on the home page by himself, three seconds after the page loads
+// and before the reader has clicked anything, so his opening line was being
+// handed to an engine that was never going to play it. The watchdog retried
+// once, gave up, and the line was gone for good: the reader scrolls, nothing
+// is ever said, and the voice looks broken rather than blocked.
+//
+// So a line that produces no audio while the page has never been touched is
+// not thrown away. It waits for the first press or keystroke and then plays,
+// which in practice is a second or two later. The wait is capped, and it is
+// abandoned the moment anything newer is queued, so a line can never arrive
+// long after the bubble that carried it.
+// Nine seconds, not fifteen. The line being held is now visibly held: the
+// bubble says it is waiting for a press. Fifteen seconds of a held sentence
+// with no press is a reader who is not going to press, and making them wait
+// that long before Pi carries on reads as a hang rather than as patience.
+const GESTURE_WAIT_MS = 9000
+// A HELD LINE BELONGS TO THE SCREEN THAT WROTE IT.
+//
+// The first press on the page is very often the reader leaving: Pi's
+// opening line on the home page is held for a gesture, and the gesture is
+// the tap that opens a chapter. The held line then played into a screen it
+// had nothing to do with and was cut a few hundred milliseconds later by
+// that screen's own silence, so the reader saw a bubble, heard one word,
+// and decided the voice was broken. Every hold registers its abandon here
+// so that stopSpeaking(), which is what navigation calls, drops it instead
+// of letting it surface somewhere else.
+let _held = []
+// ONE READER WHO DOES NOT PRESS IS ENOUGH TO KNOW.
+//
+// Every line held for a press costs nine seconds before it gives up, and a
+// reader who let the first one expire is not going to press for the second
+// either: the greeting then takes eleven seconds a sentence and reads as a
+// hang. Once a hold has run out, the rest of the page stops holding and
+// Pi simply carries on at reading pace. Nothing is lost by it: the gesture
+// listener at the top of this file is still armed, so the first press at
+// any point turns the voice back on for everything after it.
+let _holdGaveUp = false
+function dropHeldLines() {
+  const all = _held
+  _held = []
+  for (const abandon of all) { try { abandon() } catch {} }
+}
+function onFirstGesture(fn, timeoutMs, onTimeout) {
+  if (typeof window === "undefined") { onTimeout?.(); return }
+  let done = false
+  const cleanup = () => {
+    clearTimeout(timer)
+    window.removeEventListener("pointerdown", go)
+    window.removeEventListener("keydown", go)
+    _held = _held.filter(x => x !== abandon)
+  }
+  const go = () => { if (done) return; done = true; cleanup(); fn() }
+  const abandon = () => { if (done) return; done = true; cleanup(); onTimeout?.() }
+  const timer = setTimeout(() => { _holdGaveUp = true; abandon() }, timeoutMs)
+  window.addEventListener("pointerdown", go, { passive: true })
+  window.addEventListener("keydown", go, { passive: true })
+  _held.push(abandon)
+}
+
+function webSpeechFallback(text, mood, onEnd, onStart, isStale = () => false) {
   if (!window.speechSynthesis) { onEnd?.(); return }
   const synth = window.speechSynthesis
   let finished = false
   let nudge = null
   let retrying = false
+  // Set the moment the line is handed to the first press. The watchdog
+  // below must not also fire on a parked line: it did, and the line was
+  // then attempted twice more into the same refusal while the press was
+  // still being waited for.
+  let parked = false
   function finish() {
     if (finished) return
     finished = true
@@ -124,7 +337,21 @@ function webSpeechFallback(text, mood, onEnd, onStart) {
       synth.addEventListener("voiceschanged", () => {}, { once: true })
     }
     let started = false
+    // PROOF OF LIFE, NOT JUST PROOF OF START.
+    //
+    // Chrome does not always fire onstart, and the watchdog below treated a
+    // missing onstart as a dead engine: it called cancel() on an utterance
+    // that was halfway through a sentence and started it again from the
+    // top. From the reader's side that is Pi stopping dead mid-word, which
+    // is the reported "si blocca a metà di parlare". onboundary fires once
+    // per word on every engine that is really producing audio, so a single
+    // boundary event is enough to know the line is alive and leave it
+    // alone.
+    let progressed = false
+    utt.onboundary = () => { progressed = true; _everSpoke = true }
     utt.onstart = () => {
+      progressed = true
+      _everSpoke = true
       if (!started) { try { onStart?.() } catch {} }
       started = true
       // Chrome stops feeding the engine after roughly fifteen seconds unless
@@ -146,14 +373,108 @@ function webSpeechFallback(text, mood, onEnd, onStart) {
     // to run much longer. See WATCHDOG_MS above.
     utt.onerror = (e) => { if (retrying && e?.error === "interrupted") return; finish() }
     synth.speak(utt)
-    setTimeout(() => {
-      if (started || finished) return
+    // NOT EVERY BROWSER REFUSES, SO TRY, BUT FIND OUT FAST.
+    //
+    // Before the page has been touched, Chrome drops speak() on the floor
+    // and says nothing; Firefox and Safari, and Chrome in a tab the reader
+    // has already used, play it. Refusing to try would silence the home page
+    // on the browsers that would have spoken, and waiting for the full
+    // watchdog and a retry wastes five to seven seconds on the one that
+    // will not, by which time the bubble has moved on and the reader hears
+    // a line that no longer matches the screen. So the line goes out, and if
+    // nothing has started by the time any normal engine would have started
+    // (measured in this project: about 1312ms to first audio on a long
+    // line), it is parked for the first press instead of being retried into
+    // the same refusal. The press itself is then what you hear.
+    if (!_userGestured) {
+      setTimeout(() => {
+        if (started || progressed || finished || _userGestured || parked) return
+        // A hold has already run out on this page, so the engine is
+        // refusing and nobody is pressing. Take the line back rather than
+        // leave it in the engine, where it could surface a second later
+        // on top of the sentence that replaced it.
+        if (_holdGaveUp) { try { synth.cancel() } catch {} finish(); return }
+        // Same rule as the watchdog below: a line nobody is waiting for
+        // any more does not get to cancel the one that replaced it.
+        if (isStale()) { finish(); return }
+        synth.cancel()
+        parked = true
+        setAudioBlocked(true)
+        onFirstGesture(() => {
+          parked = false
+          if (finished || isStale()) { finish(); return }
+          retrying = false
+          attempt(false)
+        }, GESTURE_WAIT_MS, () => {
+          // Nobody touched the page in fifteen seconds. Give the voice up
+          // for this line and clear the flag, or the bubble waits for a
+          // press that is never coming and Pi never says anything again.
+          parked = false
+          setAudioBlocked(false)
+          finish()
+        })
+      }, 1600)
+    }
+    // One grace period before the watchdog is believed. An engine that is
+    // speaking but silent about it (no onstart, no boundary) still reports
+    // speaking === true; that flag alone is not trustworthy in the stuck
+    // state, but combined with "we have not retried yet" it is worth one
+    // more wait rather than a cut.
+    let graced = false
+    setTimeout(function check() {
+      if (started || progressed || finished || parked) return
+      // A SUPERSEDED LINE MUST NOT TOUCH THE ENGINE. This watchdog exists
+      // because Chrome sometimes takes a line and plays nothing, and its
+      // remedy is cancel() followed by a fresh attempt. It never asked
+      // whether the line it is rescuing is still the line anybody wants.
+      // The sequence that produced two voices: line A is handed over and
+      // does not start; a priority line B interrupts, which bumps the
+      // generation and calls cancel(); Chrome does not always fire
+      // onerror for an utterance that never started, so A's `finished`
+      // stays false; B begins speaking; A's watchdog then fires, decides
+      // the engine is stuck, cancels B mid-word and speaks A again on top
+      // of it. `isStale` is the generation check the drain already passes
+      // in for exactly this, and from here on every branch that cancels
+      // or re-speaks consults it first.
+      if (isStale()) { finish(); return }
+      // THE GRACE PERIOD IS EARNED, NOT GIVEN. It exists because Chrome
+      // can be mid-sentence without ever firing onstart, and `speaking`
+      // is the only hint there is. But `speaking` is also true in the
+      // silent-drop state, and on the FIRST line of a page that is the
+      // likelier of the two: nothing has been heard yet, so there is no
+      // sentence this could be in the middle of. Waiting another full
+      // watchdog there costs the opening line two and a half seconds it
+      // does not have, which is how it used to be overtaken and lost.
+      if (!graced && !isRetry && synth.speaking && _everSpoke) {
+        graced = true
+        setTimeout(check, WATCHDOG_MS(text))
+        return
+      }
       if (!isRetry) {
         // Stuck: hard reset and try once more with a brand new utterance.
         // Reusing the one that already failed reproduces the stuck state.
         retrying = true
         synth.cancel()
-        setTimeout(() => { attempt(true); retrying = false }, 60)
+        setTimeout(() => {
+          if (isStale() || finished) { retrying = false; finish(); return }
+          attempt(true); retrying = false
+        }, 60)
+      } else if (!_userGestured && !isStale() && !_holdGaveUp) {
+        // Nothing played, and nobody has touched the page yet: this is the
+        // autoplay refusal described at GESTURE_WAIT_MS, not a broken
+        // engine. Hold the line for the first press instead of losing it.
+        parked = true
+        setAudioBlocked(true)
+        onFirstGesture(
+          () => {
+            parked = false
+            if (isStale() || finished) { finish(); return }
+            retrying = false
+            attempt(false)
+          },
+          GESTURE_WAIT_MS,
+          () => { parked = false; setAudioBlocked(false); finish() }
+        )
       } else {
         // Retried once and still nothing: give up cleanly rather than
         // leave the queue hanging forever. The warning is logged so the
@@ -165,7 +486,11 @@ function webSpeechFallback(text, mood, onEnd, onStart) {
   }
 
   synth.cancel()
-  setTimeout(() => attempt(false), 40)
+  // The list first, then the line. Resolved instantly on every call after
+  // the first of the page, so this costs one microtask and nothing else.
+  voicesReady().then(() => {
+    setTimeout(() => { if (isStale()) { finish(); return } attempt(false) }, 40)
+  })
 }
 
 // ── Speech queue: prevents messages talking over each other ──────────────────
@@ -186,17 +511,56 @@ let _speechGen   = 0   // bumped by stopSpeaking and by a priority
 // subscripts and superscripts, so that a compound such as the inverse
 // marker becomes one word rather than two.
 const SPEECH_MAP = [
-  // multi-character notation first
+  // ── typographic quotes, flattened before anything else ────────────────
+  // The prose is set with curly quotes and curly apostrophes, which is
+  // right on the page and a gamble in the voice: a speech engine that does
+  // not recognise U+2019 reads "don’t" as two words, and the project's
+  // apostrophes were only ever straight by accident, so nothing downstream
+  // was ever tested against the curly ones. The engine gets the ASCII
+  // forms; the bubble keeps the real ones.
+  [/[\u2018\u2019\u201B]/g, "'"],
+  [/[\u201C\u201D\u201F]/g, '"'],
+  // ── things that are marks, not words ──────────────────────────────────
+  // A tombstone, a tick and a lightning bolt are punctuation for the eye.
+  // Spoken they come out as "black square", "check mark" or nothing at all,
+  // and in every line that carries one the prose has already said it: the
+  // proof ends with "therefore", the case ends with "even", the
+  // contradiction is named in the sentence before the bolt.
+  [/\s*[∎✓↯]/g, ""],
+  // ── notation the engine cannot read on its own ────────────────────────
+  // Absolute value. Every pair of bars in this app is a size, never a
+  // "such that", and a bare pipe is read as "vertical line" or skipped.
+  [/\|\s*([^|\n]{1,16}?)\s*\|/g, " the absolute value of $1 "],
+  // Primes on a function name. f′ is read aloud constantly in the calculus
+  // chapters and the character itself is silent.
+  [/″/g, " double prime "],
+  [/′/g, " prime "],
+  [/\^/g, " to the power "],
   [/⁻¹/g, " inverse "],
+  // A RUN of superscript characters is ONE exponent. 10⁷⁷ is ten to the
+  // power seventy-seven, not "ten to the seventh to the seventh", and
+  // pⁿ⁻ᵏ is p to the power n minus k, not "p to the n, superscript-minus,
+  // to the k". The single-character rules further down would make exactly
+  // those two noises of them, so the run is read first and as a whole.
+  [/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣᵏ⁻]{2,}/g, m => " to the power " + m.replace(/./g, c =>
+    ({"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7",
+      "⁸":"8","⁹":"9","ⁿ":"n","ˣ":"x","ᵏ":"k","⁻":" minus "}[c] || c)) + " "],
   [/\bb²\s*[−-]\s*4ac\b/g, " b squared minus four a c "],
   [/≠/g, " is not equal to "],
   [/≈/g, " is approximately "],
   [/≥/g, " is greater than or equal to "],
   [/≤/g, " is less than or equal to "],
   [/⇒/g, " implies "],
+  // Function composition. The ring is silent in every engine, so
+  // "g⁻¹ ∘ f⁻¹" reached the ear as two function names with nothing
+  // between them, which is the one thing the line was there to say.
+  [/∘/g, " composed with "],
+  // An arrow means two different things in this app and the spacing says
+  // which. "lim(x→0)" and "n→∞" are written tight, and the variable really
+  // is approaching the value. A derivation step is written with air round
+  // it, "n² = 2m + 1  →  n² is odd", and there "approaches" is nonsense.
+  [/\s+→\s+/g, " gives "],
   [/→/g, " approaches "],
-  [/(?<=[\w)\]])\s*>\s*(?=[\w(\[−+-])/g, " is greater than "],
-  [/(?<=[\w)\]])\s*<\s*(?=[\w(\[−+-])/g, " is less than "],
   [/∞/g, " infinity "],
   [/√/g, " the square root of "],
   [/±/g, " plus or minus "],
@@ -207,6 +571,10 @@ const SPEECH_MAP = [
   [/∪/g, " union "],
   [/∩/g, " intersection "],
   [/∅/g, " the empty set "],
+  // Set braces. An engine either drops them, leaving a bare list of
+  // numbers, or announces "left curly bracket". Naming the set once is
+  // what a person reading the line out loud would do.
+  [/\{\s*([^{}\n]{1,60}?)\s*\}/g, " the set $1 "],
   [/∴/g, " therefore "],
   // greek letters the app actually uses
   [/Δ/g, " the discriminant "],
@@ -216,7 +584,11 @@ const SPEECH_MAP = [
   [/α/g, " alpha "], [/β/g, " beta "], [/γ/g, " gamma "],
   [/λ/g, " lambda "], [/μ/g, " mu "], [/σ/g, " sigma "],
   [/φ/g, " phi "], [/ω/g, " omega "], [/ε/g, " epsilon "],
-  // superscripts
+  // superscripts, single. The multi-digit run is already gone above.
+  [/⁰/g, " to the zero "],
+  [/¹/g, " to the first "],
+  [/ˣ/g, " to the x "],
+  [/ᵏ/g, " to the k "],
   [/²/g, " squared "],
   [/³/g, " cubed "],
   [/⁴/g, " to the fourth "],
@@ -226,21 +598,50 @@ const SPEECH_MAP = [
   // subscripts read as plain numbers, so x₁ becomes "x one"
   [/₀/g, " zero "], [/₁/g, " one "], [/₂/g, " two "], [/₃/g, " three "],
   [/₄/g, " four "], [/₅/g, " five "], [/₆/g, " six "], [/₇/g, " seven "],
-  [/₈/g, " eight "], [/₉/g, " nine "], [/ₙ/g, " n "],
+  [/₈/g, " eight "], [/₉/g, " nine "], [/ₙ/g, " n "], [/ᵢ/g, " i "],
+  // vulgar fractions, which engines read inconsistently or not at all
+  [/½/g, " one half "], [/¼/g, " one quarter "], [/¾/g, " three quarters "],
+  [/⅓/g, " one third "], [/⅔/g, " two thirds "],
+  // COMPARISONS RUN LATE, with the other operators, and not where they used
+  // to sit above the Greek letters. Both rules demand a word character on
+  // each side, and a Greek letter is not one as far as \w is concerned, so
+  // run early they left the sign standing in exactly the lines that matter
+  // most: "|f(x) − L| < ε" reached the ear as "the absolute value of f of x
+  // minus L, epsilon", with the whole claim of the epsilon-delta definition
+  // missing. Down here the Greek letters, the superscripts and the
+  // subscripts are already words, so the lookarounds find what they need.
+  [/([\w)\]])\s*>\s*(?=[\w(\[−+-])/g, "$1 is greater than "],
+  [/([\w)\]])\s*<\s*(?=[\w(\[−+-])/g, "$1 is less than "],
   // operators, safe because these characters never appear in plain prose
-  [/(?<=[\w)\]])\s*=\s*(?=[\w(\[−+-])/g, " equals "],
-  [/(?<=[\w)\]])\s*\+\s*(?=[\w(\[])/g, " plus "],
-  [/(?<=[\w)\]])\s*×\s*(?=[\w(\[])/g, " times "],
-  [/(?<=[\w)\]])\s*·\s*(?=[\w(\[])/g, " times "],
-  [/(?<=[\w)\]])\s*÷\s*(?=[\w(\[])/g, " divided by "],
-  [/(?<=[\w)\]])\s*\/\s*(?=[\w(\[])/g, " over "],
+  [/([\w)\]])\s*=\s*(?=[\w(\[−+-])/g, "$1 equals "],
+  [/([\w)\]])\s*\+\s*(?=[\w(\[])/g, "$1 plus "],
+  [/([\w)\]])\s*×\s*(?=[\w(\[])/g, "$1 times "],
+  [/([\w)\]])\s*·\s*(?=[\w(\[])/g, "$1 times "],
+  [/([\w)\]])\s*÷\s*(?=[\w(\[])/g, "$1 divided by "],
+  [/([\w)\]])\s*\/\s*(?=[\w(\[])/g, "$1 over "],
   // the real minus sign, only where it is actually arithmetic
   [/−(?=\s*[\w(])/g, " minus "],
-  [/(?<=[\w)\]])\s*-\s*(?=\d)/g, " minus "],
+  [/([\w)\]])\s*-\s*(?=\d)/g, "$1 minus "],
   [/°/g, " degrees "],
-  [/(?<=\d)\s*%/g, " percent "],
+  [/(\d)\s*%/g, "$1 percent "],
   // an em-dash is a pause when spoken, not a word
   [/\s*—\s*/g, ", "],
+  [/…/g, ", "],
+  // money and approximation, as they are actually written in this app
+  [/€\s*([\d.,]+)/g, "$1 euro"],
+  [/~(?=\s*\d)/g, " around "],
+  // ── the catch-alls ────────────────────────────────────────────────────
+  // The operator rules above all demand a word character on BOTH sides, so
+  // they are safe but they miss the real lines: "p₁ × p₂ ×... × pₙ" leaves
+  // an × standing beside an ellipsis, "pᵏ·(1−p)" leaves a middot beside a
+  // superscript, and "t−½gt²" leaves a minus beside a fraction. Whatever
+  // survives to here is arithmetic, because these characters do not appear
+  // in this app's prose at all. A decorative middot belongs in a chip, not
+  // in a line Pi says out loud.
+  [/\s*×\s*/g, " times "],
+  [/\s*·\s*/g, " times "],
+  [/\s*÷\s*/g, " divided by "],
+  [/\s*−\s*/g, " minus "],
 ]
 
 function speakable(text) {
@@ -276,8 +677,8 @@ export function estimateSpeechMs(text) {
   return Math.max(3500, Math.round(chars * 110) + 2500)
 }
 
-async function _speakOne(text, mood, speed, onStart) {
-  await new Promise(resolve => webSpeechFallback(text, mood, resolve, onStart))
+async function _speakOne(text, mood, speed, onStart, isStale) {
+  await new Promise(resolve => webSpeechFallback(text, mood, resolve, onStart, isStale))
 }
 
 // An interrupted drain must not clear `_isSpeaking` when a NEWER drain
@@ -311,7 +712,7 @@ async function _drainQueue() {
   const sentences = [spoken]
   for (let i = 0; i < sentences.length; i++) {
     if (gen !== _speechGen) { release(); return } // interrupted mid-speech
-    await _speakOne(sentences[i], mood, speed, announce)
+    await _speakOne(sentences[i], mood, speed, announce, () => gen !== _speechGen)
     if (gen !== _speechGen) { release(); return }
     if (i < sentences.length - 1) await new Promise(r => setTimeout(r, 240))
   }
@@ -339,6 +740,7 @@ export function stopSpeaking() {
   _speechGen++               // tell any in-flight sentence loop to stop
   _speechQueue = []          // clear the queue, nothing else should play
   _isSpeaking = false
+  dropHeldLines()            // and a line waiting for a press is not owed one
   if (window.speechSynthesis) window.speechSynthesis.cancel()
 }
 
@@ -347,29 +749,25 @@ if (typeof window !== "undefined") {
   setTimeout(() => window.speechSynthesis?.getVoices(), 200)
 }
 
-// Chrome and Edge stop firing utterances after the tab has been open a
-// while: the engine looks paused forever and speak() calls go nowhere, with
-// no error. A periodic pause/resume nudge keeps the queue alive. It is
-// harmless when nothing is speaking, and it is what prevents that silent
-// failure mid-session.
-if (typeof window !== "undefined" && window.speechSynthesis) {
-  setInterval(() => {
-    if (window.speechSynthesis.speaking) {
-      window.speechSynthesis.pause()
-      window.speechSynthesis.resume()
-    }
-  }, 8000)
-}
+// THERE USED TO BE A SECOND NUDGE HERE, AND TWO ARE WORSE THAN ONE.
+//
+// Chrome stops feeding the engine after about fifteen seconds unless it is
+// nudged with pause/resume, so the utterance in `attempt` above runs its
+// own 8s nudge for as long as it is speaking and clears it the moment the
+// line finishes. A second, module-wide interval on its own 8s phase added
+// nothing (it also only acted while `speaking` was true, i.e. only while
+// the first one was already running) and landed its pause() at an
+// unrelated moment in the word, which is one more chance for Chrome to drop
+// the rest of the line. The per-utterance nudge is the only one now.
 
 // SOUND STINGS: played before speaking
 // ─────────────────────────────────────────────────────────────────────────────
-let _ac = null
+// The gesture gate stays here, because this file is the one that knows
+// whether the reader has touched anything yet. The context itself is the
+// application's, not Pi's: see audio.js.
 function ac() {
   if (!_userGestured) return null
-  if (!_ac) try { _ac = new (window.AudioContext||window.webkitAudioContext)() } catch { return null }
-  if (_ac?.state==="suspended") { _ac.resume().catch(()=>{}) }
-  if (!_ac || _ac.state !== "running") return null
-  return _ac
+  return runningAudioCtx()
 }
 function tone(f,d,du,v,tp="sine") {
   const c=ac(); if(!c) return
@@ -390,6 +788,8 @@ export function piSound(mood) {
   if(mood==="thinking") { tone(330,0,.08,.07);tone(380,.2,.08,.07) }
   if(mood==="challenge"){ [0,.08,.16].forEach(d=>tone(200,d,.07,.10,"sawtooth")) }
   if(mood==="idle")     { tone(440,0,.09,.06) }
+  // Two notes rising: "have a look at this", not an announcement.
+  if(mood==="exploring"){ tone(392,0,.08,.06);tone(523,.10,.10,.07) }
 }
 
 // ── Vocal exclamations: short human-like reactions ───
@@ -423,7 +823,8 @@ export function piExclaim(mood) {
   if (mood === "celebrate") exclaim([400, 550, 700], [0.09, 0.10, 0.22], [0.15, 0.17, 0.20]) // "Yes-Ha!"
   if (mood === "wrong")     exclaim([340, 300], [0.13, 0.17], [0.09, 0.08])               // "Hm."
   if (mood === "challenge") exclaim([230, 260], [0.10, 0.14], [0.12, 0.13])               // "Hmf."
-  if (mood === "thinking")  exclaim([300, 320], [0.18, 0.20], [0.07, 0.06])               // "Hmm..."
+  if (mood === "thinking")  exclaim([300, 320], [0.18, 0.20], [0.07, 0.06])               // "Hmm…"
+  if (mood === "exploring") exclaim([300, 390], [0.09, 0.13], [0.10, 0.12])               // "Oh?"
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -445,215 +846,409 @@ export function piExclaim(mood) {
 // See getPersonalizedLine below for the layer that reacts to a reader's
 // actual numbers rather than to the current event.
 // ─────────────────────────────────────────────────────────────────────────────
+// ── WHAT PI SAYS, EVERYWHERE ─────────────────────────────────────────────────
+// These pools were written in a different voice from the character: an
+// American-casual cheerleader. "Nailed it. No notes." "Okay, five straight.
+// You're cooking." "Real talk: most people quit around here." "Not gonna
+// lie, that’s good." Flattery, hype, and a register that belongs to no
+// other sentence in this application.
+//
+// Pi is a coach, which is not a cheerleader. He stands beside you and
+// watches you work, he has seen everybody make the same mistakes, and so
+// nothing you do surprises him and nothing you do disappoints him. The
+// rewrite holds to five rules:
+//
+//   SHORT. These are spoken aloud beside a question. Eight words beat
+//     twenty, and a two-word line next to a longer one keeps the rhythm
+//     from flattening.
+//   NEVER FLATTER. "That is it" and "you are clever" are not the same
+//     sentence. He says the first and never the second, because praise for
+//     a right answer teaches nothing and wears out in a week.
+//   SAY WHY, NOT WELL DONE. Where there is a reason, the reason is the
+//     line.
+//   DRY AND WARM. Understated. No exclamations, no "okay", "alright" or
+//     "gonna", because nothing else in this app talks that way.
+//   HONEST ABOUT A MISS. Curious, never consoling. A wrong answer is
+//     information and he treats it as information.
+//   POINT AT THE MATHEMATICS, NOT AT THE READER. Added in the voice pass,
+//     and it outranks the other five: a line about how well somebody is
+//     doing is spent the moment it is read, and a line about the subject
+//     is still worth something tomorrow. See VOICE.md.
+// THE VOICE, REWRITTEN. See VOICE.md at the root of the project.
+//
+// What was here was dry, quick and funny, and it was cold. Every line
+// reacted to the READER: correct, quickly, not guessing, careful, right
+// reason. A pool of eighteen ways of grading somebody is eighteen lines
+// that leave nothing behind, because a compliment dies on contact and the
+// subject is still there tomorrow. Simone, and he is right: if the words
+// are not loaded with passion they will never pass any on, and a teacher
+// without it leaves you exactly where you were standing.
+//
+// So each line now points at the mathematics rather than at the person.
+// The deadpan stays, because passion is not volume and an enthusiasm with
+// nothing under it is worse than coldness: it can be heard. What changes
+// is what Pi chooses to point at, and the fact that he keeps finding
+// things worth pointing at.
+//
+// These pools fire ANYWHERE in the app, so no line may claim anything
+// about the question it landed on. A line may wonder, name something
+// general and true, or ask. The sentence that knows what actually
+// happened is the per-question note, and it is the only thing allowed to
+// diagnose.
+// FIVE OF THE BREAKS WERE FACTS THE HOME ALREADY TELLS. This pool fires
+// inside a chapter and inside practice; WONDER, PI_HOOKS, GREET_CURIOS,
+// QUIPS and AFTERTHOUGHTS fire on the home. Measured across all of them, the
+// deck of cards appeared four times, the paper fold three, zero arriving
+// late three, Euclid's proof three, a wave as a point on a circle three. A
+// reader who spends an afternoon here meets the whole repertoire twice. Each
+// fact now has one home: the chaptered pools keep the ones that belong to a
+// chapter, the home keeps the ones a reader meets before opening anything,
+// and this pool holds what belongs to no chapter at all.
 export const MESSAGES = {
   welcome: [
-    "Hey, look who's back.",
-    "Okay. You're here. Let's actually do something with that.",
-    "Twice this week already. I noticed.",
-    "Alright, let's pick up exactly where you left it.",
-    "Nobody made you come back. That's the part that actually matters.",
-    "Let's go make today count for something.",
-    "Didn't expect you back this soon. Good surprise.",
-    "No warm-up speech today. Let's just go.",
-    "Was literally just thinking about that last problem you nailed. Perfect timing.",
-    "You again. I like that about you, honestly.",
-    "Okay, let's go, let's go. I've been sitting here.",
-    "Round two. Let's see what actually sticks today.",
-    "There you are. I was starting to wonder.",
-    "Let's make this one count more than yesterday did.",
-    "Alright, partner. Where were we.",
-    "Back on your own, no reminder, no streak-panic. That's the good kind of back.",
+    "There you are. I was halfway through something and it can wait.",
+    "Right. Where were we.",
+    "Back. Whatever you forgot since last time, you did not forget how to think.",
+    "You came back without being asked. That is the part that counts.",
+    "Twice this week. I keep count, it is one of my few hobbies.",
+    "Good. Sit down, there is something in here I want you to see.",
+    "Sooner than I expected. No complaints.",
+    "No speech today. Straight in, there is a good one waiting.",
+    "I have been thinking about that last question you got. The timing of it.",
+    "You again. I like that about you.",
+    "Let us pick it up where you dropped it. It kept.",
+    "Round two. The version of you that stopped yesterday would find today easier than it expects.",
+    "Right, partner.",
+    "No streak panic, no reminder, you just came. That is the good kind.",
+    "Come in. All of this has been sitting here perfectly still, waiting for somebody to look at it.",
   ],
-  // Baseline correct and wrong reactions, used when there is no streak or
-  // lives context to react to yet. Sentence length swings deliberately: a
-  // two-word punch next to a full sentence with a joke in it, so no two
-  // answers in a row land with the same rhythm even when the pool repeats.
+  // Baseline reactions, used where there is no streak or lives context to
+  // react to. Sentence length swings on purpose: a two-word answer next to
+  // a full one, so no two in a row land with the same rhythm. What none of
+  // them does any more is award marks.
   correct: [
-    "Yes. That's exactly it.",
-    "Oh, nice. Didn't even hesitate on that one.",
-    "That's it.",
-    "Clean.",
-    "Okay, I'll admit it: I like watching you do that.",
-    "Right on the money. Every time now, it feels like.",
-    "Correct, and faster than I expected, if we're being honest.",
-    "Got it. Onward, no need to dwell.",
-    "See, you knew that. You just needed two seconds of trusting yourself.",
-    "Exactly right. And now it's actually yours, not a guess that landed.",
-    "Yes! Read the why below anyway, worth it even when you already had it.",
-    "That's the move I'd have made too.",
-    "Look at you, just casually doing that.",
-    "Nailed it. No notes.",
-    "Yeah. That's right. Same energy for the next one.",
-    "Good instinct. Trust that voice more often, it's usually right.",
-    "There it is.",
-    "Exactly that. Nothing to add.",
+    "Yes. And it was the reading that did it rather than the arithmetic. It usually is.",
+    "Right, and for the right reason, which is the rarer of the two.",
+    "Clean. Not a wasted step in it.",
+    "There it is. That is a tool now and not a fact. You can carry it out of here.",
+    "Yes. Read the why anyway. The answer is the small half.",
+    "Got it, with one idea rather than three. That is what understanding looks like from the outside.",
+    "Right. You checked something before you answered. I saw that.",
+    "Yes. That one has caught better people than either of us.",
+    "Correct. The next one is the same idea wearing a hat.",
+    "Good. The careful answer rather than the fast one, and careful turns into fast by itself.",
+    "Yes. Somebody worked for years so that step could feel ordinary to you just now.",
+    "Right. Look at how little you actually had to know to get there.",
+    "That is the move I would have made.",
+    "Yes, and you did not take the bait.",
+    "Correct. Keep how you did it, not only what you got.",
+    "There. The thing you just used works the same way in every chapter after this one.",
+    "Right. Most of what you did without thinking there took somebody a lifetime to find.",
+    "Correct. Nothing to add, which from me is the whole speech.",
   ],
   wrong: [
-    "Not quite, but close. Take a look below.",
-    "Hmm, no. Worth a second look though.",
-    "Nope, but I get exactly why you went there.",
-    "Not this one. Here's what's actually happening:",
-    "Close. Not it, but close.",
-    "Common one to trip on. You're in good company here.",
-    "No, not quite. Give it a read, it'll click.",
-    "Missed it. Happens to almost everyone right at this step.",
-    "Not it, but you're thinking along the right lines. Genuinely.",
-    "Here's the one piece that's missing. It's small.",
-    "Wrong, but an instructive kind of wrong. Keep reading.",
-    "Not quite there yet. Let's see what actually happened.",
-    "Nope. But that's a very reasonable place to guess from.",
-    "Not this time. Doesn't mean much: read the why and move.",
-    "That's the trap almost everyone falls into on this exact question.",
+    "No, and this is the useful kind of no. The reason is a line below.",
+    "Not that one. I can see exactly where it came from, and in a second so will you.",
+    "Missed, and nearly everybody misses it here. There is a reason it is built that way.",
+    "Not quite. One step turned somewhere, and the explanation says which one.",
+    "No. You were reasoning rather than guessing, and reasoning is the part worth repairing.",
+    "Wrong, and usefully wrong. Those are the ones that change something.",
+    "Not this time. The idea underneath is one line long.",
+    "No. In fairness to you, the trap on that one is beautifully built.",
+    "Not it. Something small went sideways, and small is good news.",
+    "No. Look at what the answer you picked actually claims, out loud if you can.",
+    "Missed. Nothing to feel about, something to read.",
+    "No. Most people arrive at exactly that the first time, including the ones who end up good at this.",
+    "Wrong, and you can see the shape of it. Keep reading.",
+    "No. A wrong answer with a reason under it is worth more than a right one without.",
+    "Not that one. Somewhere in there is a rule you are applying beautifully to the wrong thing.",
   ],
-  // Fired instead of `correct` when the answer extends a real streak. It
-  // reacts to the streak itself, using data the app already tracks, rather
-  // than handing back another random generic line.
+  // Fired instead of `correct` when the answer extends a real streak, off
+  // data the app already tracks. The joke is that he keeps insisting he is
+  // not impressed, and at eight he gives up insisting.
   correctStreak3: [
-    "Three in a row now. Finding a rhythm.",
-    "Three straight. Something just clicked, didn't it.",
-    "Three for three. Keep that going.",
-    "Three in a row. Not an accident anymore.",
+    "Three. A rhythm, possibly.",
+    "Three in a row. Not an accident any more.",
+    "Three straight. Something has clicked, and it stays clicked.",
+    "Three. I am watching, and I am saying nothing.",
   ],
   correctStreak5: [
-    "Five straight. Not even pausing to think now.",
-    "Five in a row. This is what it looks like when it actually sticks.",
-    "Five for five. Not gonna lie, that's good.",
-    "Okay, five straight. You're cooking.",
-    "Five. In. A row. I'm not even going to pretend I'm not impressed.",
+    "Five. You are not even pausing.",
+    "Five in a row. This is what it looks like when it stops being effort.",
+    "Five straight. I am not going to make a fuss.",
+    "Five. Still not making a fuss.",
+    "Five for five. Fine. I noticed.",
   ],
   correctStreak8: [
-    "Eight in a row. That's not luck, that's mastery.",
-    "Eight straight. You could teach this one at this point.",
-    "Eight for eight. Genuinely impressive.",
-    "Eight in a row. I've got nothing left to add: you've clearly got this.",
-    "Okay, dropping the coach act for a second: eight straight is a lot.",
+    "Eight. That is not luck any more.",
+    "Eight in a row. You could take this apart for somebody else now, which is the real test.",
+    "Eight straight. I give up, I am making a fuss.",
+    "Eight. I have nothing to add, which is my highest compliment.",
+    "Eight. Somebody has been doing the reps.",
   ],
-  // Fired instead of `wrong` on the last life: still honest and never
-  // scolding, but it acknowledges the stakes without adding pressure.
+  // Fired instead of `wrong` on the last life: honest, never scolding, and
+  // it acknowledges the stakes without adding any.
   wrongLastLife: [
-    "Last life. No rush: read the explanation before the next one.",
-    "Down to your last one. Take the extra breath.",
-    "One life left. Slow down for this next one, it's worth it.",
-    "Last shot this round. Make it count, but don't tense up over it.",
-    "Last one standing. You've got everything you need, just slow down.",
+    "Last life. No rush, and no rush is not a kindness here, it is the method.",
+    "Down to one. Take the extra breath.",
+    "One left. Slow down for this one, it is worth the time.",
+    "Last of them. Make it count, and do not tense up about it.",
+    "One standing. You already have everything this one needs.",
   ],
+  // A beat between two questions. Twelve ways of saying "carry on" is
+  // twelve lines that say nothing: the reader is already carrying on, the
+  // next question is already on screen, and being told to do the thing you
+  // are doing is the emptiest sentence a companion can produce. Each line
+  // here pays for its place with one observation about the shape of the
+  // practice instead.
   between: [
-    "Go on.",
-    "Next one.",
-    "Keep going.",
-    "Nice pace.",
-    "Onward.",
-    "Still good.",
-    "Let's keep this up.",
-    "Alright, next.",
-    "You're on a roll here.",
-    "Don't stop now.",
-    "That's the rhythm. Hold it.",
+    "The next one is not harder. It is the same idea from a worse angle, which is how you find out you own it.",
+    "Keep going while it is still easy. That is when the habit forms, not later.",
+    "On you go. The ones you get quickly are worth as much as the ones you fight.",
+    "Straight on. Stopping to admire a right answer is how you forget the next one.",
+    "Again. Repetition is doing something here even when it does not feel like it.",
+    "Carry on. Nothing in this set is a trick, which means nothing in it is safe either.",
   ],
+  // Pi during a silence. "No rush" five times over is five lines of
+  // nothing, so each of these carries a reason to take the time rather
+  // than merely permission to.
   idle: [
-    "Take your time, I'm not going anywhere.",
-    "No rush. Think it through.",
-    "Still here, whenever you're ready.",
-    "Take a second. It's worth getting right.",
-    "I'll wait. This one deserves a moment.",
-    "No clock on this one.",
-    "Go at your pace.",
-    "Sit with it a bit. That's fine, honestly.",
-    "Take your time, I've genuinely got nowhere else to be.",
+    "Take your time. Everybody who ever got anywhere with this sat exactly where you are, not knowing, for longer than they expected.",
+    "No clock on this one, and there never will be. Speed is a side effect of understanding, never a route to it.",
+    "Still here. Sitting with a question you cannot do yet is most of the work.",
+    "Worth getting right rather than fast. Fast turns up on its own afterwards.",
+    "Think it through. The answer you reason your way to is the one still standing next week.",
+    "Sit with it. The uncomfortable part, where you can nearly see it, is the part that teaches.",
   ],
   reading: [
-    "Read that one twice: there's more in it than it looks.",
-    "Take the whole thing in before you move.",
-    "Something's tucked in there. Find it.",
-    "Slow down on this one, it's worth it.",
-    "Don't skim. Every word here is doing something.",
+    "Read that twice. Half of what you need is already written down, which nobody believes until they check.",
+    "Read to the end before you decide what kind of question it is.",
+    "Something is tucked in there. Find it.",
+    "Read it as if somebody chose every word, because somebody did.",
+    "Do not skim. Every word in there is doing a job.",
     "The setup is half the problem. Read it like it matters.",
   ],
+  // THE POOL THE READER HEARS MOST. piPresence("exploring") is armed 142
+  // times across the twenty-two chapters, against 16 for reading and 6 for
+  // thinking aloud, so these seven lines carry more of Pi's ambient voice
+  // than anything else in this file. Two of them used to be a third one
+  // said again: the edges line and "the interesting part is always at the
+  // extremes" are the same sentence, and "play with it before you settle"
+  // asked for something without saying why. Seven lines, seven reasons to
+  // put a hand on the thing.
   exploring: [
-    "Go on, mess with it. You can't actually break anything here.",
-    "Push it further, see what happens at the edges.",
-    "Try something you think is wrong. See what happens anyway.",
-    "Move things around. That's how this really sinks in.",
-    "The interesting part is always at the extremes.",
-    "Play with it a bit before you settle on an answer.",
-    "Go on, poke it. That's what it's there for.",
+    "Go on, move it about. There is nothing here you can break.",
+    "Push it to the edges. The edges are where a rule tells you what it actually says.",
+    "Try something you are sure is wrong. Watch what happens anyway.",
+    "Drag it around. Seeing a thing move is worth three paragraphs about it.",
+    "Move it and watch what refuses to change. That is usually the part worth knowing.",
+    "Nobody ever understood one of these by looking at it.",
+    "Go on, poke it. That is what it is for.",
   ],
   thinking_aloud: [
-    "What do you actually know for sure here? Start there.",
-    "What's the smallest step you could take right now?",
-    "Break it down. Don't try to solve the whole thing at once.",
-    "If you had to guess, what would you say? That guess knows something.",
-    "One piece at a time.",
-    "What's true no matter what? Start from that.",
+    "What do you know for certain here. Start there.",
+    "What is the smallest step you could take right now.",
+    "Break it up. Nobody does all of it at once, they only look like they do.",
+    "If you had to guess, what would you say. That guess knows something.",
+    "You are allowed to not know yet. That is what this part is for.",
+    "What is true no matter what. Start from that.",
   ],
+  // THE NAME IS WRONG AND THE LINES BELIEVED IT. This pool has exactly one
+  // caller, PracticeSession's completion screen at 70% or better, so it is
+  // what Pi says at the end of a GOOD RUN of sixteen questions. Three of its
+  // nine lines were congratulating the reader on finishing a CHAPTER:
+  // "Chapter closed", "the next chapter leans on this one", "not every
+  // chapter is". Score 80% on your first run in a chapter you have not read
+  // a word of and that is what you were told, which is not true and the
+  // reader knows it is not true. A hundred per cent goes to `celebrate`
+  // instead, so every line here can assume there were misses.
   levelUp: [
-    "Done, and it actually stuck. I can tell.",
-    "Chapter closed. That's genuinely in you now.",
-    "You got through it. Come back tomorrow, this stuff compounds.",
-    "That took real focus. I noticed.",
-    "Nice. There's more waiting, and you're ready for it.",
-    "Complete. The next chapter's going to feel easier because of this one.",
-    "That's a wrap on this one. Proud of that, honestly.",
-    "Finished, and not just finished: understood.",
-    "Okay, that's a real one. Not every chapter is, but that one was.",
+    "Done, and it stuck. I can tell the difference.",
+    "A good run, and the ones you missed are the ones worth reading twice.",
+    "Through it. Come back tomorrow, this sort of thing compounds.",
+    "That took real attention. I noticed.",
+    "Good. There is more waiting and you are ready for it.",
+    "Strong. The next run deals a different sixteen out of the same bank, so none of that was memory.",
+    "That is a wrap. Worth being quietly pleased about.",
+    "Finished, and not only finished. Understood.",
+    "That was a real run. Most of it held, and what did not is a short list.",
   ],
   challenge: [
-    "This one's hard. What do you actually know for certain?",
-    "This is where most people bail. You're not most people.",
-    "Tough one, but you've already got everything you need.",
-    "Don't rush this. Smallest true step first.",
-    "This is the kind that sticks once you get it. Worth the fight.",
-    "Slow down. One true thing at a time.",
-    "Harder than the last one, sure. You've handled harder.",
-    "Alright, this is the real test. Let's see it.",
-    "This is exactly the kind of problem that makes the easy ones feel easy later.",
+    "This one is hard. What are you certain of. Start from that.",
+    "This is where most people stop. You are not obliged to.",
+    "Tough, and you already have everything it needs.",
+    "Do not rush. Smallest true step first.",
+    "This is the kind that stays once you have it.",
+    "Hard ones are not bigger. They are the same size with the signpost taken down.",
+    "Harder than the last. You have handled harder.",
+    "Right. This is the real one.",
+    "This is the problem that makes the easy ones feel easy later.",
   ],
   thinking: [
-    "What do you know for sure? Start there.",
-    "Slow down. What's the first thing you can actually pin down?",
-    "Step by step. Don't jump ahead.",
-    "What's the smallest true thing you can say right now?",
+    "The hard part is rarely the step you cannot do. It is the one you have not written down yet.",
+    "Slow down. What is the first thing you can pin down.",
+    "Step by step. Nothing here needs a leap.",
+    "Nothing in here is waiting for you to be clever.",
   ],
   celebrate: [
-    "All of them. Exactly what I wanted to see.",
-    "Perfect run, and that wasn't luck, that was skill.",
-    "Every single one. Genuinely impressive.",
-    "That's mastery. Not just done: actually mastered.",
-    "Clean sweep. You earned that one.",
-    "That's the level I was hoping to see from you.",
-    "Okay, I'm not even going to play it cool: that was great.",
+    "All of them. That is what I wanted to see.",
+    "A clean run, and that was not luck.",
+    "Every one.",
+    "Not just finished. Held.",
+    "Clean sweep. You earned that.",
+    "That is the level I was hoping for.",
+    "I am not going to play it down. That was good.",
   ],
-  // The off-script pool. The coach steps out of the reaction-to-a-question
-  // frame for a line and just talks: an aside, a confession, a moment where
-  // the persona visibly slips. Never fired on a wrong answer or on a hard
-  // problem, see the BREAK_ELIGIBLE allowlist below. The odds are low
-  // enough that it stays a surprise instead of becoming its own tic.
+  // The off-script pool, and the one place the old voice was already warm,
+  // which is why it is the model for everything above. Pi stops reacting
+  // and simply talks: something he finds good, offered for no reason. A
+  // fact costs the reader nothing to be told and is worth having; being
+  // graded again is not. Every one of these is checked.
   breaks: [
-    "Okay, off script for a second: you're actually getting good at this.",
-    "Between us? Didn't expect you to get that one.",
-    "I'm supposed to just say \"nice job\" here. Forget the script: that was sharp.",
-    "Small confession: I was rooting for you on that one.",
-    "Not gonna lie, I've said \"nice job\" about six times today. This one earned it.",
-    "Dropping the coach voice for a second: that was good.",
-    "I'll just say it: you're better at this than you think you are.",
-    "Let the record show: that one wasn't even close for you.",
-    "Real talk: most people quit around here. You didn't.",
-    "Off the clock for a second: that's a genuinely good habit you just showed.",
-    "I don't say this every day, but that was actually fun to watch.",
-    "I'm not supposed to play favorites. That was a favorite kind of correct anyway.",
-    "Quick aside: you've gotten noticeably faster at these. Have you noticed?",
-    "Honestly? When you started this chapter I wasn't sure you'd stick with it.",
-    "Forget the script for one second: I like this version of you, the one that keeps going.",
+    "Between us, I did not expect you to get that one.",
+    "Off the clock for a second: that was a good habit and not a good guess. The difference shows up three chapters later.",
+    "Quick aside. A solid ball can be cut into five pieces and the five put back together as two balls the same size as the first. The pieces come out so ragged that volume stops meaning anything for them, which is the whole price of the trick.",
+    "Unrelated, but one straight cut can halve a sandwich, the ham and both slices of bread at once, however the three are thrown on the plate. There is always such a cut and the proof does not tell you where it is.",
+    "While we are here: a treatment can beat another in every group of patients it was tried on and lose to it across all the groups at once. Nobody disputes the arithmetic, only what you are allowed to conclude from it.",
+    "Something I keep coming back to: the Pythagorean theorem has hundreds of separate proofs, and one of them was worked out by a sitting member of the United States Congress, five years before he became president.",
+    "Off script. Measure a coastline with a shorter ruler and you get a longer coastline, and it keeps happening the shorter you go. The question how long is it has no answer waiting at the end.",
+    "A thing I like: two drums can be built in different shapes and ring with exactly the same set of tones. You cannot always hear the shape of a thing, and it took decades to find out.",
+    "Aside. Almost every number is irrational, and almost every number you have ever written down is not. Both of those are true at once.",
+    "While you are here: a shape can have a finite volume and an infinite surface. You could fill it with paint and never finish painting it.",
+    "Not a hint, just a fact. The shortest route between two cities on a globe looks bent on every flat map ever drawn, and it is the map that is wrong.",
+    "Off script for a second. Nobody has ever found an odd perfect number and nobody has shown there is none. That has been open for two thousand years.",
+    "Something nobody arranged: heat spreading through a metal bar and a drop of ink spreading through water are the same equation, written once.",
+    "Aside. There are more ways to order twenty books on a shelf than there have been seconds since the universe began.",
+    "While we are here: the circle is not the only shape of constant width. There are curves that roll a plank perfectly level and are not round at all.",
   ],
+}
+
+// ── The chapter's own wonder ───────────────────────────────────────
+// The generic breaks pool above talks about mathematics in general. These
+// talk about the subject the reader is standing in right now, so a session
+// on logarithms gets Napier and a session on cycloids gets Bernoulli's
+// challenge rather than a fact about shuffling cards. Two per chapter: one
+// piece of history or consequence, one thing that is simply good. Pi is not
+// teaching here and not grading, he is leaning over and saying look at this.
+// Every claim is checked, and none of them repeats the generic pool.
+export const CHAPTER_BREAKS = {
+  1: [
+    "Quick aside. Throw anything at all where there is no air and the path is a parabola exactly, not nearly. The air is the only reason your experience says otherwise.",
+    "A thing I like about this chapter: a satellite dish and a thrown ball have nothing to do with each other, and they are the same curve. Nobody arranged that.",
+  ],
+  2: [
+    "Aside. Every speed limit, every dose on a label and every load rating in a lift is an inequality somebody solved and then printed as a single number.",
+    "While we are here: the whole of linear programming, which routes aircraft and fills shipping containers, is inequalities and nothing else.",
+  ],
+  3: [
+    "Not a hint, just a fact. You can tell whether a system has an answer before you go looking for one, which is unusual: most of mathematics makes you find out the hard way.",
+    "Something worth having: the oldest surviving method for solving a system by elimination sits in a Chinese text about two thousand years old, and it is the one you just used.",
+  ],
+  4: [
+    "Something nobody arranged: nudge a coefficient out in the far decimal places and the roots can move visibly. Coefficients and roots hold the same information, and one of the two is much more fragile.",
+    "Aside. A scratched disc still plays. The music was written down as the values of a polynomial at many more points than the polynomial needs, so the ones that survive still name it exactly.",
+  ],
+  5: [
+    "Quick aside. The word function is about three hundred and fifty years old, and mathematicians spent decades arguing over whether a curve drawn freehand counted as one.",
+    "While you are here: Euler wrote f(x) for the first time in 1734, and the notation turned out to be so useful it outlived every argument about what a function actually is.",
+  ],
+  6: [
+    "Between us, Ramanujan filled notebooks with results and almost never with proofs, and a century later people are still working out why the results are right.",
+    "A thing that should unsettle you slightly: add infinitely many numbers and you can still land somewhere finite. Half, then a quarter, then an eighth, for ever, and you arrive at one.",
+  ],
+  7: [
+    "Off script. Calculus worked for about a hundred and fifty years before anybody could say precisely what a limit was. The results came first and the foundations came to catch up.",
+    "Something worth knowing: a limit never asks what happens at the point. It only reads the neighbours, which is why a hole in the graph costs it nothing.",
+  ],
+  8: [
+    "Something nobody arranged: your calculator does not look sine up in a table anywhere. It adds a handful of terms until the error falls off the bottom of the screen.",
+    "Something worth having: the Greeks built these ratios to predict eclipses, and the same six of them now carry your voice down a phone line.",
+  ],
+  9: [
+    "Quick aside. Descartes published all of this in 1637 as an appendix to a book about how to think clearly, almost as an afterthought.",
+    "A thing I like: every shape a computer has ever drawn is numbers in a table. There is no other way for a machine to hold a shape at all.",
+  ],
+  10: [
+    "Off script for a second. Napier spent twenty years building tables so that nobody would ever have to do a long multiplication again, and for three centuries nobody did.",
+    "Something I keep coming back to: there are around ten to the eightieth atoms in the observable universe, and the logarithm of that number is eighty. Everything there is, written in two digits.",
+  ],
+  11: [
+    "Not a hint, just a fact. A Rubik’s cube has about forty-three quintillion positions, and every one of them is at most twenty moves from solved. It took decades to prove that twenty was enough.",
+    "Something that cannot fail: take any six people at all, and either three of them all know each other or three of them are complete strangers. There is no arrangement that escapes it.",
+  ],
+  12: [
+    "While you are here: twenty-three people are enough for a shared birthday because you are not counting people, you are counting pairs, and twenty-three of them make two hundred and fifty-three pairs.",
+    "A thing I keep coming back to: every symbol in this chapter exists because somebody was badly surprised by chance and refused to let it go at that.",
+  ],
+  13: [
+    "Aside. What kept it alive was that it cancelled. It would turn up halfway through a calculation about perfectly ordinary numbers, go away again before the end, and leave an answer that was right.",
+    "A thing I like: Gauss argued for calling them lateral numbers rather than imaginary, and thought the bad name had held the subject back by a century. He was probably right.",
+  ],
+  14: [
+    "Between us, Euclid gets through twenty-eight propositions before he uses the fifth assumption, and those twenty-eight hold in every geometry there is, flat or curved. It reads like a man avoiding something.",
+    "Something worth having: Euclid never measured anything. Not one length, not one angle, in the whole of the Elements.",
+  ],
+  15: [
+    "While we are here: the primes thin out for ever and never run out. However far along the number line you walk, there is always another one ahead of you.",
+    "Something nobody arranged: people worked on primes for two thousand years with no use in mind at all, and now every card payment you make leans on them.",
+  ],
+  16: [
+    "Off script. Divide seventy-two by the rate and you have the doubling time. That rule is older than calculus and still close enough to argue with a banker.",
+    "A thing worth having: compound interest was called usury and banned outright for most of European history. The argument was that charging for time was charging for something God owns.",
+  ],
+  17: [
+    "Quick aside. Bernoulli asked in 1696 for the fastest slope to slide down, as a public challenge to the best minds in Europe. The answer is not the straight line.",
+    "Something I like: a Spirograph draws hypotrochoids, and the gear teeth are there for one reason only, to hold the two rotations in a fixed ratio so the curve closes.",
+  ],
+  18: [
+    "Off script for a second. Hamilton spent years trying to multiply triples of numbers and could not, then realised one morning on a bridge in Dublin that it works in four. He carved the rule into the stonework.",
+    "While you are here: every bit of shading on every surface in every game you have played is a dot product somebody wrote down once.",
+  ],
+  19: [
+    "Between us, the four colour theorem was settled in 1976 by a computer checking almost two thousand cases, and mathematicians argued for years about whether that counted as a proof at all.",
+    "A thing I like: this is the only subject where a thing can actually be finished. Everywhere else you gather evidence and wait.",
+  ],
+  20: [
+    "Not a hint, just a fact. The International Mathematical Olympiad began in 1959 with seven countries, all of them in Eastern Europe. It now runs past a hundred, on the same six problems in every language.",
+    "Something worth having: the move is never to compute harder. It is to find the thing that cannot change, whatever you do to the rest.",
+  ],
+  21: [
+    "Aside. Newton wrote a derivative as a dot over the letter and Leibniz wrote dy/dx. The quarrel went one way and the notation went the other: every line in this chapter is written Leibniz’s way.",
+    "Something I keep coming back to: Fermat was finding maxima by setting a difference to zero decades before Newton or Leibniz, and never quite managed to say what he was doing.",
+  ],
+  22: [
+    "Off script. Archimedes was doing this nearly two thousand years before anybody had the notation, and he got the volume of a sphere out of it.",
+    "A thing I like: the integral sign is a long letter S, for summa. Leibniz drew it that way one afternoon in 1675 and nobody has changed it since.",
+  ],
+}
+
+// Set by whatever surface is running, so a break can come from the chapter
+// the reader is actually in. Null means the generic pool, which is correct
+// for mixed practice and for anywhere outside a chapter.
+let _chapterForBreaks = null
+export function setCoachChapter(n) {
+  _chapterForBreaks = CHAPTER_BREAKS[n] ? n : null
 }
 
 // Pools eligible for the occasional "off-script" substitution, kept to
 // unambiguously positive or neutral moments on purpose. The wrong,
 // wrongLastLife, challenge and thinking pools are excluded: a fourth-wall
 // joke lands as mockery when someone has just missed a question.
+// AN ASIDE IS NOT A VERDICT, AND IT WAS BEING USED AS ONE.
+//
+// Every one of these pools is a REACTION to an answer: correct, celebrate,
+// and the three streaks. Fifteen percent of the time the aside pool took
+// their place, so about one right answer in seven came back with the badge
+// reading RIGHT, in green, over a sentence about the number of ways to
+// shuffle a deck of cards. The reader did something and was answered with
+// a fact about something else, under a tick.
+//
+// The asides belong in the GAPS, which is the only place a remark offered
+// for no reason reads as company rather than as a non sequitur: between two
+// questions, during a silence, on arriving, on closing a chapter. A verdict
+// is now always a verdict.
 const BREAK_ELIGIBLE = new Set([
-  "correct", "between", "celebrate", "levelUp", "welcome", "idle",
-  "correctStreak3", "correctStreak5", "correctStreak8",
+  "between", "levelUp", "welcome", "idle",
 ])
 const BREAK_CHANCE = 0.15 // often enough to feel alive, rare enough to land
 
@@ -675,13 +1270,14 @@ export function getPersonalizedLine(stats) {
   const { completed = 0, rankName, rankPct, nextRankName } = stats
   const lines = []
   if (completed >= 1) {
-    lines.push(`${completed} chapter${completed === 1 ? "" : "s"} down. You're actually building something here.`)
+    lines.push(`${completed} chapter${completed === 1 ? "" : "s"} finished. That is a thing `
+      + `that exists now, whatever happens next.`)
   }
   if (nextRankName && typeof rankPct === "number") {
-    lines.push(`${rankPct}% of the way to ${nextRankName} now. Getting close.`)
+    lines.push(`${rankPct}% of the way to ${nextRankName}. Close enough that today could do it.`)
   }
   if (rankName) {
-    lines.push(`Still ${rankName}, but only until today's session says otherwise.`)
+    lines.push(`Still ${rankName}, and that is a statement about yesterday.`)
   }
   if (!lines.length) return null
   return lines[Math.floor(Math.random() * lines.length)]
@@ -701,17 +1297,35 @@ export function getPersonalizedLine(stats) {
 // voice, and every press after it pulls from a pool worth hearing twice.
 // Half of that pool is a genuine piece of mathematics, because this is a
 // maths app and "interesting" should mean interesting, not flattering.
+// ONE FACT EACH, AND NOT ONE PIECE OF ADVICE ABOUT THINKING.
+// This list had a line in it about the hard part never being the
+// calculation, which is the kind of sentence that sounds wise and hands a
+// reader nothing: it is true of everything, so it is about nothing. See the
+// note on WONDER in Home.jsx. Every line here now carries something
+// checkable, which is the only kind of remark that survives being said to
+// somebody who did not ask for it.
 const GREET_CURIOS = [
-  "Good to see you. One I like: shuffle a deck properly and that order has almost certainly never existed before, in anyone's hands, ever.",
-  "Back again. Quick one before we start: fold a sheet of paper 42 times and it reaches the moon. That is just doubling, patiently.",
-  "Hello again. Something that still gets me: pick 23 people at random and two of them probably share a birthday. Only 23.",
-  "You made it back. A thing worth knowing: zero arrived thousands of years after addition did. People counted for a very long time without it.",
-  "Right, where were we. Between us, the hard part of mathematics is almost never the calculation. It is working out what is actually being asked.",
+  // AND NOT ONE OF THEM MAY BE A FACT THE HOME ALREADY TELLS. Counted across
+  // the five pools that speak on this screen, WONDER and PI_HOOKS in
+  // Home.jsx and GREET_CURIOS, QUIPS and AFTERTHOUGHTS here and in
+  // PiArrival.jsx: eighty five lines, and nine of this pool's ten repeated
+  // one of the others. The deck of cards was told four separate ways, the
+  // paper fold twice, the birthday problem twice, zero arriving late twice,
+  // the word algebra twice, a wave as a point on a circle twice. A character
+  // whose whole effect is that you cannot guess what he will say next was
+  // saying the same six things in rotation, and the greeting is where it
+  // showed worst, because the greeting is the one a reader presses on
+  // purpose. These nine are facts that appear nowhere else in the project,
+  // and every one is checkable.
+  "One I like: drop a needle on a floor of evenly spaced boards and count how often it lands across a line. The answer has pi in it, and there is no circle anywhere in the room.",
+  "Hello again. Something that still gets me: a clock’s hands cross twenty-two times a day, not twenty-four. The crossing you expect in the eleven o’clock hour never arrives, because the hands meet at twelve instead.",
+  "You made it back. A thing worth knowing: Euler was handed a puzzle about seven bridges in one town, threw away the map, kept which bank joins which, and that throwing away is where graph theory starts.",
+  "Right, where were we. One I like: lay a rope round the equator, add a single metre to it, and the whole rope lifts about sixteen centimetres off the ground. Do it round a football and it lifts the same sixteen.",
   "Welcome back. A confession: I have been staring at the same parabola all morning and I still think it is a good one.",
-  "Good, you're here. Fun fact I keep in my pocket: there are more ways to order a deck of cards than there are atoms in this galaxy.",
-  "Back for more. Here is one: every wave you have ever seen, sound, light, all of it, is a point going round a circle. That is the whole of trigonometry.",
-  "Hello. Small thing I enjoy: the word algebra comes from a book title about restoring what is missing from both sides. That is still exactly what we do.",
-  "You're back. One to chew on: there are infinitely many primes, and Euclid proved it in about four lines, 2300 years ago.",
+  "Good, you are here. One I keep in my pocket: in real tables of real numbers the leading digit is a 1 about thirty times in a hundred, not eleven. Auditors use that to catch people who invent figures.",
+  "Back for more. Here is one: there are two people in London with exactly the same number of hairs on their heads, and you can prove it without going outside or counting anything.",
+  "Hello. Small thing I enjoy: the Greeks found a length that no fraction can write down, the diagonal of a square they had drawn themselves, and it broke something they believed about number.",
+  "You are back. One to chew on: the thirteenth of the month falls on a Friday more often than on any other day. The calendar repeats every four hundred years and the count comes out uneven.",
 ]
 export function getGreeting(stats = {}) {
   const { firstMeeting, completed = 0, visited = 0, streak = 0,
@@ -720,8 +1334,8 @@ export function getGreeting(stats = {}) {
   // Once ever: Pi actually introduces himself.
   if (firstMeeting) {
     return visited === 0 && completed === 0
-      ? "I'm Pi. I sit next to you inside every chapter: I ask, you answer, and I tell you what your answer just showed about the idea. Open any chapter and you will see how it goes."
-      : "Properly this time: I'm Pi. I ride along inside every chapter, asking the awkward question right after you think you have understood something. Good to finally say hello."
+      ? "I’m Pi. I sit next to you inside every chapter: I ask, you answer, and I tell you what your answer just showed about the idea. Open any chapter and you will see how it goes."
+      : "Properly this time: I’m Pi. I ride along inside every chapter, asking the awkward question right after you think you have understood something. Good to finally say hello."
   }
 
   // Every time after that: something worth hearing. Personal callbacks are
@@ -743,20 +1357,68 @@ export function getGreeting(stats = {}) {
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
+// ONE LINE OF MEMORY WAS NOT ENOUGH, AND A PLAYED SESSION IS WHAT SHOWED IT.
+// This used to hold the single most recent line ACROSS ALL POOLS. A practice
+// run alternates pools by the only thing that matters, whether the answer was
+// right, so the line drawn before any `wrong` is almost never the previous
+// `wrong` line and the guard had nothing to compare against. Driven through
+// chapter 1 in a browser, answering to miss: "You were reasoning rather than
+// guessing" came back on the second wrong answer of the run, and "Somebody
+// worked for years" two correct answers after itself. Sixteen questions is
+// long enough for a reader to notice, and the pools are 15 and 18 lines, so
+// the repetition was the draw and not a shortage of writing.
+// The memory is per pool now, and it is long enough that a line cannot return
+// until most of the others have been spent, while the draw stays random over
+// whatever is still free. Simulated over 20,000 runs of eight draws: a repeat
+// inside one session went from 83.5% to 0 on `wrong` and from 76.1% to 0 on
+// `correct`. A pool of five cannot avoid one over eight draws, and does not
+// need to: what it avoids now is a short gap. Same pools, same words, same
+// single-line shortcut; only the index changes.
 let _lastMsg = null
+const _recent = new Map()
+
+// HOW LONG THE MEMORY IS. Half the pool for a pool with room for it, and
+// everything but two for a small one: five lines remembered two apart still
+// came back on the fourth draw, and the five-line tag pools in
+// CoachMessage.jsx are drawn from once per answer. Two choices always stay
+// free, so this stays a random draw and never becomes a fixed cycle.
+function keepFor(n) { return Math.max(1, n <= 6 ? n - 2 : Math.floor(n / 2)) }
+
+// The same draw, for any pool outside this file. CoachMessage's two tag
+// pools use it, so the skill clause beside a verdict obeys the rule the
+// verdict itself obeys.
+export function pickFresh(pool, key) {
+  if (!Array.isArray(pool) || pool.length === 0) return null
+  if (pool.length === 1) return pool[0]
+  const keep = Math.min(pool.length - 1, keepFor(pool.length))
+  const seen = _recent.get(key) || []
+  const fresh = pool.filter(m => !seen.includes(m))
+  const from = fresh.length ? fresh : pool
+  const msg = from[Math.floor(Math.random() * from.length)]
+  _recent.set(key, [...seen, msg].slice(-keep))
+  return msg
+}
+
 export function getMsg(type) {
   // Occasionally hand the mic to the off-script pool instead of the
   // expected one. See MESSAGES.breaks above for why and when.
   const useBreak = BREAK_ELIGIBLE.has(type) && MESSAGES.breaks?.length && Math.random() < BREAK_CHANCE
-  const p = useBreak ? MESSAGES.breaks : (MESSAGES[type] || MESSAGES.idle)
-  if (p.length === 1) return p[0]
-  let idx, attempts = 0
-  do {
-    idx = Math.floor(Math.random() * p.length)
-    attempts++
-  } while (p[idx] === _lastMsg && attempts < 8)
-  _lastMsg = p[idx]
-  return p[idx]
+  // When a break fires inside a chapter, it is usually that chapter's own
+  // wonder rather than a general one. Not always: the general pool keeps
+  // the voice from narrowing to a single subject over a long session.
+  const local = useBreak && _chapterForBreaks ? CHAPTER_BREAKS[_chapterForBreaks] : null
+  const p = useBreak
+    ? (local && Math.random() < 0.6 ? local : MESSAGES.breaks)
+    : (MESSAGES[type] || MESSAGES.idle)
+  if (p.length === 1) { _lastMsg = p[0]; return p[0] }
+  // Keyed on the pool that was actually drawn from, so a chapter's own
+  // break lines and the general ones keep separate memories.
+  const key = useBreak
+    ? (p === MESSAGES.breaks ? "breaks" : `breaks:${_chapterForBreaks}`)
+    : (MESSAGES[type] ? type : "idle")
+  const msg = pickFresh(p, key)
+  _lastMsg = msg
+  return msg
 }
 
 // ── PRESENCE SYSTEM ──────────────────────────────────────────────────────────
@@ -778,133 +1440,316 @@ export function clearPresence() {
 }
 
 // Returns a cleanup function. coachFn = (msg) => void
+//
+// AN AMBIENT LINE NEVER TALKS OVER AN ANSWER.
+//
+// These are the quiet asides Pi makes while the reader is reading. The lines
+// that MATTER are the other channel: the verdict on an answer, the reaction
+// to a move. Reported from the app: a reader was being told "Exactly, you
+// did not need the formula" when the corner figure slid in and cut the
+// sentence off halfway with a throwaway remark.
+//
+// The timer is armed long before anything is speaking, so checking at
+// schedule time proves nothing. It is checked at FIRE time, and if a line is
+// still being spoken the aside waits for the floor rather than taking it.
+// Waiting, not queueing: it re-arms once, and if the floor is still busy the
+// aside is dropped, because a remark about what is on screen is worth
+// nothing a paragraph later.
 export function schedulePresence(context, coachFn, delay = 3500) {
   clearPresence()
   const pool = context && MESSAGES[context] ? context : "reading"
-  _presenceTimer = setTimeout(() => {
-    coachFn(getMsg(pool))
+  let waited = 0
+  const fire = () => {
     _presenceTimer = null
-  }, delay)
+    if (isSpeaking()) {
+      if (waited >= 3) return          // the floor stayed busy; let it go
+      waited += 1
+      _presenceTimer = setTimeout(fire, 1200)
+      return
+    }
+    coachFn(getMsg(pool))
+  }
+  _presenceTimer = setTimeout(fire, delay)
   return clearPresence
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WHERE THE POINTER IS
+// ─────────────────────────────────────────────────────────────────────────────
+// One listener for the whole page, not one per Pi. Up to forty Coach
+// instances stay mounted at once, because every visited slide keeps its DOM,
+// and forty pointermove listeners each measuring their own box every frame is
+// a scroll stutter nobody would connect to a drawing. The tracker fires at
+// most every sixtieth of a second, and a subscriber whose own node is not on
+// screen drops out before it measures anything.
+let _ptrSubs = new Set(), _ptrBound = false, _ptrLast = 0
+function _ptrMove(e) {
+  const now = performance.now()
+  if (now - _ptrLast < 60) return
+  _ptrLast = now
+  _ptrSubs.forEach(fn => { try { fn(e.clientX, e.clientY) } catch {} })
+}
+function subscribePointer(fn) {
+  if (typeof window === "undefined") return () => {}
+  _ptrSubs.add(fn)
+  if (!_ptrBound) { window.addEventListener("pointermove", _ptrMove, { passive: true }); _ptrBound = true }
+  return () => { _ptrSubs.delete(fn) }
+}
+
+// Somebody who has asked their operating system to stop animations has asked
+// this drawing too. Pi keeps his expressions, which carry meaning, and loses
+// the loops, which are decoration.
+function useCalmMotion() {
+  const [calm, setCalm] = useState(false)
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const on = () => setCalm(!!mq.matches)
+    on()
+    mq.addEventListener ? mq.addEventListener("change", on) : mq.addListener(on)
+    return () => { mq.removeEventListener ? mq.removeEventListener("change", on) : mq.removeListener(on) }
+  }, [])
+  return calm
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FACE: Duolingo-level expressiveness, all features low on the head
 // ─────────────────────────────────────────────────────────────────────────────
-function Face({ mood, blinking, mouthLevel=0 }) {
-  const INK="#1A0800"
+function Face({ mood, blinking, mouthLevel=0, quietFx=false, look=0, gaze=null }) {
+  // Two colours, both warm. Pure near-black on a golden face is what made
+  // this read as a printed mask rather than as a face: the features were
+  // harder than anything else in the drawing and the eye went straight to
+  // them. Dark brown sits in the same family as the body.
+  const INK  = "#2A1403"
+  const BROW = "#4A2A0C"
 
-  // Thick bezier eyebrows
-  const BL={
-    idle:      "M 28 48 Q 44 42 58 46",
-    correct:   "M 28 44 Q 43 36 58 42",
-    wrong:     "M 26 46 Q 42 52 58 62",
-    thinking:  "M 30 59 Q 44 52 58 56",
-    celebrate: "M 26 38 Q 42 28 58 36",
-    challenge: "M 30 64 Q 43 52 58 58",
-  }
-  const BR={
-    idle:      "M 62 46 Q 76 42 92 48",
-    correct:   "M 62 42 Q 77 36 92 44",
-    wrong:     "M 62 62 Q 78 52 94 46",
-    thinking:  "M 62 54 Q 76 50 90 59",
-    celebrate: "M 62 36 Q 78 28 94 38",
-    challenge: "M 62 58 Q 77 52 90 64",
-  }
+  // LAYOUT, measured against the head (a circle from y=8 to y=120 with the
+  // cap band ending at y=43):
+  //   eyebrows, when they are there .... y 45 to 56
+  //   eyes, centre ..................... y 73, radius 15
+  //   mouth ............................ y 92 to 108
+  //   chin ............................. y 120
+  //
+  // The eyes moved apart, from 32 pixels between centres to 40. Set close
+  // together on a head this round they bunched in the middle and the face
+  // read as pinched. Wide eyes on a round head is most of what makes a
+  // drawn character look friendly rather than suspicious.
+  const EX = 40, EX2 = 80, EY = 69
 
-  // Mouths
-  const ML={
-    idle:      "M 38 87 Q 60 96 82 87",
-    correct:   "M 38 90 Q 60 112 82 90",
-    wrong:     "M 40 96 Q 60 106 80 96",
-    thinking:  "M 48 96 Q 60 99 72 96",
-    celebrate: "M 30 84 Q 60 116 90 84",
-    challenge: "M 43 97 Q 60 92 77 97",
+  // THE EYEBROWS ARE NOT ALWAYS THERE.
+  //
+  // They were, and at six pixels of near-black, twenty-four long, sitting
+  // three pixels above the eyes, the pair ran together into one bar across
+  // the face. Resting, Pi looked like he was about to tell you off.
+  //
+  // A face at rest does not need eyebrows drawn at all: two big eyes and a
+  // smile are a whole expression, and the ones in the moods below then
+  // arrive as an event rather than as furniture. So idle has none, and
+  // every other mood fades its pair in. They are also thinner, shorter, and
+  // brown rather than black.
+  const BROWS = {
+    idle:      { l: "M 28 52.5 Q 40 49.5 52 51.5", r: "M 68 51.5 Q 80 49.5 92 52.5", o: 0 },
+    // Both arched, high and surprised-pleased.
+    correct:   { l: "M 28 52.5 Q 40 47 52 50.5",   r: "M 68 50.5 Q 80 47 92 52.5",   o: 0.8 },
+    celebrate: { l: "M 28 53 Q 40 46.5 52 50", r: "M 68 50 Q 80 46.5 92 53", o: 0.8 },
+    // One up, one level: the face of somebody who has just heard something
+    // interesting rather than something annoying. Pi is never cross at a
+    // wrong answer.
+    // THREE OF THESE WENT TOO FAR, AND THEY ARE THE THREE BELOW.
+    // An expression is a small departure from a resting face. Past a
+    // certain travel it stops reading as a feeling and starts reading as a
+    // grimace, and a grimace on a companion is unpleasant to sit with. The
+    // arches here are two to three units shallower than they were and the
+    // asymmetries are narrower, which keeps the meaning and loses the
+    // face-pulling.
+    //
+    // One up, one level: somebody who has just heard something interesting
+    // rather than something annoying. Pi is never cross at a wrong answer.
+    wrong:     { l: "M 28 52 Q 40 48.5 52 50.5",   r: "M 68 53.5 Q 80 53 92 54.2",   o: 0.85 },
+    // The other way round, and lower: pondering.
+    thinking:  { l: "M 28 55 Q 40 54 52 54.5",     r: "M 68 52.5 Q 80 50 92 51.5",   o: 0.85 },
+    // Angled in and down, but only just. At six and a half units of drop
+    // across the pair this was a hard V and read as angry, and Pi is never
+    // angry. Determined is the whole of it, and determined is three units.
+    challenge: { l: "M 28 50.5 Q 40 52 52 53.5",   r: "M 68 53.5 Q 80 52 92 50.5",   o: 0.88 },
   }
+  const bw = BROWS[mood] || BROWS.idle
 
-  const eT = mood==="celebrate"?"happy":mood==="wrong"?"x":mood==="thinking"?"half":"normal"
+  // Eye openness, and where the pupils are pointed. A pupil that moves is
+  // most of the difference between a drawing of a face and somebody
+  // looking at you: away and up while he thinks, straight at you the rest
+  // of the time.
+  // A PUPIL IS NOT ONE SIZE. It opens when somebody is pleased or surprised
+  // and closes when they are concentrating, and on a face built out of two
+  // big eyes that single number carries as much of the mood as the brows do.
+  // `pr` is the fraction of the eye the pupil fills.
+  // Two of these were squeezed too hard as well. Thinking at nine was a
+  // squint rather than a thought, and challenge at twelve with the pupils
+  // dropped and shrunk was a glare. Both come back up: a character whose
+  // eyes stay large stays likeable, and the mood is carried by where the
+  // pupils point, not by how far the eyes close.
+  const EYES = {
+    idle:      { ry: 15,   px: 0,   py: 0,    pr: 0.70 },
+    correct:   { ry: 15,   px: 0,   py: -0.5, pr: 0.75 },
+    wrong:     { ry: 14.5, px: 1.2, py: -0.8, pr: 0.70 },
+    thinking:  { ry: 11.5, px: -2,  py: -1.1, pr: 0.74 },
+    celebrate: { ry: 15,   px: 0,   py: 0,    pr: 0.76 },
+    challenge: { ry: 13.5, px: 0,   py: 0.5,  pr: 0.69 },
+    // Wide, pupils down and large: he is looking at the thing on the page
+    // below him rather than at the reader. The opposite of `thinking`,
+    // which looks away and up.
+    exploring: { ry: 16.5, px: 0,   py: 1.4,  pr: 0.78 },
+  }
+  const base = EYES[mood] || EYES.idle
+  // `look` turns the eyes without turning the head: -1 is his left, which
+  // on the home page is where the speech bubble is. A character who talks
+  // while staring straight past the words he is saying is a sprite with a
+  // caption attached; one who glances at them is somebody speaking.
+  // Three things aim the eyes, and they add up. The mood points them (away
+  // and up while he thinks). `look` turns them toward whatever he is saying,
+  // which on the home page is the bubble on his left. The pointer does the
+  // rest: a character whose eyes follow your cursor is the cheapest and the
+  // largest difference between a sprite and somebody in the room with you.
+  const gx = gaze ? gaze.x : 0, gy = gaze ? gaze.y : 0
+  const ey = { ...base, px: base.px + look * 4.5 + gx * 4, py: base.py + gy * 3 }
+  const closed = mood === "celebrate"
+
+  // Mouths as points, so a mouth OPENS while it speaks instead of being
+  // swapped for a generic arc. Every one of them is wider and deeper than
+  // it was: at 16 pixels across and almost flat, the resting mouth was a
+  // dash, and a dash under two big eyes is not a smile.
+  const ML = {
+    idle:      { x1:44, y1:91,  cx:60, cy:105, x2:76, y2:91  },
+    correct:   { x1:38, y1:90,  cx:60, cy:115, x2:82, y2:90  },
+    celebrate: { x1:34, y1:88,  cx:60, cy:120, x2:86, y2:88  },
+    // Slightly off level, which is what a real face does when it is not
+    // sure about something.
+    wrong:     { x1:45, y1:100, cx:60, cy:104, x2:75, y2:91  },
+    thinking:  { x1:50, y1:98,  cx:60, cy:101, x2:70, y2:97  },
+    // Level and set, not turned down. At cy 94 against lips at 99 this was
+    // a frown, and with the old brows on top of it the whole face read as
+    // displeased with the reader.
+    // Level and set was still a flat line, and a flat line under lowered
+    // brows is a man about to say something unpleasant. Eight units of
+    // smile against the resting fourteen: set, not sour.
+    challenge: { x1:45, y1:95,  cx:60, cy:103, x2:75, y2:95  },
+    // A small lopsided half-smile. Interest, not delight: the corner that
+    // lifts is the one nearer the thing he is pointing at.
+    exploring: { x1:46, y1:93,  cx:60, cy:104, x2:74, y2:88  },
+  }
+  const m = ML[mood] || ML.idle
+  // A MOUTH THAT STRETCHES, NOT A MOUTH THAT OPENS.
+  //
+  // Three attempts got here. A deeper curve was tried first and read as the
+  // smile growing. Then two lips with the dark of the mouth between them,
+  // which is what a drawn character does when it talks, and which on this
+  // face read as a hole cut out of it: the interior was the same near-black
+  // as the outline, so every syllable punched a black shape through the
+  // middle of him. Softening the colour and halving the travel helped and
+  // still left a cavity opening and closing eleven times a second in the
+  // corner of the screen.
+  //
+  // So there is no cavity at all. While he speaks the mouth LINE stretches
+  // downward and thickens slightly, and that is the whole effect. It says
+  // "he is talking" at a glance, it cannot be frightening because nothing
+  // dark ever appears inside the face, and it leaves the sentence he is
+  // saying as the thing the eye goes to. Nobody has ever watched a coach to
+  // study his lips.
+  // How far it stretches. Measured against the resting mouth: at 5.4 the
+  // curve moved about one unit and nothing read as speech at all, so the
+  // travel is back near where it started. It can be, now that the dip is
+  // the whole effect: what made the old version unpleasant was the cavity,
+  // not the distance. The two wide smiles get less, because a mouth already
+  // drawn at its widest does not need another eight units of it.
+  const stretch = mouthLevel < 0.05 ? 0
+    : mouthLevel * (mood === "correct" || mood === "celebrate" ? 7 : 11)
+  const mouth = `M ${m.x1} ${m.y1} Q ${m.cx} ${m.cy + stretch} ${m.x2} ${m.y2}`
+  // The line gains a little weight as it stretches, the way a stroke does
+  // when a mouth rounds, so the movement is not only vertical.
+  const mouthW = 6 + stretch * 0.16
+
+  const blush = mood === "correct" || mood === "celebrate"
+
+  const Eye = ({ cx }) => (
+    <g>
+      <motion.ellipse cx={cx} cy={EY} rx={15} fill="white"
+        initial={{ ry: 15 }} animate={{ ry: ey.ry }}
+        transition={{ type: "tween", duration: 0.2, ease: [0.22, 1, 0.36, 1] }}/>
+      {blinking
+        ? <ellipse cx={cx} cy={EY} rx={15} ry={2.6} fill={INK}/>
+        : <g>
+            <motion.g animate={{ x: ey.px, y: ey.py }}
+              transition={{ type: "spring", stiffness: 260, damping: 22 }}>
+              <circle cx={cx} cy={EY + 0.5} r={Math.min(10.5, (ey.ry - 0.5) * ((ey.pr ?? 0.7) / 0.7))} fill={INK}/>
+              <circle cx={cx - 3.6} cy={EY - 4} r={Math.min(4.4, ey.ry * 0.42)}
+                fill="white" opacity={.95}/>
+              <circle cx={cx + 3.4} cy={EY + 4.2} r={Math.min(2, ey.ry * 0.17)}
+                fill="white" opacity={.45}/>
+            </motion.g>
+          </g>}
+    </g>
+  )
 
   return (
     <g>
-      {/* Cheeks */}
-      <motion.ellipse cx={24} cy={82} fill="#FF6644"
-        initial={{ rx:8, ry:5, opacity:0.18 }}
-        animate={{ rx:(!mood||mood==="correct"||mood==="celebrate")?15:8, ry:(!mood||mood==="correct"||mood==="celebrate")?10:5, opacity:mood==="correct"||mood==="celebrate"?.6:.18 }}
-        transition={{type:"spring",stiffness:180}}/>
-      <motion.ellipse cx={96} cy={82} fill="#FF6644"
-        initial={{ rx:8, ry:5, opacity:0.18 }}
-        animate={{ rx:(!mood||mood==="correct"||mood==="celebrate")?15:8, ry:(!mood||mood==="correct"||mood==="celebrate")?10:5, opacity:mood==="correct"||mood==="celebrate"?.6:.18 }}
-        transition={{type:"spring",stiffness:180}}/>
+      {/* Cheeks, tucked under the eyes rather than out by the ears. They
+          were at the very edge of the head, where they read as two loose
+          orange marks instead of as a face going pink. */}
+      <motion.ellipse cx={30} cy={82} fill="#FF7A4A"
+        initial={{ rx: 8, ry: 5, opacity: 0.2 }}
+        animate={{ rx: blush ? 14 : 8.5, ry: blush ? 9 : 5.5, opacity: blush ? .55 : .2 }}
+        transition={{ type: "tween", duration: 0.28, ease: "easeOut" }}/>
+      <motion.ellipse cx={90} cy={82} fill="#FF7A4A"
+        initial={{ rx: 8, ry: 5, opacity: 0.2 }}
+        animate={{ rx: blush ? 14 : 8.5, ry: blush ? 9 : 5.5, opacity: blush ? .55 : .2 }}
+        transition={{ type: "tween", duration: 0.28, ease: "easeOut" }}/>
 
-      {/* Eyebrows: extra thick, very expressive */}
-      <motion.path initial={{d:BL.idle}} animate={{d:BL[mood??'idle']||BL.idle}} transition={{type:"spring",stiffness:340,damping:16}}
-        stroke={INK} strokeWidth={7} fill="none" strokeLinecap="round"/>
-      <motion.path initial={{d:BR.idle}} animate={{d:BR[mood??'idle']||BR.idle}} transition={{type:"spring",stiffness:340,damping:16}}
-        stroke={INK} strokeWidth={7} fill="none" strokeLinecap="round"/>
+      {/* Eyebrows. Every path is "M _ _ Q _ _ _ _", the same three points in
+          the same order, so framer-motion interpolates between two moods
+          instead of snapping, and the opacity fades them in and out with
+          the shape. */}
+      <motion.path initial={{ d: BROWS.idle.l, opacity: 0 }}
+        animate={{ d: bw.l, opacity: bw.o }}
+        transition={{ type: "spring", stiffness: 300, damping: 18 }}
+        stroke={BROW} strokeWidth={4.1} fill="none" strokeLinecap="round"/>
+      <motion.path initial={{ d: BROWS.idle.r, opacity: 0 }}
+        animate={{ d: bw.r, opacity: bw.o }}
+        transition={{ type: "spring", stiffness: 300, damping: 18 }}
+        stroke={BROW} strokeWidth={4.1} fill="none" strokeLinecap="round"/>
 
-      {/* Eyes */}
-      {eT==="happy"&&<>
-        <path d="M 32 66 Q 46 50 60 66" stroke={INK} strokeWidth={5.5} fill="none" strokeLinecap="round"/>
-        <path d="M 60 66 Q 74 50 88 66" stroke={INK} strokeWidth={5.5} fill="none" strokeLinecap="round"/>
-        <path d="M 32 66 Q 46 72 60 66" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" opacity={.3}/>
-        <path d="M 60 66 Q 74 72 88 66" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" opacity={.3}/>
+      {/* Eyes. Closed-and-happy is two arcs; everything else is the same
+          pair of eyes at a different openness, which is what lets them
+          spring between moods instead of cutting. */}
+      {closed
+        ? <>
+            <path d="M 28 74 Q 40 58 52 74" stroke={INK} strokeWidth={5.5}
+              fill="none" strokeLinecap="round"/>
+            <path d="M 68 74 Q 80 58 92 74" stroke={INK} strokeWidth={5.5}
+              fill="none" strokeLinecap="round"/>
+          </>
+        : <><Eye cx={EX}/><Eye cx={EX2}/></>}
+
+      {/* Mouth. Brown, round-capped, and a step heavier than the eyebrows,
+          because on a face this simple the mouth is the expression and the
+          brows are the adverb. */}
+      <path d={mouth} stroke={INK} strokeWidth={mouthW} strokeLinecap="round" fill="none"/>
+
+      {/* Mood fx, drawn rather than typed: an emoji inside a vector drawing
+          renders in whatever face the operating system supplies, at a size
+          and a baseline the drawing does not control, which is why the old
+          ones read as something that had come loose. */}
+      {mood === "celebrate" && !quietFx && <>
+        <motion.path d="M 108 46 l 3.2 7.4 7.8 .7 -6 5.2 1.8 7.7 -6.8-4.2 -6.8 4.2 1.8-7.7 -6-5.2 7.8-.7 z"
+          fill="#FFC53D" stroke="#C98A00" strokeWidth={1.2} strokeLinejoin="round"
+          animate={{ rotate: [0, 22, -14, 0], scale: [1, 1.25, .92, 1] }}
+          style={{ transformBox: "fill-box", transformOrigin: "center" }}
+          transition={{ repeat: Infinity, duration: .95, ease: "easeInOut" }}/>
+        <motion.path d="M 8 54 l 2.2 5 5.3 .5 -4 3.6 1.2 5.2 -4.7-2.9 -4.7 2.9 1.2-5.2 -4-3.6 5.3-.5 z"
+          fill="#FFD76A" stroke="#C98A00" strokeWidth={1} strokeLinejoin="round"
+          animate={{ rotate: [0, -26, 16, 0], y: [0, -5, 0] }}
+          style={{ transformBox: "fill-box", transformOrigin: "center" }}
+          transition={{ repeat: Infinity, duration: 1.1, delay: .2, ease: "easeInOut" }}/>
       </>}
-      {eT==="half"&&<>
-        <ellipse cx={44} cy={66} rx={14} ry={16} fill="white"/>
-        <ellipse cx={76} cy={66} rx={14} ry={16} fill="white"/>
-        <rect x={30} y={56} width={28} height={13} rx={4} fill="#FFE098"/>
-        <rect x={62} y={56} width={28} height={13} rx={4} fill="#FFE098"/>
-        {blinking
-          ?<><ellipse cx={44} cy={67} rx={14} ry={3} fill={INK}/><ellipse cx={76} cy={67} rx={14} ry={3} fill={INK}/></>
-          :<g><circle cx={44} cy={69} r={10} fill={INK}/><circle cx={76} cy={69} r={10} fill={INK}/><circle cx={46.5} cy={65} r={4} fill="white" opacity={.95}/><circle cx={78.5} cy={65} r={4} fill="white" opacity={.95}/></g>}
-      </>}
-      {(eT==="normal"||eT==="x")&&<>
-        {/* "x" mood uses narrowed normal eyes; the eyebrows carry it */}
-        <ellipse cx={44} cy={66} rx={14} ry={!mood||mood==="idle"||mood==="challenge"?12:mood==="wrong"?10:16} fill="white"/>
-        <ellipse cx={76} cy={66} rx={14} ry={!mood||mood==="idle"||mood==="challenge"?12:mood==="wrong"?10:16} fill="white"/>
-        {blinking
-          ?<><ellipse cx={44} cy={66} rx={14} ry={3} fill={INK}/><ellipse cx={76} cy={66} rx={14} ry={3} fill={INK}/></>
-          :<g>
-            <circle cx={44} cy={67} r={10} fill={INK}/>
-            <circle cx={76} cy={67} r={10} fill={INK}/>
-            <circle cx={46.5} cy={63} r={4} fill="white" opacity={.95}/>
-            <circle cx={78.5} cy={63} r={4} fill="white" opacity={.95}/>
-            <circle cx={50} cy={71} r={1.8} fill="white" opacity={.4}/>
-            <circle cx={82} cy={71} r={1.8} fill="white" opacity={.4}/>
-          </g>}
-      </>}
-
-      {/* Nose */}
-      <ellipse cx={60} cy={80} rx={5} ry={3.5} fill={INK} opacity={.09}/>
-
-      {/* Mouth: continuous smooth open and close from mouthLevel */}
-      <path
-        d={(() => {
-          if (mouthLevel < 0.05) return ML[mood] || ML.idle
-          const baseY = mood === "wrong" ? 100 : 92
-          const openAmt = mouthLevel * (mood==="correct"||mood==="celebrate" ? 16 : 10)
-          const w = mood==="correct"||mood==="celebrate" ? 22 : 16
-          return `M ${60-w} ${baseY} Q 60 ${baseY+openAmt} ${60+w} ${baseY}`
-        })()}
-        stroke={INK} strokeWidth={5.5} strokeLinecap="round" fill="none"/>
-
-      {/* Mood fx. The "wrong" mood reads as curious rather than upset: a
-          raised eyebrow already carries "hmm, not quite" without an anger
-          symbol on top of it, so there is no fx for it here. */}
-      {mood==="celebrate"&&<>
-        <motion.text x={92} y={28} fontSize={24}
-          animate={{rotate:[0,30,-18,0],scale:[1,1.55,.88,1]}}
-          style={{transformOrigin:"89px 14px"}}
-          transition={{repeat:Infinity,duration:.58}}>⭐</motion.text>
-        <motion.text x={-12} y={36} fontSize={20}
-          animate={{rotate:[0,-22,14,0],y:[0,-6,0]}}
-          transition={{repeat:Infinity,duration:.64,delay:.2}}>✨</motion.text>
-      </>}
-      {mood==="challenge"&&<g style={{animation:"coachRain 1.1s ease-in-out infinite"}}>
-        <ellipse cx={98} cy={50} rx={6} ry={9} fill="#60AEFF"/>
-        <circle cx={98} cy={42} r={4} fill="#60AEFF"/>
-      </g>}
-      {mood==="thinking"&&<text x={92} y={34} fontSize={22} style={{animation:"coachThink2 1.6s ease-in-out infinite"}}>🤔</text>}
     </g>
   )
 }
@@ -912,7 +1757,7 @@ function Face({ mood, blinking, mouthLevel=0 }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // PI BODY: iconic, harmonious, the symbol IS the character
 // ─────────────────────────────────────────────────────────────────────────────
-function PiBody({ mood, speaking, size }) {
+function PiBody({ mood, speaking, size, quietFx=false, look=0, dark=false }) {
   // SVG ids are document-global. Several Coach instances stay mounted at
   // once, because visited slides keep their DOM, so a fixed id collides and
   // every instance but one paints with a dead url(#...) reference, leaving a
@@ -922,14 +1767,52 @@ function PiBody({ mood, speaking, size }) {
     gB:  `gB-${uid}`,  gF: `gF-${uid}`, gC: `gC-${uid}`,
     gHi: `gHi-${uid}`, sh: `sh-${uid}`, shS: `shS-${uid}`,
   }
+  const wrapRef = useRef(null)
+  const calm = useCalmMotion()
   const [blink, setBlink] = useState(false)
   const [mouthLevel, setMouthLevel] = useState(0)  // 0 to 1, continuous
+  const [gaze, setGaze] = useState({ x:0, y:0 })
 
+  // BLINKING, WITH A RHYTHM. One blink every two to five seconds, and every
+  // so often two in a row, because that is what an eye does and because a
+  // perfectly regular blink is a metronome.
   useEffect(()=>{
-    let on=true
-    function go(){if(!on)return;setBlink(true);setTimeout(()=>setBlink(false),110);setTimeout(go,1800+Math.random()*2600)}
-    const t=setTimeout(go,1200); return()=>{on=false;clearTimeout(t)}
-  },[])
+    if (calm) { setBlink(false); return }
+    let on = true, timers = []
+    const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t }
+    function once(then) {
+      if (!on) return
+      setBlink(true)
+      later(() => { setBlink(false); then && then() }, 108)
+    }
+    function go() {
+      if (!on) return
+      const double = Math.random() < 0.22
+      once(double ? () => later(() => once(), 150) : null)
+      later(go, 2000 + Math.random() * 3200 + (double ? 400 : 0))
+    }
+    later(go, 1200)
+    return () => { on = false; timers.forEach(clearTimeout) }
+  },[calm])
+
+  // THE EYES FOLLOW THE POINTER. Clamped to a small range, eased by the
+  // spring inside Face, and off for a reader who asked for calm. An instance
+  // on a slide that is mounted but hidden has no offsetParent and never does
+  // the arithmetic.
+  useEffect(()=>{
+    if (calm) return
+    return subscribePointer((px, py) => {
+      const el = wrapRef.current
+      if (!el || el.getClientRects().length === 0) return
+      const r = el.getBoundingClientRect()
+      if (!r.width) return
+      const cx = r.left + r.width * 0.5
+      const cy = r.top + r.height * 0.32      // where his eyes are in the box
+      const nx = Math.max(-1, Math.min(1, (px - cx) / Math.max(260, r.width * 5)))
+      const ny = Math.max(-1, Math.min(1, (py - cy) / Math.max(220, r.height * 1.6)))
+      setGaze(g => (Math.abs(g.x-nx) < 0.02 && Math.abs(g.y-ny) < 0.02) ? g : { x:nx, y:ny })
+    })
+  },[calm])
 
   useEffect(()=>{
     if(!speaking){ setMouthLevel(0); return }
@@ -938,49 +1821,105 @@ function PiBody({ mood, speaking, size }) {
     function animate(now){
       if(!on)return
       const t = (now-start)/1000
-      // Smooth organic wave: two sine waves combined for natural variation
-      const wave = Math.abs(Math.sin(t*8)) * 0.6 + Math.abs(Math.sin(t*13+1)) * 0.4
-      setMouthLevel(wave)
+      // Smooth organic wave: two sines combined, so the movement varies
+      // instead of ticking.
+      //
+      // SLOWER AND SMALLER THAN IT WAS. At 8 and 13 hertz with the full
+      // amplitude this was a flap, and a flapping mouth is the only thing
+      // on the screen the eye can look at. Nobody is watching a coach to
+      // study his lips: the movement only has to say "he is talking", and
+      // it says that better at five and nine hertz with three quarters of
+      // the travel. It is still there, it just stops competing with the
+      // sentence it is supposed to be delivering.
+      const wave = Math.abs(Math.sin(t*5.2)) * 0.6 + Math.abs(Math.sin(t*8.7+1)) * 0.4
+      setMouthLevel(wave * 0.72)
       raf = requestAnimationFrame(animate)
     }
     raf = requestAnimationFrame(animate)
     return()=>{on=false; cancelAnimationFrame(raf); setMouthLevel(0)}
   },[speaking])
 
+  // ── HOW HE MOVES ──────────────────────────────────────────────────────
+  // Three things were missing, and they are the three that make a drawing
+  // look alive rather than nudged from outside.
+  //
+  //   ANTICIPATION. Nothing jumps straight up. A body dips first, and the
+  //     dip is what tells the eye that a jump is coming.
+  //   SQUASH AND STRETCH. Going up he is taller and narrower, landing he is
+  //     shorter and wider, and the volume stays roughly constant. Without it
+  //     a hop is a sprite being translated upward.
+  //   OVERSHOOT AND SETTLE. He comes down past his resting height and
+  //     returns to it instead of stopping dead on the ground.
+  //
+  // `times` puts each keyframe on its own beat, so the rise is slow, the
+  // landing is fast and the settle is slow again. Nothing about the drawing
+  // changes: these are the same six moods, moving properly.
   const BODY={
-    idle:      {y:[0,-2,0,1,0],  r:0,            s:1,                  tr:{repeat:Infinity,duration:3.5,ease:"easeInOut"}},
-    correct:   {y:[0,-16,4,-11,0],r:[0,6,-4,1,0], s:[1,1.06,.97,1.03,1],tr:{duration:.50,repeat:2}},
-    wrong:     {x:[0,-10,10,-7,4,0],r:[0,-6,6,-4,0],s:1,               tr:{duration:.44}},
-    thinking:  {y:[0,-2,0],      r:[-1.2,1.2,-1.2],s:1,                tr:{repeat:Infinity,duration:2.2}},
-    celebrate: {y:[0,-20,5,-14,0],r:[0,8,-8,4,0], s:[1,1.08,.94,1.05,1],tr:{duration:.42,repeat:7}},
-    challenge: {y:[0,-3,0],      r:[-2.5,2.5,-2.5],s:1,                tr:{repeat:Infinity,duration:.86}},
+    idle:      {y:[0,-2.4,0,1.1,0], sx:[1,.996,1,1.004,1], sy:[1,1.008,1,.995,1], r:0,
+                tr:{repeat:Infinity,duration:4.2,ease:"easeInOut"}},
+    correct:   {y:[0,4,-20,-3,-8,0], sx:[1,1.08,.93,1.06,.98,1], sy:[1,.92,1.08,.94,1.02,1],
+                r:[0,0,5,-3,1,0],
+                tr:{duration:.82,times:[0,.13,.42,.6,.78,1],ease:"easeOut"}},
+    wrong:     {x:[0,-9,8,-6,4,-2,0], r:[0,-5,5,-3,2,-1,0], sx:1, sy:1,
+                tr:{duration:.66,ease:"easeOut"}},
+    thinking:  {y:[0,-1.6,0], r:[-1.4,1.4,-1.4], sx:1, sy:1,
+                tr:{repeat:Infinity,duration:3.4,ease:"easeInOut"}},
+    celebrate: {y:[0,5,-26,-4,-17,-1,-9,0],
+                sx:[1,1.1,.9,1.09,.93,1.06,.97,1], sy:[1,.9,1.1,.92,1.07,.95,1.02,1],
+                r:[0,0,7,-5,5,-3,1,0],
+                tr:{duration:1.45,repeat:3,times:[0,.08,.3,.46,.62,.76,.9,1],ease:"easeOut"}},
+    challenge: {y:[0,-3,0], r:[-2,2,-2], sx:1, sy:1,
+                tr:{repeat:Infinity,duration:1.5,ease:"easeInOut"}},
   }
+  // The head turns on the neck, a beat behind the body, and it also turns a
+  // little toward whatever he is looking at. It used to swing ten degrees in
+  // four hundred milliseconds, which is a twitch rather than a character.
   const HEAD={
-    idle:      {r:[0,0,0],          tr:{repeat:Infinity,duration:5}},
-    correct:   {r:[0,8,-6,0],       tr:{duration:.50,repeat:2}},
-    wrong:     {r:[0,-6,6,-4,0],    tr:{duration:.44}},
-    thinking:  {r:[-8,0,-8],        tr:{repeat:Infinity,duration:2.6}},
-    celebrate: {r:[0,10,-10,0],     tr:{duration:.42,repeat:7}},
-    challenge: {r:[-4,4,-4],        tr:{repeat:Infinity,duration:.86}},
+    idle:      {r:[0,-1.4,0,1.4,0], tr:{repeat:Infinity,duration:7.5,ease:"easeInOut"}},
+    correct:   {r:[0,-2,5,-3,1,0],  tr:{duration:.82,times:[0,.13,.42,.6,.78,1],ease:"easeOut"}},
+    wrong:     {r:[0,-5,5,-3,2,0],  tr:{duration:.66,ease:"easeOut"}},
+    thinking:  {r:[-6,-1,-6],       tr:{repeat:Infinity,duration:3.6,ease:"easeInOut"}},
+    celebrate: {r:[0,-2,6,-5,4,-2,0], tr:{duration:1.45,repeat:3,ease:"easeOut"}},
+    challenge: {r:[-3,3,-3],        tr:{repeat:Infinity,duration:1.5,ease:"easeInOut"}},
   }
 
   const bd=BODY[mood]||BODY.idle, hd=HEAD[mood]||HEAD.idle
+  // Under prefers-reduced-motion the poses hold still: the expression is the
+  // information, the bobbing is not.
+  const anim = (v, rest) => calm ? rest : v
+  const headTurn = look * 2.4 + gaze.x * 1.6
+  // A keyframe ARRAY plus a number is a STRING in javascript, and framer
+  // hands that string to the transform where the browser throws the whole
+  // declaration away: the head would simply stop turning. Every keyframe
+  // takes the turn on its own.
+  const addTurn = (r, t) => Array.isArray(r) ? r.map(v => v + t) : (r ?? 0) + t
 
   // Palette: warm orange, military green, gold
   const W="#E85C14", WD="#952800", WL="#FF8844"
+  // Leather, and it is not the same leather on both pages.
+  const SHOE = dark ? "#4B2E18" : "#2A1403"
   const SG="#1A6038", SGD="#0A3018", SGL="#2A8050"
   const SK="#FFD080", SKD="#E8A030"
   const GOLD="#D4A010", INK="#1A0800"
 
   return (
-    <svg width={size} height={size*2.2} viewBox="0 0 120 240"
+    // Pi is the one drawing in this project that carries no information at
+    // all. Every line it says is real text in the bubble beside it, the
+    // bubble names the speaker, and the mood is the same verdict the feedback
+    // under it already gives in words. Named for a screen reader it would be
+    // 215 interruptions saying "image" between a question and its answer;
+    // described, it would be 215 copies of a sentence about an orange pi with
+    // a face. Hidden is the honest reading, and it is the only figure in the
+    // app this is true of.
+    <svg ref={wrapRef} width={size} height={size*2.2} viewBox="0 0 120 240"
+         aria-hidden="true" focusable="false"
          style={{overflow:"visible",display:"block"}}>
       <defs>
         {/* Main body: electric orange, the brand color */}
         <radialGradient id={ID.gB} cx="35%" cy="25%">
-          <stop offset="0%" stopColor="#FF8040"/>
-          <stop offset="55%" stopColor="#E85C14"/>
-          <stop offset="100%" stopColor="#952800"/>
+          <stop offset="0%" stopColor="#FF9455"/>
+          <stop offset="55%" stopColor="#EC6218"/>
+          <stop offset="100%" stopColor="#B23C06"/>
         </radialGradient>
         {/* Face: warm golden */}
         <radialGradient id={ID.gF} cx="38%" cy="30%">
@@ -1020,69 +1959,120 @@ function PiBody({ mood, speaking, size }) {
       `}</style>
 </defs>
 
-      {/* Ground shadow */}
-      <ellipse cx={60} cy={234} rx={35} ry={7} fill="#1A0800" opacity={.14}/>
+      {/* HE HAD NO FEET IN THE DARK. The shoes and the shadow under them
+          were #1A0800 on a page that is #14110d, which is the same colour,
+          so the figure ended at the ankles and floated. Shadow and leather
+          both take their value from the background they sit on. */}
+      <ellipse cx={60} cy={234} rx={35} ry={7}
+               fill={dark ? "#FFC98A" : "#1A0800"} opacity={dark ? .07 : .14}/>
 
       {/* ══════════════════════════════════════════════════
           THE π BODY: simple, bold, unmistakable.
           ONE strong shape, BIG eyes, ONE signature detail.
           Minimal by design, so the silhouette carries it.
           ══════════════════════════════════════════════════ */}
-      <g style={{
-          transform: `translate(${bd.x||0}px, ${bd.y||0}px) rotate(${bd.r||0}deg) scale(${bd.s||1})`,
-          transformOrigin: "60px 140px",
-          transition: bd.tr ? `transform ${(bd.tr.duration||0.3)}s ease` : "transform 0.3s ease",
-        }}>
+      {/* Pi has never moved.
+          BODY and HEAD below hold keyframe ARRAYS, written for
+          framer-motion: y:[0,-2,0,1,0] is a bob, r:[0,6,-4,1,0] is a
+          wobble. They were being interpolated into a plain CSS transform
+          string, where an array stringifies to "0,-2,0,1,0" and produces
+          `translate(0px, 0,-2,0,1,0px)`. That is not a valid transform, so
+          the browser threw the whole declaration away: measured live, the
+          computed transform on this group is `none` in all six moods. The
+          figure has been a statue since it was drawn, with a blinking face
+          and a flapping mouth on a body that does not breathe, which is
+          exactly the thing that reads as a glitch. A motion.g animates the
+          keyframes as keyframes. */}
+      <motion.g
+        animate={{ x: anim(bd.x ?? 0, 0), y: anim(bd.y ?? 0, 0),
+                   rotate: anim(bd.r ?? 0, 0),
+                   scaleX: anim(bd.sx ?? 1, 1), scaleY: anim(bd.sy ?? 1, 1) }}
+        transition={calm ? { duration:0 } : bd.tr}
+        style={{ transformBox: "fill-box", transformOrigin: "50% 92%" }}>
+
+        {/* The pivot anchor. transform-box:fill-box measures the group's own
+            bounding box, and that box changes with the mood: the thought
+            bubbles add a corner above the head, the confetti adds some at the
+            sides, and the figure would turn and squash about a different
+            point in every mood. This invisible rectangle is the viewBox, so
+            the box is the same in all six and the pivot stays on the ground
+            under his feet. */}
+        <rect x={0} y={0} width={120} height={240} fill="none"/>
 
         {/* ── SHOES: two bold rounded blocks ─── */}
-        <ellipse cx={32} cy={228} rx={24} ry={11} fill="#1A0800" opacity={.92} filter={`url(#${ID.shS})`}/>
-        <ellipse cx={26} cy={222} rx={10} ry={5} fill="white" opacity={.18}/>
-        <ellipse cx={82} cy={228} rx={24} ry={11} fill="#1A0800" opacity={.92} filter={`url(#${ID.shS})`}/>
-        <ellipse cx={76} cy={222} rx={10} ry={5} fill="white" opacity={.18}/>
+        <ellipse cx={32} cy={228} rx={23} ry={10.5} fill={SHOE} filter={`url(#${ID.shS})`}/>
+        <ellipse cx={27} cy={222.5} rx={10} ry={4.6} fill="white" opacity={dark ? .13 : .17}/>
+        <ellipse cx={82} cy={228} rx={23} ry={10.5} fill={SHOE} filter={`url(#${ID.shS})`}/>
+        <ellipse cx={77} cy={222.5} rx={10} ry={4.6} fill="white" opacity={dark ? .13 : .17}/>
 
-        {/* ── π LEFT LEG: straight pillar ─── */}
-        <rect x={18} y={130} width={28} height={100} rx={14} fill={`url(#${ID.gB})`} filter={`url(#${ID.sh})`}/>
-        <rect x={18} y={130} width={28} height={100} rx={14} fill={`url(#${ID.gHi})`}/>
+        {/* ONE SHADOW FOR THE WHOLE GLYPH, NOT ONE PER PIECE. Each of these
+            three carried its own feDropShadow, and a shadow is cast on
+            whatever is behind it: the crossbar threw one onto both legs and
+            the legs threw one onto each other, so a dark seam ran across the
+            figure exactly where it is supposed to be continuous. Grouped,
+            the three cast a single shadow behind all of them and the
+            silhouette is whole again. Nothing is redrawn. */}
+        <g filter={`url(#${ID.sh})`}>
+          {/* ── π LEFT LEG: straight pillar ─── */}
+          <rect x={18} y={130} width={28} height={100} rx={14} fill={`url(#${ID.gB})`}/>
+          <rect x={18} y={130} width={28} height={100} rx={14} fill={`url(#${ID.gHi})`}/>
 
-        {/* ── π RIGHT LEG: the iconic curve ─── */}
-        <path d="M 102 130 L 102 178 Q 102 215 80 215 Q 62 215 62 198"
-              stroke={`url(#${ID.gB})`} strokeWidth={28} strokeLinecap="round"
-              fill="none" filter={`url(#${ID.sh})`}/>
-        {/* Highlight on curved leg */}
-        <path d="M 97 138 L 97 175 Q 97 205 80 207"
-              stroke="white" strokeWidth={6} strokeLinecap="round"
-              opacity={.18} fill="none"/>
+          {/* ── π RIGHT LEG: the iconic curve ─── */}
+          <path d="M 102 130 L 102 178 Q 102 215 80 215 Q 62 215 62 198"
+                stroke={`url(#${ID.gB})`} strokeWidth={28} strokeLinecap="round"
+                fill="none"/>
+          {/* Highlight on curved leg */}
+          <path d="M 97 138 L 97 175 Q 97 205 80 207"
+                stroke="white" strokeWidth={6} strokeLinecap="round"
+                opacity={.18} fill="none"/>
 
-        {/* ── π CROSSBAR: the iconic horizontal bar ───
-             The core of the design: thick, confident, and
-             dominating the silhouette. */}
-        <rect x={4} y={108} width={112} height={34} rx={17} fill={`url(#${ID.gB})`} filter={`url(#${ID.sh})`}/>
-        {/* Inner highlight: gives 3D roundness */}
-        <rect x={4} y={108} width={112} height={34} rx={17} fill={`url(#${ID.gHi})`}/>
-        {/* Military collar V */}
-        <path d="M 24 108 L 60 128 L 96 108"
-              stroke="#1A6038" strokeWidth={4} fill="none" strokeLinecap="round"/>
+          {/* ── π CROSSBAR: the iconic horizontal bar ─── */}
+          <rect x={4} y={108} width={112} height={34} rx={17} fill={`url(#${ID.gB})`}/>
+          {/* Inner highlight: gives 3D roundness */}
+          <rect x={4} y={108} width={112} height={34} rx={17} fill={`url(#${ID.gHi})`}/>
+        </g>
+        {/* Military collar V. Two strokes rather than one: a dark line with
+            a lighter one riding inside it reads as a folded collar, where a
+            single 4px line read as two green marks laid on the shoulders. */}
+        <path d="M 23 107 L 60 129 L 97 107"
+              stroke="#0E4526" strokeWidth={5.5} fill="none"
+              strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M 27 107.5 L 60 127 L 93 107.5"
+              stroke="#3E9566" strokeWidth={1.8} fill="none" opacity={.75}
+              strokeLinecap="round" strokeLinejoin="round"/>
 
-        {/* ── WHISTLE: THE signature element ───
-             Simple and graphic, and it names the character. */}
-        <path d="M 60 128 Q 34 138 30 154"
-              stroke="#D4A010" strokeWidth={3.5} fill="none" strokeLinecap="round"/>
-        {/* Whistle body */}
-        <rect x={16} y={151} width={24} height={12} rx={6} fill="#D4A010" filter={`url(#${ID.shS})`}/>
-        <ellipse cx={19} cy={157} rx={5} ry={3} fill="white" opacity={.28}/>
-        {/* Whistle ball */}
-        <circle cx={41} cy={157} r={10} fill="#D4A010" filter={`url(#${ID.shS})`}/>
-        <circle cx={41} cy={157} r={4.5} fill="#952800" opacity={.6}/>
-        <ellipse cx={38} cy={153} rx={3.5} ry={2.5} fill="white" opacity={.38}/>
-        {/* Challenge: puff from whistle */}
-        {mood==="challenge" && [0,1,2].map(i=>(
-          <circle key={i} cx={12-i*8} cy={148-i*7} r={3+i}
-            fill="white"
-            style={{
-              animation: `coachDot${i} 1.2s ease-in-out ${i*0.4}s infinite`,
-              opacity: 0,
-            }}/>
-        ))}
+        {/* ── WHISTLE ───
+             IT WAS LYING ACROSS THE GLYPH. The cord ran down to the left and
+             the whistle, twenty-four units of gold with a dark hole in it,
+             came to rest on top of the left leg exactly where the crossbar
+             meets it. On the body of a character whose whole silhouette is
+             one letter, that is a gold blob cutting the letter in half: at
+             the 44px the corner figure is drawn at, the π stopped being
+             legible as a π at all.
+             A π has a hole in the middle of it, under the bar and between
+             the legs, and nothing is ever drawn there. The whistle hangs in
+             it now, straight down from the collar, centred, clear of both
+             legs. The glyph is whole, the whistle is the only thing in that
+             space so it reads at any size, and a whistle hanging on a cord
+             from a collar is where a whistle actually hangs. */}
+        {/* Gold on orange is two warm colours of nearly the same value, so
+            the whistle needs a line round it or it dissolves into the leg
+            behind it. One dark contour, drawn once around the pair. */}
+        <path d="M 60 125 Q 62 139 60.5 149"
+              stroke="#5E3406" strokeWidth={4.4} fill="none" strokeLinecap="round" opacity={.55}/>
+        <path d="M 60 125 Q 62 139 60.5 149"
+              stroke="#E8B52C" strokeWidth={2.6} fill="none" strokeLinecap="round"/>
+        <g stroke="#6B3C06" strokeWidth={1.6}>
+          <rect x={45} y={148} width={24} height={13} rx={6.5} fill="#EFBE34" filter={`url(#${ID.shS})`}/>
+          <circle cx={70} cy={154.5} r={8.6} fill="#EFBE34" filter={`url(#${ID.shS})`}/>
+        </g>
+        <rect x={48.5} y={150.6} width={12} height={2.8} rx={1.4} fill="white" opacity={.42}/>
+        <circle cx={70} cy={154.5} r={3.3} fill="#6B3C06" opacity={.7}/>
+        <ellipse cx={67} cy={151} rx={2.8} ry={2} fill="white" opacity={.45}/>
+        {/* The three puffs that used to come out of it are gone. They were
+            white at half opacity on orange, which is three pale smudges on
+            the figure rather than a sound, and `challenge` already says
+            what it has to say with the face. */}
 
         {/* ── NECK ── */}
         <rect x={52} y={92} width={16} height={20} rx={8} fill="#FFD070"/>
@@ -1092,66 +2082,147 @@ function PiBody({ mood, speaking, size }) {
             Big and round, close to half the total height,
             with enormous eyes.
             ══════════════════════════════════════════ */}
-        <g style={{transform:`rotate(${hd.r||0}deg)`, transformOrigin:'60px 60px', transition:hd.tr?`transform ${hd.tr.duration||0.2}s ease`:'transform 0.2s ease'}}>
+        {/* Same fault, same fix: the head tilt was `rotate(-8,0,-8deg)`. */}
+        {/* A head turns at the NECK. Pivoted three quarters of the way
+            down its own box, which includes the cap, the crown swung much
+            further than the chin and the hat looked as though it were
+            sliding off on every celebration. */}
+        <motion.g animate={{ rotate: anim(addTurn(hd.r, headTurn), headTurn), x: gaze.x * 1.2 }}
+          transition={calm ? { type:"spring", stiffness:120, damping:18 } : hd.tr}
+          style={{ transformBox: "fill-box", transformOrigin: "50% 93%" }}>
+          {/* the head's own pivot anchor, so the mood marks do not move it */}
+          <rect x={4} y={0} width={112} height={118} fill="none"/>
 
           {/* Head base: perfectly round, generous */}
-          <circle cx={60} cy={64} r={56} fill={`url(#${ID.gF})`} filter={`url(#${ID.sh})`}
+          {/* THE HEAD SITS INSIDE THE CAP, IT IS NOT A BALL WITH A CAP ON IT.
+              Drawn as a circle of radius 56 it ran from x=4 to x=116 while
+              the band runs from 11 to 109 and the crown from 16 to 104, so
+              a crescent of face appeared outside the hat on both sides,
+              exactly at the height where the band is supposed to be holding
+              the head. The silhouette read as a cap perched on something
+              wider than itself. An ellipse the same height and six units
+              narrower on each side tucks the skull under the band: the head
+              is widest just below the band, which is where a head is widest
+              anyway, and the crown now covers the whole top of it.
+              It is 50 by 52 and not 50 by 56: at 56 the same narrowing that
+              tucked it under the band also stretched it, and a head that is
+              six units taller than it is wide reads as a long face rather
+              than as the round one this character has always had. Round
+              again, and no bigger than it was. */}
+          {/* 52 to 51. One unit rounder and no more: the width stays at 50,
+              which is what keeps the head inside the cap band (11 to 109),
+              and the chin stays clear of the collar. The two old faults were
+              a circle at r56 spilling out past the cap and a 50 by 56 oval
+              that read as stretched, and neither can come back from a change
+              to ry alone in this direction. */}
+          <ellipse cx={60} cy={60} rx={50} ry={51} fill={`url(#${ID.gF})`} filter={`url(#${ID.sh})`}
                   stroke="#C88020" strokeWidth={2}/>
           {/* Head highlight */}
-          <ellipse cx={38} cy={40} rx={22} ry={14} fill="white" opacity={.26}/>
+          <ellipse cx={40} cy={36} rx={20} ry={13} fill="white" opacity={.26}/>
 
-          {/* ══ MILITARY CAP: flat-top, tall, authoritative ═══ */}
+          {/* ══ MILITARY CAP ═══
+              The band used to end at y=51 on a head that runs from 8 to
+              120, which left 69 pixels of face for eyebrows, eyes, a nose
+              and a mouth, and the eyebrows lost. Everything here is two
+              thirds of a centimetre higher so the band ends at 43. The cap
+              is still the first thing you see; it is just no longer wearing
+              the face. */}
+          {/* THE CAP LAGS. A hat is not welded to a head: on a fast turn it
+              arrives a moment late and then catches up, and that one beat of
+              delay is most of what separates an animated character from a
+              rotated picture. The counter-rotation is a third of the head's
+              and runs a touch slower, so the two are never quite in step. */}
+          <motion.g
+            animate={{ rotate: anim(Array.isArray(hd.r) ? hd.r.map(v => -v * 0.3) : 0, 0) }}
+            transition={calm ? { duration:0 } : { ...hd.tr, duration:(hd.tr.duration || 1) * 1.18 }}
+            style={{ transformBox:"fill-box", transformOrigin:"50% 92%" }}>
           {/* Crown */}
-          <path d="M 14 38 Q 18 6 60 3 Q 102 6 106 38 Z"
+          <path d="M 16 32 Q 20 5 60 2 Q 100 5 104 32 Z"
                 fill={`url(#${ID.gC})`} filter={`url(#${ID.sh})`}/>
-          {/* Flat top surface */}
-          <ellipse cx={60} cy={7} rx={42} ry={10} fill="#0A3018"/>
-          <ellipse cx={60} cy={6} rx={38} ry={8} fill="#2E8050" opacity={.7}/>
-          <ellipse cx={60} cy={4} rx={32} ry={4} fill="white" opacity={.14}/>
+          {/* Flat top surface. Three stacked ellipses were two rings of
+              green around a white one, and at the size the corner figure is
+              drawn at that is a bullseye on his hat. Two. */}
+          <ellipse cx={60} cy={8} rx={34} ry={7.2} fill="#0A3018"/>
+          <ellipse cx={60} cy={6.8} rx={28} ry={5.2} fill="#2E8050" opacity={.6}/>
           {/* Band */}
-          <rect x={10} y={35} width={100} height={16} rx={8} fill="#0A3018"/>
+          <rect x={11} y={29} width={98} height={14} rx={7} fill="#0A3018"/>
           {/* TWO gold stripes: military rank */}
-          <rect x={12} y={37} width={96} height={5} rx={2.5} fill="#D4A010" opacity={.95}/>
-          <rect x={12} y={45} width={96} height={2.5} rx={1.25} fill="#D4A010" opacity={.65}/>
+          <rect x={13} y={31} width={94} height={4.5} rx={2.25} fill="#D4A010" opacity={.95}/>
+          <rect x={13} y={38} width={94} height={2.2} rx={1.1} fill="#D4A010" opacity={.65}/>
           {/* Band highlight */}
-          <rect x={14} y={37} width={36} height={3} rx={1.5} fill="white" opacity={.2}/>
+          <rect x={15} y={31} width={34} height={2.6} rx={1.3} fill="white" opacity={.2}/>
           {/* Cap crown shine */}
-          <ellipse cx={38} cy={18} rx={18} ry={9} fill="white" opacity={.16}/>
+          <ellipse cx={38} cy={15} rx={17} ry={8} fill="white" opacity={.16}/>
 
           {/* ══ π BADGE: dead center, the identity ═══ */}
-          <circle cx={60} cy={23} r={18} fill="#0A3018"/>
-          <circle cx={60} cy={23} r={16} fill="#1A6038" opacity={.65}/>
-          <circle cx={60} cy={23} r={18} fill="none" stroke="#D4A010" strokeWidth={3.5}/>
-          {/* Gold stars flanking */}
-          <text x={36} y={28} fontSize={10} fill="#D4A010" opacity={.95}>★</text>
-          <text x={78} y={28} fontSize={10} fill="#D4A010" opacity={.95}>★</text>
+          <circle cx={60} cy={19} r={15} fill="#0A3018"/>
+          <circle cx={60} cy={19} r={13} fill="#1A6038" opacity={.65}/>
+          <circle cx={60} cy={19} r={15} fill="none" stroke="#D4A010" strokeWidth={3}/>
+          {/* THE TWO FLANKING STARS ARE GONE. Nine units across, on a band
+              fourteen tall that already carries two gold stripes and a
+              bordered badge, they were the fifth and sixth gold things in
+              one centimetre of hat. At 110px they were decoration; at the
+              44px of the corner figure the whole band turned to gold mud
+              and the badge, which is the one mark that says who he is,
+              stopped being findable in it. Band, stripes, badge. */}
           {/* THE π: the whole identity in one glyph */}
-          <text x={60} y={31} textAnchor="middle" fontSize={23}
+          <text x={60} y={26} textAnchor="middle" fontSize={20}
                 fontFamily="Georgia,serif" fill="white" fontWeight="bold"
                 style={{filter:"drop-shadow(0 2px 3px rgba(0,0,0,.5))"}}>π</text>
-          <ellipse cx={51} cy={16} rx={6} ry={4} fill="white" opacity={.24}/>
+          <ellipse cx={51} cy={12} rx={5} ry={3.5} fill="white" opacity={.24}/>
+
+          </motion.g>
 
           {/* ══ FACE ══ */}
-          <Face mood={mood} blinking={blink} mouthLevel={speaking ? mouthLevel : 0}/>
+          <Face mood={mood} blinking={blink} mouthLevel={speaking ? mouthLevel : 0}
+            quietFx={quietFx} look={look} gaze={gaze}/>
 
-        </g>
+        </motion.g>
 
         {/* ══ MOOD EFFECTS ══ */}
-        {mood==="celebrate" && <>
-          <text x={106} y={100} fontSize={32} style={{animation:'coachTrophy 0.68s ease-in-out infinite'}}>🏆</text>
-          <text x={-22} y={120} fontSize={28} style={{animation:'coachStar 0.62s ease-in-out 0.2s infinite'}}>🌟</text>
-        </>}
-        {mood==="thinking" && <>
-          {[{cx:108,cy:56,r:5},{cx:120,cy:42,r:7.5},{cx:134,cy:26,r:12}].map((b,i)=>(
-            <circle key={i} cx={b.cx??0} cy={b.cy??0} r={b.r??4} fill='#8090A8' style={{animation:`coachBubble 1.1s ease-in-out ${(i||0)*.22}s infinite`, opacity:.5}}/>
+        {/* The trophy and the big star were emoji characters sitting at
+            x=106 and x=-22, outside the viewBox, in whatever face the
+            operating system supplies. They landed on top of the whistle on
+            one machine and half off the drawing on another. Confetti,
+            drawn, thrown from behind the figure: it belongs to the picture
+            and it scales with it. */}
+        {mood==="celebrate" && !quietFx && [
+          { x:3,   y:96,  c:"#E85C14", d:0,    rot:-24 },
+          { x:107, y:88,  c:"#2D7A4E", d:0.12, rot:18  },
+          { x:6,   y:150, c:"#D4A010", d:0.24, rot:40  },
+          { x:105, y:142, c:"#7B6FB0", d:0.36, rot:-12 },
+        ].map((f,i)=>(
+          <motion.rect key={i} x={f.x} y={f.y} width={9} height={14} rx={2.5} fill={f.c}
+            initial={{ opacity:0, y:0, rotate:0 }}
+            animate={{ opacity:[0,1,1,0], y:[0,-26,-14,34], rotate:[0,f.rot*3,f.rot*6] }}
+            style={{ transformBox:"fill-box", transformOrigin:"center" }}
+            transition={{ repeat:Infinity, duration:1.5, delay:f.d, ease:"easeOut" }}/>
+        ))}
+        {mood==="thinking" && !quietFx && <>
+          {/* A CSS `transform: scale()` on an SVG child is measured against
+              the viewBox origin, not the shape, so these three grew out of
+              the top left corner of the drawing and slid across the page.
+              Framer animates the shape itself, and the biggest one is no
+              longer drawn at x=126, outside a box 120 wide. */}
+          {[{cx:98,cy:54,r:4.6},{cx:105,cy:42,r:6.6},{cx:111,cy:28,r:9.6}].map((b,i)=>(
+            <motion.circle key={i} cx={b.cx} cy={b.cy} r={b.r} fill="#8090A8"
+              initial={{ opacity:.35, scale:1 }}
+              animate={ calm ? { opacity:.6, scale:1 } : { opacity:[.35,.82,.35], scale:[1,1.16,1] }}
+              style={{ transformBox:"fill-box", transformOrigin:"center" }}
+              transition={ calm ? { duration:0 }
+                : { repeat:Infinity, duration:1.5, delay:i*.22, ease:"easeInOut" }}/>
           ))}
-          <text x={134} y={32} textAnchor='middle' fontSize={13} fill='white' fontWeight='bold' style={{animation:'coachThink 1.1s ease-in-out 0.44s infinite'}}>?</text>
+          <motion.text x={111} y={33} textAnchor="middle" fontSize={12} fill="#3c4757" fontWeight="bold"
+            initial={{ opacity:.4 }}
+            animate={ calm ? { opacity:1 } : { opacity:[.4,1,.4] }}
+            transition={ calm ? { duration:0 } : { repeat:Infinity, duration:1.5, delay:.44, ease:"easeInOut" }}>?</motion.text>
         </>}
+
         {/* "wrong" gets no burst fx: the eyebrows and mouth already read
             as "hmm, not quite", and Pi does not look angry at a wrong
             answer. A companion stays curious, not annoyed. */}
 
-      </g>
+      </motion.g>
     </svg>
   )
 }
@@ -1163,7 +2234,22 @@ function PiBody({ mood, speaking, size }) {
 // eyebrow tag sit above the line, in the same footprint as the plain
 // pointer-triangle card. Purely visual, with no behaviour change, so every
 // module that already calls coachSay() picks it up automatically.
-const MOOD_ICON  = { correct:"✅", wrong:"🧭", celebrate:"🎉", challenge:"⚡", thinking:"🤔", idle:"💡" }
+// THE TWO THAT ARE SEEN CONSTANTLY ARE DRAWN, NOT EMOJI. A green tick
+// emoji inside a green badge is the same thing said twice in two different
+// drawing styles, and the compass said nothing about the line beside it.
+// The tick is the one the rest of the project uses; the question mark is
+// what "worth a look" actually means. The others are rare enough that the
+// emoji still earns its place.
+// AND THE ONES THAT CARRY NO VERDICT GET THE PROJECT'S OWN MARK, NOT
+// CLIPART. A lightbulb, a magnifier and a thinking face were three
+// different drawing styles in three different panels, all of them saying
+// the same nothing: that somebody is talking, which the figure standing
+// beside the panel has already said. Simone, on the lot of them: "tutti
+// questi messaggi del coach esteticamente non sono il massimo, li puoi
+// fare molto meglio". The pi glyph is the mark this project uses for Pi
+// everywhere else, so a line with nothing to report wears that, and the
+// three that DO report something keep their own sign.
+const MOOD_ICON  = { correct:"✓", wrong:"?", celebrate:"🎉", challenge:"π", thinking:"π", idle:"π", exploring:"π" }
 // The eyebrow over a bubble used to be the name of Pi's mood, and a mood name
 // is a fact about Pi rather than about what the reader is being told. Three of
 // the six carry real information after an answer: Nice, Worth a look, Nailed
@@ -1172,17 +2258,27 @@ const MOOD_ICON  = { correct:"✅", wrong:"🧭", celebrate:"🎉", challenge:"�
 // nothing. A caller that knows what its line is for passes `label`; a caller
 // that does not gets no eyebrow at all, which is better than a word chosen to
 // fill the space.
-const MOOD_LABEL = { correct:"Nice", wrong:"Worth a look", celebrate:"Nailed it" }
+// "All of them" was a CLAIM, and it was printed over runs where it was not
+// true. The celebrate mood is used from 70% upward and at the end of a
+// chapter, so a reader who got fourteen of sixteen was told, in the one word
+// at the top of the bubble, that they had got every one. The line inside the
+// bubble is chosen per band and was always right; only this eyebrow lied.
+// The other two labels say what KIND of moment it is rather than what the
+// score was, and this one does the same now.
+const MOOD_LABEL = { correct:"Right", wrong:"Worth a look", celebrate:"Good run" }
+
+const MOOD_COL = { correct:"#1A6830", wrong:"#C03208", celebrate:"#A87808",
+                   challenge:"#7A3808", thinking:"#384878", idle:"#3A6018" }
+function moodCol(mood, accent) { return accent || MOOD_COL[mood] || "#3A6018" }
 
 function Bubble({ text, mood, dark, icon: iconProp, label: labelProp, maxWidth = 380,
-                 minWidth = 190, accent = null, chip = null }) {
+                 minWidth = 190, accent = null, chip = null, solid = false, bare = false }) {
   const ink = dark ? "#e8e0d4" : "#1a1814"
   // A mood owns a colour because a reaction is about how the answer went.
   // A read of the question is not: it belongs to the slide it sits inside,
   // so a caller that passes an accent gets the slide's own colour and the
   // only blue in a warm palette stays out of the question card.
-  const col = accent || {correct:"#1A6830",wrong:"#C03208",celebrate:"#A87808",
-                challenge:"#7A3808",thinking:"#384878",idle:"#3A6018"}[mood]||"#3A6018"
+  const col = moodCol(mood, accent)
   const icon = iconProp || MOOD_ICON[mood] || MOOD_ICON.idle
   const label = labelProp !== undefined ? labelProp : MOOD_LABEL[mood]
 
@@ -1196,16 +2292,26 @@ function Bubble({ text, mood, dark, icon: iconProp, label: labelProp, maxWidth =
   // Pi himself stands beside it, small, so the reader can see who is
   // talking without the page being handed over to him.
   const Mark = ({ top = 0 }) => chip
-    ? <span aria-hidden="true" style={{flexShrink:0,width:22,height:22,borderRadius:7,
+    // The chip is a pale wash of the hue with the hue written on it, and a
+    // fill colour written as type does not clear the floor. The wash keeps
+    // the hue; the mark takes its text-safe partner.
+    ? <span aria-hidden="true" style={{flexShrink:0,width:25,height:25,borderRadius:8,
         display:"grid",placeItems:"center",fontFamily:"'DM Mono',monospace",
-        fontSize:".84rem",fontWeight:800,color:col,marginTop:top,
+        fontSize:".95rem",fontWeight:800,color:litText(col, dark)||col,marginTop:top,
         background:dark?`${col}26`:`${col}16`,border:`1px solid ${col}44`}}>{chip}</span>
-    : <span aria-hidden="true" style={{fontSize:".95rem",lineHeight:1,flexShrink:0,
-        marginTop:top}}>{icon}</span>
+    // THE MOOD GLYPH GETS THE BADGE TOO. It used to sit loose beside the
+    // label, one emoji at 1.08rem against a mono eyebrow, which reads as
+    // something dropped on the panel rather than as part of it. Same
+    // rounded square the chip wears, so both forms of this mark are the
+    // same object.
+    : <span aria-hidden="true" style={{flexShrink:0,width:25,height:25,borderRadius:8,
+        display:"grid",placeItems:"center",fontSize:"0.92rem",fontWeight:800,lineHeight:1,
+        marginTop:top,color:litText(col, dark)||col,
+        background:dark?`${col}22`:`${col}14`,border:`1px solid ${col}3a`}}>{icon}</span>
 
   const Body = () => (
-    <p style={{fontFamily:"'Fraunces',serif",fontSize:"1.06rem",color:ink,
-               lineHeight:1.52,margin:0,fontWeight:500,minWidth:0}}>{text}</p>
+    <p style={{fontFamily:"'Fraunces',serif",fontSize:"1.24rem",color:ink,
+               lineHeight:1.58,margin:0,fontWeight:500,minWidth:0}}>{text}</p>
   )
 
   return (
@@ -1214,19 +2320,70 @@ function Bubble({ text, mood, dark, icon: iconProp, label: labelProp, maxWidth =
       animate={{opacity:1,y:0}}
       exit={{opacity:0,y:-4}}
       transition={{duration:.26,ease:[0.22,0.61,0.36,1]}}
+      // A FLAT TINTED RECTANGLE WITH A HAIRLINE ROUND IT IS A BOX, NOT A
+      // VOICE. Simone, on this: it is a green rectangle, make it nicer. The
+      // bar down the speaking edge stays, because that is what says the
+      // words come from the figure beside it. What changes is everything
+      // else: the fill is a wash that fades out across the panel instead of
+      // a slab of one tint, the outline drops to a single hairline so the
+      // bar is the only strong edge, the corners open up, and in light mode
+      // the panel lifts off the paper by a few pixels of coloured shadow.
       style={{position:"relative",
-              border:`1px solid ${col}2e`,
-              borderLeft:`3px solid ${col}`,
-              borderRadius:14,
-              background:dark?`${col}1c`:`${col}12`,
-              padding:"0.72rem 0.95rem 0.76rem",
-              maxWidth,minWidth,flex:"1 1 auto"}}>
+              // READ LEFT, ALWAYS. The completion screen centres everything
+              // inside it, so the coach's four lines came out centred inside
+              // a panel with a bar down one side, which is a ragged column
+              // of text in a frame that says it starts on the left.
+              textAlign:"left",
+              border: bare ? "none" : `1px solid ${col}1f`,
+              borderLeft: bare ? "none" : `3px solid ${col}`,
+              borderRadius: bare ? 0 : "4px 16px 16px 4px",
+              // A WASH IS TRANSPARENT, AND IN THE CORNER OF THE SCREEN
+              // THAT IS A PANEL WITH THE PAGE SHOWING THROUGH IT. Inside a
+              // slide the panel sits on the card's own paper and the wash is
+              // exactly right. The floating figure in the bottom right
+              // corner is over the article, so the sentence Pi is saying and
+              // the sentence he is standing on arrive in the same place, at
+              // the same weight, in two different typefaces. `solid` keeps
+              // the identical wash and puts an opaque sheet of paper under
+              // it, and lifts the panel off the page with a real shadow
+              // rather than a tint of one.
+              background: bare ? "none" : (dark
+                ? `linear-gradient(104deg, ${col}26, ${col}0c 72%)${solid ? ", #221d17" : ""}`
+                : `linear-gradient(104deg, ${col}18, ${col}06 72%)${solid ? ", #FDFBF6" : ""}`),
+              boxShadow: bare ? "none" : (solid
+                ? (dark ? "0 10px 30px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4)"
+                        : "0 10px 28px rgba(60,40,20,.17), 0 2px 6px rgba(60,40,20,.09)")
+                : (dark ? "none" : `0 3px 12px ${col}14`)),
+              padding: bare ? 0 : "0.9rem 1.15rem 0.95rem",
+              // A FLOOR, BUT NEVER WIDER THAN THE SPACE THERE IS. 190px is
+              // the narrowest this card reads well at, so it was set as a
+              // hard minimum. Inside a question card on a 360px phone the
+              // row it sits in is about 183px wide once the padding and
+              // the figure beside it are taken off, and a hard minimum
+              // there is not a floor, it is 56px of the sentence cut off
+              // the right-hand edge. Measured on the wrong-answer bubble
+              // of the first Quadratics slide. The floor now yields to
+              // the container, which is the one case where it must.
+              maxWidth,
+              minWidth: typeof minWidth === "number" ? `min(${minWidth}px, 100%)` : minWidth,
+              flex:"1 1 auto"}}>
       {label
         ? <>
             <div style={{display:"flex",alignItems:"center",gap:".45rem",marginBottom:".38rem"}}>
               <Mark/>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:".72rem",fontWeight:800,
-                            letterSpacing:"0.12em",textTransform:"uppercase",color:col}}>
+              {/* 11.5px for a label somebody actually reads. The mood word
+                  is the one place the bubble says outright whether the
+                  answer landed, so it sits at the same size as every other
+                  eyebrow on the panel beside it. */}
+              {/* The hue as TYPE, not as the surface it also paints. The
+                  bar down the edge and the border are this colour and
+                  should be; the word is 14px at weight 800 on a 7% wash of
+                  the same hue, and on the wrong-answer bubble that
+                  measured 4.04:1. Same treatment the chip beside it
+                  already had. */}
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:".88rem",fontWeight:800,
+                            letterSpacing:"0.12em",textTransform:"uppercase",
+                            color:litText(col, dark)||col}}>
                 {label}
               </span>
             </div>
@@ -1269,8 +2426,67 @@ let _speakerToken = 0
 // also reports a coach that is merely scrolled away as not visible. The
 // intro at the top of a slide always gets the channel first, because the
 // challenge further down is not in view yet.
-export default function Coach({ mood="idle", message=null, dark=false, size=110, autoSpeak=true, showBubble=true, onSpeechEnd=null, onSpeechStart=null, speakOnVisible=false, bubbleIcon=null, bubbleLabel=undefined, bubbleWidth=380, bubbleMin=190, bubbleAccent=null, bubbleChip=null, rowGap=".6rem" }) {
+// ── WHAT PI SAYS OUT LOUD WHEN NOBODY PRESSED ANYTHING ─────────────────
+//
+// Two complaints, three weeks apart, and both of them right.
+//
+// First: "ce la hai davanti agli occhi ma lo legge piu lentamente il coach e
+// non ti sta dicendo niente di piu di quello che stai leggendo, cosi e
+// inutile". So the automatic voice was switched off across the whole app.
+//
+// Then: "bisogna cliccare il tasto del volume per farlo parlare altrimenti
+// rimane zitto, e una cavolata clamorosa". Also right, and worse: a coach
+// who waits to be asked is not a coach, he is a tooltip. Both complaints
+// have one cause, which is that the voice was reading the WHOLE of a block
+// that is already printed at reading size.
+//
+// So Pi speaks on arrival again, and what he speaks is the HOOK: the line
+// that makes you look, plus the question at the end if there is one. The
+// rest is on the page, where it is faster to read than to hear, and the
+// speaker beside it plays the whole thing for anybody who would rather
+// listen. A caller who knows better passes `say` and this is not used.
+function spokenHook(text) {
+  if (typeof text !== "string") return text
+  const t = text.replace(/\s+/g, " ").trim()
+  // 200, measured against the lines this app actually has: every one of the
+  // home page's twenty-two hooks and every slide-bar beat comes in under it
+  // and is spoken whole, and what it catches is the module question sprites,
+  // which run from three hundred to six hundred characters.
+  if (t.length <= 200) return t
+  const parts = t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)
+  if (!parts || parts.length < 2) return t.slice(0, 240)
+  const first = parts[0].trim()
+  // The ask is the one sentence that must survive, because a question the
+  // reader cannot hear is a question they will not answer. It is not always
+  // last: "The whole of calculus balances on one awkward question. Where is
+  // this heading, if it never gets there? Nobody could answer that until the
+  // 1800s" keeps its middle sentence and drops the date.
+  const ask = parts.slice(1).map(x => x.trim()).find(x => /\?$/.test(x))
+  const out = ask ? `${first} ${ask}` : first
+  return out.length > 300 ? first : out
+}
+
+export default function Coach({ mood="idle", message=null, say=null, dark=false, size=110, autoSpeak=true, showBubble=true, onSpeechEnd=null, onSpeechStart=null, speakOnVisible=false, bubbleIcon=null, bubbleLabel=undefined, bubbleWidth=380, bubbleMin=190, bubbleAccent=null, bubbleChip=null, rowGap=".6rem", mouthing=false, quietFx=false, look=0, bubbleSolid=false, shell=false, announce=null }) {
+  // `quietFx` keeps the face and drops the things that float AROUND it:
+  // the thought bubbles beside a thinking head, the confetti, the
+  // sparkles. They are drawn outside the figure's own box on purpose, so
+  // anywhere Pi is pinned to an edge of the screen they hang off it or
+  // land under something. The expression carries the mood perfectly well
+  // without them.
+  // ── A VERDICT HAS TO BE SAID, NOT JUST DRAWN ────────────────────────────
+  // Pi's bubble IS the answer to an in-slide question: it appears under the
+  // options the moment one is pressed, in the colour of the verdict, with
+  // the line that says what happened. A reader who cannot see it was told
+  // nothing at all, because the bubble is painted into the page rather than
+  // announced, and 119 question cards across the twenty-two chapters are
+  // built this way. The two moods that carry a verdict make the bubble's
+  // container a polite status region, which is read the moment it fills and
+  // interrupts nothing. `announce` can override it either way: the practice
+  // reveal passes false, because there the whole panel is a dialog whose
+  // own name is the verdict and a second reading would double it.
+  const announceOn = announce == null ? (mood === "correct" || mood === "wrong") : !!announce
   const [speaking,  setSpeaking]  = useState(false)
+  const voiceOn = useVoiceOn()
   const [shown,     setShown]     = useState(null)
   const [inView,    setInView]    = useState(!speakOnVisible)
   const rootRef   = useRef(null)
@@ -1282,28 +2498,25 @@ export default function Coach({ mood="idle", message=null, dark=false, size=110,
   onEndRef.current = onSpeechEnd
   const onStartRef = useRef(onSpeechStart)
   onStartRef.current = onSpeechStart
-  const pendingStop = useRef(null)
 
-  // StrictMode runs every effect mount, unmount, mount in development, so a
-  // cleanup with a real side effect has to be deferred a tick and cancelled
-  // on the following commit, or it fires against a tree that is still alive.
-  // main.jsx renders the app inside <StrictMode>, and the simulated unmount
-  // is indistinguishable from a real one at this point: the cleanup sees
-  // that it still owns the voice channel and calls stopSpeaking() a few
-  // milliseconds after the line has started, the remount then hits the
-  // "same text as last time" guard in the effect below and stays quiet, and
-  // nothing is heard at all. Deferring the stop by a tick and cancelling it
-  // on the next commit tells the two apart: a simulated unmount always
-  // commits again, a real one never does.
-  useEffect(() => {
-    if (pendingStop.current) { clearTimeout(pendingStop.current); pendingStop.current = null }
-    return () => {
-      pendingStop.current = setTimeout(() => {
-        // Only silence the channel if nobody else has claimed it since.
-        if (myToken.current && myToken.current === _speakerToken) stopSpeaking()
-      }, 0)
-    }
-  })
+  // THERE USED TO BE AN UNMOUNT THAT KILLED THE VOICE, AND IT KILLED LINES
+  // THE READER WAS LISTENING TO.
+  //
+  // This component re-renders constantly: a slider moving, a timer ticking,
+  // a parent's state changing. The guard here ran on every one of those,
+  // deferring a stopSpeaking() by a tick and cancelling it on the next
+  // commit. Whenever a commit did not follow, which is any render where
+  // this particular coach stops being rendered while its sentence is still
+  // in the air, the stop went through and the engine was cancelled about
+  // two hundred milliseconds into the line. From the reader's side that is
+  // Pi saying one word and then going quiet, and because the queue was
+  // cleared with it, quiet for good.
+  //
+  // Nothing is lost by taking it out. Leaving a slide, leaving a chapter
+  // and muting the voice all call stopSpeaking() themselves, at the moment
+  // the reader actually asked for silence, and a new line interrupts the
+  // old one on its own. A coach that disappears mid-sentence has still said
+  // something worth hearing, and cutting it was never the kinder choice.
 
   // The arrival of a slide is not the moment to open the speech gate. A
   // module scrolls back to the top shortly after a slide change and the
@@ -1361,17 +2574,58 @@ export default function Coach({ mood="idle", message=null, dark=false, size=110,
     prevMood.current  = mood
     const text = message || (moodChanged ? getMsg(mood) : null)
     if (!text) return
+    // ── WHAT IS SAID CAN BE MORE THAN WHAT IS DRAWN IN THE BUBBLE ─────────
+    // Not different: more. The bubble holds the verdict, and the panel
+    // around it holds the diagnosis in its own block, so a reader who
+    // cannot hear has lost nothing. What `say` buys is that the VOICE gets
+    // to carry both in one breath, which is what a person sitting beside
+    // you would do, and it is the one thing a page cannot do by itself.
+    // `say` wins when a caller has written a spoken line of its own. With no
+    // such line, the voice gets the hook rather than the whole block: see
+    // spokenHook above. This does NOT depend on showBubble, because half the
+    // module question sprites pass showBubble={false} and then draw the same
+    // sentence in their own bubble markup, so that test let exactly the
+    // longest blocks in the project be read out whole.
+    const spoken = say || spokenHook(text)
     // The bubble appears as soon as there is something to say. Speech is
     // gated separately below, because a `speakOnVisible` coach can sit on
     // screen silently for a while before it is actually scrolled to.
     if (text !== prevMsg.current) { prevMsg.current = text; setShown(text) }
     if (!autoSpeak || !inView) return
+    // A COACH ON A SLIDE THAT IS NOT ON SCREEN DOES NOT SPEAK. Since the
+    // round that stopped unmounting visited slides, every slide the reader
+    // has been through is still in the DOM with display:none, so up to forty
+    // of these effects are alive at once. `getClientRects()` is empty for a
+    // hidden element and not empty for a fixed-position one, which
+    // `offsetParent` gets wrong: the guide bar is portalled and fixed, and
+    // an offsetParent test would have silenced exactly the coach that is
+    // talking to the reader.
+    const node = rootRef.current
+    if (node && node.getClientRects().length === 0) return
+    // The mute preference is checked HERE as well as in PiSays. It was
+    // only checked there, so right-clicking a speaker to "mute Pi
+    // everywhere", which is what the control says it does, silenced the
+    // lines that go through PiSays and left every line that goes through
+    // <Coach autoSpeak> talking. A switch that silences some of a voice is
+    // worse than no switch.
+    // Read from the hook, not from the function, so that turning the voice
+    // back ON re-runs this effect and says the line that is on screen. It
+    // used to read the preference once per run: a reader who unmuted sat in
+    // front of a bubble that never got read out, and had to wait for the
+    // next line to find out the switch had worked.
+    if (!voiceOn) return
     // Skip if identical to what was just said (rapid-fire duplicate guard)
-    if (spokenRef.current === text) return
-    spokenRef.current = text
+    if (spokenRef.current === spoken) return
+    spokenRef.current = spoken
     try { piExclaim(mood) } catch {}
     try { piSound(mood) } catch {}
-    setSpeaking(true)
+    // THE MOUTH USED TO START MOVING HERE, which is one to one and a half
+    // seconds before any sound comes out: measured in this project, Chrome
+    // takes about 1312ms from speak() to first audio on a 196-character
+    // line. Pi mouthed the opening of every line in silence and then kept
+    // going a quarter of a second after the voice had stopped. The mouth now
+    // opens on the engine's own onstart and closes on its onend, so it moves
+    // only while there is something to hear.
     // `priority` interrupts whatever is still playing instead of queueing
     // behind it, so the voice always matches the bubble on screen. A coach
     // that waits to be seen is the exception: it has no business cutting off
@@ -1383,25 +2637,121 @@ export default function Coach({ mood="idle", message=null, dark=false, size=110,
     // is a new thing to say, and the line in progress is interrupted and
     // restarted. Such a line is picked once and held in state by the caller.
     myToken.current = ++_speakerToken
-    piSpeak(text, mood, () => {
-      setTimeout(() => setSpeaking(false), 250)
+    piSpeak(spoken, mood, () => {
+      setSpeaking(false)
       onEndRef.current?.()
-    }, !speakOnVisible, () => { onStartRef.current?.() })
+    }, !speakOnVisible, () => { setSpeaking(true); onStartRef.current?.() })
       .catch(() => { setSpeaking(false); onEndRef.current?.() })
-  }, [mood, message, autoSpeak, inView, speakOnVisible])
+  }, [mood, message, say, autoSpeak, inView, speakOnVisible, voiceOn])
+
+  // THE FLOATING COACH WAS A FIGURE STANDING ON THE ARTICLE WITH A CARD
+  // NEXT TO HIM. Everywhere else in the app Pi is inside something: a
+  // question card, a slide, an arena, and the paper he stands on is that
+  // card's paper. In the bottom right corner there is no card, so the page
+  // ran underneath him: a 40px character with body text through his legs,
+  // and beside him a separate panel with a border of its own. Two objects,
+  // neither of them sitting on anything.
+  // `shell` makes the pair one object. The paper, the hairline, the rail in
+  // the mood's colour and the shadow move out of the bubble and around the
+  // whole row, so Pi stands ON the panel he is speaking from. It is the
+  // same card the rest of the app uses, with the figure inside it.
+  const shellOn = shell && showBubble && !!shown
+  const scol = moodCol(mood, bubbleAccent)
+  const shellStyle = shellOn ? {
+    background: dark ? "#221d17" : "#FDFBF6",
+    border: `1px solid ${scol}${dark ? "33" : "22"}`,
+    borderLeft: `3px solid ${scol}`,
+    borderRadius: "6px 18px 18px 6px",
+    boxShadow: dark ? "0 10px 30px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4)"
+                    : "0 10px 28px rgba(60,40,20,.17), 0 2px 6px rgba(60,40,20,.09)",
+    padding: "0.62rem 1rem 0.62rem 0.7rem",
+    boxSizing: "border-box",
+    maxWidth: "100%",
+  } : null
 
   return (
-    <div ref={rootRef} className="pi-row" style={{display:"flex",alignItems:"center",gap:rowGap,minWidth:0}}>
-      <motion.div style={{width:size,height:size*2.1,flexShrink:0}}
+    <div ref={rootRef}
+         className={`pi-row${shellOn ? " pi-shell" : ""}${showBubble ? "" : " pi-solo"}`}
+         style={{display:"flex",alignItems:"center",gap:rowGap,minWidth:0,
+                 "--pi-fw":`${size}px`, "--pi-fh":`${size*2.2}px`,
+                 ...(shellStyle || {})}}>
+      {/* Pi beside its bubble is the right arrangement when there is room for
+          it. Inside a question card, inside an arena, inside a slide card,
+          there is not: on a phone the sprite and the gap take a third of what
+          is left and the bubble ends up about 120px wide, which is two or
+          three words a line and reads as a column of rubble. Below 560px Pi
+          stands above what it is saying and the bubble takes the full width.
+          A media query cannot be written in an inline style, so the row
+          carries a class. */}
+      {/* THE SELECTORS WERE OFF BY ONE CHILD, AND IT COST PI HIS BODY ON A
+          PHONE. This <style> element is itself the row's first child, so
+          `:first-child` dressed the stylesheet and `:last-child` landed on
+          the figure whenever no bubble stood beside it. The figure then
+          inherited the rules written for a text panel, `max-width:100%` and
+          `box-sizing:border-box` reached the svg through `> *`, and a drawing
+          46 units wide measured fifteen on screen: a speck in the middle of a
+          hundred-pixel hole, in the practice card and on the skills page.
+          Both rules now name what they dress. */}
+      {/* AND IT STILL STACKED, WHICH IS WHY PI KEPT STANDING ABOVE HIS OWN
+          SENTENCE. Under 560px the row turned into a column, so on every
+          phone the figure took a line of its own and the bubble took the
+          next: about seventy wasted pixels each time, and a character who
+          looks like he is standing next to a poster rather than saying the
+          thing. The figure is 30px wide here, which leaves well over three
+          hundred for the bubble on the narrowest screen this app is built
+          for, so there was never a width reason to stack. It stays a row,
+          and the two are aligned at the top so a bubble of any height hangs
+          off Pi's shoulder. */}
+      <style>{`
+        @media (max-width:560px) {
+          .pi-row { flex-wrap:wrap !important; align-items:flex-start !important; gap:0.5rem !important; }
+          .pi-row > .pi-figure { width:30px !important; height:66px !important; }
+          .pi-row > .pi-figure > svg { width:30px !important; height:66px !important; max-width:none !important; }
+          .pi-row > .pi-said { min-width:0; flex:1 1 210px; max-width:100%; box-sizing:border-box; }
+          .pi-row > .pi-said > * { max-width:100%; box-sizing:border-box; }
+          /* THE 30px RULE IS ABOUT A BUBBLE, AND IT WAS BEING APPLIED TO
+             ROWS THAT HAVE NO BUBBLE. It exists so that a sentence set
+             beside Pi inside a question card on a phone is not squeezed
+             into a column of two-word lines. Where there is no bubble there
+             is nothing to protect, and the rule simply shrank the figure:
+             the guide bar at the foot of every chapter asks for Pi at 62px
+             on a phone, works out that number from the window width in its
+             own code, and then got a 30px figure standing at the very edge
+             of the screen beside a panel four times its height. Measured on
+             the first Quadratics slide at 390px: Coach asked for 62, the
+             figure rendered 30. Same for the takeover sheet at 62 and the
+             shelled corner figure.
+             A row with no bubble, and a row that is its own card, keep the
+             size they were given. */
+          .pi-row.pi-shell > .pi-figure, .pi-row.pi-solo > .pi-figure,
+          .pi-row.pi-shell > .pi-figure > svg, .pi-row.pi-solo > .pi-figure > svg {
+            width:var(--pi-fw) !important; height:var(--pi-fh) !important;
+            max-width:none !important; }
+        }
+      `}</style>
+      <motion.div className="pi-figure" style={{width:size,height:size*2.2,flexShrink:0}}
         whileHover={{scale:1.04}}
         transition={{type:"spring",stiffness:220}}>
-        <PiBody mood={mood} speaking={speaking} size={size}/>
+        {/* `mouthing` moves the mouth without any audio. The mouth was
+            tied to the speech engine alone, so a Pi whose line is arriving
+            as TEXT, which is how the home page greets somebody before they
+            have agreed to be talked at, sat there with his mouth shut
+            while words came out of the bubble beside him. A character who
+            does not move his mouth while he is talking is a poster. */}
+        <PiBody mood={mood} speaking={speaking || mouthing} size={size} quietFx={quietFx}
+          look={look} dark={dark}/>
       </motion.div>
-      <AnimatePresence mode="wait">
-        {showBubble&&shown&&<Bubble key={shown} text={shown} mood={mood} dark={dark}
-          icon={bubbleIcon} label={bubbleLabel} maxWidth={bubbleWidth} minWidth={bubbleMin}
-          accent={bubbleAccent} chip={bubbleChip}/>}
-      </AnimatePresence>
+      <div className="pi-said"
+        role={announceOn ? "status" : undefined}
+        aria-live={announceOn ? "polite" : undefined}
+        style={{minWidth:0,display:showBubble?undefined:"contents"}}>
+        <AnimatePresence mode="wait">
+          {showBubble&&shown&&<Bubble key={shown} text={shown} mood={mood} dark={dark}
+            icon={bubbleIcon} label={bubbleLabel} maxWidth={bubbleWidth} minWidth={bubbleMin}
+            accent={bubbleAccent} chip={bubbleChip} solid={bubbleSolid}
+            bare={shellOn}/>}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
@@ -1418,14 +2768,11 @@ export default function Coach({ mood="idle", message=null, dark=false, size=110,
 // clicking replays it, and right-clicking turns the voice preference off,
 // which silences Pi everywhere at once, because a voice that cannot be
 // turned off is not a feature.
-const VOICE_KEY = carryOver("delta_voice", "kaus_voice")
 const VOICE_EVT = "delta-voice-change"
 
-export function isVoiceOn() {
-  try { return localStorage.getItem(VOICE_KEY) !== "0" } catch { return true }
-}
+export function isVoiceOn() { return voiceOn() }
 export function setVoiceOn(v) {
-  try { localStorage.setItem(VOICE_KEY, v ? "1" : "0") } catch {}
+  writeVoicePref(v)
   if (!v) stopSpeaking()
   try { window.dispatchEvent(new Event(VOICE_EVT)) } catch {}
 }
@@ -1437,6 +2784,171 @@ export function useVoiceOn() {
     return () => window.removeEventListener(VOICE_EVT, f)
   }, [])
   return on
+}
+
+// ── PI'S OWN MARK, NOT A SETTING IN THE CHROME ──────────────────────────
+//
+// There WAS a plain mute button up in the chapter's header, beside Learn
+// and Practice, and it was the wrong thing twice over. It read as a product
+// setting, sitting among the chapter's own controls and inviting the reader
+// to switch Pi off before he had said anything worth keeping, and a chapter
+// with Pi switched off is a book. Simone: "se lo zittisci diventa un libro".
+//
+// What a page that speaks on its own DOES owe the reader is a way to stop
+// the sound it started, which is why this is not simply gone. So the mark
+// belongs to Pi rather than to the chapter, and it is only there when it
+// has something to do:
+//
+//   while he is speaking   a click stops THIS line, which is the mechanism
+//                          the reader needs and the one they usually want
+//   held, or right-clicked the voice goes off everywhere, the way it always
+//                          has from the speaker beside a line
+//   when the voice is off  the mark stays, crossed through, because getting
+//                          him back has to be one tap and not a hunt
+//
+// Nothing advertises silence; nothing traps the reader in it either.
+export function useSpeaking() {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    let live = true
+    const t = setInterval(() => { if (live) setOn(isSpeaking()) }, 250)
+    return () => { live = false; clearInterval(t) }
+  }, [])
+  return on
+}
+
+// ── NOTHING GOES QUIET BY ACCIDENT ──────────────────────────────────────
+// The mute used to hang off a long press, which on a phone is what a tap
+// becomes when a finger hesitates, and off a right-click, which a trackpad
+// fires by itself often enough. Simone: "uno puo rischiare di zittirlo per
+// sbaglio". A reader whose finger lingered would lose Pi for the rest of
+// the sitting without ever learning what they had pressed.
+//
+// So no gesture mutes. Pressing the mark stops the line that is playing,
+// which is what the reader almost always wants, and only then does this
+// appear beside it, for a few seconds, saying in words what it does. Two
+// deliberate presses, the second one labelled. There is no way to arrive
+// at silence without having read the word for it.
+export function QuietOffer({ dark, onQuiet }) {
+  const ink = dark ? "#e8e0d4" : "#1a1814"
+  const line = dark ? "#4a4038" : "#d8cfc0"
+  return (
+    <button
+      onClick={e => { e.stopPropagation(); onQuiet() }}
+      aria-label="Quiet Pi for the rest of this sitting"
+      style={{ background: dark ? "#221d17" : "#fffdf8", border: `1px solid ${line}`,
+        borderRadius: 999, cursor: "pointer", color: ink, flexShrink: 0,
+        fontFamily: "'DM Mono',monospace", fontSize: "0.7rem", fontWeight: 700,
+        letterSpacing: "0.08em", textTransform: "uppercase",
+        // A thumb tall, like every other control in a chapter: this one is
+        // pressed in the middle of reading, often on a phone.
+        padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
+      Quiet for now
+    </button>
+  )
+}
+
+// ── PI'S OWN MARK, NOT A SETTING IN THE CHROME ──────────────────────────
+//
+// There WAS a plain mute button up in the chapter's header, beside Learn
+// and Practice, and it was the wrong thing twice over. It read as a product
+// setting, sitting among the chapter's own controls and inviting the reader
+// to switch Pi off before he had said anything worth keeping, and a chapter
+// with Pi switched off is a book. Simone: "se lo zittisci diventa un libro".
+//
+// What a page that speaks on its own DOES owe the reader is a way to stop
+// the sound it started, which is why this is not simply gone. The mark
+// belongs to Pi rather than to the chapter, and it is only there when it
+// has something to do:
+//
+//   while he is speaking   a press stops THIS line, and offers the quiet
+//                          switch beside it for a few seconds
+//   when the voice is off  the mark stays, crossed through, because getting
+//                          him back has to be one tap and not a hunt
+//
+// Nothing advertises silence; nothing arrives at it by accident either.
+export function VoiceMark({ dark = false, col, size = 18, style }) {
+  const on = useVoiceOn()
+  const speaking = useSpeaking()
+  const [offer, setOffer] = useState(false)
+  const offerTimer = useRef(null)
+  useEffect(() => () => clearTimeout(offerTimer.current), [])
+  // The offer belongs to the press that stopped a line, not to the page. It
+  // goes when it is used, when the voice comes back, and on its own after a
+  // few seconds, so it never becomes another standing button.
+  useEffect(() => { if (!on) setOffer(false) }, [on])
+  // A line can sit in the queue with the engine refusing to play it until
+  // the reader touches the page, and `isSpeaking` is true for the whole of
+  // that wait. A mark offering to stop a sound nobody has heard is the
+  // permanent button all over again, so it waits for a real gesture too.
+  if (on && !offer && (!speaking || !_userGestured)) return null
+  const c = col || (dark ? "#e8e0d4" : "#1a1814")
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem",
+                   ...(style || {}) }}>
+      <button
+        onClick={() => {
+          if (on) {
+            stopSpeaking()
+            setOffer(true)
+            clearTimeout(offerTimer.current)
+            offerTimer.current = setTimeout(() => setOffer(false), 6000)
+            return
+          }
+          setVoiceOn(true)
+          try { sfxTap() } catch {} 
+        }}
+        title={on ? "Stop this line." : "Pi is muted. Click to let him speak."}
+        aria-label={on ? "Stop this line" : "Let Pi speak"}
+        style={{ background: "none", border: "none", cursor: "pointer",
+          width: 44, height: 44, padding: 0, lineHeight: 0, borderRadius: 999,
+          flexShrink: 0, opacity: on ? 0.75 : 0.4, transition: "opacity 0.2s",
+          display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+        <SpeakerGlyph size={size} state={on ? "speaking" : "muted"} col={c}/>
+      </button>
+      {on && offer && (
+        <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
+      )}
+    </span>
+  )
+}
+
+// ── ONE LINE, OUT LOUD, IF THE READER WANTS IT ──────────────────────────
+// The slide bar is written and not spoken (see GUIDE_SPEAKS in
+// CoachCompanion). This is the way back in for anyone who would rather
+// hear it: a speaker beside the line, no bigger than the eyebrow it sits
+// in. It is there only while the voice is on, because an unmuted-looking
+// speaker that does nothing is worse than no speaker at all.
+export function SpeakThis({ text, mood = "idle", dark = false, col, size = 16, style }) {
+  const on = useVoiceOn()
+  const speaking = useSpeaking()
+  if (!on || !text) return null
+  const c = col || (dark ? "#e8e0d4" : "#1a1814")
+  return (
+    <button
+      onClick={e => {
+        e.stopPropagation()
+        if (speaking) { stopSpeaking(); return }
+        piSpeak(String(text), mood, null, true).catch(() => {})
+      }}
+      title={speaking ? "Stop" : "Hear this line"}
+      aria-label={speaking ? "Stop this line" : "Hear this line"}
+      // 34x34 WAS UNDER THE 44px FLOOR, on every slide of every chapter:
+      // this speaker sits in the bar line that each slide opens with, so
+      // the probe reported the same miss 196 times. The glyph keeps its
+      // size; the box around it grows to 44 and the negative margin grows
+      // with it, so the bar it sits in is laid out exactly as before (the
+      // painted footprint stays 22 x 18) and the finger gets the full
+      // target. Same fix the bubble's own speaker already had.
+      style={{ background: "none", border: "none", cursor: "pointer",
+        width: 44, height: 44, margin: "-13px -11px", padding: 0, lineHeight: 0,
+        borderRadius: 999, flexShrink: 0, opacity: speaking ? 1 : 0.55,
+        transition: "opacity 0.2s",
+        display: "inline-flex", alignItems: "center", justifyContent: "center",
+        ...(style || {}) }}>
+      <SpeakerGlyph size={size} state={speaking ? "speaking" : "idle"} col={c}/>
+    </button>
+  )
 }
 
 // ── SpeakerGlyph ─────────────────────────────────────────────────────────────
@@ -1492,6 +3004,18 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
   const ref = useRef(null)
   const said = useRef(null)
   const [busy, setBusy] = useState(false)
+  // THE SPEAKER DOES NOT MUTE, AND NO GESTURE ON IT DOES EITHER.
+  //
+  // It used to: a right-click turned the voice off everywhere, and for one
+  // round a long press did the same, so that a phone could reach it. Both
+  // are gestures a reader makes by accident, and the cost of the accident
+  // was losing Pi without knowing what had been pressed. Stopping a line
+  // offers the quiet switch in words instead, exactly as the mark in a
+  // chapter header does. See QuietOffer.
+  const [offer, setOffer] = useState(false)
+  const offerTimer = useRef(null)
+  useEffect(() => () => clearTimeout(offerTimer.current), [])
+  useEffect(() => { if (!on) setOffer(false) }, [on])
 
   const say = (force) => {
     const t = speakable(typeof text === "string" ? text : "")
@@ -1555,20 +3079,37 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
   // The switch: a click replays the line, or turns the voice back on when
   // it is off, and a right-click toggles the voice preference.
   const speaker = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
     <button
-      onClick={() => { if (on) { if (busy) stopSpeaking(); else say(true) } else setVoiceOn(true) }}
-      onContextMenu={e => { e.preventDefault(); setVoiceOn(!on) }}
-      title={on ? "Play this line again. Right-click to mute Pi everywhere."
+      onClick={() => { if (on) {
+                         if (busy) {
+                           stopSpeaking()
+                           setOffer(true)
+                           clearTimeout(offerTimer.current)
+                           offerTimer.current = setTimeout(() => setOffer(false), 6000)
+                         } else say(true)
+                       } else { setVoiceOn(true); setTimeout(() => say(true), 40) } }}
+      title={on ? (busy ? "Stop this line." : "Play this line again.")
                 : "Pi is muted. Click to let him speak."}
-      aria-label={on ? "Play this line again" : "Unmute Pi"}
+      aria-label={on ? (busy ? "Stop this line" : "Play this line again") : "Unmute Pi"}
+      // A 19px glyph with 3px of padding is a 25px target, and the floor is
+      // 44. The glyph stays the size it was; the box around it grows, and a
+      // negative margin keeps every header this sits in the height it
+      // already had. Same treatment as the mute and dismiss controls on the
+      // home page's bubble.
       style={{ background: "none", border: "none", cursor: "pointer",
-        padding: mark ? 2 : 3, lineHeight: 0, borderRadius: 7,
+        width: 44, height: 44, margin: mark ? "-12px -11px" : "-11px -10px",
+        padding: 0, lineHeight: 0, borderRadius: 999,
         opacity: on ? (busy ? 1 : 0.55) : 0.35, flexShrink: 0,
-        display: "inline-flex", alignItems: "center",
+        display: "inline-flex", alignItems: "center", justifyContent: "center",
         transition: "opacity 0.2s" }}>
       <SpeakerGlyph size={mark ? 17 : 19} state={!on ? "muted" : busy ? "speaking" : "idle"}
         col={busy ? mc : dim}/>
     </button>
+    {on && offer && (
+      <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
+    )}
+    </span>
   )
 
   // The mark mode. A full portrait of Pi inside a question card is a third
@@ -1643,9 +3184,38 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
 // what the reader is reading, and leaving the read in the card above them
 // puts two Pi utterances on one screen for no gain.
 export function CoachRead({ tip, dark = false, col, id, answered = false, delay = 0 }) {
-  if (!tip || answered) return null
+  if (!tip) return null
   const line = typeof tip === "string" ? tip : null
   const c = col || (dark ? "#d4703a" : "#c8602a")
+  // ONCE ANSWERED IT SETTLES, IT DOES NOT LEAVE.
+  //
+  // This used to return null the moment a pick was made, for a good
+  // reason: two of Pi's bubbles on one screen, this one and the reaction
+  // below, is one voice too many. But deleting the text is the wrong way
+  // to have one voice. Pi's read of the question is the sentence that told
+  // the reader what to look at, and the explanation underneath argues
+  // against it or confirms it; taking it off the page mid-argument leaves
+  // the reader holding one half of a conversation. Measured across the
+  // chapters: Sequences dropped twelve such lines, three times what
+  // Combinatorics drops.
+  //
+  // So the sprite and the bubble retire and the words stay, demoted to a
+  // quiet indented note in the question's own colour. One voice on screen,
+  // nothing lost from the page.
+  if (answered) {
+    return (
+      <div style={{ marginTop: "0.9rem", paddingLeft: "0.85rem",
+        borderLeft: `3px solid ${c}55`, minWidth: 0 }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.86rem",
+          fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase",
+          color: dark ? "#9e9080" : "#4a4540", marginBottom: "0.25rem", opacity: 0.85 }}>
+          what you were told to look at
+        </div>
+        <div style={{ fontSize: "1.18rem", lineHeight: 1.65,
+          color: dark ? "#9e9080" : "#4a4540" }}>{line || tip}</div>
+      </div>
+    )
+  }
   // Pi is a character, and a character that speaks ought to be in the room
   // when it does. A mark beside a block of text is a citation; it tells the
   // reader WHO without showing them anyone, so the line reads as a note
