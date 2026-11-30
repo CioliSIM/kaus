@@ -40,6 +40,7 @@ import { saveRecord, readRecord, writeRecord } from "./record"
 import { storageTrouble, onStorageChange, persistedNow, readPersisted, recordSavedAt, daysSinceSaved } from "./storageHealth"
 import BackPill from "./BackPill"
 import PiArrival from "./PiArrival"
+import { VoicePicker } from "./Coach"
 import { ShareCardAction } from "./BeliefShare"
 import VoicesPanel from "./VoicesPanel"
 import { Btn, Dial, rankBandOf, RunTerms } from "./ui"
@@ -1165,6 +1166,53 @@ function InfoCard({ icon, accent, title, lead, beats, kicker, children, card, bd
 // It is a fold and not a toggle in the chrome: the reader is not asked to
 // configure anything, they are shown the top of something and offered the
 // rest of it.
+// ── WHERE A PERSON ACTUALLY LOOKS FOR A SETTING ──────────────────────────
+//
+// The voice chooser existed before this and nobody could reach it. It hung
+// off the speaker beside a line, which only appears WHILE Pi is talking, so
+// finding it meant spotting a small mark on a phone and pressing it inside
+// the five seconds of a sentence. Simone, after a day of trying: "da
+// telefono ancora non comprendo come potrei cambiare le voci, non me lo
+// consente in alcun modo." A control that has to be caught is not a
+// control.
+//
+// So it also lives here, at the foot of the home page beside the other
+// practical note, which is where anybody looks. The one by the speaker
+// stays: it is the right place for the reader who is annoyed at a voice
+// right now and wants it changed without going anywhere.
+function VoiceSection({ ink, ink2, bdr, card, sand, darkMode }) {
+  const [open, setOpen] = useState(false)
+  const sandT = textSafe(sand, darkMode)
+  return (
+    <div style={{ marginBottom:"3rem" }}>
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
+                    textTransform:"uppercase", color:sandT, fontWeight:800, marginBottom:"0.55rem" }}>
+        Pi&rsquo;s voice
+      </div>
+      <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.9rem,5.4vw,2.15rem)",
+                    fontWeight:700, color:ink, letterSpacing:"-0.018em", lineHeight:1.1,
+                    marginBottom:"0.6rem" }}>
+        Which voice he speaks in
+      </div>
+      <p style={{ fontSize:"1.08rem", lineHeight:1.62, color:ink2, margin:"0 0 1rem" }}>
+        A web page cannot bring its own voice. It is handed whatever the device
+        has, and on a phone that is a short list of plain ones. Which of them you
+        can stand is a question about your ears, so it is yours to answer. Press a
+        name to hear it. The choice is remembered.
+      </p>
+      {open
+        ? <VoicePicker dark={darkMode} onDone={() => setOpen(false)}/>
+        : <button onClick={() => setOpen(true)}
+            style={{ background:card, border:`1px solid ${bdr}`, borderRadius:12,
+                     color:ink, cursor:"pointer", minHeight:48, padding:"0 1.1rem",
+                     fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:700,
+                     letterSpacing:"0.1em", textTransform:"uppercase" }}>
+            Choose his voice
+          </button>}
+    </div>
+  )
+}
+
 function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, darkMode, height = 300 }) {
   const [narrow, setNarrow] = useState(() => {
     try { return window.matchMedia("(max-width: 700px)").matches } catch { return false }
@@ -6646,6 +6694,8 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           A reader who is moving to another machine comes looking for exactly
           this, and the end of the page is where anybody looks for the
           practical notes. */}
+      <VoiceSection ink={ink} ink2={ink2} bdr={bdr} card={card} sand={sand} darkMode={darkMode}/>
+
       <RecordSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
         sand={sand} sage={sage} darkMode={darkMode}/>
 

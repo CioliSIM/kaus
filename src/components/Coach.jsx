@@ -2808,7 +2808,7 @@ export function useVoiceOn() {
 // choose a voice from a list of names. The sample is the shortest sentence
 // in the app that contains the two sounds these engines get wrong, a long
 // vowel and a consonant cluster.
-const VOICE_SAMPLE = "Here is a parabola, and here is where it turns."
+const VOICE_SAMPLE = "This is how I sound. Press another one if you would rather."
 
 export function VoicePicker({ dark, onDone }) {
   const [list, setList] = useState([])
