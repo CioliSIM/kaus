@@ -314,7 +314,7 @@ export default function Path({ dark, col, beats, onDone, stack }) {
               }}>
                 <span aria-hidden="true" style={{
                   flexShrink: 0, width: 24, height: 24, borderRadius: "50%",
-                  background: col, color: "#fff", fontSize: "0.85rem",
+                  background: col, color: "#fff", fontSize: "max(12.4px, 0.85rem)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                   fontFamily: "'DM Mono',monospace", fontWeight: 800,
                 }}>✓</span>

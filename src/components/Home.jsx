@@ -276,7 +276,7 @@ function RankRidge({ idx, total, color, bdr, ink2 }) {
           )
         })}
       </div>
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem",
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)",
                     letterSpacing: "0.1em", textTransform: "uppercase",
                     color: ink2, fontWeight: 700, marginTop: "0.45rem" }}>
         Rank {idx + 1} of {total}
@@ -362,7 +362,7 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
                boxShadow:`0 4px 18px ${warm}1f` }}>
       <div aria-hidden="true" style={{ position:"absolute", top:0, left:0, right:0, height:4,
                                        background:warm }}/>
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem",
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)",
                     letterSpacing:"0.2em", textTransform:"uppercase",
                     color:warmT, fontWeight:800, marginBottom:"0.7rem" }}>
         Back today
@@ -388,7 +388,7 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
         style={{ width:"100%", marginTop:"1rem", minHeight:48, borderRadius:999,
                  border:"none", background: busy ? `${warm}33` : whiteOn(warm),
                  color: busy ? warmT : "#fff", cursor: busy ? "default" : "pointer",
-                 fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:800,
+                 fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:800,
                  letterSpacing:"0.12em", textTransform:"uppercase",
                  display:"flex", alignItems:"center", justifyContent:"center", gap:"0.5rem" }}>
         {busy ? "Getting them" : <>Six questions <span aria-hidden="true">→</span></>}
@@ -458,7 +458,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode }) {
       {/* Four zones, in the order a reader needs them: what this card is,
           who you are now, how far the next rank is, and what you have
           going. Then the one thing you can actually do. */}
-      <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"0.88rem",
+      <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)",
                     letterSpacing:"0.18em", textTransform:"uppercase", color:rankT,
                     fontWeight:800, marginBottom:"0.5rem" }}>
         Your training card
@@ -497,7 +497,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode }) {
           </div>
         </div>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.14em",
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", letterSpacing:"0.14em",
                         textTransform:"uppercase", color:ink2, fontWeight:700,
                         marginBottom:"0.15rem" }}>
             Current rank
@@ -529,7 +529,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode }) {
                       marginTop:"1.1rem", marginBottom:"1rem" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline",
                         gap:"0.6rem", marginBottom:"0.55rem" }}>
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.12em",
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", letterSpacing:"0.12em",
                            textTransform:"uppercase", color:ink2, fontWeight:700 }}>
               Next rank
             </span>
@@ -612,7 +612,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode }) {
                           fontWeight:800, color:textSafe(col, darkMode), lineHeight:1.02 }}>
               {val}
             </div>
-            <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"0.8rem",
+            <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
                           color:ink2, letterSpacing:"0.04em", textTransform:"uppercase",
                           marginTop:"0.3rem", lineHeight:1.3 }}>
               {label}
@@ -842,7 +842,7 @@ function HurdleTrack({ ink, ink2, bdr, card, warm, sage, sand, darkMode }) {
         <div style={{ width:34, height:34, borderRadius:"50%", background:`${warm}22`,
           border:`1.5px solid ${warm}55`, display:"flex", alignItems:"center",
           justifyContent:"center", fontSize:"1.05rem", flexShrink:0 }}>🧠</div>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", letterSpacing:"0.16em",
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", letterSpacing:"0.16em",
           fontWeight:800, textTransform:"uppercase", color:warmT }}>Mind, in motion</div>
       </div>
 
@@ -1087,7 +1087,7 @@ function InfoCard({ icon, accent, title, lead, beats, kicker, children, card, bd
           {icon}
         </div>
         <div style={{ flex:1, minWidth:0 }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", letterSpacing:"0.14em",
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", letterSpacing:"0.14em",
                         // The accent DEEPENED, not raw. 12px at weight 800
                         // needs 4.5:1, and raw warm measures 3.77 against
                         // this paper while raw sand measures 3.08. Both
@@ -1205,7 +1205,7 @@ function VoiceSection({ ink, ink2, bdr, card, sand, darkMode }) {
         : <button onClick={() => setOpen(true)}
             style={{ background:card, border:`1px solid ${bdr}`, borderRadius:12,
                      color:ink, cursor:"pointer", minHeight:48, padding:"0 1.1rem",
-                     fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:700,
+                     fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:700,
                      letterSpacing:"0.1em", textTransform:"uppercase" }}>
             Choose his voice
           </button>}
@@ -1226,6 +1226,86 @@ function VoiceSection({ ink, ink2, bdr, card, sand, darkMode }) {
 // and once sent away it does not come back for a fortnight. That is the
 // same machinery the old gate used; what has changed is that it no longer
 // has a door behind it.
+// ── WHAT THIS IS, AND WHAT TO DO ABOUT IT ────────────────────────────────
+// Measured on a 390px phone, the first screen was: the name, the claim
+// "Every mathematician is an athlete", a paragraph about footballers and
+// the opening of a manifesto. Four good things, and between them not one
+// sentence saying what the site DOES and not one control that starts
+// anything: the only button inside the first screen opened more writing.
+// Simone, after using it as a visitor would: "quando l'utente entra nel
+// sito non sa nemmeno cosa può fare, qual è lo scopo".
+// He is right, and the fix is not more argument. A stranger needs three
+// facts and a door: what it is, what happens when you are wrong, what it
+// costs, and then somewhere to go. Three short lines and two buttons.
+// It shows ONLY while the place does not know the reader. The moment
+// there is a record, the same column carries the day's work with its own
+// buttons, and a second "here is what this is" above it would be a leaflet
+// handed to somebody already inside the building. See `knowsYou`.
+function WhatThisIs({ onChapters, onQuestions, ink, ink2, bdr, card, warm, sage, darkMode }) {
+  const warmT = darkMode ? "#d4703a" : "#c8602a"
+  const sageT = darkMode ? "#7fa88f" : "#4a7c59"
+  const [hover, setHover] = useState(0)
+  return (
+    <motion.div initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }}
+      transition={{ duration:0.45, delay:0.3, ease:"easeOut" }}
+      style={{ background:card, border:`1.5px solid ${bdr}`, borderRadius:16,
+               padding:"1rem 1.1rem 1.05rem", marginBottom:"1.3rem" }}>
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
+                    letterSpacing:"0.16em", textTransform:"uppercase",
+                    color:warmT, fontWeight:800, marginBottom:"0.55rem" }}>
+        New here
+      </div>
+      {/* Three lines, not a paragraph. Each one answers a different question
+          a stranger is actually asking, in the order they ask it: what is
+          this, what happens when I get something wrong, and what does it
+          cost me. A paragraph makes them read all three to find the one
+          they wanted. */}
+      <div style={{ fontSize:"1.1rem", color:ink, lineHeight:1.5, fontWeight:500 }}>
+        Twenty-two chapters of mathematics you{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>work rather than read</strong>.
+      </div>
+      <div style={{ fontSize:"1.1rem", color:ink, lineHeight:1.5, fontWeight:500,
+                    marginTop:"0.4rem" }}>
+        Get one wrong and Pi names{" "}
+        <strong style={{ color:sageT, fontWeight:700 }}>the idea behind the mistake</strong>,
+        rather than marking it.
+      </div>
+      <div style={{ fontSize:"0.98rem", color:ink2, lineHeight:1.5, marginTop:"0.4rem" }}>
+        Free. No account, nothing to install.
+      </div>
+
+      {/* TWO DOORS, AND THEY ARE NOT THE SAME ROOM. An earlier round took a
+          second button off this screen for exactly that reason: both of
+          them went to the chapter grid, which is furniture rather than a
+          choice. These two are the real fork a visitor is at. Either they
+          know what they want to open, or they do not and would rather be
+          pointed. */}
+      <div style={{ display:"flex", flexWrap:"wrap", gap:"0.6rem", marginTop:"0.95rem" }}>
+        <button onClick={onChapters}
+          onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(0)}
+          style={{ flex:"1 1 10rem", minHeight:48, cursor:"pointer",
+                   background: hover === 1 ? darken(warmT, 0.12) : warmT,
+                   color:"#fffdf8", border:"none", borderRadius:11,
+                   fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
+                   fontWeight:700, letterSpacing:"0.06em", textTransform:"uppercase",
+                   padding:"0.7rem 0.9rem", transition:"background 0.2s" }}>
+          Pick a chapter →
+        </button>
+        <button onClick={onQuestions}
+          onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(0)}
+          style={{ flex:"1 1 10rem", minHeight:48, cursor:"pointer",
+                   background: hover === 2 ? (darkMode ? "#221d17" : "#f6f1e6") : "transparent",
+                   color:ink, border:`1.5px solid ${bdr}`, borderRadius:11,
+                   fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
+                   fontWeight:700, letterSpacing:"0.06em", textTransform:"uppercase",
+                   padding:"0.7rem 0.9rem", transition:"background 0.2s" }}>
+          Point me at one
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
 function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen }) {
   const [gone, setGone] = useState(false)
   const due = (() => { try { return onboardingInviteDue() } catch { return false } })()
@@ -2168,7 +2248,7 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                 Your rating,{" "}
                 <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span>
               </div>
-              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", color:ink2,
+              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", color:ink2,
                             marginTop:"0.4rem" }}>nothing to draw yet</div>
             </div>
           ) : (
@@ -2982,7 +3062,7 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
           strapline somebody added to fill the space. */}
       <div style={{ marginBottom:"1.5rem", paddingBottom:"1.4rem",
                     borderBottom:`1px solid ${bdr}`, maxWidth:700 }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem",
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)",
                       letterSpacing:"0.18em", textTransform:"uppercase", color:sageT,
                       fontWeight:800, marginBottom:"0.6rem" }}>
           In my own words
@@ -3348,7 +3428,7 @@ Got it. That is the part I cannot get any other way.
 
           <div style={{ display:"flex", alignItems:"center", gap:"0.8rem", margin:"0 0 1.2rem" }}>
             <div style={{ flex:1, height:1, background:bdr }}/>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", letterSpacing:"0.08em",
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", letterSpacing:"0.08em",
                           textTransform:"uppercase", color:ink2 }}>
               or say it properly
             </div>
@@ -3558,7 +3638,7 @@ function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
                               lineHeight:1.3 }}>
                   {word}
                 </div>
-                <div style={{ fontFamily:MONO, fontSize:"0.82rem", letterSpacing:"0.14em",
+                <div style={{ fontFamily:MONO, fontSize:"max(12.4px, 0.82rem)", letterSpacing:"0.14em",
                               textTransform:"uppercase", color:ink2, opacity:0.75,
                               marginTop:"0.3rem", whiteSpace:"nowrap" }}>
                   {label}
@@ -3619,7 +3699,7 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
         sageT = textSafe(sage, darkMode)
   const SHEET = darkMode ? card : "#fdfbf6"
 
-  const LABEL = { fontFamily:MONO, fontSize:"0.78rem", fontWeight:700,
+  const LABEL = { fontFamily:MONO, fontSize:"max(12.4px, 0.78rem)", fontWeight:700,
                   letterSpacing:"0.15em", textTransform:"uppercase" }
 
   const rise = (d) => ({
@@ -4003,7 +4083,7 @@ function RecordSection({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
             one line it pushed the whole document 29px wider than the window.
             It wraps instead, which costs one line on the narrowest phones
             and nothing anywhere else. */}
-        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                        letterSpacing:"0.16em", textTransform:"uppercase", color:sandT,
                        lineHeight:1.5 }}>
           Moving to another machine
@@ -4234,7 +4314,7 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
 
       {MEASURING && (
         <div style={{ marginTop:"1.6rem", paddingTop:"1.2rem", borderTop:`1px solid ${bdr}` }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                         letterSpacing:"0.18em", textTransform:"uppercase", color:ink2,
                         marginBottom:"0.6rem" }}>
             What is counted
@@ -4710,7 +4790,7 @@ function PageFooter({ ink2, bdr, warm, darkMode }) {
           it, and it is ugly, put it somewhere properly. It is a pill beside
           the wordmark at the top of the page now. The footer is a
           copyright, which is all a footer has to be. */}
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.86rem",
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.86rem)",
                     letterSpacing: "0.06em", color: ink2, opacity: 0.8,
                     textAlign: "center", lineHeight: 1.6,
                     display: "flex", flexWrap: "wrap", justifyContent: "center",
@@ -4986,13 +5066,24 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // rated, which means they have already done some work here. Until then
   // the slot carries the invitation instead, which is the honest version of
   // the same card: it does not say what today is, it says how to find out.
+  // ── DOES THIS PLACE KNOW YOU YET ─────────────────────────────────────
+  // One test, two readers. A level answered or a single rated skill means
+  // there is a record here, and everything that reports on a record, the
+  // day's sheet above all, has something true to say. Nobody at all means
+  // the opposite: no sheet, and instead the one thing a stranger needs,
+  // which is a sentence saying what this is and a door to walk through.
+  // It was a closure inside the sheet, which is where it was first needed.
+  // It is a value now because the hero asks the same question.
+  const knowsYou = useMemo(() => {
+    if (profile && profile.level) return true
+    try { return Object.keys(getAllSkills()).length > 0 } catch { return false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, visited, completed, sheetBump])
   const sheet = useMemo(() => {
-    const knowsYou = !!(profile && profile.level) ||
-      (() => { try { return Object.keys(getAllSkills()).length > 0 } catch { return false } })()
     if (!knowsYou) return null
     try { return todaySheet(profile) } catch { return null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile, visited, completed, sheetBump])
+  }, [knowsYou, profile, visited, completed, sheetBump])
   // The week, as volume. Seven days including today, rest days included, so a
   // week is not read as however many sessions happen to be in it.
   const week = useMemo(() => {
@@ -5383,6 +5474,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 <TrackRule warm={warm} sage={sage} sand={sand} dark={darkMode}/>
               </span>
             </h2>
+            {/* THE ANSWER TO "WHAT IS THIS", BEFORE THE ARGUMENT FOR IT.
+                A reader who already has a record here never sees it: the
+                other column is carrying their day's work by then. See
+                WhatThisIs. */}
+            {!knowsYou && (
+              <WhatThisIs onChapters={goToChapters} onQuestions={openOnboarding}
+                ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage}
+                darkMode={darkMode}/>
+            )}
             <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
               transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
               style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, marginBottom:"0.9rem" }}>
@@ -5670,8 +5770,17 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               {/* The slot the day's sheet would have filled. One of the two
                   is always here, never both: either the site knows enough to
                   name today's work, or it asks the three questions that let
-                  it. */}
-              {!sheet && (
+                  it.
+                  AND NOT WHEN THE HERO IS ALREADY ASKING. A visitor with no
+                  record now meets "Point me at one" in the first screen,
+                  inside the card that says what this place is, and this card
+                  asks the same thing again two hundred pixels further down.
+                  Two doors to one room is furniture, which is the ground an
+                  earlier round took a second button off this screen on. So
+                  the offer stays for the reader the hero no longer speaks
+                  to: somebody who has worked here, and whose record cannot
+                  name a day because they never answered the questions. */}
+              {!sheet && knowsYou && (
                 <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
                   darkMode={darkMode} onOpen={openOnboarding}/>
               )}
@@ -5939,7 +6048,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   {done === mods.length && (
                     <span aria-hidden="true" style={{ width:17, height:17, borderRadius:999,
                       display:"grid", placeItems:"center", background:col, color:"#fff",
-                      fontSize:"0.64rem", lineHeight:1 }}>
+                      fontSize:"max(12.4px, 0.64rem)", lineHeight:1 }}>
                       {"\u2713"}
                     </span>
                   )}
@@ -5996,7 +6105,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           mapping happens in the eye instead of in the sentence. */}
       <div style={{ display:"flex", alignItems:"center", gap:"1.1rem", flexWrap:"wrap",
                     marginTop:"-2.1rem", marginBottom:"3rem", maxWidth:720 }}>
-        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", color:ink2,
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", color:ink2,
                        letterSpacing:"0.04em" }}>
           one bar per chapter
         </span>
@@ -6009,7 +6118,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               {st === "open" && <span style={{ position:"absolute", inset:0, width:"50%",
                                                background:warmT }}/>}
             </span>
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", color:ink,
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", color:ink,
                            fontWeight:700 }}>{word}</span>
           </span>
         ))}
@@ -6276,7 +6385,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.52rem", fontWeight:400,
                              color:ink, lineHeight:1.12, letterSpacing:"-0.015em" }}>{cat}</span>
               <span style={{ marginLeft:"auto", fontFamily:"'DM Mono',monospace",
-                fontSize:"0.88rem", fontWeight:700, letterSpacing:"0.09em",
+                fontSize:"max(12.4px, 0.88rem)", fontWeight:700, letterSpacing:"0.09em",
                 color:catT, whiteSpace:"nowrap" }}>
                 {mods.length} chapter{mods.length !== 1 ? "s" : ""}
               </span>
@@ -6446,7 +6555,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                  heading's first word, where it reads as a second heading. */
               style={{ minHeight:40, borderRadius:999, cursor:"pointer",
                        marginLeft:"auto", padding:"0.35rem 0.9rem", fontFamily:"'DM Mono',monospace",
-                       fontSize:"0.88rem", fontWeight:800, letterSpacing:"0.06em",
+                       fontSize:"max(12.4px, 0.88rem)", fontWeight:800, letterSpacing:"0.06em",
                        color:sandT, background:`${sand}16`,
                        border:`1.5px solid ${sand}5c` }}>
               {ctCats.length ? "Clear" : "Everything"}
@@ -6466,8 +6575,17 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                         marginBottom:"0.95rem" }}>
             Tap a terrain to put its chapters in the deal.
           </div>
+          {/* TWO COLUMNS ON A PHONE, AND IT IS THE MINIMUM THAT DECIDES.
+              At 196px the six terrains could only ever be one column in a
+              330px phone, so choosing what a session is made of cost 481px
+              of scrolling, nearly two thirds of a screen, for six cards each
+              holding a word and a count. 140px lets two sit side by side at
+              390 and still at 360, which is the narrowest phone this project
+              supports, and auto-fit goes back to three and then six across
+              as the window grows: the desktop row is unchanged because there
+              the minimum was never what was binding. */}
           <div style={{ display:"grid", gap:"0.7rem", marginBottom:"1.6rem",
-                        gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%),1fr))" }}>
+                        gridTemplateColumns:"repeat(auto-fit,minmax(min(140px, 100%),1fr))" }}>
             {CATS.map(({ name:cat, icon:catIcon }) => {
               const active = ctCats.includes(cat)
               const catColor = MODULES.find(m => m.cat === cat)?.color || sage
@@ -6483,6 +6601,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   whileHover={{ y:-3, boxShadow:`0 14px 30px ${catColor}33` }}
                   whileTap={{ y:0, scale:0.985 }}
                   transition={{ type:"spring", stiffness:420, damping:30 }}
+                  className="ct-terrain"
                   style={{ position:"relative", overflow:"hidden",
                            display:"flex", alignItems:"center", gap:"0.65rem",
                            padding:"0.7rem 1rem 0.7rem 0.85rem", borderRadius:16,
@@ -6521,7 +6640,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                     {active && (
                       <span aria-hidden="true" style={{ position:"absolute", right:-5, top:-5,
                         width:19, height:19, borderRadius:"50%", background:catColor,
-                        color:"#fff", fontSize:"0.68rem", fontWeight:800,
+                        color:"#fff", fontSize:"max(12.4px, 0.68rem)", fontWeight:800,
                         display:"grid", placeItems:"center",
                         boxShadow:`0 2px 6px ${catColor}80` }}>✓</span>
                     )}
@@ -6545,7 +6664,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                           the only text in the whole app below the floor that no probe
                           had ever seen, because allslides walks the 195 slides and
                           nothing walked the home page. 0.78rem clears it. */}
-                      <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem",
+                      <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)",
                         letterSpacing:"0.12em", textTransform:"uppercase", fontWeight:800,
                         color: ink2 }}>
                         chapter{catCount === 1 ? "" : "s"}
@@ -6770,7 +6889,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                     prompt only appears while it cannot do it. */}
                 {ctModCount === 0 && (
                   <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
-                                 fontSize:"0.88rem", lineHeight:1.4, marginTop:"0.2rem",
+                                 fontSize:"max(12.4px, 0.88rem)", lineHeight:1.4, marginTop:"0.2rem",
                                  color:ink2 }}>
                     Choose a terrain first
                   </span>

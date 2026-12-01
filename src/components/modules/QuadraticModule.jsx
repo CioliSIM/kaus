@@ -4360,7 +4360,7 @@ function QuadS3({next, dark}) {
               display:"flex",alignItems:"center",gap:"0.55rem"}}>
               <span style={{flex:"0 0 auto",width:20,height:20,borderRadius:"50%",
                 borderWidth:1.5,borderStyle:"solid",borderColor:r.col,color:TXT(r.col, dark),
-                fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+                fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
                 display:"inline-flex",alignItems:"center",justifyContent:"center"}}>{i+1}</span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
                 color:TXT(r.col, dark),whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
@@ -5902,7 +5902,7 @@ function DerivationWalk({ dark, steps, shown, limit, onNext, accent, accentT }) 
                 background:live ? FILL(col) : "transparent",
                 border:`1.5px solid ${live ? FILL(col) : pal.bdr}`,
                 color:live ? "#fff" : pal.ink2,
-                fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
+                fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.86rem)",fontWeight:800,
                 display:"flex",alignItems:"center",justifyContent:"center",marginTop:"0.2rem"}}>
                 {i + 1}
               </span>

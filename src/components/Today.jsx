@@ -170,7 +170,7 @@ function Foot({ label, value, bars, ink2 }) {
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", gap: ".5rem",
-                    fontFamily: "'DM Mono',monospace", fontSize: ".78rem",
+                    fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .78rem)",
                     fontWeight: 700, letterSpacing: ".1em",
                     textTransform: "uppercase", color: ink2, lineHeight: 1.3 }}>
         <span style={{ minWidth: 0 }}>{label}</span>
@@ -333,7 +333,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
           every small bar on this card was under it: the date at 11.8, the
           roles at 11.5, the tile labels at 10.6. The card a reader opens the
           app on was the only place in the app below its own floor. */}
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: ".79rem",
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .79rem)",
                     fontWeight: 800, letterSpacing: ".14em",
                     textTransform: "uppercase", color: ink2,
                     marginBottom: ".15rem" }}>
@@ -360,7 +360,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
               {all ? "Session done" : (sheet.shape || "Today")}
             </div>
             <span style={{ marginLeft: "auto", flexShrink: 0,
-                           fontFamily: "'DM Mono',monospace", fontSize: ".82rem",
+                           fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .82rem)",
                            fontWeight: 800,
                            color: all ? textSafe(sage, dark) : ink2 }}>
               {sheet.done} of {sheet.items.length}
@@ -470,13 +470,13 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                     worth reading back. */}
                 <div style={{ display: "flex", alignItems: "baseline", gap: ".45rem",
                               flexWrap: "wrap", marginBottom: ".15rem" }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: ".78rem",
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .78rem)",
                                  fontWeight: 800, letterSpacing: ".12em",
                                  textTransform: "uppercase", color: colT }}>
                     {it.role}
                   </span>
                   {it.dose && !it.done && (
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: ".78rem",
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .78rem)",
                                    fontWeight: 600, color: ink2 }}>
                       {it.dose}
                     </span>
@@ -571,7 +571,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
               <Bars rows={week.days} max={week.scale} col={`${sage}cc`}
                     rest={bdr} todayCol={textSafe(warm, dark)} letters ink={ink2} />
             )}
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: ".78rem",
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .78rem)",
                            fontWeight: 800, letterSpacing: ".12em",
                            textTransform: "uppercase", color: ink2,
                            paddingBottom: ".15rem" }}>
@@ -606,7 +606,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                               fontWeight: 800, color: textSafe(sage, dark), lineHeight: 1.15 }}>
                   {v}
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: ".78rem",
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .78rem)",
                               fontWeight: 700, letterSpacing: ".06em",
                               textTransform: "uppercase", color: ink2,
                               lineHeight: 1.25, marginTop: ".12rem" }}>

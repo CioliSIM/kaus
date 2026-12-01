@@ -157,7 +157,7 @@ function ChapterFailed({ darkMode, onRetry, onHome, kicker, lead, body, alt }) {
       style={{ minHeight: "52vh", display: "flex", flexDirection: "column",
         alignItems: "center", justifyContent: "center", gap: "1rem",
         textAlign: "center", padding: "0 1rem" }}>
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.78rem",
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.78rem)",
         fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase",
         color: warm }}>
         {kicker || "this chapter did not open"}
@@ -564,13 +564,13 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                       lineHeight:1, filter: on ? "none" : "grayscale(0.35)" }}>
                       {m === "learn" ? "📖" : "✏️"}
                     </span>
-                    <span style={{ position:"relative", fontSize:"0.84rem", fontWeight:800,
+                    <span style={{ position:"relative", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                       letterSpacing:"0.1em", textTransform:"uppercase",
                       color: on ? "#fff" : ink2 }}>
                       {m === "learn" ? "Learn" : "Practice"}
                     </span>
                     {m === "practice" && practiceCompletedOnce && (
-                      <span style={{ position:"relative", fontSize:"0.78rem",
+                      <span style={{ position:"relative", fontSize:"max(12.4px, 0.78rem)",
                         color: on ? "#fff" : ink2 }}>✓</span>
                     )}
                   </button>
@@ -832,7 +832,7 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
 
   return (
     <div style={{ maxWidth:680, margin:"2rem auto", textAlign:"center" }}>
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", color:warm,
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:warm,
                     letterSpacing:"0.16em", textTransform:"uppercase", marginBottom:"0.8rem" }}>
         New chapter
       </div>
@@ -862,7 +862,7 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
             The drill. Step-by-step explanations, worked examples, and quick checks
             along the way. This is where intuition gets built: slowly, deliberately.
           </div>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", color:warm,
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:warm,
                         letterSpacing:"0.08em", textTransform:"uppercase", fontWeight:700 }}>
             Start Learning →
           </div>
@@ -883,7 +883,7 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
             The match. No hints, no theory recap: just problems, one at a time,
             with lives on the line. This is where you find out what actually stuck.
           </div>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", color:sage,
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:sage,
                         letterSpacing:"0.08em", textTransform:"uppercase", fontWeight:700 }}>
             Start Practice →
           </div>
@@ -949,7 +949,7 @@ function PracticeAlreadyDone({ darkMode, pct, attempts, endsOnWeakest = false, o
       {matchReady ? (
         <div style={{ textAlign:"left", maxWidth:420, margin:"0 auto 1.7rem",
                       borderLeft:`4px solid ${sand}`, paddingLeft:"1rem" }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                         letterSpacing:"0.14em", textTransform:"uppercase", color:sandT,
                         marginBottom:"0.4rem" }}>
             You can be put on
@@ -1739,7 +1739,7 @@ function ComingSoon({ n, darkMode }) {
   return (
     <div style={{ borderTop: `1px solid ${bdr}`, borderRight: `1px solid ${bdr}`, borderBottom: `1px solid ${bdr}`, borderLeft:`3px solid ${sand}`,
                   borderRadius:"0 10px 10px 0", padding:"1.5rem 2rem" }}>
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.56rem",
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.56rem)",
                     letterSpacing:"0.16em", textTransform:"uppercase",
                     color:sand, marginBottom:"0.5rem" }}>
         Chapter {String(n).padStart(2,"0")}

@@ -214,7 +214,7 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
         gap: "0.75rem", marginBottom: "0.85rem" }}>
         <span aria-hidden="true" style={{ width: 26, height: 3, borderRadius: 2,
           background: warmT, flexShrink: 0 }} />
-        <span style={{ ...MONO, fontSize: "0.86rem", fontWeight: 800,
+        <span style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 800,
           letterSpacing: "0.17em", textTransform: "uppercase", color: warmT }}>
           The last word
         </span>

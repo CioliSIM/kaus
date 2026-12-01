@@ -2223,7 +2223,7 @@ function CountingMap({dark}){
         gap:"0.35rem",marginBottom:"0.55rem"}}>
         <div/>
         {["cannot repeat","can repeat"].map(h=>(
-          <div key={h} style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
+          <div key={h} style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
             fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",
             color:pal.ink2,textAlign:"center",lineHeight:1.25,alignSelf:"end",
             paddingBottom:"0.15rem"}}>{h}</div>
@@ -2231,7 +2231,7 @@ function CountingMap({dark}){
         {[["order","order matters",["order-once","order-again"]],
           ["any","order ignored",["any-once","any-again"]]].map(([rk,rlabel,keys])=>(
           <Fragment key={rk}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
               letterSpacing:"0.06em",textTransform:"uppercase",color:pal.ink2,
               lineHeight:1.25,alignSelf:"center"}}>{rlabel}</div>
             {keys.map(k=>{
@@ -2259,7 +2259,7 @@ function CountingMap({dark}){
                     transform turned "divide by k! · (n−1)!" into
                     "DIVIDE BY K! · (N−1)!" under a cell whose formula is
                     written with a lowercase n. */}
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:700,
                   letterSpacing:"0.03em",color:pal.ink2,
                   marginTop:"0.25rem",lineHeight:1.25}}>{on?c.divisor:"tap to open"}</div>
               </motion.button>
@@ -2280,7 +2280,7 @@ function CountingMap({dark}){
             style={{borderRadius:12,overflow:"hidden",marginBottom:"0.55rem",
               border:`2px solid ${c.col}`}}>
             <div style={{background:FILL(c.col),padding:"0.6rem 0.9rem"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
                 letterSpacing:"0.12em",textTransform:"uppercase",
                 color:"rgba(255,255,255,0.9)"}}>{c.name}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.1rem,4.2vw,1.26rem)",
@@ -5099,7 +5099,7 @@ function COMB_S5({next,dark}){
           boxShadow:`0 6px 20px ${playedRepeat?pal.gold:pal.viol}4d`,
           display:"flex",alignItems:"center",gap:"0.9rem"}}>
         <span style={{flex:1,minWidth:0}}>
-          <span style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
+          <span style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
             fontWeight:800,letterSpacing:"0.14em",textTransform:"uppercase",
             color:"rgba(255,255,255,0.9)",marginBottom:"0.2rem"}}>one of two done</span>
           <span style={{display:"block",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
@@ -5851,7 +5851,7 @@ function COMB_S6({next,dark}){
               <div style={{padding:"0.4rem 0.15rem",
                 background:dark?`${FCOLS[i]}22`:`${FCOLS[i]}14`,
                 borderBottom:`1px solid ${FCOLS[i]}30`,textAlign:"center"}}>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"0.78rem",
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"max(12.4px, 0.78rem)",
                   lineHeight:1.25,minHeight:"2.5em",display:"flex",alignItems:"center",
                   justifyContent:"center",overflowWrap:"anywhere",
                   color:TXT(FCOLS[i], dark),fontWeight:700}}>{name}</div>
@@ -5901,7 +5901,7 @@ function COMB_S6({next,dark}){
               ["what did not","five stars, two fences, seven places",pal.viol]].map(([h,t,c])=>(
               <div key={h} style={{borderRadius:12,padding:"0.55rem 0.7rem",
                 background:dark?`${c}18`:`${c}0c`,border:`1.5px solid ${c}66`}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
                   letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(c, dark),
                   marginBottom:"0.2rem"}}>{h}</div>
                 <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.5}}>{t}</div>
@@ -6174,7 +6174,7 @@ function COMB_S6C({next, dark}) {
         ].map((t,i)=>(
           <div key={i} style={{minWidth:0,padding:"0.5rem 0.65rem",borderRadius:10,
             border:`1.5px solid ${pal.viol}45`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.88rem)",fontWeight:800,
               letterSpacing:"0.1em",color:pal.violT,marginBottom:"0.2rem"}}>{i+1}</div>
             <div className="kaus-prose" style={{fontSize:"1.2rem",color:pal.ink,
               lineHeight:1.5}}>{t}</div>

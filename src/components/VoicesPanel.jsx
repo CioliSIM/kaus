@@ -43,7 +43,7 @@ export default function VoicesPanel({ ink, ink2, bdr, card, warm, sand, darkMode
       viewport={{ once: true, amount: 0.25 }} transition={{ duration: 0.5 }}
       aria-label="What people have said"
       style={{ margin: "0 0 1.6rem" }}>
-      <div style={{ fontFamily: MONO, fontSize: "0.88rem", fontWeight: 700,
+      <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", fontWeight: 700,
         letterSpacing: "0.14em", textTransform: "uppercase", color: sandT,
         marginBottom: "0.9rem" }}>
         What people have said
@@ -60,7 +60,7 @@ export default function VoicesPanel({ ink, ink2, bdr, card, warm, sand, darkMode
               lineHeight: 1.55 }}>
               {v.words}
             </blockquote>
-            <figcaption style={{ marginTop: "0.7rem", fontFamily: MONO, fontSize: "0.82rem",
+            <figcaption style={{ marginTop: "0.7rem", fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)",
               letterSpacing: "0.06em", color: ink2 }}>
               {v.who ? v.who : "anonymous"}
               {v.role ? `, ${v.role}` : ""}
@@ -69,7 +69,7 @@ export default function VoicesPanel({ ink, ink2, bdr, card, warm, sand, darkMode
           </figure>
         ))}
       </div>
-      <p style={{ marginTop: "0.8rem", fontFamily: MONO, fontSize: "0.78rem",
+      <p style={{ marginTop: "0.8rem", fontFamily: MONO, fontSize: "max(12.4px, 0.78rem)",
         color: ink2, lineHeight: 1.6 }}>
         {VOICES.length === 1 ? "That one came" : "Those came"} through the box at the
         bottom of this page, printed only because the sender ticked the line that allows

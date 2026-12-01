@@ -477,7 +477,7 @@ function PredictPhase({ dark, onDone }) {
           one small grey sentence they bury the only one that has to be
           read, which expression is being judged. */}
       <div style={{ textAlign:"center", marginBottom:"1.1rem" }}>
-        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+        <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
           letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2, marginBottom:"0.5rem" }}>
           Round {round+1} of {ROUNDS.length}
         </div>

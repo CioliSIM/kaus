@@ -2412,7 +2412,7 @@ function Bubble({ text, mood, dark, icon: iconProp, label: labelProp, maxWidth =
                   the same hue, and on the wrong-answer bubble that
                   measured 4.04:1. Same treatment the chip beside it
                   already had. */}
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:".88rem",fontWeight:800,
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, .88rem)",fontWeight:800,
                             letterSpacing:"0.12em",textTransform:"uppercase",
                             color:litText(col, dark)||col}}>
                 {label}
@@ -2881,7 +2881,7 @@ export function VoicePicker({ dark, onDone }) {
       </div>
       <button onClick={e => { e.stopPropagation(); onDone() }}
         style={{ marginTop: "0.6rem", background: "none", border: "none", cursor: "pointer",
-                 color: ink2, fontFamily: "'DM Mono',monospace", fontSize: "0.76rem",
+                 color: ink2, fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.76rem)",
                  fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
                  minHeight: 40, padding: 0 }}>
         Done
@@ -2942,7 +2942,7 @@ export function QuietOffer({ dark, onQuiet }) {
       aria-label="Quiet Pi for the rest of this sitting"
       style={{ background: dark ? "#221d17" : "#fffdf8", border: `1px solid ${line}`,
         borderRadius: 999, cursor: "pointer", color: ink, flexShrink: 0,
-        fontFamily: "'DM Mono',monospace", fontSize: "0.7rem", fontWeight: 700,
+        fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)", fontWeight: 700,
         letterSpacing: "0.08em", textTransform: "uppercase",
         // A thumb tall, like every other control in a chapter: this one is
         // pressed in the middle of reading, often on a phone.
@@ -3023,7 +3023,7 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
             style={{ background: dark ? "#221d17" : "#fffdf8",
                      border: `1px solid ${dark ? "#4a4038" : "#d8cfc0"}`,
                      borderRadius: 999, cursor: "pointer", color: dark ? "#e8e0d4" : "#1a1814",
-                     flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize: "0.7rem",
+                     flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)",
                      fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
                      padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
             His voice
@@ -3121,7 +3121,18 @@ function SpeakerGlyph({ state, col, size = 19 }) {
 // underneath it, which is the one actually written for this reader today.
 // Turning this off keeps the speaker button, so the line can still be asked
 // for, and gives up the automatic turn.
-export function PiSays({ text, mood = "thinking", dark = false, size = 48,
+// `then` IS A SECOND SENTENCE, NOT A LONGER ONE.
+// A caller that wanted Pi to say two lines used to hand him one string with
+// the two joined by a space, which reads the same out loud and is a
+// different thing entirely to the recorded channel: the file name is
+// derived from the words, so "A B" has no recording even when A and B both
+// have one. Measured on the practice opener, which is exactly that shape:
+// the one line a reader hears first in a session was the one line that
+// always fell through to the browser engine.
+// So the two sentences travel as two. Each is spoken, and looked up, on its
+// own, the queue plays them in order with its usual gap, and both can be
+// recordings. It is also the truer reading: they are two sentences.
+export function PiSays({ text, then = null, mood = "thinking", dark = false, size = 48,
   children, speakNow = false, id, mark = false, markCol, autoSpeak = true,
   glyph = true }) {
   const on = useVoiceOn()
@@ -3143,7 +3154,10 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
   useEffect(() => { if (!on) setOffer(false) }, [on])
 
   const say = (force) => {
-    const t = speakable(typeof text === "string" ? text : "")
+    const parts = [text, then]
+      .map(x => speakable(typeof x === "string" ? x : ""))
+      .filter(Boolean)
+    const t = parts[0]
     if (!t) return
     // A page can hold several of these: one per belief card on the skills
     // page, one per question on a module slide. Scrolling briskly past four
@@ -3154,7 +3168,14 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
     // force, which interrupts and plays, because that is a person asking.
     if (!force && isSpeaking()) return false
     setBusy(true)
-    piSpeak(t, mood, () => setBusy(false), !!force, null).catch(() => setBusy(false))
+    // Only the LAST part clears the busy flag, and only the FIRST may
+    // interrupt: a priority call empties the queue, so passing force on the
+    // second part would throw away the first one a moment after queueing it.
+    parts.forEach((part, i) => {
+      const last = i === parts.length - 1
+      piSpeak(part, mood, last ? () => setBusy(false) : undefined, !!force && i === 0, null)
+        .catch(() => setBusy(false))
+    })
     return true
   }
 
@@ -3162,7 +3183,7 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
   // the reader is still four screens above it is a line nobody hears.
   useEffect(() => {
     if (!on || !text || !autoSpeak) return
-    const key = `${id || ""}|${text}`
+    const key = `${id || ""}|${text}|${then || ""}`
     if (said.current === key) return
     const el = ref.current
     if (!el) return
@@ -3196,7 +3217,7 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
     }, { threshold: 0.4 })
     io.observe(el)
     return () => { live = false; stop(); io.disconnect() }
-  }, [text, on, speakNow, id, autoSpeak])
+  }, [text, then, on, speakNow, id, autoSpeak])
 
   const ink = dark ? "#e8e0d4" : "#1a1814"
   const dim = dark ? "#9e9080" : "#4a4540"
@@ -3239,7 +3260,7 @@ export function PiSays({ text, mood = "thinking", dark = false, size = 48,
           style={{ background: dark ? "#221d17" : "#fffdf8",
                    border: `1px solid ${dark ? "#4a4038" : "#d8cfc0"}`,
                    borderRadius: 999, cursor: "pointer", color: dark ? "#e8e0d4" : "#1a1814",
-                   flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize: "0.7rem",
+                   flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)",
                    fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
                    padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
           His voice
@@ -3346,7 +3367,7 @@ export function CoachRead({ tip, dark = false, col, id, answered = false, delay 
     return (
       <div style={{ marginTop: "0.9rem", paddingLeft: "0.85rem",
         borderLeft: `3px solid ${c}55`, minWidth: 0 }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.86rem",
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.86rem)",
           fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase",
           color: dark ? "#9e9080" : "#4a4540", marginBottom: "0.25rem", opacity: 0.85 }}>
           what you were told to look at

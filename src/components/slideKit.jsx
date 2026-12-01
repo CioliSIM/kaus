@@ -71,7 +71,7 @@ export function Chip({ color, badge, label, dark, dim = false, onClick, selected
         <div style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0,
           background: whiteOn(color), display: "flex", alignItems: "center",
           justifyContent: "center", fontFamily: "'DM Mono',monospace",
-          fontSize: "0.85rem", color: "#fff", fontWeight: 700 }}>{badge}</div>
+          fontSize: "max(12.4px, 0.85rem)", color: "#fff", fontWeight: 700 }}>{badge}</div>
       )}
       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.95rem",
         color: TXT(color, dark), fontWeight: 700 }}>{label}</span>
@@ -110,7 +110,7 @@ export function Tinted({ accent, dark, children, style, kicker }) {
       background: dark ? `${accent}14` : `${accent}0b`,
       borderLeft: `4px solid ${accent}`, marginBottom: "0.9rem", ...style }}>
       {kicker && (
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem", fontWeight: 800,
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)", fontWeight: 800,
           letterSpacing: "0.12em", textTransform: "uppercase",
           color: TXT(accent, dark), marginBottom: "0.35rem" }}>{kicker}</div>
       )}
@@ -334,7 +334,7 @@ export function Seam({ dark, accent, label, kicker = "Next up", done, onClick,
         ...style }}>
       <span style={{ flex:1, minWidth:0 }}>
         <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
-          fontSize:"0.84rem", fontWeight:800, letterSpacing:"0.14em",
+          fontSize:"max(12.4px, 0.84rem)", fontWeight:800, letterSpacing:"0.14em",
           textTransform:"uppercase", color:TXT(col, dark),
           marginBottom:"0.22rem" }}>
           {kicker}{step && of ? ` · ${step} of ${of}` : ""}

@@ -485,7 +485,7 @@ function FileTally({ open, closed, caught, card, bdr, ink, ink2, warmT, sageT, s
     <div style={{ background: card, border: `1px solid ${bdr}`, borderRadius: 20,
                   padding: "1.05rem 1.15rem 1.1rem",
                   boxShadow: dark ? "none" : "0 12px 32px rgba(26,24,20,0.07)" }}>
-      <div style={{ ...MONO, fontSize: "0.84rem", fontWeight: 800, letterSpacing: "0.16em",
+      <div style={{ ...MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800, letterSpacing: "0.16em",
                     textTransform: "uppercase", color: ink2, marginBottom: "0.8rem" }}>
         where you stand
       </div>
@@ -507,7 +507,7 @@ function FileTally({ open, closed, caught, card, bdr, ink, ink2, warmT, sageT, s
         )}
       </div>
 
-      <div style={{ ...MONO, fontSize: "0.86rem", color: ink2, lineHeight: 1.5,
+      <div style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", color: ink2, lineHeight: 1.5,
                     marginTop: "0.65rem" }}>
         {caught === 0
           ? "nothing has named one of these yet"
@@ -575,12 +575,12 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
           the one thing to press. Everything else is ink or the quiet ink,
           which is what metadata is. */}
       <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
-        <span style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, color: ink2,
+        <span style={{ ...MONO, fontSize: "max(12.4px, 0.88rem)", fontWeight: 800, color: ink2,
                        opacity: 0.6, letterSpacing: "0.04em" }}>
           {String(ord).padStart(2, "0")}
         </span>
         {chName && (
-          <span style={{ ...MONO, fontSize: "0.86rem", fontWeight: 700, color: catT,
+          <span style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 700, color: catT,
                          background: "transparent",
                          border: `1px solid ${catC}59`, borderRadius: 999,
                          padding: "0.18rem 0.6rem", whiteSpace: "nowrap" }}>
@@ -594,7 +594,7 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
               style={{ width: 4, height: 13, borderRadius: 2, background: catC,
                        opacity: 0.5 }} />
           ))}
-          <span style={{ ...MONO, fontSize: "0.84rem", fontWeight: 700, color: ink2,
+          <span style={{ ...MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 700, color: ink2,
                          marginLeft: 4, whiteSpace: "nowrap" }}>
             {closed ? `beaten ${ago(b.retiredAt)}`
               : `spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`}
@@ -620,7 +620,7 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
                     marginTop: "auto", paddingTop: "0.3rem" }}>
         {(acts === 3 ? ROOMS : ROOMS.filter(r => r !== "the machine"))
           .map((room, k) => (
-          <span key={room} style={{ ...MONO, fontSize: "0.8rem", fontWeight: 700,
+          <span key={room} style={{ ...MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 700,
                                     color: ink2, background: "transparent",
                                     border: `1px solid ${bdr}`, borderRadius: 999,
                                     padding: "0.16rem 0.55rem", whiteSpace: "nowrap" }}>
@@ -687,7 +687,7 @@ function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, wa
                   background: card, maxWidth: 560,
                   boxShadow: dark ? "none" : "0 12px 34px rgba(26,24,20,0.06)" }}>
       <div style={{ padding: "1.8rem 1.7rem" }}>
-        <div style={{ ...MONO, fontSize: "0.8rem", fontWeight: 800, letterSpacing: "0.15em",
+        <div style={{ ...MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 800, letterSpacing: "0.15em",
                       textTransform: "uppercase", color: warmT, marginBottom: "0.6rem" }}
              role="status" aria-live="polite">
           {failed ? "the wording did not arrive"
@@ -756,7 +756,7 @@ function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark
       <div className="rf-why" style={{ borderTop: `1px solid ${bdr}` }}>
         <div style={{ padding: "1.3rem 1.5rem 1.4rem",
                       background: dark ? `${sage}0e` : `${sage}09` }}>
-          <div style={{ ...MONO, fontSize: "0.87rem", fontWeight: 800, letterSpacing: "0.15em",
+          <div style={{ ...MONO, fontSize:"max(12.4px, 0.87rem)", fontWeight: 800, letterSpacing: "0.15em",
                         textTransform: "uppercase", color: sageT, marginBottom: "0.75rem" }}>
             what never opens one
           </div>
@@ -772,7 +772,7 @@ function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark
         </div>
         <div style={{ padding: "1.3rem 1.5rem 1.4rem",
                       background: dark ? `${warm}12` : `${warm}0b` }}>
-          <div style={{ ...MONO, fontSize: "0.87rem", fontWeight: 800, letterSpacing: "0.15em",
+          <div style={{ ...MONO, fontSize:"max(12.4px, 0.87rem)", fontWeight: 800, letterSpacing: "0.15em",
                         textTransform: "uppercase", color: warmT, marginBottom: "0.75rem" }}>
             what does
           </div>
@@ -883,7 +883,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
           <div style={{ marginTop: "1rem", paddingTop: "0.9rem",
                         borderTop: `1px dashed ${sage}55`, display: "flex", gap: "0.7rem",
                         alignItems: "flex-start" }}>
-            <span style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.14em",
+            <span style={{ ...MONO, fontSize: "max(12.4px, 0.82rem)", fontWeight: 800, letterSpacing: "0.14em",
                            textTransform: "uppercase", color: sage, flexShrink: 0,
                            paddingTop: "0.2rem" }}>
               carry this
@@ -920,8 +920,8 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
                 <span style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
                   <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 7,
                     display: "grid", placeItems: "center", flexShrink: 0, background: c,
-                    color: "#fff", ...MONO, fontSize: "0.84rem", fontWeight: 800 }}>{mark}</span>
-                  <span style={{ ...MONO, fontSize: "0.78rem", fontWeight: 800,
+                    color: "#fff", ...MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800 }}>{mark}</span>
+                  <span style={{ ...MONO, fontSize: "max(12.4px, 0.78rem)", fontWeight: 800,
                                  letterSpacing: "0.12em", textTransform: "uppercase", color: c }}>
                     {label}
                   </span>
@@ -1097,7 +1097,7 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
         <div style={{ marginTop: "1rem", border: `1.5px dashed ${col}77`, borderRadius: 16,
                       padding: "1rem 1.15rem", maxWidth: 640, background: dark ? `${col}0d` : `${col}08` }}>
           <div ref={headRef} tabIndex={-1} role="heading" aria-level={3}
-               style={{ ...MONO, fontSize: "0.86rem", fontWeight: 800, letterSpacing: "0.15em",
+               style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 800, letterSpacing: "0.15em",
                         textTransform: "uppercase", color: textSafe(col, dark),
                         marginBottom: "0.5rem", outline: "none" }}>
             not in one answer, not for this one
@@ -1271,7 +1271,7 @@ function ActTwo({ rep, ink, ink2, bdr, card, warm, sage, bad, dark }) {
                     padding: "0.9rem 1.2rem 1rem" }}>
         <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, flexShrink: 0,
           background: whiteOn(warm), color: "#fff", display: "grid", placeItems: "center", ...MONO,
-          fontSize: "0.86rem", fontWeight: 800, marginTop: "0.18rem" }}>2</span>
+          fontSize: "max(12.4px, 0.86rem)", fontWeight: 800, marginTop: "0.18rem" }}>2</span>
         <div style={{ minWidth: 0 }}>
           <div style={{ ...MONO, fontSize: "0.92rem", fontWeight: 800, letterSpacing: "0.15em",
                         textTransform: "uppercase", color: textSafe(warm, dark),
@@ -1486,7 +1486,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
     <div ref={boxRef}>
       <Panel label={`question ${i + 1} of ${pool.length}`} col={warm} mark={i + 1}
         right={dots} card={card} dark={dark}>
-        <div style={{ ...MONO, fontSize: "0.88rem", color: ink2, marginBottom: "0.9rem" }}>
+        <div style={{ ...MONO, fontSize: "max(12.4px, 0.88rem)", color: ink2, marginBottom: "0.9rem" }}>
           This counts, exactly as practice does.
         </div>
         {(q.visual || q.viz) && (

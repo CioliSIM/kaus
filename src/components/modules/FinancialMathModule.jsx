@@ -4199,7 +4199,7 @@ function QF_S6({next,dark}){
         <div style={{borderRadius:12,padding:"0.75rem 0.9rem",
           border:`1.5px dashed ${pal.goldT}77`,
           background:dark?"rgba(190,140,40,0.1)":"rgba(190,140,40,0.05)"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.88rem)",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,
             marginBottom:"0.35rem"}}>
             The one thing this curve gets wrong

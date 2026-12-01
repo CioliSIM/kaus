@@ -412,12 +412,12 @@ function Mind({ d, sel, onSel, narrow }) {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column",
                   minHeight: 0, gap: ".5rem" }}>
       <div style={{ flexShrink: 0 }}>
-        <div style={{ ...MONO, fontSize: ".8rem", letterSpacing: ".14em",
+        <div style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".14em",
           textTransform: "uppercase", color: PAL.sage, fontWeight: 800 }}>your mathematical mind</div>
         <div style={{ fontFamily: SERIF, fontSize: narrow ? "1.08rem" : "1.3rem",
           color: PAL.ink, lineHeight: 1.34, marginTop: ".25rem",
           maxWidth: "52ch" }}>{r?.line}</div>
-        <div style={{ ...MONO, fontSize: ".84rem", color: PAL.ink3, marginTop: ".15rem" }}>
+        <div style={{ ...MONO, fontSize:"max(12.4px, .84rem)", color: PAL.ink3, marginTop: ".15rem" }}>
           {r?.second}
         </div>
       </div>
@@ -456,7 +456,7 @@ function Mind({ d, sel, onSel, narrow }) {
                 // height to give: the padding goes up and the grid stays.
                 borderRadius: 8, padding: ".55rem .35rem", minHeight: 44,
                 cursor: "pointer" }}>
-              <span style={{ fontSize: ".8rem" }}>{CHAPTERS[c.n].icon}</span>
+              <span style={{ fontSize:"max(12.4px, .8rem)" }}>{CHAPTERS[c.n].icon}</span>
               {/* A name cut to "Complex Nu…" is worse than a name on two
                   lines. The row is a three-column grid with the meter and
                   the rating fixed, so letting this cell wrap costs a few
@@ -519,7 +519,7 @@ function SkillRow({ s, onOpen, compact }) {
                          letterSpacing: "-0.012em", overflowWrap: "break-word" }}>
             {s.label}
           </span>
-          <Delta v={s.delta} size=".86rem"/>
+          <Delta v={s.delta} size="max(12.4px, .86rem)"/>
           <span style={{ ...MONO, fontSize: "1.08rem", fontWeight: 800, flexShrink: 0,
                          color: thin ? PAL.ink2 : textSafe(t.color) }}>{s.rating}</span>
         </span>
@@ -581,12 +581,12 @@ function SkillRow({ s, onOpen, compact }) {
             </>
           )}
           {s.speed.state === "owned" && (
-            <span style={{ ...MONO, fontSize: ".78rem", fontWeight: 700,
+            <span style={{ ...MONO, fontSize:"max(12.4px, .78rem)", fontWeight: 700,
                            textTransform: "uppercase", letterSpacing: ".07em",
                            color: textSafe(PAL.sage), marginLeft: ".1rem" }}>at speed</span>
           )}
           {s.speed.state === "uneven" && (
-            <span style={{ fontSize: ".88rem" }}>
+            <span style={{ fontSize:"max(12.4px, .88rem)" }}>
               you have had it quicker than this
             </span>
           )}
@@ -598,7 +598,7 @@ function SkillRow({ s, onOpen, compact }) {
       <span style={{ display: "grid", gridTemplateColumns: "1fr 38px auto",
                      gap: ".5rem", alignItems: "center" }}>
         <Meter pct={pct} hue={thin ? PAL.ink3 : t.color} h={4}/>
-        <span style={{ textAlign: "right" }}><Delta v={s.delta} size=".84rem"/></span>
+        <span style={{ textAlign: "right" }}><Delta v={s.delta} size="max(12.4px, .84rem)"/></span>
         <span style={{ ...MONO, fontSize: ".98rem", fontWeight: 800,
                        color: thin ? PAL.ink2 : textSafe(t.color) }}>{s.rating}</span>
       </span>
@@ -661,7 +661,7 @@ function DoorSheet({ to, onLearn, onPractice, onClose }) {
           <div aria-hidden="true" style={{ height: 4, background:
             `linear-gradient(90deg, ${hue}, ${hue}55)` }}/>
           <div style={{ padding: "1.1rem 1.2rem 1.2rem" }}>
-            <div style={{ ...MONO, fontSize: ".82rem", letterSpacing: ".14em",
+            <div style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".14em",
                           textTransform: "uppercase", fontWeight: 800,
                           color: textSafe(hue), marginBottom: ".45rem",
                           display: "flex", alignItems: "center", gap: ".45rem" }}>
@@ -690,7 +690,7 @@ function DoorSheet({ to, onLearn, onPractice, onClose }) {
                 Go straight to questions →
               </Btn>
             </div>
-            <div style={{ ...MONO, fontSize: ".8rem", color: PAL.ink2, lineHeight: 1.5,
+            <div style={{ ...MONO, fontSize:"max(12.4px, .8rem)", color: PAL.ink2, lineHeight: 1.5,
                           margin: ".75rem 0 .85rem" }}>
               the first builds the idea, the second asks for it back
             </div>
@@ -801,7 +801,7 @@ function Tile({ n, c, on, onPick, narrow }) {
               deepened value is the only one guaranteed, and it is
               guaranteed against the paper, not against a wash of itself,
               so the tint under it is kept light on purpose. */}
-          <span style={{ flexShrink: 0, ...MONO, fontSize: ".82rem", letterSpacing: ".1em",
+          <span style={{ flexShrink: 0, ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".1em",
             textTransform: "uppercase", color: textSafe(col), fontWeight: 800, whiteSpace: "nowrap",
             overflow: "hidden", textOverflow: "ellipsis" }}>{band.t.name}</span>
         </>
@@ -876,13 +876,13 @@ function ChapterGrid({ d, sel, onSel, onOpen, narrow }) {
                   flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: "2px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: ".5rem",
         flexWrap: "wrap" }}>
-        <span style={{ ...MONO, fontSize: ".86rem", fontWeight: 800,
+        <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800,
           letterSpacing: ".12em", textTransform: "uppercase", color: PAL.ink2 }}>
           All chapters
         </span>
         {/* ink3 measured 2.91:1 here, and this is a count the reader uses
             to decide where to go next, not a watermark. */}
-        <span style={{ ...MONO, fontSize: ".86rem", color: PAL.ink2,
+        <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", color: PAL.ink2,
           marginLeft: "auto", whiteSpace: "nowrap" }}>
           {rated} of {ns.length} rated
         </span>
@@ -945,7 +945,7 @@ function Curve({ d, narrow }) {
           below anything else on the screen. The same correction was made to
           two eyebrows in the belief card for the same reason: a label for a
           number nobody can read is not a label. */}
-      <span style={{ ...MONO, fontSize: ".8rem", letterSpacing: ".09em",
+      <span style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".09em",
         textTransform: "uppercase", color: PAL.ink3, whiteSpace: "nowrap" }}>8 weeks</span>
       {/* Decorative: the span beside it says the window and the numbers it
           traces are printed in the row below. */}
@@ -963,9 +963,9 @@ function Curve({ d, narrow }) {
         <circle cx={xy[xy.length - 1][0]} cy={xy[xy.length - 1][1]} r={3.2} fill={col}
                 stroke="#fff" strokeWidth={1.3} vectorEffect="non-scaling-stroke"/>
       </svg>
-      <span style={{ ...MONO, fontSize: ".88rem", fontWeight: 700, color: col,
+      <span style={{ ...MONO, fontSize:"max(12.4px, .88rem)", fontWeight: 700, color: col,
                      whiteSpace: "nowrap" }}>{pts[0]} → {pts[pts.length - 1]}</span>
-      {!narrow && <span style={{ ...MONO, fontSize: ".84rem", color: PAL.ink3,
+      {!narrow && <span style={{ ...MONO, fontSize:"max(12.4px, .84rem)", color: PAL.ink3,
         whiteSpace: "nowrap" }}>{d.answers} {d.answers === 1 ? "answer" : "answers"} · {d.chapters.length} of 22</span>}
     </div>
   )
@@ -1118,7 +1118,7 @@ function AreaRail({ v, set, counts, narrow }) {
                   <span style={{ flex: 1, minWidth: 0, fontSize: ".96rem", color: PAL.ink,
                     lineHeight: 1.36 }}>{a.line}</span>
                   {counts[a.k] && (
-                    <span style={{ ...MONO, fontSize: ".86rem", fontWeight: 800, flexShrink: 0,
+                    <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, flexShrink: 0,
                       color: "#fff", background: whiteOn(a.hue),
                       border: `1px solid ${a.hue}`,
                       borderRadius: 999, padding: ".14rem .5rem" }}>
@@ -1154,7 +1154,7 @@ function Empty({ title, line, onStart, hue = PAL.warm, preview }) {
       {/* Read off a screenshot at 1280: the accent as 13.1px type on this
           card's own wash measured 3.67:1. The card's edge and its wash keep
           the raw hue. */}
-      <div style={{ ...MONO, fontSize: ".82rem", letterSpacing: ".14em",
+      <div style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".14em",
         textTransform: "uppercase", color: textSafe(hue), fontWeight: 800 }}>nothing measured yet</div>
       <div style={{ fontFamily: SERIF, fontSize: "1.5rem", color: PAL.ink,
                     margin: ".4rem 0 .5rem", lineHeight: 1.2 }}>{title}</div>
@@ -1166,7 +1166,7 @@ function Empty({ title, line, onStart, hue = PAL.warm, preview }) {
           borderTop: `1px dashed ${PAL.line2}` }}>
           {/* ink3 measured 3.08:1 here, and this is the line that stops a
               reader taking the sample numbers under it for their own. */}
-          <div style={{ ...MONO, fontSize: ".8rem", letterSpacing: ".13em",
+          <div style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".13em",
             textTransform: "uppercase", color: PAL.ink2, fontWeight: 800,
             marginBottom: ".6rem" }}>
             made up, so you can see the shape of it
@@ -1226,7 +1226,7 @@ function BeliefsOnTheWay({ count, failed, where }) {
   const stuck = failed || slow
   return (
     <Card hue={PAL.clay} pad="1.6rem" style={{ alignSelf: "start", maxWidth: 520 }}>
-      <div style={{ ...MONO, fontSize: ".82rem", letterSpacing: ".14em",
+      <div style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".14em",
         textTransform: "uppercase", color: PAL.clay, fontWeight: 800 }}
         role="status" aria-live="polite">
         {failed ? "the wording did not arrive"
@@ -1303,7 +1303,7 @@ function SampleSkills() {
         return (
           <div key={s.name} style={{ display: "grid", alignItems: "center", gap: ".5rem",
             gridTemplateColumns: "18px 1fr 54px auto" }}>
-            <span style={{ fontSize: ".85rem" }}>{CHAPTERS[s.n].icon}</span>
+            <span style={{ fontSize:"max(12.4px, .85rem)" }}>{CHAPTERS[s.n].icon}</span>
             <span style={{ fontFamily: SERIF, fontSize: "1rem", color: PAL.ink,
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
             <Meter pct={bandOf(s.rating).pct} hue={col} h={5}/>
@@ -1325,10 +1325,10 @@ function SampleBelief() {
         background: `linear-gradient(180deg, ${PAL.clay}, ${PAL.clay}66)` }}/>
       <span style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
         <span style={{ width: 22, height: 22, borderRadius: 7, flexShrink: 0,
-          display: "grid", placeItems: "center", ...MONO, fontSize: ".82rem",
+          display: "grid", placeItems: "center", ...MONO, fontSize:"max(12.4px, .82rem)",
           fontWeight: 800, color: PAL.clay, background: `${PAL.clay}18`,
           border: `1px solid ${PAL.clay}3d` }}>01</span>
-        <span style={{ ...MONO, fontSize: ".82rem", letterSpacing: ".09em",
+        <span style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".09em",
           textTransform: "uppercase", color: PAL.ink2, fontWeight: 700 }}>squaring</span>
         <span style={{ marginLeft: "auto" }}><Chip hue={PAL.clay}>twice</Chip></span>
       </span>
@@ -1505,7 +1505,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             <span style={{ fontFamily: SERIF, fontSize: narrow ? "1.2rem" : "1.6rem",
               color: PAL.ink, lineHeight: 1.1 }}>{band.t.name}</span>
             {band.next && (
-              <span style={{ ...MONO, fontSize: ".82rem", color: PAL.ink2 }}>
+              <span style={{ ...MONO, fontSize:"max(12.4px, .82rem)", color: PAL.ink2 }}>
                 {band.next.min - d.overall} to {band.next.name}
               </span>
             )}
@@ -1540,7 +1540,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             <span><strong>A sample record, not yours.</strong>
               {!narrow && <> Somebody else{"\u2019"}s training, so there is something here to look at.</>}</span>
             <button type="button" onClick={() => { clearSample(); window.location.reload() }}
-              style={{ ...MONO, fontSize: ".86rem", fontWeight: 800, letterSpacing: ".04em",
+              style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, letterSpacing: ".04em",
                        textTransform: "uppercase", cursor: "pointer", minHeight: 34,
                        padding: ".3rem .7rem", borderRadius: 8, color: PAL.ink,
                        border: `1.5px solid ${PAL.line}`, background: "transparent" }}>
@@ -1561,7 +1561,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                 if (ok) window.location.reload()
                 else setLoadingSample(false)
               }}
-              style={{ ...MONO, fontSize: ".86rem", fontWeight: 800, letterSpacing: ".04em",
+              style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, letterSpacing: ".04em",
                        textTransform: "uppercase", cursor: loadingSample ? "progress" : "pointer",
                        minHeight: 34, padding: ".3rem .7rem", borderRadius: 8,
                        color: PAL.ink, border: `1.5px solid ${PAL.sand}`,
@@ -1648,7 +1648,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       <span style={{ minWidth: 0, flex: 1 }}>
                         <span style={{ display: "block", fontFamily: SERIF, fontSize: "1.45rem",
                           color: PAL.ink, lineHeight: 1.1 }}>{CHAPTERS[selC.n].name}</span>
-                        <span style={{ display: "block", ...MONO, fontSize: ".86rem",
+                        <span style={{ display: "block", ...MONO, fontSize:"max(12.4px, .86rem)",
                           letterSpacing: ".1em", textTransform: "uppercase", marginTop: ".2rem",
                           color: textSafe(tierForRating(selC.rating).color), fontWeight: 800 }}>
                           {bandOf(selC.rating).t.name} · {selC.attempts} {selC.attempts === 1 ? "answer" : "answers"}
@@ -1659,7 +1659,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                                   flexWrap: "wrap" }}>
                       <span style={{ ...MONO, fontSize: "2rem", fontWeight: 700,
                         color: textSafe(tierForRating(selC.rating).color), lineHeight: 1 }}>{selC.rating}</span>
-                      <Delta v={selC.delta} size=".82rem"/>
+                      <Delta v={selC.delta} size="max(12.4px, .82rem)"/>
                       <Chip hue={selC.rating >= d.overall ? PAL.sage : PAL.clay}>
                         {selC.rating >= d.overall ? "above" : "below"} your {d.overall}
                       </Chip>
@@ -1677,7 +1677,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       {selC.skills.map(s => <SkillRow key={s.id} s={s} compact
                         onOpen={x => askFor(selC.n, x)}/>)}
                       <div style={{ paddingTop: ".5rem", flexShrink: 0 }}>
-                        <span style={{ ...MONO, fontSize: ".8rem", letterSpacing: ".11em",
+                        <span style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".11em",
                           textTransform: "uppercase", color: PAL.ink2 }}>this chapter, 8 weeks</span>
                         <Spark pts={selC.curve} col={tierForRating(selC.rating).color} h={40}/>
                       </div>
@@ -1740,7 +1740,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
               <span style={{ fontFamily: SERIF, fontSize: "1.25rem", color: PAL.ink }}>
                 Every skill you have been asked
               </span>
-              <span style={{ ...MONO, fontSize: ".86rem", color: PAL.ink2 }}>
+              <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", color: PAL.ink2 }}>
                 {d.measured} of {d.all.length} have enough answers to be believed
               </span>
               {/* AND HOW MANY CHAPTERS HAVE BEEN PLAYED, which is a
@@ -1752,7 +1752,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                   upward: "0 chapters played" is a scoreboard for a season
                   that has not started. */}
               {d.playedIn.length > 0 && (
-                <span style={{ ...MONO, fontSize: ".86rem", fontWeight: 800,
+                <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800,
                                color: textSafe(PAL.sand) }}>
                   {d.playedIn.length} {d.playedIn.length === 1 ? "chapter" : "chapters"} played
                 </span>
@@ -1775,7 +1775,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={{ display: "block", fontFamily: SERIF, fontSize: "1.08rem",
                       color: PAL.ink, lineHeight: 1.1 }}>{CHAPTERS[c.n].name}</span>
-                    <span style={{ display: "block", ...MONO, fontSize: ".8rem",
+                    <span style={{ display: "block", ...MONO, fontSize:"max(12.4px, .8rem)",
                       letterSpacing: ".1em", textTransform: "uppercase", marginTop: ".15rem",
                       // THE TIER IN ITS OWN HUE, ON A WASH OF THAT HUE.
                       // 3.47 on the trained green and 2.88 on the novice
@@ -1811,7 +1811,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                     <div style={{ display: "flex", alignItems: "baseline", gap: ".45rem",
                                   flexWrap: "wrap", padding: ".1rem 0 .5rem",
                                   borderBottom: `1px solid ${PAL.line2}`, marginBottom: ".2rem" }}>
-                      <span style={{ ...MONO, fontSize: ".74rem", fontWeight: 800,
+                      <span style={{ ...MONO, fontSize:"max(12.4px, .74rem)", fontWeight: 800,
                                      letterSpacing: ".12em", textTransform: "uppercase",
                                      color: textSafe(PAL.sand) }}>
                         {c.fixtures.length === 1 ? "Fixture" : `${c.fixtures.length} fixtures`}
@@ -1833,11 +1833,11 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                           two numbers are not a trend. */}
                       {c.fixtures.length >= 3 && (
                         <span style={{ display: "flex", alignItems: "center", gap: ".25rem" }}>
-                          <span style={{ ...MONO, fontSize: ".74rem", fontWeight: 800,
+                          <span style={{ ...MONO, fontSize:"max(12.4px, .74rem)", fontWeight: 800,
                                          letterSpacing: ".1em", textTransform: "uppercase",
                                          color: PAL.ink2 }}>form</span>
                           {c.fixtures.slice(0, 3).reverse().map((m, i) => (
-                            <span key={`f${i}`} style={{ ...MONO, fontSize: ".86rem",
+                            <span key={`f${i}`} style={{ ...MONO, fontSize:"max(12.4px, .86rem)",
                               fontWeight: 800, minWidth: 20, textAlign: "center",
                               borderRadius: 5, padding: "0 .2rem",
                               color: textSafe(PAL.sand),
@@ -1946,13 +1946,13 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                           {/* numbered, so three sentences in a column are
                               three things rather than a paragraph */}
                           <span style={{ width: 22, height: 22, borderRadius: 7, flexShrink: 0,
-                            display: "grid", placeItems: "center", ...MONO, fontSize: ".82rem",
+                            display: "grid", placeItems: "center", ...MONO, fontSize:"max(12.4px, .82rem)",
                             fontWeight: 800, color: on ? "#fff" : PAL.ink2,
                             background: on ? whiteOn(PAL.clay) : "transparent",
                             border: `1px solid ${on ? PAL.clay : PAL.line}` }}>
                             {String(i + 1).padStart(2, "0")}
                           </span>
-                          <span style={{ ...MONO, fontSize: ".82rem", letterSpacing: ".09em",
+                          <span style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".09em",
                             textTransform: "uppercase", color: PAL.ink2, fontWeight: 700 }}>
                             {skillLabel(b.m.skill)}
                           </span>
@@ -2004,7 +2004,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                           below any floor worth having. Both raised together,
                           because two labels doing the same job at two sizes
                           is worse than either size on its own. */}
-                      <span style={{ ...MONO, fontSize: ".88rem", letterSpacing: ".12em",
+                      <span style={{ ...MONO, fontSize:"max(12.4px, .88rem)", letterSpacing: ".12em",
                         textTransform: "uppercase", color: PAL.clay, fontWeight: 800,
                         borderTop: `1px solid ${PAL.clay}2e`, paddingTop: ".7rem" }}>
                         what breaks it</span>
@@ -2035,7 +2035,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         {worldFor(b.id) && (
                           <div style={{ marginTop: ".9rem", paddingTop: ".8rem",
                             borderTop: `1px dashed ${PAL.line2}` }}>
-                            <div style={{ ...MONO, fontSize: ".88rem", letterSpacing: ".12em",
+                            <div style={{ ...MONO, fontSize:"max(12.4px, .88rem)", letterSpacing: ".12em",
                               textTransform: "uppercase", color: PAL.sage, fontWeight: 800,
                               marginBottom: ".45rem" }}>where it costs you</div>
                             <div style={{ fontSize: "1.2rem", lineHeight: 1.55,
@@ -2059,7 +2059,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         padding: ".65rem .8rem" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: ".5rem",
                                       flexWrap: "wrap" }}>
-                          <span style={{ ...MONO, fontSize: ".8rem", letterSpacing: ".12em",
+                          <span style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".12em",
                             textTransform: "uppercase", color: PAL.ink2, fontWeight: 800 }}>
                             it corrupts
                           </span>
@@ -2187,7 +2187,7 @@ function Action({ label, note, hue, onClick, narrow, mark }) {
             as TYPE is this word, and read off a screenshot of the phone
             layout it measured 3.80:1 at 12.8px on the bar's own wash. The
             edge and the mark keep the raw accent. */}
-        <span style={{ display: "block", ...MONO, fontSize: ".8rem", letterSpacing: ".11em",
+        <span style={{ display: "block", ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".11em",
           textTransform: "uppercase", color: textSafe(hue), fontWeight: 700,
           whiteSpace: narrow ? "normal" : "nowrap", lineHeight: 1.25 }}>{label}</span>
         <span style={{ display: "-webkit-box", fontFamily: SERIF,

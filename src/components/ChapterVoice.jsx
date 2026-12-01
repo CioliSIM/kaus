@@ -111,7 +111,7 @@ export default function ChapterVoice({ n, dark, first, style, delay = 0.95 }) {
         <Coach mood={mood} size={48} showBubble={false} autoSpeak={false} dark={dark} />
       </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ ...MONO, fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.16em",
+        <div style={{ ...MONO, fontSize: "max(12.4px, 0.78rem)", fontWeight: 800, letterSpacing: "0.16em",
           // THE EYEBROW IS TEXT, NOT A FILL. This strip was written before the
           // accents were split into a fill hue and a text hue, so it printed
           // the raw accent at 0.78rem and measured 3.88:1 on its own tint,

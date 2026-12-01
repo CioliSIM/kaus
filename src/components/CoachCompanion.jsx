@@ -268,7 +268,7 @@ export function CoachTakeover({
                   transition={{ delay: 0.14 }}
                   style={{
                     display: "inline-block", background: accentF, color: "#fff",
-                    fontFamily: "'DM Mono',monospace", fontSize: "0.88rem", fontWeight: 800,
+                    fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.88rem)", fontWeight: 800,
                     letterSpacing: "0.12em", textTransform: "uppercase",
                     padding: "0.4rem 0.85rem", borderRadius: 999,
                     boxShadow: `0 4px 14px ${accent}55`,
@@ -481,7 +481,7 @@ export function EmbeddedChallenge({ dark, accent, eyebrow = "Pi’s challenge", 
           <Coach mood={mood} message={null} dark={dark} size={52} autoSpeak={false} showBubble={false}/>
         </motion.div>
         <div style={{ flex: 1, minWidth: 0, paddingTop: "0.15rem" }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.7rem", fontWeight: 800,
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)", fontWeight: 800,
             letterSpacing: "0.12em", textTransform: "uppercase", color: col, marginBottom: "0.35rem" }}>
             {eyebrow}
           </div>
@@ -1064,7 +1064,7 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
                   boxShadow: `0 14px 34px rgba(0,0,0,0.2), 0 0 0 1px ${pal.warm}14 inset`,
                 }}>
                 {beat.eyebrow && (
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem", fontWeight: 800,
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)", fontWeight: 800,
                     letterSpacing: "0.14em", textTransform: "uppercase", color: pal.warmT, marginBottom: "0.4rem",
                     display: "flex", alignItems: "center", gap: "0.4rem" }}>
                     <span style={{ width: 6, height: 6, borderRadius: "50%", background: pal.warm,
@@ -1180,7 +1180,7 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
                       minHeight: 44,
                       gap: "0.45rem", marginTop: "0.7rem", padding: "0.62rem 1.3rem 0.62rem 1.15rem", borderRadius: 999,
                       border: `2px solid ${pal.warmF}`, background: pal.warmF, color: "#fff",
-                      fontFamily: "'DM Mono',monospace", fontSize: "0.86rem", fontWeight: 800,
+                      fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.86rem)", fontWeight: 800,
                       letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer",
                       boxShadow: `0 4px 14px ${pal.warm}59`, appearance: "none", WebkitAppearance: "none",
                       pointerEvents: ready ? "auto" : "none" }}>

@@ -661,7 +661,7 @@ export default function MindProfile({ dark = false, compact = false, onGo = null
                           flexWrap: "wrap", margin: "1.15rem 0 0.1rem" }}>
               <span aria-hidden="true" style={{ flex: "1 1 20px", height: 1, background: ink,
                                                 opacity: dark ? 0.5 : 0.35 }} />
-              <span style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800,
+              <span style={{ ...MONO, fontSize: "max(12.4px, 0.88rem)", fontWeight: 800,
                              letterSpacing: "0.11em", textTransform: "uppercase", color: ink2 }}>
                 below your overall of {overall}, and cheaper to move
               </span>

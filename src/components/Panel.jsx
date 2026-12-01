@@ -36,7 +36,7 @@ export default function Panel({ label, col, mark, right, card, dark, flush = fal
             // walks the fill down until white clears the bar and leaves a
             // fill that already passes exactly where it was.
             flexShrink: 0, background: whiteOn(col), color: "#fff", display: "grid",
-            placeItems: "center", ...MONO, fontSize: "0.86rem", fontWeight: 800 }}>
+            placeItems: "center", ...MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 800 }}>
             {mark}
           </span>
         )}

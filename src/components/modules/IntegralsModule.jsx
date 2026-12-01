@@ -1306,7 +1306,7 @@ function Int_S1({next,dark}){
         text:"Multiplication needs a rate that holds still. Yours never does, and everything in this chapter is the way around that." },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand} size="0.84rem" track="0.16em">The Integral</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand} size="max(12.4px, 0.84rem)" track="0.16em">The Integral</SlideEyebrow>
 
       {/* THE FIRST BUTTON ERASED THE WHOLE OPENING ARGUMENT. Written as
           {phase===0}, "Go on then" unmounted the headline, the reservoir
@@ -1925,7 +1925,7 @@ function Int_S2({next,dark}){
         text:"Area that counts negative sounds like nonsense until you notice what is being totalled. It is a balance, not paint." },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand} size="0.84rem" track="0.16em">Signed Area</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand} size="max(12.4px, 0.84rem)" track="0.16em">Signed Area</SlideEyebrow>
       {/* The integral itself is the hero, with the live b inside it, and the
           instruction is two words on a pill. The one claim that remains, that
           below the axis counts negative, is the thing the red lobe below
@@ -3647,7 +3647,7 @@ function Int_S5({next,dark}){
                   <div style={{borderRadius:12,padding:"0.7rem 0.9rem",marginBottom:"0.7rem",
                     border:`1.5px dashed ${TXT(cur.col, dark)}66`,
                     background:dark?`${cur.col}10`:`${cur.col}07`}}>
-                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:800,
+                    <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.88rem)",fontWeight:800,
                       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(cur.col, dark),
                       marginBottom:"0.3rem"}}>
                       If taking that apart looked illegal

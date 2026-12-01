@@ -1555,11 +1555,11 @@ function Par_S1({next,dark}){
                 and E, and ROLLING into ROLLI and NG. A label split down the
                 middle of a word is not a label. The type is fluid instead,
                 so the five names shrink together and each one stays whole. */}
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:700,
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:700,
               lineHeight:1.3,whiteSpace:"nowrap",
               color:active?TXT(pal.warmT, dark):done?TXT(pal.ink2, dark):mutedText(dark),
               letterSpacing:"0.04em"}}>{f.label}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
               lineHeight:1.3,whiteSpace:"nowrap",
               color:active||done?TXT(pal.ink2, dark):mutedText(dark)}}>{f.sub}</div>
           </div>

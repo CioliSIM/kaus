@@ -89,7 +89,7 @@ function SysCountdown({ dark, pal }) {
         <div key={f.n} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.75rem 0.8rem",
           border:`2px solid ${f.col}${f.n === 0 ? "59" : ""}`,
           background: dark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.72)"}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.86rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.86rem)",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(f.col, dark),
             marginBottom:"0.4rem"}}>
             {f.n} {f.n === 1 ? "equation" : "equations"} · {f.shape}

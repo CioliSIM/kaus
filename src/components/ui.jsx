@@ -142,7 +142,7 @@ export function Back({ onClick, children = "Home", hue = PAL.warm }) {
         // off a screenshot of the skills header rather than off a
         // stylesheet. It is the only way back on that screen.
         padding: ".45rem 1rem .45rem .8rem", minHeight: 44, color: textSafe(hue),
-        ...MONO, fontSize: ".86rem", fontWeight: 700, letterSpacing: ".11em",
+        ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 700, letterSpacing: ".11em",
         textTransform: "uppercase", cursor: "pointer",
         display: "inline-flex", alignItems: "center", gap: ".5rem",
         boxShadow: `0 4px 14px ${hue}1f, inset 0 1px 0 #ffffffcc` }}>
@@ -177,7 +177,7 @@ export function Card({ children, hue, flat, pad = "1rem", style, ...rest }) {
 // down until white clears.
 export function Chip({ children, hue = PAL.ink3, solid, style }) {
   return (
-    <span style={{ ...MONO, fontSize: ".82rem", letterSpacing: ".1em",
+    <span style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".1em",
       textTransform: "uppercase", fontWeight: 700, whiteSpace: "nowrap",
       // THE SOFT CHIP SAT UNDER THE BAR. textSafe guarantees the hue
       // against the PAPER; on its own 8% wash the same word measured 4.0 to
@@ -203,7 +203,7 @@ export function Seg({ views, v, set, hue = PAL.warm }) {
           <button key={x} type="button" onClick={() => set(x)}
             style={{ position: "relative", border: "none", background: "transparent",
               padding: ".34rem .72rem", borderRadius: 9, cursor: "pointer",
-              ...MONO, fontSize: ".88rem", letterSpacing: ".09em",
+              ...MONO, fontSize:"max(12.4px, .88rem)", letterSpacing: ".09em",
               textTransform: "uppercase", fontWeight: on ? 700 : 500,
               color: on ? hue : PAL.ink2 }}>
             {on && (
@@ -238,7 +238,10 @@ export function Meter({ pct, hue, h = 5, track = "#efe8da" }) {
 
 // ── Delta ───────────────────────────────────────────────────────────────
 // Movement, which is the one thing a bare score cannot show.
-export function Delta({ v, size = ".84rem" }) {
+// The default carries the same 12.4px floor as every other small label on
+// a phone: `size` is a prop, so a caller can still name its own, and the
+// floor travels with whatever it names only if the caller writes one too.
+export function Delta({ v, size = "max(12.4px, .84rem)" }) {
   if (!v) return <span style={{ ...MONO, fontSize: size, color: PAL.ink3 }}>–</span>
   const up = v > 0
   return (
@@ -277,7 +280,7 @@ export function Fold({ kicker, title, note, hue = PAL.warm, children, open: ctl,
           display: "grid", placeItems: "center", fontSize: "1.3rem",
           background: `${hue}1a`, border: `1px solid ${hue}3d` }}>{icon}</span>}
         <span style={{ flex: 1, minWidth: 0 }}>
-          {kicker && <span style={{ ...MONO, fontSize: ".84rem", letterSpacing: ".16em",
+          {kicker && <span style={{ ...MONO, fontSize:"max(12.4px, .84rem)", letterSpacing: ".16em",
             textTransform: "uppercase", color: hue, fontWeight: 800, display: "block" }}>{kicker}</span>}
           <span style={{ fontFamily: SERIF, fontSize: "1.5rem", color: PAL.ink,
             display: "block", lineHeight: 1.15, marginTop: ".1rem" }}>{title}</span>
@@ -369,7 +372,7 @@ export function Dial({ rating, band, delta, size = 76 }) {
           color: textSafe(band.t.color), lineHeight: 1 }}>{rating}</span>
       </div>
       {delta !== 0 && (
-        <span style={{ position: "absolute", right: -4, bottom: -2, ...MONO, fontSize: ".8rem",
+        <span style={{ position: "absolute", right: -4, bottom: -2, ...MONO, fontSize:"max(12.4px, .8rem)",
           fontWeight: 700, padding: ".08rem .3rem", borderRadius: 999,
           background: PAL.card, border: `1px solid ${delta > 0 ? PAL.sage : PAL.clay}55`,
           color: delta > 0 ? PAL.sage : PAL.clay }}>
@@ -436,7 +439,7 @@ export function LearnTerms({ col = PAL.warm, colT, dark = false, style }) {
         // The phrase is the point, so the phrase stays and the pill wraps:
         // two lines inside a pill at the narrowest width this project
         // supports, one line everywhere else.
-        <span key={t} style={{ ...MONO, fontSize:"0.82rem", fontWeight:700,
+        <span key={t} style={{ ...MONO, fontSize:"max(12.4px, 0.82rem)", fontWeight:700,
           letterSpacing:"0.04em", color:c, background:`${col}16`,
           border:`1px solid ${col}3d`, borderRadius:14,
           padding:"0.2rem 0.5rem", maxWidth:"100%", textAlign:"center" }}>
@@ -466,7 +469,7 @@ export function RunTerms({ col = PAL.sage, colT, dark = false, last = false, sty
        three ragged rows. */
     <div style={{ display:"flex", flexWrap:"wrap", gap:"0.3rem", ...style }}>
       {terms.map(t => (
-        <span key={t} style={{ ...MONO, fontSize:"0.82rem", fontWeight:700,
+        <span key={t} style={{ ...MONO, fontSize:"max(12.4px, 0.82rem)", fontWeight:700,
           letterSpacing:"0.04em", color:c, background:`${col}16`,
           border:`1px solid ${col}3d`, borderRadius:999,
           padding:"0.2rem 0.5rem", whiteSpace:"nowrap" }}>

@@ -408,14 +408,48 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
   const q = QUESTIONS[Math.min(step, 2)]
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "2.2rem 1.5rem 4.5rem" }}>
+    <div className="onb-wrap" style={{ maxWidth: 720, margin: "0 auto" }}>
       {/* The hover tags are a pointer affordance and a phone has no pointer.
           Below 620px they competed with the expression for the same line and
           wrapped it, for the sake of a label no touch user can trigger. The
           painted rail and the tint carry it there. */}
+      {/* ── THE SAME SCREEN, ON A PHONE ─────────────────────────────────
+          Measured at 390: the first question stood 1413px tall, and 560 of
+          those were preamble. A reader who is being asked to pick the first
+          rung they cannot climb has to be able to SEE the rungs, and they
+          began two thirds of a screen down, with the ninth of them four
+          screens below that.
+          Nothing is cut. The rungs keep both their lines, Pi keeps every
+          word, the question keeps its title and its instruction. What goes
+          is air: the chapter-style kicker above the title, which repeats the
+          title in smaller letters; a centimetre of rule under the progress
+          bar; and the padding inside each rung, which was built for a
+          pointer that could hover. The classes exist because a media query
+          cannot be written inline, and the inline values they replace had to
+          be removed: an inline style wins against a stylesheet every time. */}
       <style>{`
         .onb-state { display: none }
         @media (min-width: 620px) { .onb-state { display: flex } }
+        .onb-wrap { padding: 2.2rem 1.5rem 4.5rem }
+        .onb-prog { margin-bottom: 2.4rem }
+        .onb-head { margin-bottom: 1.6rem }
+        .onb-kicker { display: flex }
+        .onb-rung { min-height: 86px }
+        .onb-rung-body { padding: 1rem 0 }
+        .onb-ask { margin-bottom: 0.42rem }
+        .onb-pi-text { line-height: 1.7 }
+        .onb-pi-label { margin-bottom: 0.5rem }
+        @media (max-width: 700px) {
+          .onb-wrap { padding: 1.3rem 1rem 3rem }
+          .onb-prog { margin-bottom: 1.2rem }
+          .onb-head { margin-bottom: 1rem }
+          .onb-kicker { display: none }
+          .onb-rung { min-height: 64px }
+          .onb-rung-body { padding: 0.5rem 0 }
+          .onb-ask { margin-bottom: 0.25rem }
+          .onb-pi-text { line-height: 1.52 }
+          .onb-pi-label { margin-bottom: 0.3rem }
+        }
       `}</style>
 
       <div ref={topRef} style={{ scrollMarginTop: "1rem" }} />
@@ -498,7 +532,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           <button onClick={onSkip}
             style={{ background: "none", border: "none", padding: "0.5rem 0", minHeight: 44,
                      cursor: "pointer", textAlign: "left", fontFamily: MONO,
-                     fontSize: "0.86rem", fontWeight: 700, letterSpacing: "0.1em",
+                     fontSize: "max(12.4px, 0.86rem)", fontWeight: 700, letterSpacing: "0.1em",
                      textTransform: "uppercase", color: pal.ink2 }}>
             Not now
           </button>
@@ -592,14 +626,15 @@ function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }
                     padding: big ? "1.15rem 1.4rem 1.25rem" : "0.95rem 1.25rem 1rem" }}>
         {/* 0.63rem was ten pixels: the one line that says who is talking,
             set smaller than everything he says. */}
-        <div style={{ fontFamily: MONO, fontSize: "0.86rem", letterSpacing: "0.17em",
-                      textTransform: "uppercase", color: warmT, fontWeight: 700,
-                      marginBottom: "0.5rem" }}>
+        <div className="onb-pi-label"
+             style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.17em",
+                      textTransform: "uppercase", color: warmT, fontWeight: 700 }}>
           {label}
         </div>
         {text && (
-          <p style={{ margin: 0, fontSize: big ? "clamp(1.1rem,3.7vw,1.22rem)" : "1.05rem",
-                      color: pal.ink, lineHeight: 1.7 }}>
+          <p className="onb-pi-text"
+             style={{ margin: 0, fontSize: big ? "clamp(1.1rem,3.7vw,1.22rem)" : "1.05rem",
+                      color: pal.ink }}>
             {text}
           </p>
         )}
@@ -613,16 +648,24 @@ function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }
 function Progress({ step, T }) {
   const { pal, warmT, sageT } = T
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem",
-                  marginBottom: "2.4rem" }}>
+    <div className="onb-prog" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
       {[0, 1, 2].map(i => (
         <div key={i} style={{ height: 4, flex: 1, borderRadius: 3,
           background: i < step ? sageT : i === step ? warmT : pal.bdr,
           opacity: i > step ? 0.5 : 1, transition: "background 0.3s" }} />
       ))}
-      <span style={{ fontFamily: MONO, fontSize: "0.86rem", color: pal.ink2,
-                     marginLeft: "0.4rem", letterSpacing: "0.06em" }}>
-        {Math.min(step + 1, 3)} / 3
+      <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", color: pal.ink2,
+                     marginLeft: "0.4rem", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>
+        {/* HOW LONG THIS TAKES, SAID ONCE, WHERE IT IS BEING DECIDED.
+            The card on the home page promises "a minute"; somebody arriving
+            from the hero's second button never read that card and is simply
+            dropped in front of a question with a nine-rung ladder under it.
+            The first thing a reader wants to know before answering anything
+            is how much of this there is, and three bars with a 1 / 3 beside
+            them do not say whether a step is a tap or a paragraph. It shows
+            on the first step only: by the second the reader has answered one
+            and knows exactly how fast it goes. */}
+        {step === 0 ? "3 taps · under a minute" : `${Math.min(step + 1, 3)} / 3`}
       </span>
     </div>
   )
@@ -632,8 +675,8 @@ function Progress({ step, T }) {
 function Head({ q, i, T }) {
   const { pal, sandT } = T
   return (
-    <div style={{ marginBottom: "1.6rem" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
+    <div className="onb-head">
+      <div className="onb-kicker" style={{ alignItems: "center", gap: "0.7rem",
                     marginBottom: "1rem" }}>
         <span style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
                        color: sandT, fontWeight: 600 }}>
@@ -642,7 +685,7 @@ function Head({ q, i, T }) {
         <span aria-hidden="true"
               style={{ height: 2, width: "1.8rem", background: sandT, opacity: 0.6,
                        borderRadius: 2 }} />
-        <span style={{ fontFamily: MONO, fontSize: "0.88rem", letterSpacing: "0.17em",
+        <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.17em",
                        textTransform: "uppercase", color: sandT, fontWeight: 600 }}>
           {q.kicker}
         </span>
@@ -687,12 +730,13 @@ function Ladder({ T, hover, setHover, onPick }) {
             onPointerDown={() => setHover(i)}
             onMouseLeave={() => setHover(h => (h === i ? null : h))}
             onClick={() => onPick(i)}
+            className="onb-rung"
             style={{ display: "flex", alignItems: "stretch", gap: "1rem",
                      width: "100%", textAlign: "left", cursor: "pointer",
                      borderStyle: "solid",
                      borderRightWidth: 0, borderBottomWidth: 0, borderLeftWidth: 0,
                      borderTopWidth: i ? 1 : 0, borderTopColor: pal.bdr,
-                     padding: "0 1.2rem 0 1rem", minHeight: 86,
+                     padding: "0 1.2rem 0 1rem",
                      background: stopper ? `${pal.warm}16`
                                : done ? `${pal.sage}0d` : "transparent",
                      transition: "background 0.14s" }}>
@@ -709,7 +753,7 @@ function Ladder({ T, hover, setHover, onPick }) {
               <span style={{ width: 28, height: 28, borderRadius: "50%",
                              display: "flex", alignItems: "center",
                              justifyContent: "center", flexShrink: 0,
-                             fontFamily: MONO, fontSize: "0.86rem", fontWeight: 600,
+                             fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 600,
                              borderStyle: "solid", borderWidth: 1.5,
                              borderColor: stopper ? warmT : done ? sageT : pal.bdr,
                              background: stopper ? warmT : done ? sageT : pal.card,
@@ -722,17 +766,17 @@ function Ladder({ T, hover, setHover, onPick }) {
                              transition: "background 0.14s" }} />
             </span>
 
-            <span style={{ flex: 1, minWidth: 0, alignSelf: "center",
-                           padding: "1rem 0" }}>
+            <span className="onb-rung-body"
+                  style={{ flex: 1, minWidth: 0, alignSelf: "center" }}>
               {/* THE INSTRUCTION WAS NINE PIXELS OF GREY AND NOBODY READ IT.
                   It is the half of the rung that says what is being asked, so
                   it now carries the discipline's colour at a size that can be
                   read across a room, and the mathematics sits under it. */}
-              <span style={{ display: "block", fontFamily: MONO,
-                             fontSize: "0.8rem", letterSpacing: "0.1em",
+              <span className="onb-ask"
+                    style={{ display: "block", fontFamily: MONO,
+                             fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.1em",
                              textTransform: "uppercase", fontWeight: 600,
-                             color: stopper ? warmT : cat,
-                             marginBottom: "0.42rem" }}>
+                             color: stopper ? warmT : cat }}>
                 {r.ask}
               </span>
               <span style={{ display: "block", fontFamily: MONO,
@@ -747,14 +791,14 @@ function Ladder({ T, hover, setHover, onPick }) {
                            flexDirection: "column",
                            alignItems: "flex-end", gap: "0.4rem" }}>
               <span
-                style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.12em",
+                style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.12em",
                          textTransform: "uppercase", fontWeight: 600, color: cat,
                          background: `${cat}18`, borderRadius: 999,
                          padding: "0.26rem 0.62rem", whiteSpace: "nowrap" }}>
                 {r.cat}
               </span>
               <span aria-hidden="true"
-                style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.12em",
+                style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.12em",
                          textTransform: "uppercase", fontWeight: 600,
                          color: stopper ? warmT : sageT,
                          opacity: stopper || done ? 1 : 0,
@@ -795,7 +839,7 @@ function Ladder({ T, hover, setHover, onPick }) {
                          borderColor: hover === "all" ? sageT : pal.bdr,
                          background: hover === "all" ? sageT : pal.card,
                          color: hover === "all" ? "#fff" : pal.ink2,
-                         fontSize: "0.82rem", lineHeight: 1,
+                         fontSize: "max(12.4px, 0.82rem)", lineHeight: 1,
                          transition: "background 0.14s, border-color 0.14s" }}>
             &#10003;
           </span>
@@ -914,11 +958,11 @@ function Reaction({ T, react, step, onGo }) {
                         borderBottomColor: `${cat}2e` }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
                           flexWrap: "wrap", marginBottom: "0.8rem" }}>
-              <span style={{ fontFamily: MONO, fontSize: "0.84rem", letterSpacing: "0.16em",
+              <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)", letterSpacing: "0.16em",
                              textTransform: "uppercase", fontWeight: 600, color: cat }}>
                 {react.top ? "Nothing on that ladder stopped you" : "The one you pointed at"}
               </span>
-              <span style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.12em",
+              <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.12em",
                              textTransform: "uppercase", fontWeight: 600, color: cat,
                              borderStyle: "solid", borderWidth: 1, borderColor: `${cat}55`,
                              borderRadius: 999, padding: "0.24rem 0.62rem" }}>
@@ -973,7 +1017,7 @@ function Reaction({ T, react, step, onGo }) {
                         <span style={{ width: 24, height: 24, borderRadius: "50%",
                                        flexShrink: 0, display: "flex",
                                        alignItems: "center", justifyContent: "center",
-                                       fontFamily: MONO, fontSize: "0.82rem", fontWeight: 600,
+                                       fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", fontWeight: 600,
                                        borderStyle: "solid", borderWidth: 1.5,
                                        borderColor: cat,
                                        background: last ? cat : `${cat}16`,
@@ -1031,7 +1075,7 @@ function Reaction({ T, react, step, onGo }) {
 
 function Lbl({ col, children }) {
   return (
-    <div style={{ fontFamily: MONO, fontSize: "0.82rem", letterSpacing: "0.16em",
+    <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.16em",
                   textTransform: "uppercase", fontWeight: 600, color: col,
                   marginBottom: "0.45rem" }}>
       {children}
@@ -1078,7 +1122,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}>
-      <div style={{ fontFamily: MONO, fontSize: "0.88rem", letterSpacing: "0.22em",
+      <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.22em",
                     textTransform: "uppercase", color: sandT, fontWeight: 600,
                     marginBottom: "0.9rem" }}>
         Your season
@@ -1108,7 +1152,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
         {stats.map(st => (
           <span key={st.k}
             style={{ display: "inline-flex", alignItems: "baseline", gap: "0.42rem",
-                     fontFamily: MONO, fontSize: "0.86rem", letterSpacing: "0.1em",
+                     fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.1em",
                      textTransform: "uppercase", fontWeight: 600,
                      color: st.col, background: `${st.raw}14`,
                      borderStyle: "solid", borderWidth: 1, borderColor: `${st.raw}33`,
@@ -1149,7 +1193,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
                     borderRadius: 18,
                     background: `linear-gradient(100deg, ${pal.warm}18 0%, ${pal.warm}08 60%, ${pal.warm}00 100%)`,
                     padding: "1.3rem 1.45rem", margin: "0.6rem 0 2rem" }}>
-        <div style={{ fontFamily: MONO, fontSize: "0.86rem", letterSpacing: "0.2em",
+        <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.2em",
                       textTransform: "uppercase", color: warmT, fontWeight: 600,
                       marginBottom: "0.6rem" }}>
           Tonight
@@ -1210,7 +1254,7 @@ function Block({ label, note, col, T, ns, big, start = 0 }) {
     <div style={{ marginBottom: big ? "2.1rem" : "1.8rem" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
                     marginBottom: "0.85rem", flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: "0.88rem", letterSpacing: "0.17em",
+        <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.17em",
                        textTransform: "uppercase", color: col, fontWeight: 600 }}>
           {label}
         </span>
@@ -1267,7 +1311,7 @@ function Block({ label, note, col, T, ns, big, start = 0 }) {
                                letterSpacing: "-0.015em" }}>
                   {m.name}
                 </span>
-                <span style={{ display: "block", fontFamily: MONO, fontSize: "0.82rem",
+                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)",
                                letterSpacing: "0.13em", textTransform: "uppercase",
                                fontWeight: 600, color: c, marginTop: "0.3rem" }}>
                   {String(n).padStart(2, "0")} &middot; {m.cat}

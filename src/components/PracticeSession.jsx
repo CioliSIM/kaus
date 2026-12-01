@@ -166,7 +166,7 @@ function ComboLabel({ streak, dark }) {
       animate={{ scale:1, opacity:1, y:0 }}
       transition={{ type:"spring", stiffness:420, damping:16 }}
       style={{ display:"flex", alignItems:"center", gap:"0.32rem",
-               fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:700,
+               fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:700,
                color:tier.col, letterSpacing:"0.06em", whiteSpace:"nowrap" }}>
       {/* THE WORDS ARE THE FLAVOUR, THE MULTIPLIER IS THE INFORMATION.
           Measured with the longest label, "⚡ Unstoppable · 12×", the
@@ -217,14 +217,14 @@ function DifficultyBadge({ difficulty, dark, skill }) {
       {/* No uppercase transform on this one: it turns the "v" between the
           two ratings into a roman numeral. The word after it keeps the
           small caps, because that one is a label. */}
-      <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:800,
+      <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:800,
                      color:cfg.colT, letterSpacing:"0.08em",
                      textTransform: m ? "none" : "uppercase",
                      marginLeft:"0.35rem", whiteSpace:"nowrap" }}>
         {m ? <>{m.you} v {m.it}</> : cfg.label}
       </span>
       {m && (
-        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:800,
+        <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:800,
                        color:pal.ink2, letterSpacing:"0.08em", textTransform:"uppercase",
                        marginLeft:"0.3rem", whiteSpace:"nowrap" }}>
           · {m.read}
@@ -253,7 +253,7 @@ function PointPopup({ pop, dark }) {
         // of a row, twenty four pixels of horizontal overflow at the end of
         // one.
         style={{ position:"absolute", right:6, bottom:0, whiteSpace:"nowrap",
-                 fontFamily:"'DM Mono',monospace", fontWeight:700, fontSize:"0.8rem",
+                 fontFamily:"'DM Mono',monospace", fontWeight:700, fontSize:"max(12.4px, 0.8rem)",
                  color:pal.sageT, pointerEvents:"none" }}>
         +{pop.amount} pts{pop.combo ? ` · combo` : ""}
       </motion.span>
@@ -269,7 +269,7 @@ function XPBar({ xp, maxXp, dark }) {
     <div style={{ display:"flex", alignItems:"center", gap:"0.6rem", flex:"1 1 160px", minWidth:140 }}>
       {/* The label and the number are 0.78rem and 1.02rem. At 0.56rem, nine
           pixels, a monospaced digit is not reliably readable. */}
-      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", fontWeight:800,
                     letterSpacing:"0.1em", color:pal.sandT }}>PTS</div>
       <div style={{ flex:1, height:11, background:pal.bdr, borderRadius:6, overflow:"hidden" }}>
         <motion.div animate={{ width:`${pct}%` }} transition={{ duration:0.5, ease:"easeOut" }}
@@ -749,7 +749,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
         <motion.div initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }}
           transition={{ delay:0.3 }}
           style={{ width:"100%", maxWidth:520, margin:"0 auto 1.6rem", textAlign:"left" }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:800,
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                         letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2,
                         marginBottom:"0.6rem" }}>
             {earnedPoints.length === 1 ? "The idea you got right"
@@ -760,7 +760,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                                   borderLeft:`3px solid ${pal.sage}`, borderRadius:"0 8px 8px 0",
                                   background: dark ? "rgba(78,158,126,0.08)" : "rgba(45,90,78,0.05)",
                                   padding:"0.6rem 0.8rem", marginBottom:"0.4rem" }}>
-              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                              color:pal.sage, flexShrink:0, lineHeight:1.6 }}>
                 {String(i + 1).padStart(2, "0")}
               </span>
@@ -798,7 +798,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           <motion.div initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }}
             transition={{ delay:0.35 }}
             style={{ width:"100%", maxWidth:520, margin:"0 auto 1.6rem", textAlign:"left" }}>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:800,
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                           letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2,
                           marginBottom:"0.6rem" }}>
               What this session told Kaus
@@ -885,7 +885,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
         <motion.div initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }}
           transition={{ delay:0.35 }}
           style={{ width:"100%", maxWidth:560, margin:"0 auto 1.6rem", textAlign:"left" }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:800,
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                         letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2,
                         marginBottom:"0.7rem" }}>
             The {review.length}, one by one
@@ -928,7 +928,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                 color: r.correct ? textSafe(pal.sage, dark) : textSafe(pal.warm, dark) }}>
                 <span>{i + 1}{r.correct ? " ✓" : " ✗"}</span>
                 {typeof r.ms === "number" && r.ms > 0 && (
-                  <span style={{ fontSize:"0.76rem", fontWeight:700, color:pal.ink2,
+                  <span style={{ fontSize:"max(12.4px, 0.76rem)", fontWeight:700, color:pal.ink2,
                                  whiteSpace:"nowrap" }}>{sayMs(r.ms)}</span>
                 )}
               </span>
@@ -1020,7 +1020,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                 screen, and they were set at 0.48rem, under eight pixels,
                 which is smaller than anything else the reader is given. A
                 label for a number nobody can read is not a label. */}
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem",
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)",
                           color:pal.ink2, textTransform:"uppercase",
                           letterSpacing:"0.14em", marginTop:"0.3rem" }}>{l}</div>
           </div>
@@ -2392,7 +2392,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                    border:`1.5px solid ${pal.sand}3d` }}>
           <span style={{ textAlign:"center" }}>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
-                           fontSize:"0.72rem", fontWeight:800, letterSpacing:"0.14em",
+                           fontSize:"max(12.4px, 0.72rem)", fontWeight:800, letterSpacing:"0.14em",
                            textTransform:"uppercase", color:pal.ink2 }}>You</span>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                            fontSize:"1.5rem", fontWeight:800, color:pal.ink,
@@ -2403,7 +2403,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                  letterSpacing:"0.1em" }}>v</span>
           <span style={{ textAlign:"center" }}>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
-                           fontSize:"0.72rem", fontWeight:800, letterSpacing:"0.14em",
+                           fontSize:"max(12.4px, 0.72rem)", fontWeight:800, letterSpacing:"0.14em",
                            textTransform:"uppercase", color:pal.ink2 }}>These ten</span>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                            fontSize:"1.5rem", fontWeight:800, color:textSafe(pal.sand, dark),
@@ -2443,7 +2443,13 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           transition={{ duration:0.45 }}
           style={{ marginBottom:"1.15rem", paddingLeft:"1.05rem",
                    borderLeft:`3px solid ${isMatch ? pal.sand : pal.sage}` }}>
-          <PiSays text={chapterOpen ? opener + " " + chapterOpen : opener}
+          {/* TWO SENTENCES, HANDED OVER AS TWO. They used to be joined with
+              a space into one string, which is what made this, the first
+              line of every session, the one line with no recording: the
+              audio file is named after the words, and nothing was ever
+              recorded under the greeting and the chapter line joined
+              together. See `then` in PiSays. */}
+          <PiSays text={opener} then={chapterOpen || null}
             mood="idle" dark={dark} size={46} speakNow id="practice-open"
             markCol={isMatch ? pal.sand : pal.sage}>
             {/* MEASURED, THEN TIGHTENED. Both lines were 1.12rem at 1.6 and
@@ -2466,16 +2472,26 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 cross training and in a match, the greeting IS the address
                 and gets the full treatment rather than inheriting the
                 quiet one by accident. */}
-            <span style={{ display:"block",
+            <span className="prac-open-greet" style={{ display:"block",
                            fontSize: chapterOpen ? "1.06rem" : "1.24rem",
-                           lineHeight: chapterOpen ? 1.5 : 1.62,
                            color: chapterOpen ? pal.ink2 : pal.ink,
                            fontWeight: 500 }}>
               {opener}
             </span>
+            {/* THE ONE LINE THAT SAYS WHAT THIS CHAPTER'S QUESTIONS ARE
+                  REALLY TESTING, and on a phone it was ten lines of it. At
+                  1.24rem and a 1.62 line height in a 268px column the
+                  greeting and this together pushed the first question 730px
+                  down, so a reader arriving in practice met Pi and had to
+                  scroll to find out there was a question at all. The words
+                  are worth every one of those lines, so none of them is cut:
+                  the setting tightens instead, to 1.12rem at 1.48, which is
+                  still the largest type in the strip and still reads as
+                  somebody speaking. Desktop keeps 1.24 at 1.62. */}
             {chapterOpen && (
-              <span style={{ display:"block", marginTop:"0.5rem", fontSize:"1.24rem",
-                             lineHeight:1.62, color:pal.ink, fontWeight:500 }}>
+              <span className="prac-open-line"
+                    style={{ display:"block", marginTop:"0.5rem", fontSize:"1.24rem",
+                             color:pal.ink, fontWeight:500 }}>
                 {chapterOpen}
               </span>
             )}
@@ -2562,7 +2578,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
             <span>{hintsLeft}</span>
             {/* The fade put this at 3.48:1. The smaller size and the lighter
                 weight already say it is the label and not the count. */}
-            <span style={{ fontSize:"0.84rem", fontWeight:700, letterSpacing:"0.06em" }}>left</span>
+            <span style={{ fontSize:"max(12.4px, 0.84rem)", fontWeight:700, letterSpacing:"0.06em" }}>left</span>
           </div>}
         </div>
 
@@ -2668,7 +2684,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                             border:`1.5px solid ${pal.warm}`,
                             background: dark ? `${pal.warm}1c` : `${pal.warm}0d` }}>
                 <span style={{ fontSize:"1.05rem" }} aria-hidden="true">🥊</span>
-                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", fontWeight:800,
+                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:800,
                                letterSpacing:"0.12em", textTransform:"uppercase",
                                color:pal.warmT }}>
                   The last one
@@ -2686,7 +2702,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 to its own line when it has to. */}
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
                           marginBottom:"0.5rem", gap:"0.3rem 0.6rem", flexWrap:"wrap" }}>
-              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.88rem", fontWeight:800,
+              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", fontWeight:800,
                             letterSpacing:"0.13em", textTransform:"uppercase",
                             color:pal.sandT, whiteSpace:"nowrap" }}>
                 {q.type !== "mcq" ? "Type it"
@@ -2747,7 +2763,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                            fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
                   <span aria-hidden="true">&#128161;</span>
                   <span>Hint</span>
-                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                                  background: dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
                                  padding:"0.12rem 0.4rem", borderRadius:6 }}>
                     {hintsLeft}

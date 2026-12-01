@@ -413,6 +413,51 @@ input:focus-visible {
    Anything sized in px stays where it is, which is deliberate: a 44px
    touch target is 44px because a thumb is a thumb, not because the text
    around it is a certain size. */
+/* ── AND THE FLOOR THAT GOES WITH IT ──────────────────────────────────────
+   A 14px root scales every rem on the page, the big type and the small type
+   alike, and the small type had nowhere left to go: labels written at
+   0.78rem were 12.5px on a desktop and 10.9px here. ux/offclip.mjs counted
+   seventy-two of them under the project's own 12.4px floor, "PTS" in the
+   practice scoreboard at 10.9px among them.
+   The answer is not a different root, which is what bought the density in
+   the first place, but a floor under the type that cannot afford the
+   discount: a hundred and twelve declarations outside the chapter slides
+   now read `max(12.4px, 0.78rem)`. On a desktop the rem still wins and
+   nothing moves; on a phone the pixel floor does. It is written at each
+   declaration rather than here because there is no selector for "small
+   label", and because a reader of that line should see the floor on it. */
 @media (max-width: 700px) {
   html { font-size: 14px; }
+}
+
+/* ── THE PRACTICE OPENER, ON A PHONE ──────────────────────────────────────
+   Two sentences, the greeting and the chapter's own line, set for a 665px
+   column. In 268px they ran to ten lines and put the first question of the
+   session below the fold. Nothing is cut: the line height closes up and the
+   chapter line comes down a step, which on a desktop does not happen at
+   all. See the note at the markup in PracticeSession.jsx. */
+.prac-open-greet { line-height: 1.5 }
+.prac-open-line  { line-height: 1.62 }
+@media (max-width: 700px) {
+  .prac-open-greet { line-height: 1.42; font-size: 1rem }
+  .prac-open-line  { line-height: 1.48; font-size: 1.12rem }
+}
+
+/* ── THE SIX TERRAINS, ON A PHONE ─────────────────────────────────────────
+   Two columns instead of one saves two thirds of a screen, and at 140px a
+   card has about 71px left for its name once the icon and the padding have
+   taken theirs. "Foundations" needs ninety-five, so the word was cut, and a
+   cut word is worse than a long page.
+   So on a phone the icon sits ABOVE the name rather than beside it, which
+   hands the whole width of the card to the word. The cards grow from 72 to
+   about 96 tall and the block still comes in at half what it was. Desktop
+   and tablet keep the row, where the width was never the binding thing. */
+@media (max-width: 700px) {
+  .ct-terrain {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.65rem 0.7rem 0.7rem;
+  }
+  .ct-terrain > span:first-of-type { width: 38px; height: 38px; border-radius: 12px; font-size: 1.2rem }
 }

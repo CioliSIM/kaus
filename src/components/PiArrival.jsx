@@ -796,7 +796,7 @@ export default function PiArrival({ lines = [], dark = false }) {
                             marginBottom: "0.45rem" }}>
                 {/* 11.8px, the only type on the home page under the floor
                     this project set for its own eyebrows. */}
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem",
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)",
                                letterSpacing: "0.16em", textTransform: "uppercase",
                                color: warm, fontWeight: 800 }}>
                   Pi
@@ -811,7 +811,7 @@ export default function PiArrival({ lines = [], dark = false }) {
                     line that is on screen. It disappears the moment
                     anything on the page is pressed, here or elsewhere. */}
                 {voice && (blocked || waiting) && (
-                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem",
+                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)",
                                  letterSpacing:"0.06em", color: warm, fontWeight: 700,
                                  background: `${warm}14`, border: `1px solid ${warm}33`,
                                  borderRadius: 999, padding: "0.1rem 0.45rem",
@@ -865,7 +865,7 @@ export default function PiArrival({ lines = [], dark = false }) {
                            width: 44, height: 44, margin: "-11px -10px -11px 0", padding: 0,
                            display: "inline-flex", alignItems: "center", justifyContent: "center",
                            cursor: "pointer", color: warm,
-                           fontSize: "0.82rem", lineHeight: 1, opacity: 0.6 }}>
+                           fontSize: "max(12.4px, 0.82rem)", lineHeight: 1, opacity: 0.6 }}>
                   ✕
                 </button>
               </div>
@@ -921,7 +921,7 @@ export default function PiArrival({ lines = [], dark = false }) {
         <span aria-hidden="true"
           style={{ width: 21, height: 21, borderRadius: 999,
                    border: `1px solid ${warm}44`, background: card, color: warm,
-                   fontSize: "0.78rem", lineHeight: 1, opacity: 0.8,
+                   fontSize: "max(12.4px, 0.78rem)", lineHeight: 1, opacity: 0.8,
                    display: "grid", placeItems: "center" }}>
           {"\u266a\u0338"}
         </span>
@@ -934,7 +934,7 @@ export default function PiArrival({ lines = [], dark = false }) {
         <span aria-hidden="true"
           style={{ width: 21, height: 21, borderRadius: 999,
                    border: `1px solid ${warm}44`, background: card, color: warm,
-                   fontSize: "0.78rem", lineHeight: 1, opacity: 0.8,
+                   fontSize: "max(12.4px, 0.78rem)", lineHeight: 1, opacity: 0.8,
                    display: "grid", placeItems: "center" }}>
           ✕
         </span>

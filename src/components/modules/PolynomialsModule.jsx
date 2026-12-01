@@ -497,7 +497,7 @@ function StepChain({dark,col,label,verdict,steps=[],coda,bare=false}){
         marginTop:i?"0.46rem":0}}>
         <span aria-hidden="true" style={{flexShrink:0,marginTop:"0.3rem",width:17,height:17,
           borderRadius:"50%",background:`${col}2a`,border:`1.5px solid ${col}7a`,color:t,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.76rem",fontWeight:800,
+          fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.76rem)",fontWeight:800,
           display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}>{i+1}</span>
         <div className="kaus-prose" style={{minWidth:0,fontFamily:"'Fraunces',serif",
           fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{st}</div>
@@ -4445,7 +4445,7 @@ function PolySlide3({next, dark}) {
         gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.6rem"}}>
         <div style={{borderRadius:12,padding:"0.95rem 1rem",
           border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sage, dark),
             marginBottom:"0.2rem"}}>Because Q is shorter</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
@@ -4459,7 +4459,7 @@ function PolySlide3({next, dark}) {
         </div>
         <div style={{borderRadius:12,padding:"0.95rem 1rem",
           border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}09`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sand, dark),
             marginBottom:"0.2rem"}}>Because each one costs a degree</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
@@ -5046,7 +5046,7 @@ function PolySlide4({next, dark}) {
                 color:dup?pal.ink2:TXT(pal.sage, dark),
                 background:dup?"transparent":(dark?`${pal.sage}20`:`${pal.sage}12`),
                 border:`1.5px ${dup?"dashed":"solid"} ${dup?pal.bdr:`${pal.sage}55`}`}}>
-                {t}{dup && <span style={{fontSize:"0.78rem",fontWeight:700,
+                {t}{dup && <span style={{fontSize:"max(12.4px, 0.78rem)",fontWeight:700,
                   letterSpacing:"0.06em",textTransform:"uppercase",
                   opacity:0.85}}>again</span>}
               </span>

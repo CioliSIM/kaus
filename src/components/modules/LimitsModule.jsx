@@ -1536,7 +1536,7 @@ function Lim_S0({next, dark}) {
 
       <div style={{display:"flex",alignItems:"center",gap:"0.9rem",
         width:"100%",maxWidth:340}}>
-        <label htmlFor="lim-zoom" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",
+        <label htmlFor="lim-zoom" style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
           fontWeight:800,letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
           whiteSpace:"nowrap"}}>
           zoom in
@@ -4332,7 +4332,7 @@ function Lim_S5({next, dark}) {
           ].map(({c,k,t})=>(
             <div key={k} style={{padding:"0.55rem 0.8rem",borderRadius:12,
               borderLeft:`4px solid ${c}`,background:dark?`${c}12`:`${c}08`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
                 letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(c, dark),
                 marginBottom:"0.2rem"}}>{k}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{t}</div>
@@ -4564,7 +4564,7 @@ function Lim_S5A({next, dark}) {
           the whole of it does not, and out here it is ordinary text that
           wraps, scales and cannot be clipped. */}
       <div style={{textAlign:"center",marginTop:"-0.45rem",marginBottom:"0.85rem",
-        fontFamily:"'DM Mono',monospace",fontSize:"0.88rem",fontWeight:700,
+        fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.88rem)",fontWeight:700,
         color:pal.ink2}}>one x, two heights</div>
       <div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,
         background:dark?`${pal.sage}16`:`${pal.sage}0b`,border:`1.5px solid ${pal.sage}66`}}>

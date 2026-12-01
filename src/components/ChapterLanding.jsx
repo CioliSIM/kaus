@@ -223,7 +223,7 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
               {/* 0.72rem measured 11.5px, under this project's 12.4 floor.
                   A chip the size of a footnote is not a recommendation. */}
               {tip && (
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.8rem",
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)",
                   fontWeight: 800, letterSpacing: "0.13em", textTransform: "uppercase",
                   color: colT, background: `${col}18`, border: `1px solid ${col}3d`,
                   borderRadius: 999, padding: "0.16rem 0.5rem", whiteSpace: "nowrap" }}>

@@ -278,7 +278,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
 
   return (
     <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
-      <div style={{ fontFamily: MONO, fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.16em",
+      <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.78rem)", fontWeight: 800, letterSpacing: "0.16em",
                     textTransform: "uppercase", color: warm, marginBottom: "0.6rem" }}>
         Kaus thinks you believe this
       </div>
@@ -512,7 +512,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
                     so the last thing a reader sees here was also the hardest
                     thing to read. It is the payoff of the whole page, so it
                     is a step above the body rather than a step below it. */}
-                <span style={{ fontFamily: MONO, fontSize: "0.84rem", fontWeight: 800,
+                <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800,
                                letterSpacing: "0.14em", textTransform: "uppercase",
                                color: sage, display: "block", marginBottom: "0.4rem" }}>
                   where it costs you

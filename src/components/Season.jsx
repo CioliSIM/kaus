@@ -180,7 +180,7 @@ export default function Season({ s, dark, openModule, onRedo, flush = false,
       {!headless && (
         <div style={{ display: "flex", alignItems: "baseline", gap: ".6rem",
                       flexWrap: "wrap", marginBottom: ".75rem" }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: ".78rem",
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .78rem)",
                          fontWeight: 800, letterSpacing: ".15em",
                          textTransform: "uppercase", color: ink2 }}>
             Your season
@@ -237,7 +237,7 @@ export default function Season({ s, dark, openModule, onRedo, flush = false,
           every control has to say what it does. Eight marks and a star are
           a picture until somebody tells you they are doors. */}
       {openModule && (
-        <p style={{ fontFamily: "'DM Mono',monospace", fontSize: ".74rem",
+        <p style={{ fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .74rem)",
                     letterSpacing: ".04em", color: ink3, margin: "-.3rem 0 .8rem" }}>
           One mark per chapter, filled once it is behind you. Each one opens it.
         </p>

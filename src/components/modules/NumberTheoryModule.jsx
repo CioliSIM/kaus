@@ -896,7 +896,7 @@ function PartSwitch({dark,accent,accentF,parts,at,onPick,innerRef}){
               transition:"background 0.18s"}}>
             <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",
               width:22,height:22,borderRadius:"50%",marginBottom:"0.42rem",
-              fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",fontWeight:800,
+              fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
               background:on?accentF:"transparent",color:on?"#fff":pal.ink2,
               border:on?"none":`1.5px solid ${pal.bdr}`}}>{i+1}</span>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",

@@ -653,7 +653,7 @@ function StepChain({dark,col,label,verdict,steps=[],coda,bare=false}){
         marginTop:i?"0.46rem":0}}>
         <span aria-hidden="true" style={{flexShrink:0,marginTop:"0.3rem",width:17,height:17,
           borderRadius:"50%",background:`${col}2a`,border:`1.5px solid ${col}7a`,color:t,
-          fontFamily:"'DM Mono',monospace",fontSize:"0.76rem",fontWeight:800,
+          fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.76rem)",fontWeight:800,
           display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}>{i+1}</span>
         <div className="kaus-prose" style={{minWidth:0,fontFamily:"'Fraunces',serif",
           fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{st}</div>

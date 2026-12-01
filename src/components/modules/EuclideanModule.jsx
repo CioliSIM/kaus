@@ -1169,7 +1169,7 @@ function Eucl_S1({next,dark}){
             their own rows, the arrow is locked to the row it belongs to, and
             the smaller type and the wider ring keep the whole block clear of
             the border. */}
-        <div style={{maxWidth:136,fontFamily:"'DM Mono',monospace",fontSize:"0.78rem",color:TXT(pal.warm, dark),fontWeight:800,
+        <div style={{maxWidth:136,fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",color:TXT(pal.warm, dark),fontWeight:800,
           textTransform:"uppercase",letterSpacing:0,marginTop:"0.28rem",lineHeight:1.35}}>
           <div style={{whiteSpace:"nowrap"}}>5 postulates →</div>
           <div>hundreds of theorems</div>

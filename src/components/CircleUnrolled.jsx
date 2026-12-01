@@ -66,7 +66,7 @@ export default function CircleUnrolled({ ink, ink2, bdr, warm, sage, sand, dark 
   const fill = (i) => (dark ? warm : warm)
   const op = (i) => (i % 2 ? (dark ? 0.34 : 0.26) : (dark ? 0.17 : 0.12))
 
-  const cap = { ...MONO, fontSize: "0.78rem", letterSpacing: "0.07em", color: ink2,
+  const cap = { ...MONO, fontSize: "max(12.4px, 0.78rem)", letterSpacing: "0.07em", color: ink2,
     textAlign: "center", marginTop: "0.5rem", lineHeight: 1.4 }
 
   return (
@@ -80,7 +80,7 @@ export default function CircleUnrolled({ ink, ink2, bdr, warm, sage, sand, dark 
         alignItems: "baseline", gap: "0.4rem 1.2rem",
         borderBottom: `1px solid ${bdr}`,
         background: dark ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.4)" }}>
-        <div style={{ ...MONO, fontSize: "0.76rem", letterSpacing: "0.2em",
+        <div style={{ ...MONO, fontSize: "max(12.4px, 0.76rem)", letterSpacing: "0.2em",
           textTransform: "uppercase", fontWeight: 700, color: ink2 }}>
           Handed to you
         </div>
@@ -91,7 +91,7 @@ export default function CircleUnrolled({ ink, ink2, bdr, warm, sage, sand, dark 
       </div>
 
       <div style={{ padding: "1.4rem 1.3rem 1.6rem" }}>
-        <div style={{ ...MONO, fontSize: "0.76rem", letterSpacing: "0.2em",
+        <div style={{ ...MONO, fontSize: "max(12.4px, 0.76rem)", letterSpacing: "0.2em",
           textTransform: "uppercase", fontWeight: 700, color: warmT,
           marginBottom: "0.6rem" }}>
           Yours to cut
@@ -182,7 +182,7 @@ export default function CircleUnrolled({ ink, ink2, bdr, warm, sage, sand, dark 
         {/* One control, and it is the only thing to do on this page. */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.9rem",
           maxWidth: 420, margin: "1.5rem auto 0" }}>
-          <label htmlFor="kaus-slices" style={{ ...MONO, fontSize: "0.8rem", color: ink2,
+          <label htmlFor="kaus-slices" style={{ ...MONO, fontSize: "max(12.4px, 0.8rem)", color: ink2,
             letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 700,
             whiteSpace: "nowrap" }}>
             cut it finer

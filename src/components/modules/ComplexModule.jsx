@@ -1479,7 +1479,7 @@ function CxOneIsEnough({ dark, pal }) {
   return (
     <div style={{borderRadius:12,padding:"0.9rem 0.95rem 1rem",marginBottom:"0.9rem",
       border:`1.5px solid ${pal.warm}59`,background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",fontWeight:800,
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.82rem)",fontWeight:800,
         letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
         marginBottom:"0.6rem"}}>
         tap a negative and square it
@@ -1673,7 +1673,7 @@ function CxSlide1({next, dark}) {
               color:pal.ink2}}>{p}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
               color:TXT(col, dark),lineHeight:1.2}}>{v}</div>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.82rem",
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.82rem)",
               color:pal.ink2,marginTop:"0.15rem",lineHeight:1.3}}>{how}</div>
           </div>
         ))}

@@ -103,7 +103,7 @@ function Failed({ dark, onReload, onSave, saveState, hasRecord }) {
           ) : null}
         </div>
         {hasRecord ? (
-          <p style={{ fontFamily: MONO, fontSize: "0.88rem", color: ink2,
+          <p style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", color: ink2,
             lineHeight: 1.6, margin: "1.1rem 0 0" }}>
             {failedToSave
               ? "The file could not be written, which this browser sometimes refuses to explain. Reloading is unaffected, and nothing was changed."

@@ -416,7 +416,7 @@ export default function BeliefShare({ narrow }) {
           sending. */}
       <div style={{ display: "flex", alignItems: "center", gap: ".7rem", flexWrap: "wrap",
         padding: narrow ? ".1rem .1rem .45rem" : ".1rem .2rem .55rem" }}>
-        <span style={{ fontFamily: `'${MONO}',monospace`, fontSize: ".86rem", letterSpacing: ".09em",
+        <span style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .86rem)", letterSpacing: ".09em",
           textTransform: "uppercase", color: PAL.ink2, fontWeight: 700 }}>
           {totals.live > 0
             ? `${totals.live} open${totals.shut ? `, ${totals.shut} closed` : ""}`
@@ -545,7 +545,7 @@ function ShareSheet({ items, totals, onClose }) {
 
   const btn = (kind) => ({
     cursor: "pointer", borderRadius: 999, padding: ".6rem 1.1rem",
-    fontFamily: `'${MONO}',monospace`, fontSize: ".82rem", fontWeight: 700,
+    fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .82rem)", fontWeight: 700,
     letterSpacing: ".05em", whiteSpace: "nowrap",
     border: kind === "solid" ? `1.5px solid ${PAL.clay}` : `1.5px solid ${PAL.ink}26`,
     background: kind === "solid" ? PAL.clay : "transparent",
@@ -582,7 +582,7 @@ function ShareSheet({ items, totals, onClose }) {
           {url
             ? <img src={url} alt="A card listing the ideas this app has caught you holding"
                 style={{ display: "block", width: "100%", height: "auto" }}/>
-            : <span style={{ fontFamily: `'${MONO}',monospace`, fontSize: ".8rem",
+            : <span style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .8rem)",
                 color: PAL.ink3, padding: "3rem 0" }}>drawing it</span>}
         </div>
 
@@ -594,7 +594,7 @@ function ShareSheet({ items, totals, onClose }) {
           <button type="button" style={btn("ghost")} onClick={doCopy}>copy the words</button>
         </div>
 
-        <div style={{ fontFamily: `'${MONO}',monospace`, fontSize: ".72rem", color: PAL.ink3,
+        <div style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .72rem)", color: PAL.ink3,
           lineHeight: 1.6 }}>
           {said
             ? <span style={{ color: PAL.sage, fontWeight: 700 }}>{said}</span>

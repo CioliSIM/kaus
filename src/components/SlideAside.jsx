@@ -194,7 +194,7 @@ export default function SlideAside({ n, i, dark = false, accent }) {
           // a third of the slides, which makes it the most-repeated piece of
           // text nobody can read. 0.78rem is what every other eyebrow in the
           // app is set at.
-          fontFamily: "'DM Mono',monospace", fontSize: "0.78rem",
+          fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.78rem)",
           letterSpacing: "0.1em", textTransform: "uppercase",
           fontWeight: 600, color: warmT,
         }}>

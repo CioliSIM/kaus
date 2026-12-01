@@ -141,7 +141,7 @@ export default function PairUp({ ink, ink2, bdr, warm, sage, dark }) {
       background: dark ? "rgba(255,255,255,0.025)" : "rgba(255,255,255,0.6)" }}>
 
       <div style={{ padding: "0.85rem 1.3rem", borderBottom: `1px solid ${bdr}`,
-        fontFamily: MONO, fontSize: "0.86rem", fontWeight: 800, letterSpacing: "0.15em",
+        fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 800, letterSpacing: "0.15em",
         textTransform: "uppercase", color: warmT,
         background: dark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.015)" }}>
         Everybody has been set this
@@ -275,7 +275,7 @@ export default function PairUp({ ink, ink2, bdr, warm, sage, dark }) {
                   <span aria-hidden="true" style={{ width: 3, borderRadius: 2,
                     background: sageT, flexShrink: 0, alignSelf: "stretch" }} />
                   <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", fontFamily: MONO, fontSize: "0.8rem",
+                    <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)",
                       fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase",
                       color: sageT, marginBottom: "0.35rem" }}>
                       What you were going on

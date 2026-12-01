@@ -652,7 +652,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
               bubbleWidth={640} autoSpeak={true} showBubble={true}/>
           </div>
           {ratingEvent && (
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.8rem", fontWeight:800,
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                           // Measured on the wrong-answer path: raw warm on a
                           // warm 8% tint is 3.63:1 and this is 12.8px, so it
                           // needs 4.5. textSafe leaves sage alone, which
@@ -693,7 +693,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                         margin:"0 0 1rem" }}>
             <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2,
                                               background:textSafe(sand, dark), flexShrink:0 }}/>
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                            letterSpacing:"0.14em", textTransform:"uppercase",
                            color:textSafe(sand, dark) }}>
               That one was {fromChapter}
@@ -706,7 +706,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
           <div style={{ display:"flex", alignItems:"baseline", gap:"0.6rem", flexWrap:"wrap",
                         margin:"0 0 1rem", padding:"0.85rem 0",
                         borderTop:`1px solid ${bdr}`, borderBottom:`1px solid ${bdr}` }}>
-            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.84rem", fontWeight:800,
+            <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                            letterSpacing:"0.14em", textTransform:"uppercase", color:ink2 }}>
               The answer was
             </span>
@@ -752,7 +752,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
             transition={{ delay:0.05 }}
             style={{ marginBottom:"1.5rem", borderLeft:`4px solid ${warm}`,
                      paddingLeft:"1rem" }}>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", fontWeight:800,
                           letterSpacing:"0.14em", textTransform:"uppercase",
                           color:textSafe(warm, dark), marginBottom:"0.45rem" }}>
               What you were going on
@@ -802,7 +802,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                                                 background:textSafe(sand, dark), flexShrink:0 }}/>
               <span aria-hidden="true" style={{ fontSize:"1.02rem", fontWeight:800,
                                                 lineHeight:1, color:textSafe(sand, dark) }}>∴</span>
-              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.86rem", fontWeight:800,
+              <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                              letterSpacing:"0.17em", textTransform:"uppercase",
                              color:textSafe(sand, dark) }}>
                 What it comes down to

@@ -126,7 +126,7 @@ export default function CatchMe({ ink, ink2, bdr, warm, sage, sand, dark }) {
     padding: "clamp(1.1rem, 3.6vw, 1.6rem)", margin: "1.6rem 0 2rem",
   }
   const eyebrow = {
-    fontFamily: MONO, fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.16em",
+    fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 700, letterSpacing: "0.16em",
     textTransform: "uppercase", color: sandT, marginBottom: "0.6rem",
   }
   const body = { fontSize: "clamp(1.04rem, 3.3vw, 1.14rem)", color: ink, lineHeight: 1.68, margin: 0 }
@@ -184,7 +184,7 @@ export default function CatchMe({ ink, ink2, bdr, warm, sage, sand, dark }) {
       {!open && (
         <button type="button" onClick={() => { fetchCatalogue(); setShown(true) }}
           style={{ marginTop: "0.8rem", cursor: "pointer", border: "none", background: "none",
-            padding: 0, fontFamily: MONO, fontSize: "0.86rem", color: ink2,
+            padding: 0, fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", color: ink2,
             textDecoration: "underline", textUnderlineOffset: "3px" }}>
           or just show me what each one means
         </button>
@@ -227,7 +227,7 @@ export default function CatchMe({ ink, ink2, bdr, warm, sage, sand, dark }) {
                     note on the other answer; this is the half that was
                     missing, and it is the half that is being read. */}
                 {chose.echo && (
-                  <div style={{ fontFamily: MONO, fontSize: "0.8rem", fontWeight: 700,
+                  <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 700,
                     letterSpacing: "0.06em", textTransform: "uppercase", color: sandT,
                     margin: "0 0 0.7rem" }}>
                     {chose.echo}
@@ -261,7 +261,7 @@ export default function CatchMe({ ink, ink2, bdr, warm, sage, sand, dark }) {
                 return (
                   <div key={o.t} style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
                     <span style={{ flexShrink: 0, marginTop: "0.15rem", borderRadius: 8,
-                      padding: "0.22rem 0.5rem", fontFamily: MONO, fontSize: "0.82rem",
+                      padding: "0.22rem 0.5rem", fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)",
                       fontWeight: 800, color: colT, background: `${col}18`,
                       border: `1px solid ${col}40`, whiteSpace: "nowrap" }}>
                       {o.t}
@@ -280,7 +280,7 @@ export default function CatchMe({ ink, ink2, bdr, warm, sage, sand, dark }) {
                           </span>
                           {o.echo && (
                             <span style={{ display: "block", marginTop: "0.25rem",
-                              fontFamily: MONO, fontSize: "0.76rem", letterSpacing: "0.06em",
+                              fontFamily: MONO, fontSize: "max(12.4px, 0.76rem)", letterSpacing: "0.06em",
                               textTransform: "uppercase", color: sandT, fontWeight: 700 }}>
                               {o.echo}
                             </span>

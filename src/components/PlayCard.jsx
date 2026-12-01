@@ -121,7 +121,7 @@ export function ImpossiblePlayCard({ darkMode, onOpen, onTrainIt }) {
         <div style={{ flex:1, minWidth:240 }}>
           <div style={{ display:"flex", alignItems:"center", gap:"0.6rem", marginBottom:"0.6rem" }}>
             <span style={{ fontSize:"1.1rem" }}>{status.locked ? "🔒" : "⚡"}</span>
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", letterSpacing:"0.14em",
+            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", letterSpacing:"0.14em",
                           textTransform:"uppercase", color:"#e8a368", fontWeight:700 }}>
               {status.locked ? "Locked play" : "Ready to attempt"}
             </div>
@@ -134,7 +134,7 @@ export function ImpossiblePlayCard({ darkMode, onOpen, onTrainIt }) {
           </div>
           {status.locked ? (
             <div style={{ marginTop:"0.9rem" }}>
-              <div style={{ fontSize:"0.8rem", color:"#e8a368", marginBottom:"0.7rem" }}>
+              <div style={{ fontSize:"max(12.4px, 0.8rem)", color:"#e8a368", marginBottom:"0.7rem" }}>
                 You need <strong>{skillLabel(play.requiredSkill)}</strong>: {status.pointsNeeded} rating points away.
               </div>
               <motion.button
@@ -142,14 +142,14 @@ export function ImpossiblePlayCard({ darkMode, onOpen, onTrainIt }) {
                 whileTap={{ scale:0.96 }}
                 onClick={e => { e.stopPropagation(); onTrainIt?.(play.moduleN) }}
                 style={{ background:"#e8a368", border:"none", borderRadius:8,
-                  padding:"0.55rem 1.2rem", color:"#1a1208", fontSize:"0.78rem",
+                  padding:"0.55rem 1.2rem", color:"#1a1208", fontSize:"max(12.4px, 0.78rem)",
                   fontFamily:"'DM Mono',monospace", letterSpacing:"0.1em",
                   fontWeight:700, cursor:"pointer", textTransform:"uppercase" }}>
                 Go train it →
               </motion.button>
             </div>
           ) : (
-            <div style={{ marginTop:"0.9rem", fontSize:"0.8rem", color:"#9ad4b0", fontWeight:600 }}>
+            <div style={{ marginTop:"0.9rem", fontSize:"max(12.4px, 0.8rem)", color:"#9ad4b0", fontWeight:600 }}>
               You have what it takes. Try it.
             </div>
           )}
@@ -273,7 +273,7 @@ export function ModuleCard({
           <motion.div animate={{ opacity:[0.6,1,0.6] }}
             transition={{ duration:1.8, repeat:Infinity, ease:"easeInOut" }}
             style={{ position:"absolute", top:10, right:12, fontFamily:"'DM Mono',monospace",
-                     fontSize:"0.78rem", fontWeight:700, color:"#fff",
+                     fontSize:"max(12.4px, 0.78rem)", fontWeight:700, color:"#fff",
                      background:"rgba(0,0,0,0.28)", border:"1px solid rgba(255,255,255,0.5)",
                      padding:"0.2rem 0.55rem", borderRadius:20, letterSpacing:"0.06em",
                      textTransform:"uppercase", zIndex:1 }}>
@@ -291,7 +291,7 @@ export function ModuleCard({
             facts: what you have read, and how you did when asked. */}
         {pctScore !== null && (
           <div style={{ position:"absolute", top:10, left:12, zIndex:1,
-                        fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
+                        fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", fontWeight:800,
                         color:"#fff", background:"rgba(0,0,0,0.30)",
                         border:"1px solid rgba(255,255,255,0.45)",
                         padding:"0.2rem 0.55rem", borderRadius:20, letterSpacing:"0.04em" }}>
@@ -319,7 +319,7 @@ export function ModuleCard({
         {isDone && (
           <div style={{ position:"absolute", top:10, right:12, zIndex:2,
                         display:"inline-flex", alignItems:"center", gap:"0.3rem",
-                        fontFamily:"'DM Mono',monospace", fontSize:"0.78rem", fontWeight:800,
+                        fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", fontWeight:800,
                         letterSpacing:"0.06em", textTransform:"uppercase",
                         // Measured on the finished chapters: the raw accent
                         // at 12.5px bold on this near-white pill is 4.0:1,
@@ -461,7 +461,7 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
                  border:`1px solid ${bdr}` }}>
 
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:"1.2rem" }}>
-          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.82rem", letterSpacing:"0.14em",
+          <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", letterSpacing:"0.14em",
                         textTransform:"uppercase", color:warm, fontWeight:700 }}>
             {status.locked ? "Locked play" : "Impossible play"}
           </div>
@@ -514,19 +514,19 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
                     </div>
                   )}
                   {result === false && (
-                    <div style={{ fontSize:"0.85rem", color:warm, marginBottom:"0.8rem" }}>
+                    <div style={{ fontSize:"max(12.4px, 0.85rem)", color:warm, marginBottom:"0.8rem" }}>
                       Not quite. Want a hint, or see how it’s actually done?
                     </div>
                   )}
                   <div style={{ display:"flex", gap:"0.8rem" }}>
                     <button onClick={() => setPhase("hint")}
                       style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:8,
-                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"0.85rem", cursor:"pointer" }}>
+                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"max(12.4px, 0.85rem)", cursor:"pointer" }}>
                       Show hint
                     </button>
                     <button onClick={() => setPhase("solution")}
                       style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:8,
-                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"0.85rem", cursor:"pointer" }}>
+                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"max(12.4px, 0.85rem)", cursor:"pointer" }}>
                       Show the move
                     </button>
                   </div>
@@ -544,12 +544,12 @@ export function ImpossiblePlayModal({ play, status, darkMode, onClose, onTrainIt
                   <div style={{ display:"flex", gap:"0.8rem" }}>
                     <button onClick={() => setPhase("problem")}
                       style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:8,
-                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"0.85rem", cursor:"pointer" }}>
+                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"max(12.4px, 0.85rem)", cursor:"pointer" }}>
                       Back to problem
                     </button>
                     <button onClick={() => setPhase("solution")}
                       style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:8,
-                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"0.85rem", cursor:"pointer" }}>
+                               padding:"0.6rem 1.1rem", color:ink2, fontSize:"max(12.4px, 0.85rem)", cursor:"pointer" }}>
                       Show the move
                     </button>
                   </div>
