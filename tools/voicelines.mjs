@@ -41,6 +41,25 @@ const SOURCES = [
   // prompt under each question and the answer he gives back to whichever
   // rung, field and goal the reader picks.
   { file: "Onboarding.jsx", pat: ["named", "pool"] },
+  // ── AND THE 542 HINTS IN THE QUESTION BANK ───────────────────────────
+  // The single biggest hole, and the last one. Every practice question
+  // carries a `hint`, and pressing the hint button hands it straight to
+  // PiSays, which speaks it: it is the one line a reader asks for out loud,
+  // at the exact moment they are stuck. Not one of the 542 was on this list,
+  // because the bank lives in src/components/pool/ch1.js to ch22.js and this
+  // tool only ever looked at components.
+  // `hint` only, and nothing else from those files: a question's prompt, its
+  // explanation, its point and its champion move are all read with the eyes,
+  // in the feedback box, and recording them would be twenty megabytes of
+  // audio nobody ever plays.
+  ...Array.from({ length: 22 }, (_, i) => ({ file: `pool/ch${i + 1}.js`, pat: ["speech"] })),
+  // ── AND THE 369 BELIEFS ──────────────────────────────────────────────
+  // After a wrong answer Pi reads the reader's own thought back to them,
+  // which is the sentence this whole project is built around. It is
+  // assembled at the moment of the miss, verdict then connector then
+  // belief, so the three are spoken as three separate lines (see the `say`
+  // array in CoachMessage) and each of them needs its own recording.
+  ...Array.from({ length: 22 }, (_, i) => ({ file: `beliefs/b${i + 1}.js`, pat: ["youSaid"] })),
 ]
 
 // Each pattern carries its own floor, because the floor is about how sure
@@ -117,6 +136,9 @@ const PATS = {
   // every press and could not be recorded if we wanted to: those fall back
   // to the browser engine by design, which is what it is there for.
   coachSay:{ re: () => /\bcoachSay\(\s*"[a-z]+"\s*,\s*"((?:[^"\\]|\\.){10,600})"/g, min: 10 },
+  // `you: "..."` in src/components/beliefs: the thought itself, in the
+  // reader's voice. Nothing else from those files is spoken.
+  youSaid: { re: () => /\byou\s*:\s*"((?:[^"\\]|\\.){8,400})"/g, min: 8 },
 }
 const DEFAULT_PATS = ["say", "message", "pool", "L", "mood", "keyed", "speech", "coachSay"]
 
@@ -135,10 +157,57 @@ export function voiceKey(spokenText) {
   return (h1.toString(36) + h2.toString(36)).slice(0, 12)
 }
 
+// ── A SPEECH ATTRIBUTE WHOSE VALUE IS AN EXPRESSION ──────────────────────
+// `text={won ? "You were right and I was wrong..." : trapped ? "..." : "..."}`
+// is three spoken lines inside one attribute, and no regex anchored to the
+// start of the value can see past the `won ?`. The repair screen is written
+// that way and all three of its closing lines were uncovered.
+// So this one counts braces instead of matching a shape: from a speech
+// attribute's opening brace to its matching close, every quoted string in
+// between is a line Pi can say. Strings, comments and nested braces are
+// skipped properly, which a regex cannot do.
+const ATTR = /\b(?:text|say|says|message|pi|hint|coachTip|quip)\s*=\s*\{/g
+function attrStrings(src) {
+  const out = []
+  for (const m of src.matchAll(ATTR)) {
+    let i = m.index + m[0].length, depth = 1
+    const n = src.length
+    while (i < n && depth > 0) {
+      const c = src[i]
+      if (c === "{") { depth++; i++; continue }
+      if (c === "}") { depth--; i++; continue }
+      if (c === "/" && src[i + 1] === "/") { const j = src.indexOf("\n", i); i = j < 0 ? n : j; continue }
+      if (c === "/" && src[i + 1] === "*") { const j = src.indexOf("*/", i); i = j < 0 ? n : j + 2; continue }
+      if (c === '"' || c === "'" || c === "`") {
+        const q = c; let j = i + 1
+        while (j < n && src[j] !== q) { if (src[j] === "\\") j++; j++ }
+        const body = src.slice(i + 1, j)
+        if (q === '"' && body.length >= 10 && body.length <= 600) out.push(body)
+        i = j + 1
+        continue
+      }
+      i++
+    }
+  }
+  return out
+}
+
 const lines = new Map()
 for (const { file: rel, pat } of SOURCES) {
   let src
   try { src = readFileSync(path.join(ROOT, rel), "utf8") } catch { continue }
+  // the brace scanner runs on every source file: it is about where a line is
+  // handed over, not about how the file happens to be written
+  for (const body of attrStrings(src)) {
+    if (!/[a-z]{3}/.test(body)) continue
+    if (/[{}<>]|style=|className=/.test(body)) continue
+    if (/\b(?:clamp|calc|rgba?|var|translate|linear-gradient)\(|\d(?:px|rem|vw|vh)\b/.test(body)) continue
+    if (/:\s*$/.test(body)) continue
+    if (/^[a-z]{2}/.test(body)) continue
+    const said = speakable(body.replace(/\\"/g, '"'))
+    if (said.length < 10) continue
+    if (!lines.has(said)) lines.set(said, { key: voiceKey(said), text: said, from: rel })
+  }
   for (const name of (pat || DEFAULT_PATS)) {
     const { re, min = 12 } = PATS[name]
     for (const m of src.matchAll(re())) {
@@ -166,6 +235,43 @@ for (const { file: rel, pat } of SOURCES) {
     }
   }
 }
+// ── AND WHAT THE APP WAS HEARD TO SAY ────────────────────────────────────
+// Reading the source and looking for shapes has been wrong three times, each
+// time in a way the source could not show: a file nobody scanned, an equals
+// sign where a colon was expected, a string that was not last on its line.
+// ux/voiceharvest.mjs asks the other way round: it opens every slide of
+// every chapter, the home, the questions and a practice run, and records
+// what the app hands to the speech layer. Whatever that walk heard and this
+// tool could not find lives in tools/voice-extra.json, and is merged here.
+// The entries are already in spoken form, so they are keyed as they stand.
+try {
+  const extra = JSON.parse(readFileSync(path.join(process.cwd(), "tools/voice-extra.json"), "utf8"))
+  for (const said of (extra.lines || [])) {
+    if (typeof said !== "string" || said.length < 6) continue
+    if (!lines.has(said)) lines.set(said, { key: voiceKey(said), text: said, from: "harvest" })
+  }
+} catch {}
+
+// ── THE FIRST SENTENCE OF A VERDICT, ON ITS OWN ──────────────────────────
+// After a wrong answer the panel prints the whole message and Pi speaks only
+// its opening sentence, then the connector, then the belief: verdictOnly()
+// in CoachMessage cuts at the first full stop. That cut string is not any of
+// the lines above, so the most-heard moment in the app, the one right after
+// a miss, had no recording for its first word. Every pool line's first
+// sentence is added here as a line in its own right. They are short, there
+// are about a hundred and thirty of them, and one of them is "No."
+// Only the lines that verdictOnly can ever be handed, which are the pools in
+// Coach.jsx that getMsg draws from. Applied to every line in the project it
+// added thirteen hundred fragments nobody will ever hear.
+for (const [said, rec] of [...lines.entries()]) {
+  if (rec.from !== "Coach.jsx") continue
+  const m = said.match(/^[^.!?]*[.!?]/)
+  if (!m) continue
+  const first = m[0].trim()
+  if (first.length < 3 || first === said || lines.has(first)) continue
+  lines.set(first, { key: voiceKey(first), text: first, from: "verdict" })
+}
+
 const out = [...lines.values()].sort((a, b) => a.key.localeCompare(b.key))
 const keys = new Set(out.map(l => l.key))
 if (keys.size !== out.length) { console.error("key collision, stopping"); process.exit(1) }

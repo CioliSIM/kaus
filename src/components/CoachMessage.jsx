@@ -645,10 +645,34 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                 the whole difference between a tutor and a book. If no
                 belief was named, there is nothing extra to say and he
                 reads the verdict alone. */}
+            {/* THREE SENTENCES: see below. */}
+            {/* THREE SENTENCES, HANDED OVER AS THREE. Joined with spaces
+                  this was a string that exists only at this moment, built
+                  from whichever verdict was drawn and whichever belief was
+                  named, so it could never have a recording: the most-heard
+                  line in the app, the one that lands the instant somebody is
+                  wrong, was the one always read by the browser engine.
+                  As a list each part is looked up on its own, and all three
+                  are recorded: the verdicts' opening sentences, this fixed
+                  connector, and all 369 beliefs. */}
             <Coach announce={false} mood={correct?"correct":"wrong"} message={msg} dark={dark} size={36}
-              say={!correct && belief && belief.you
-                    ? `${verdictOnly(msg)} What you were going on was this. ${belief.you}`
-                    : null}
+              say={[
+                // THE VERDICT, ALWAYS, AND NEVER THE TAG AFTER IT.
+                // getCorrectMsg and getWrongMsg both end their line with a
+                // tag naming the skill: "Factoring: it did not even slow you
+                // down." That tag is built at the moment of the answer out of
+                // one of five templates and one of a hundred and
+                // seventy-eight skill names, so the sentence it makes exists
+                // only then and can never have a recording. Spoken whole,
+                // every correct answer in the app was read by the browser
+                // engine; the panel prints the tag either way, two lines
+                // under this one, which is where the project's own note
+                // above says it belongs.
+                verdictOnly(msg),
+                ...(!correct && belief && belief.you
+                      ? ["What you were going on was this.", belief.you]
+                      : []),
+              ]}
               bubbleWidth={640} autoSpeak={true} showBubble={true}/>
           </div>
           {ratingEvent && (

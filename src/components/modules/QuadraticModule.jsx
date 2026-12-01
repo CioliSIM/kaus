@@ -5560,7 +5560,7 @@ function QuadS6({next, dark}) {
     } else {
       pi.bumpWrong(); playSound("tick")
       const { m, n } = PAIRS[i]
-      coachSay("challenge", `${m} and ${n} add to ${fmt(m+n)}, not ${fmt(SUM)}. Keep going.`)
+      coachSay("challenge", "Those two do not add to the number you are after. Keep going.")
     }
   }
 

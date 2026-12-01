@@ -1649,7 +1649,7 @@ function QF_S1({next,dark}){
               <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
                 {[4,5,7,8,10].map(r=>(
                   <motion.button key={r} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setRate(r)}
-                    style={{padding:"0.45rem 0.65rem",borderRadius:6,cursor:"pointer",
+                    style={{padding:"0.45rem 0.65rem",minWidth:44,borderRadius:6,cursor:"pointer",
                       fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:rate===r?700:400,
                       background:rate===r?pal.tealF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                       color:TXT(rate===r?"#fff":pal.ink, dark),
@@ -1667,7 +1667,7 @@ function QF_S1({next,dark}){
               <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
                 {[3,5,10,20,30].map(y=>(
                   <motion.button key={y} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setYears(y)}
-                    style={{padding:"0.45rem 0.65rem",borderRadius:6,cursor:"pointer",
+                    style={{padding:"0.45rem 0.65rem",minWidth:44,borderRadius:6,cursor:"pointer",
                       fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:years===y?700:400,
                       background:years===y?pal.red:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                       color:TXT(years===y?"#fff":pal.ink, dark),
@@ -2212,10 +2212,10 @@ function QF_S2({next,dark}){
             <div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
                 color:pal.blueT,textTransform:"uppercase",marginBottom:"0.3rem"}}>Rate</div>
-              <div style={{display:"flex",gap:"0.25rem"}}>
+              <div style={{display:"flex",gap:"0.25rem",flexWrap:"wrap"}}>
                 {[4,5,7,10,15].map(r=>(
                   <motion.button key={r} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setRate(r)}
-                    style={{padding:"0.38rem 0.52rem",borderRadius:6,cursor:"pointer",
+                    style={{padding:"0.38rem 0.52rem",minWidth:44,borderRadius:6,cursor:"pointer",
                       fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:rate===r?700:400,
                       background:rate===r?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                       color:TXT(rate===r?"#fff":pal.ink, dark),border:`1.5px solid ${rate===r?pal.blue:pal.bdr}`}}>
@@ -2227,10 +2227,15 @@ function QF_S2({next,dark}){
             <div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
                 color:pal.blueT,textTransform:"uppercase",marginBottom:"0.3rem"}}>Years</div>
-              <div style={{display:"flex",gap:"0.25rem"}}>
+              {/* WRAPS, SO THE BUTTONS KEEP THEIR 44px. A fixed flex row
+                  shrinks its children before it breaks, so on a 390px phone
+                  the minWidth above was overruled and these came out 38
+                  wide. Wrapping is the only way a row can honour a minimum
+                  width, and there are four of them, so it rarely has to. */}
+              <div style={{display:"flex",gap:"0.25rem",flexWrap:"wrap"}}>
                 {[10,20,30,40].map(y=>(
                   <motion.button key={y} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setYears(y)}
-                    style={{padding:"0.38rem 0.52rem",borderRadius:6,cursor:"pointer",
+                    style={{padding:"0.38rem 0.52rem",minWidth:44,borderRadius:6,cursor:"pointer",
                       fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:years===y?700:400,
                       background:years===y?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                       color:TXT(years===y?"#fff":pal.ink, dark),border:`1.5px solid ${years===y?pal.blue:pal.bdr}`}}>
@@ -2823,10 +2828,15 @@ function QF_S3B({next, dark}) {
             other across the rates real investments pay, and only pull apart at the extremes, which
             is exactly where nobody needs a mental shortcut anyway.
           </div>
+          {/* 44px MINIMUM ON EACH ONE, and the row wraps rather than
+              shrinking them. "2%" is three characters, so padding alone left
+              a 34px target on a phone against a floor of 40 that every other
+              control in the project clears. The row already wrapped, so the
+              only thing a wider button costs is a third line. */}
           <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
             {[2,3,4,5,6,7,8,9,10,12,15,18,24].map(r=>(
               <motion.button key={r} whileHover={{scale:1.1,y:-2,boxShadow:`0 4px 12px ${pal.blue}35`}} whileTap={{scale:0.93}} onClick={()=>setPlayRate(r)}
-                style={{padding:"0.35rem 0.6rem",borderRadius:6,cursor:"pointer",
+                style={{padding:"0.35rem 0.6rem",minWidth:44,borderRadius:6,cursor:"pointer",
                   fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:playRate===r?700:400,
                   background:playRate===r?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                   color:TXT(playRate===r?"#fff":pal.ink, dark),border:`1.5px solid ${playRate===r?pal.blue:pal.bdr}`,
@@ -4163,7 +4173,7 @@ function QF_S6({next,dark}){
         <div style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
           {[2,5,10,20,30].map(s=>(
             <motion.button key={s} whileHover={{scale:1.07,y:-1}} whileTap={{scale:0.93}} onClick={()=>setSigma(s)}
-              style={{padding:"0.38rem 0.65rem",borderRadius:6,cursor:"pointer",
+              style={{padding:"0.38rem 0.65rem",minWidth:44,borderRadius:6,cursor:"pointer",
                 fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:sigma===s?700:400,
                 background:sigma===s?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                 color:TXT(sigma===s?"#fff":pal.ink, dark),
@@ -5208,7 +5218,7 @@ function QF_S7({next,dark}){
             <div style={{display:"flex",gap:"0.3rem"}}>
               {[-1,-0.5,0,0.5,1].map(rv=>(
                 <motion.button key={rv} whileHover={{scale:1.1,y:-2,boxShadow:`0 4px 12px ${pal.blue}35`}} whileTap={{scale:0.93}} onClick={()=>setRho(rv)}
-                  style={{padding:"0.35rem 0.6rem",borderRadius:6,cursor:"pointer",
+                  style={{padding:"0.35rem 0.6rem",minWidth:44,borderRadius:6,cursor:"pointer",
                     fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:rho===rv?700:400,
                     background:rho===rv?pal.blueF:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.05)"),
                     color:TXT(rho===rv?"#fff":pal.ink, dark),border:`1.5px solid ${rho===rv?pal.blue:pal.bdr}`,

@@ -449,6 +449,12 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           .onb-ask { margin-bottom: 0.25rem }
           .onb-pi-text { line-height: 1.52 }
           .onb-pi-label { margin-bottom: 0.3rem }
+          .onb-go { margin-top: 1.5rem }
+          /* !important because Btn sets its own width inline, and an inline
+             style beats a stylesheet. The desktop keeps the button the size
+             of its words, which is right in a 720px column and wrong in a
+             358px one where it is the only thing on the screen. */
+          .onb-go > button { width: 100% !important; justify-content: center !important }
         }
       `}</style>
 
@@ -1064,7 +1070,13 @@ function Reaction({ T, react, step, onGo }) {
         </motion.div>
       )}
 
-      <div style={{ marginTop: "2rem" }}>
+      {/* FULL WIDTH ON A PHONE, because of what is around it. Measured at
+          390 after answering the second question: Pi's reply, this button at
+          110px wide, and then five hundred pixels of empty paper under it.
+          A small control alone on an almost empty screen reads as something
+          unfinished; the width makes it the obvious thing to press, and it
+          is the only thing on the screen to press. */}
+      <div className="onb-go" style={{ marginTop: "2rem" }}>
         <Btn T={T} tone="warm" onClick={onGo}>
           {step === 2 ? "Show me the season" : "Go on"}
         </Btn>

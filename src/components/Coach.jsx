@@ -757,14 +757,20 @@ async function _drainQueue() {
   // of those nothing can mismatch, because there is nothing to mismatch
   // with.
   // AND ONE SAFETY UNDER ALL OF IT. The marker says this build carries
-  // recordings; it cannot say they were actually deployed. If six lines in a
-  // row have come back 404 and not one file has ever played, the marker is
-  // lying, the folder did not ship, and the choice is no longer between two
-  // voices but between one voice and none at all. Then the engine comes
-  // back. Six, because that is more lines than any single screen asks for,
-  // so the test cannot be tripped by a handful of genuinely uncovered ones.
+  // recordings; it cannot prove they were actually deployed. If three lines
+  // have come back 404 and not one file has ever played, the folder did not
+  // ship, and the choice stops being between two voices and becomes one
+  // between a voice and none at all. Then the engine comes back.
+  // Three and not six, because six was never reached: measured with every
+  // file 404ing and the marker served, a whole session on the home page asks
+  // for four lines and the reader sat in silence through all of them. And
+  // three is safe on a real build precisely because the coverage was
+  // measured: ux/voiceharvest.mjs walked 232 slides, the home, the questions
+  // and three practice runs, and every one of the 243 lines it heard has a
+  // recording. For this to trip there, a reader would have to meet three
+  // brand new uncovered lines before a single recorded one.
   const rec = recordedState()
-  const markerLies = !rec.proved && rec.absentCount >= 6
+  const markerLies = !rec.proved && rec.absentCount >= 3
   if (!markerLies && !recordedChannelDead() && await recordingsPresent()) {
     announce()
     // READING TIME, NOT SPEAKING TIME. estimateSpeechMs is a generous upper
@@ -2662,7 +2668,16 @@ export default function Coach({ mood="idle", message=null, say=null, dark=false,
     // module question sprites pass showBubble={false} and then draw the same
     // sentence in their own bubble markup, so that test let exactly the
     // longest blocks in the project be read out whole.
-    const spoken = say || spokenHook(text)
+    // `say` MAY BE A LIST, AND AFTER A WRONG ANSWER IT IS.
+    // The line Pi says at the moment of a miss is three sentences from three
+    // different places: the verdict, a fixed connector, and the reader's own
+    // belief read back to them. Joined into one string it could never match
+    // a recording, because the join exists only at that moment, so it is
+    // handed over as three and each one is looked up and spoken on its own.
+    // The queue plays them in order with its usual gap, which is also how
+    // somebody would actually say them. See the `say` array in CoachMessage.
+    const sayParts = Array.isArray(say) ? say.filter(x => typeof x === "string" && x.trim()) : null
+    const spoken = sayParts ? sayParts.join(" ") : (say || spokenHook(text))
     // The bubble appears as soon as there is something to say. Speech is
     // gated separately below, because a `speakOnVisible` coach can sit on
     // screen silently for a while before it is actually scrolled to.
@@ -2713,11 +2728,14 @@ export default function Coach({ mood="idle", message=null, say=null, dark=false,
     // is a new thing to say, and the line in progress is interrupted and
     // restarted. Such a line is picked once and held in state by the caller.
     myToken.current = ++_speakerToken
-    piSpeak(spoken, mood, () => {
-      setSpeaking(false)
-      onEndRef.current?.()
-    }, !speakOnVisible, () => { setSpeaking(true); onStartRef.current?.() })
-      .catch(() => { setSpeaking(false); onEndRef.current?.() })
+    const parts = sayParts && sayParts.length ? sayParts : [spoken]
+    parts.forEach((part, i) => {
+      const last = i === parts.length - 1
+      piSpeak(part, mood, last ? () => { setSpeaking(false); onEndRef.current?.() } : undefined,
+              !speakOnVisible && i === 0,
+              i === 0 ? () => { setSpeaking(true); onStartRef.current?.() } : null)
+        .catch(() => { setSpeaking(false); onEndRef.current?.() })
+    })
   }, [mood, message, say, autoSpeak, inView, speakOnVisible, voiceOn])
 
   // THE FLOATING COACH WAS A FIGURE STANDING ON THE ARTICLE WITH A CARD

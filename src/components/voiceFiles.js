@@ -148,10 +148,18 @@ let presentProbe = null
 export function recordingsPresent() {
   if (present !== null) return Promise.resolve(present)
   if (!presentProbe) {
+    // THE STATUS IS NOT ENOUGH, AND A DEV SERVER PROVED IT. Vite answers a
+    // request for a file it does not have with index.html and a 200, which
+    // is the right thing for a single page app and a lie to this question:
+    // the marker "existed", so every uncovered line went silent instead of
+    // falling back to the engine, in the one build where the engine is all
+    // there is. A host that serves a catch-all page would do the same to a
+    // reader. So the BODY has to look like the marker say.py writes, which
+    // no catch-all page can imitate.
     presentProbe = fetch(PRESENT_URL, { cache: "force-cache" })
-      .then(r => r.ok)
-      .catch(() => false)
-      .then(v => { present = v; return v })
+      .then(r => r.ok ? r.text() : "")
+      .catch(() => "")
+      .then(t => { present = /^\s*\d+\s+recordings/.test(t); return present })
   }
   return presentProbe
 }

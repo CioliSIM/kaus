@@ -7136,7 +7136,7 @@ function Poly_S7({next, dark}) {
                 // CANDS runs from −3, so a raw ${v} gives "p(-1)" here and
                 // "(x−-1)" in the factor, which is not a factor anybody
                 // writes. The factor of a negative root is (x + |r|).
-                coachSay("correct",`p(${num(v)}) = 0, so ${factorOf(v)} divides cleanly.`)
+                coachSay("correct","That one gives zero, so its bracket divides cleanly.")
               }
             }}
             style={{padding:"0.6rem 0.3rem",borderRadius:12,cursor:"pointer",transition:"border-color 0.2s,background 0.2s",

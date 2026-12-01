@@ -158,7 +158,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
         setPlaced(nextPlaced)
         onProgress?.(Object.keys(nextPlaced).length)
         if (Object.keys(nextPlaced).length === 4) {
-          coachSay("celebrate", `All four pieces in. The hole you just filled was (${b}/2)² = ${halfB * halfB}. Every time, no exceptions.`)
+          coachSay("celebrate", "All four pieces in. The hole you just filled is half the middle coefficient, squared. Every time, no exceptions.")
         }
       } else {
         // bounce back to tray
@@ -167,7 +167,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
           spokeWrongOnce.current = true
           // The decoy is the misconception drawn to scale, so say which one
           // it is rather than only that it did not fit.
-          coachSay("challenge", `That strip is x by ${b}, the whole of the middle coefficient. The two that fit are x by half of it.`)
+          coachSay("challenge", "That strip is x by the whole of the middle coefficient. The two that fit are x by half of it.")
         }
       }
     }

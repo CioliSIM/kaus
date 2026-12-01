@@ -1,0 +1,26 @@
+{
+ "_why": [
+  "Lines the running app was heard to say that tools/voicelines.mjs could not",
+  "find in the source. Harvested by ux/voiceharvest.mjs, which opens every",
+  "slide of every chapter, the home, the questions and a practice run, and",
+  "records what the app hands to the speech layer.",
+  "The extractor reads the source and looks for shapes, and a shape nobody",
+  "anticipated is a line read out in a stranger's voice. This file is the",
+  "other direction: what the app actually says, taken from the app.",
+  "Re-run the harvest after adding or rewording Pi's lines, and put whatever",
+  "it reports as missing in here.",
+  "Each entry is the text AFTER speakable(), which is what the key is built",
+  "from, and a second pass of speakable over it changes nothing."
+ ],
+ "lines": [
+  "So what do you add to complete the square here?",
+  "Where is each one above the axis?",
+  "A and B are both restrictions, yet one of the two ways of combining them lets every real number through. Which one?",
+  "The theorem has already fixed how many roots each one has.",
+  "dy over dx looks impossible here. dy over dt and dx over dt are easy. So divide them and watch what cancels.",
+  "Right. Nobody is timing this, and a wrong one is red rather than marked.",
+  "There. The thing you just used works the same way in every chapter after this one. Factoring, holding up across different questions, which is the only test that counts.",
+  "No single argument covers n is greater than or equal to 0 and n is less than 0 at once. So stop trying and split them.",
+  "What you were going on was this."
+ ]
+}

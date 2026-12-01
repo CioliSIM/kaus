@@ -1373,7 +1373,7 @@ function Fn_S1({next, dark}) {
     playSound("tick")
     // The line names the two moves the machine is about to make, in the order
     // it makes them, which is the whole of what the next tap tests.
-    coachSay("idle",`x = ${x}. Square it first, then the minus one lands. In that order.`)
+    coachSay("idle","Square it first, then the minus one lands. In that order.")
   }
 
   function predictValue(i, val) {
@@ -5072,7 +5072,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
     if (startVal===null) return
     setRan(true)
     playSound("discover")
-    coachSay("correct", `${startVal} makes the whole round trip and lands back on itself.`)
+    coachSay("correct", "That one makes the whole round trip and lands back on itself.")
   }
 
   function ChipRow({ops, order, seq, onToggle, disabled, col}) {
