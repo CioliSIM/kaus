@@ -44,12 +44,28 @@
   "text": "Yes. One input, one output, no exceptions, and the definition stops there."
  },
  {
+  "key": "10hhpffbqgiq",
+  "text": "Try writing the first line of a proof of each one. For three of them you can say 'let n be, ' and mean it. For the fourth, ask what you would be allowed to assume."
+ },
+ {
   "key": "10iepyxwcai6",
   "text": "4 is 2 squared, two steps into the cycle. Divide 100 by 3 and the remainder is 1, so it lands one step in rather than two."
  },
  {
+  "key": "10izqhr9ilil",
+  "text": "Two numbers moved, one up and one down, and both of them are factors."
+ },
+ {
+  "key": "10l8u1jnrmb5",
+  "text": "Ignore the difficulty and list the nouns. Powers of two, the number 7, and the word multiple: what kind of object is every one of them?"
+ },
+ {
   "key": "10m133ev5qne",
   "text": "Not that one. Somewhere in there is a rule you are applying beautifully to the wrong thing."
+ },
+ {
+  "key": "10m4ns856kr9",
+  "text": "Stop thinking about scoops. Count what you have actually been moving, and count the places you can put it."
  },
  {
   "key": "10my5ssclqeh",
@@ -88,6 +104,10 @@
   "text": "There is nothing left to check. k stood for any integer from the first line onward, so every odd n was carried the whole way through."
  },
  {
+  "key": "10suebcypupe",
+  "text": "Take the other terms across first, in both. Then look at what is still sitting in front of the x, and ask what dividing the whole line by that number does to the two terms on the other side."
+ },
+ {
   "key": "10zlt5piiial",
   "text": "No perfect square ends in a 7."
  },
@@ -98,6 +118,10 @@
  {
   "key": "110v9x1jp3k0",
   "text": "Both conditions are doing work. Air turns a cannonball's path into something shorter and steeper on the way down, and over distances where gravity visibly points somewhere else, the exact curve is an ellipse with the Earth's centre as a focus."
+ },
+ {
+  "key": "111b7si1wzsh",
+  "text": "Before you substitute anything, check the x you read off against the radius."
  },
  {
   "key": "113fkdbh6jxd",
@@ -140,6 +164,10 @@
   "text": "Yes. One step of a sequence tells you more than ten of its values."
  },
  {
+  "key": "11e9r0t132ug",
+  "text": "Read the nouns, not the difficulty. What kind of object does the claim actually talk about?"
+ },
+ {
   "key": "11eoyo71kzf1",
   "text": "The fourth is what makes an angle mean the same thing everywhere. Break it and measurement itself goes, rather than a different geometry opening up."
  },
@@ -174,6 +202,10 @@
  {
   "key": "11lcgvzc6vbr",
   "text": "Adding 3 to an integer never changes whether it is even, so both have the same parity."
+ },
+ {
+  "key": "11n7gch4ubsn",
+  "text": "Name the two pieces before you differentiate anything: what is the outer function, and what is it being applied to? Then take each option in turn and say what it did to each of those two pieces."
  },
  {
   "key": "11nkifx10dxc",
@@ -236,6 +268,10 @@
   "text": "Yes, but past x equals 3, off the right of this plot"
  },
  {
+  "key": "12brfsbm4qox",
+  "text": "v sub x w sub x is 3 times minus 4. v sub y w sub y is 4 times 3. Add those two, signs and all, before you decide what the picture was showing you."
+ },
+ {
   "key": "12deldh1jz3p",
   "text": "90 percent is how often a sick person tests positive, which is one of the two paths to a positive and not all of it. The healthy are 96 percent of everybody and 9 percent of them test positive too."
  },
@@ -268,6 +304,10 @@
   "text": "Close. Name the operation you used and say what it hands back. Half the misses here are a right computation answering a different question."
  },
  {
+  "key": "12r1vyp3k54e",
+  "text": "The ratio test is one tool among several, and an earlier slide settled a whole family of series in a single glance."
+ },
+ {
   "key": "12r5kflf3z4v",
   "text": "Close. The setup above the options is doing more work than it looks like."
  },
@@ -292,12 +332,20 @@
   "text": "Adding an odd number flips parity, so exactly one of n and n plus 3 is even."
  },
  {
+  "key": "12vy9ga13lh3",
+  "text": "What does a plus between two logs let you do to the numbers inside?"
+ },
+ {
   "key": "12y44dxnbxsp",
   "text": "N is bigger than every prime on the list, since it is all of them multiplied together and then one more."
  },
  {
   "key": "12yga8shhq8i",
   "text": "The radius is in there: the 9 is r squared, so r is 3. A circle equation always carries the radius squared, never the radius itself."
+ },
+ {
+  "key": "13052c1tbuz0",
+  "text": "Polar coordinates were parametric equations the whole time, just wearing a different coat."
  },
  {
   "key": "133fxx215auo",
@@ -356,10 +404,6 @@
   "text": "Wrong, and nothing in this chapter is obvious, which is exactly why somebody is always selling it to you."
  },
  {
-  "key": "13dvfn81q2pg",
-  "text": "An answer can be a whole stretch of the line now, and you can say exactly where it stops."
- },
- {
   "key": "13es2e37v6tv",
   "text": "That one. Two parts, kept apart, and the arithmetic takes care of itself."
  },
@@ -384,8 +428,16 @@
   "text": "Every real number is either Case 1 or Case 2, and there is no third place to stand. Both gave the absolute value of n is greater than or equal to 0, so the absolute value of n is greater than or equal to 0 for all real n. And that is why an absolute value can never come out negative."
  },
  {
+  "key": "13p1761gmiok",
+  "text": "This one is 2,300 years old and nobody has found anything faster. Not for want of trying."
+ },
+ {
   "key": "13pzy03cin7s",
   "text": "3! counts every shuffle there is, and four of those six leave at least one item at home. Leaving everything exactly where it was is one of them."
+ },
+ {
+  "key": "13t1ohxddagk",
+  "text": "Newton wrote gravity as a statement about rates, which is the only reason it can be run forward."
  },
  {
   "key": "13v0s2gfg322",
@@ -394,6 +446,10 @@
  {
   "key": "13v5z1vrgzgv",
   "text": "Right. You worked it rather than recognised it, which is the only way through this chapter."
+ },
+ {
+  "key": "13xlri318rs6",
+  "text": "N was not built to be prime. It was built so that dividing it by any prime on the list leaves 1 over, and that remainder is where the argument is won."
  },
  {
   "key": "13xva8zmb7fr",
@@ -426,6 +482,10 @@
  {
   "key": "149aduyifwbo",
   "text": "Close, but a line you have already accepted makes that one impossible."
+ },
+ {
+  "key": "149qbv71xc9l",
+  "text": "Everything about R S A is published. So its security is a claim about what one computation costs, not about a secret."
  },
  {
   "key": "14a7uzkksukm",
@@ -540,8 +600,16 @@
   "text": "A factor of 100 is two steps of ten, not three. Count them: 500 times 10 times 10 equals 50,000."
  },
  {
+  "key": "154kruu18rza",
+  "text": "Ignore the gcd. Watch the second slot and nothing else. It is a whole number, it is never negative, and every step makes it smaller. How long can something do all three of those at once?"
+ },
+ {
   "key": "154z8j71c1lg",
   "text": "x of t equals 3cos(t), y of t equals 3sin(t)"
+ },
+ {
+  "key": "156wodz1hz1s",
+  "text": "Terms going to zero proves nothing on its own, and the harmonic series is there to remind you."
  },
  {
   "key": "1588312y3489",
@@ -584,6 +652,10 @@
   "text": "Squaring stops after two factors. A factorial runs the chain all the way down to 1, so there are five factors here and not two."
  },
  {
+  "key": "15k8u4mil6if",
+  "text": "Anna pays 126,000, euro Pedro 180,000. euro Neither the totals nor the monthly figures settle it, which should bother you."
+ },
+ {
   "key": "15lgg88tv36g",
   "text": "Not this time. These numbers are remarkably well behaved, so when one fights back it is usually the question that got misread."
  },
@@ -618,6 +690,10 @@
  {
   "key": "15ulib71fnl9",
   "text": "A thing I like: this is the only subject where a thing can actually be finished. Everywhere else you gather evidence and wait."
+ },
+ {
+  "key": "15vtt27y8jm4",
+  "text": "Look at what the expression is already factored into. The two factors are not consecutive, so ask what the gap between them is and whether that is enough."
  },
  {
   "key": "15y0ogd1b3t4",
@@ -656,6 +732,10 @@
   "text": "Two arcs of the same opening, one from each end, and the line through their crossings bisects the segment. You built exactly that a moment ago."
  },
  {
+  "key": "163oyp3u1imz",
+  "text": "Set x equals 1. The equation becomes 2 plus y equals 7. Is there still a choice to make about y?"
+ },
+ {
   "key": "16484xsibfln",
   "text": "Every further value is already reached: 1 is proved, and the step takes 1 to 2, 2 to 3, and on with no end."
  },
@@ -680,6 +760,10 @@
   "text": "A limit asks where a function is heading, not where it lands."
  },
  {
+  "key": "16jfzooypqlp",
+  "text": "You are not being asked to find a value that works. You are being asked where that readout bottoms out, and whether any x on the line above can push it lower."
+ },
+ {
   "key": "16lb9w9cwqt9",
   "text": "The sign of x doesn't affect the result: x squared gives the same answer whether x is positive or negative"
  },
@@ -700,6 +784,10 @@
   "text": "Undo the last thing that happened first."
  },
  {
+  "key": "16qw98f15mxk",
+  "text": "Sketch where (3, 4) sits, then sweep it a quarter turn anticlockwise with your finger. Ask which quadrant it lands in, and what that forces the sign of each coordinate to be."
+ },
+ {
   "key": "16sn3hytig5a",
   "text": "The numerator is not a polynomial, so there is no bracket to cancel against x"
  },
@@ -714,6 +802,10 @@
  {
   "key": "16wynouo1867",
   "text": "Break it up. Nobody does all of it at once, they only look like they do."
+ },
+ {
+  "key": "16xsh6v1thbr",
+  "text": "Count how many separate stretches the curve spends above the axis. Then stand on minus 2 and on 3 in turn and ask what the expression is worth exactly there, and whether that is greater than zero."
  },
  {
   "key": "16xsijhvb9x4",
@@ -760,6 +852,10 @@
   "text": "You are just pressing me now."
  },
  {
+  "key": "178innc1uoi4",
+  "text": "Write the rule out with the lift in it: a times x squared plus b times x plus (c plus lift). Then ask which of those three terms the lift is able to reach."
+ },
+ {
   "key": "178k62lnyzen",
   "text": "A linear top over a linear bottom is not a finished piece: divide ax plus b by x minus 1 and a constant falls off the front, leaving a plain number over the factor anyway. Clearing the denominators also leaves four unknowns against three powers of x, so nothing would pin them down."
  },
@@ -780,6 +876,10 @@
   "text": "Try several odd values of n and confirm n squared comes out odd each time."
  },
  {
+  "key": "17c9wkpkvaow",
+  "text": "Both vectors lie along one axis here, so only one of the three products survives."
+ },
+ {
   "key": "17cqps41s29u",
   "text": "It means a over b actually equals 1, which is false."
  },
@@ -790,6 +890,10 @@
  {
   "key": "17ecxq81s3ul",
   "text": "Not it. A gap is exactly what this is built to catch, so go and find what is missing."
+ },
+ {
+  "key": "17epv6b147tj",
+  "text": "Write both formulas out before a single number goes in. There are only two places these two ever break: the triangle's half, and whether pi meets the radius before or after the squaring."
  },
  {
   "key": "17ff6mw1t8iy",
@@ -806,6 +910,10 @@
  {
   "key": "17jfi2nlo5hy",
   "text": "Nowhere: minus 2.4 and plus 2.4 are the same steepness, just mirrored"
+ },
+ {
+  "key": "17kx4if11y81",
+  "text": "Two products, and one of them is going to come out negative. Keep its sign when you add."
  },
  {
   "key": "17llpnpwo0jz",
@@ -872,6 +980,10 @@
   "text": "One cubic, and one zero is enough to open it. Find that first zero and the rest falls out."
  },
  {
+  "key": "17wshckds39w",
+  "text": "All three are true. Two of them lean on something you would still have to prove; only one finishes itself as you read it."
+ },
+ {
   "key": "17xvsa3vel8a",
   "text": "60 is the first five terms, 2 plus 7 plus 12 plus 17 plus 22. Stop at the fourth."
  },
@@ -904,6 +1016,10 @@
   "text": "In it goes, the rule runs, out it comes, and nothing else ever happens in between."
  },
  {
+  "key": "186d0tl1x8o2",
+  "text": "You are after a sign, not a value. Two pieces, one comparison."
+ },
+ {
   "key": "18a6phx1v1gh",
   "text": "1 plus 2 +, + n equals n times n plus 1 over 2 plus 7, for every n is greater than or equal to 1."
  },
@@ -926,6 +1042,10 @@
  {
   "key": "18edye91fz9y",
   "text": "Something nobody arranged: heat spreading through a metal bar and a drop of ink spreading through water are the same equation, written once."
+ },
+ {
+  "key": "18eus3717kox",
+  "text": "You watched four numbers go in and two come out. Before you read the options, decide for yourself what each readout did with its own pair."
  },
  {
   "key": "18h0m121t83j",
@@ -996,6 +1116,10 @@
   "text": "That one. You kept what you were given apart from what you were trying to show."
  },
  {
+  "key": "192u1tpnw8w2",
+  "text": "Each distance is a speed times a time, so the gap between the distances is that speed times the gap between the times. Write 0.00001 s as a power of ten before multiplying."
+ },
+ {
   "key": "193ay2dg2rwv",
   "text": "Put them either side of zero at the same distance and the sum has nowhere left to go."
  },
@@ -1008,8 +1132,20 @@
   "text": "Then analysis goes first. You are going to meet the derivative as one idea, with every rule falling out of it."
  },
  {
+  "key": "19b22qb1c2ne",
+  "text": "Higher rate, shorter wait, always. Hold each option against that before you divide anything."
+ },
+ {
+  "key": "19cp9v2jzmor",
+  "text": "Write down which x's the limit actually looks at. Is 2 one of them? Then ask whether g and f differ at any of the x's that are on that list."
+ },
+ {
   "key": "19crryx1di4s",
   "text": "You read it backwards, which is the whole of what a log does."
+ },
+ {
+  "key": "19e62yg1kbq8",
+  "text": "The size the square root of 2 over 2 belongs to a triangle you already know, so get the reference angle out of it first. Then ask the circle where a negative cosine is even allowed to live, and how many spots that leaves you."
  },
  {
   "key": "19e8llb1pt1y",
@@ -1022,6 +1158,10 @@
  {
   "key": "19faesd19gry",
   "text": "None of this was visible until somebody let numbers turn."
+ },
+ {
+  "key": "19fgkmikme3x",
+  "text": "Substituting is two characters of work here. Do it, then read what the result means for a tangent."
  },
  {
   "key": "19fpfgmzea8p",
@@ -1038,6 +1178,10 @@
  {
   "key": "19gkjwq1hlcl",
   "text": "n is already negative here, so the minus turns it up rather than down. Try n equals minus 3: minus n is 3."
+ },
+ {
+  "key": "19gn6zn1k7ax",
+  "text": "Two logs, same base, plus sign between them. That is the exact shape one of the three laws was built for. Fold first. Count doublings only once the folding is done."
  },
  {
   "key": "19gyv1o11zxo",
@@ -1148,6 +1292,10 @@
   "text": "Add up the right terms and you do not approximate a function. You get it, exactly, inside its radius."
  },
  {
+  "key": "1a8r7lf1encz",
+  "text": "You are not being asked to find the two numbers, and you could not: more than one pair fits what you are told."
+ },
+ {
   "key": "1a91plrb0i6k",
   "text": "Quick aside. Throw anything at all where there is no air and the path is a parabola exactly, not nearly. The air is the only reason your experience says otherwise."
  },
@@ -1158,6 +1306,10 @@
  {
   "key": "1aa5l49mpiwe",
   "text": "Compare the top and bottom degrees before you divide anything: that comparison already knows the answer."
+ },
+ {
+  "key": "1ab2ylj3dncg",
+  "text": "Count what the exponent counts. It is not the terms, it is the multiplications between them."
  },
  {
   "key": "1afoanl2tbjh",
@@ -1182,6 +1334,10 @@
  {
   "key": "1aly3szj3hjd",
   "text": "No. Degrees or radians. Say which the question is in before you pick."
+ },
+ {
+  "key": "1amr829jutvd",
+  "text": "One pair that works settles it. Finding the pair is Euclid's job; recognising one is yours."
  },
  {
   "key": "1ao9udb3gcfp",
@@ -1236,6 +1392,10 @@
   "text": "Yes. Solving the quadratic would have worked too, and taken six times as long."
  },
  {
+  "key": "1autguhiouhi",
+  "text": "A number, and f unbroken at a. That is the limit."
+ },
+ {
   "key": "1awata64yyjz",
   "text": "Yes. Read the why anyway. The answer is the small half."
  },
@@ -1260,6 +1420,10 @@
   "text": "x squared minus y equals 0: shape defined implicitly"
  },
  {
+  "key": "1b4gtcq10knz",
+  "text": "Half a turn changes no size on the circle, so this can only be a sign."
+ },
+ {
   "key": "1b586n61x8ki",
   "text": "Two notes now, and the gap you hear between them is the gap between the roots."
  },
@@ -1276,12 +1440,20 @@
   "text": "Then say what makes it impossible, because 'I tried and failed' is not a reason. There is a quantity in here that never changes."
  },
  {
+  "key": "1bebv271mg34",
+  "text": "You cannot evaluate it at 0, so whatever you claim has to come from outside. That is the only way a squeeze ever works."
+ },
+ {
   "key": "1bg4t9414kgy",
   "text": "Four things get built on this one slide, and the fourth is the one every GPU in the world runs."
  },
  {
   "key": "1bgfd141ymre",
   "text": "Not that. Check the z coordinate on its own. It is the one that gets left behind."
+ },
+ {
+  "key": "1bhri6bger86",
+  "text": "Trace one path all the way round and ask what stays the same about it, whichever way it left."
  },
  {
   "key": "1bi9mecdrtaf",
@@ -1292,8 +1464,8 @@
   "text": "Right. You asked what is being added up before you asked how much it comes to."
  },
  {
-  "key": "1biwndc12ex8",
-  "text": "Two equations at once, and you can make them say what neither of them knows alone."
+  "key": "1bjgqm81c25p",
+  "text": "One of them multiplies two lengths. The other squares one before pi arrives. Work each one out whole before you compare them."
  },
  {
   "key": "1bjo8c012rda",
@@ -1302,6 +1474,10 @@
  {
   "key": "1bjry451uleo",
   "text": "It is identical to a circle, because both coordinates are sines"
+ },
+ {
+  "key": "1bl1bwq1ri1m",
+  "text": "Two of these are the 5-chain stopped at different points. The other two are not chains from 5 at all. Sort them into those two piles first."
  },
  {
   "key": "1bl7puz1lcwv",
@@ -1324,6 +1500,10 @@
   "text": "Read it as if somebody chose every word, because somebody did."
  },
  {
+  "key": "1bo001u1860a",
+  "text": "Nothing here turns on whether the formula is true. It turns on what a chain of implications is worth with nothing holding its first link."
+ },
+ {
   "key": "1boi3z3tgcrg",
   "text": "Yes. You kept hold of what was already known, which is where most of these questions are won."
  },
@@ -1340,8 +1520,20 @@
   "text": "Two meetings need the curve to be on the far side of the line somewhere between them. The vertex is the lowest this curve ever gets and it is already on the line, so there is no far side to get to."
  },
  {
+  "key": "1bstjar1y4qg",
+  "text": "The lengths and the angles are doing two different things, and neither list can tell you what the other is up to. You have four of each already: continue both lists four steps further, separately, and only then read the options."
+ },
+ {
   "key": "1btkata1meys",
   "text": "Eight. Somebody has been doing the reps."
+ },
+ {
+  "key": "1btz2mb1dats",
+  "text": "Everyone forgets the last step here: divide by the length of the normal."
+ },
+ {
+  "key": "1bumbrzmyf9r",
+  "text": "Answer this one by eye, because the risk is not arithmetic. It is deciding too fast which term on each line counts."
  },
  {
   "key": "1bxowt342gb8",
@@ -1372,6 +1564,10 @@
   "text": "The orbit does stay real, and that is not what decides it. Plenty of real c escape: c equals 2 gives 0, 2, 6, 38 and away. Staying real and staying bounded are two different things."
  },
  {
+  "key": "1c8xnh8ojdd5",
+  "text": "Three percentages. Same test, same people. What changes is the population each one is taken over."
+ },
+ {
   "key": "1cbiezkv2e0y",
   "text": "Right. This is the real one."
  },
@@ -1392,12 +1588,24 @@
   "text": "The step is a conditional: IF it holds at k THEN it holds at k plus 1. That can be proved entirely on its own, which is precisely what makes a missing base case dangerous."
  },
  {
+  "key": "1cir35x5so6r",
+  "text": "Decide first what a vanishing slope is a statement about: the height of the curve, or its rate. Then read the equation on the screen as exactly that statement."
+ },
+ {
   "key": "1ckz3dh1hewl",
   "text": "That would need every number to be above 5 and below 2 at once. Try 7: it clears the first condition and fails the second."
  },
  {
+  "key": "1cnm56y14s92",
+  "text": "A proof has to know exactly who the claim is about and exactly what it promises. One of these never says."
+ },
+ {
   "key": "1cp9ubn1fecv",
   "text": "That one. Geometry used to need a compass. Now it needs two columns of numbers."
+ },
+ {
+  "key": "1cptlwlalmh9",
+  "text": "Write minus 8 in polar form first: what is its length, and what angle is it at? Then deal with the length and the angle separately, because the root does a different thing to each."
  },
  {
   "key": "1cqalspdpzgu",
@@ -1440,6 +1648,10 @@
   "text": "Drag the slider and watch the error readout. It does not hold still at all: every doubling cuts it, and the only question is by how much."
  },
  {
+  "key": "1cymaoefu15h",
+  "text": "Work out v on its own first: what has sin(x) as its derivative? Write it down with its sign, put it into uv minus the integral of v du, and leave both minus signs where they fall."
+ },
+ {
   "key": "1czmzchwd13l",
   "text": "The slider is a limitation of the playground, not of the mathematics. The claim would still be false with a slider of infinite precision, because epsilon can always be made smaller than whatever delta allows."
  },
@@ -1470,6 +1682,10 @@
  {
   "key": "1d46jnz1nccp",
   "text": "The formula produces whatever the discriminant hands it, roots like (1 plus or minus the square root of 5) over 2 included, and those are not divisors of anything. The short list comes from looking for WHOLE numbers, not from the formula."
+ },
+ {
+  "key": "1d4hgio1jsy4",
+  "text": "Put x equals 0 into f double prime and read only the sign of what comes out. Then ask what that sign says about which way the slope is travelling as it passes through zero, and what shape a curve needs for that to happen."
  },
  {
   "key": "1d4qb6v1va5f",
@@ -1520,10 +1736,6 @@
   "text": "No. Take the question at its word. It is asking something narrower than it looks."
  },
  {
-  "key": "1diqck8l4s98",
-  "text": "You can close a claim that nobody has shown you how to close."
- },
- {
   "key": "1ditglrg7ao9",
   "text": "No. Feed it the plainest number you can find and watch what comes out. Functions are honest, they are just not always obvious."
  },
@@ -1568,8 +1780,16 @@
   "text": "Nothing usable until both equations have been multiplied by something first"
  },
  {
+  "key": "1dp4lxjw256f",
+  "text": "Take the risk-free 3 percent off first. Only what is left is what the volatility actually bought."
+ },
+ {
   "key": "1dpptch11flw",
   "text": "Any two angles at all: cos and sin always agree somewhere"
+ },
+ {
+  "key": "1drqkorr8jkm",
+  "text": "Endings settle 2, 5 and 10, because those divide 10. Nine does not, so the last digit has nothing to say."
  },
  {
   "key": "1ds2div6msok",
@@ -1578,6 +1798,22 @@
  {
   "key": "1duq4jc1ohxx",
   "text": "The list was assumed COMPLETE, and the argument works against any finite list whatever. There is no bigger one that escapes it."
+ },
+ {
+  "key": "1dv6ocrkf9j4",
+  "text": "Write the claim out at n plus 1 and look at it for a moment. If the thing you are trying to prove contains the thing you already have, one technique is built for exactly that."
+ },
+ {
+  "key": "1dwugepb6g6e",
+  "text": "Try x negative and square it. Then try x between 0 and 1 and square that. Does either one put the dot left of zero?"
+ },
+ {
+  "key": "1dz36mfk4hig",
+  "text": "This is the compounding from slide two, run on one small lump instead of on a whole balance."
+ },
+ {
+  "key": "1e25pis1b6zk",
+  "text": "Three different counts of the same six faces. Write out which faces each answer is paying for, and which one it is paying for twice."
  },
  {
   "key": "1e31u711q7fv",
@@ -1590,6 +1826,10 @@
  {
   "key": "1e7ckx71nzrm",
   "text": "You are trusting the limit over the raw formula now, which is the harder habit and the right one."
+ },
+ {
+  "key": "1e7hcqt12wih",
+  "text": "The last term adds most when cos C is at its lowest, and a cosine has a lowest value. Put that value in and ask what a squared plus b squared plus 2ab factors into."
  },
  {
   "key": "1ebw6wsp07vt",
@@ -1608,6 +1848,10 @@
   "text": "p n plus 1 need not avoid the other primes on the list. Take 7 plus 1 equals 8, which 2 divides."
  },
  {
+  "key": "1edfk8wicmtq",
+  "text": "Can the same thing be picked twice?"
+ },
+ {
   "key": "1eew78g4ct67",
   "text": "That is one factor too many. 6! is the chain that starts at 6, and this one starts at 5."
  },
@@ -1620,12 +1864,20 @@
   "text": "No. Say out loud what each number in front of you actually is, then pick again."
  },
  {
+  "key": "1eipoigae6vx",
+  "text": "Every candidate already multiplies to minus 12, so the product tells you nothing. Add each pair up and hunt for 1."
+ },
+ {
   "key": "1ej7obhgc5bd",
   "text": "Because the area has gone negative on the way through, and a negative area is not something you can turn back"
  },
  {
   "key": "1eje7sgx9593",
   "text": "That is A OR B. It is bigger than either set on its own, and an AND can never hand back more than it was given."
+ },
+ {
+  "key": "1ejkjtx1lgc6",
+  "text": "Most of these do something to the 3. One of them asks what kind of quantity an area is first."
  },
  {
   "key": "1ekx57t1oqri",
@@ -1638,6 +1890,10 @@
  {
   "key": "1em4gays7j6u",
   "text": "No. That technique would get there eventually, and the claim is offering you a shorter road."
+ },
+ {
+  "key": "1eps7rxs9bm4",
+  "text": "Divide N by any prime on the supposedly complete list and look at the remainder. Then remember what the first slide of this module said every integer above 1 has to have. The list is in trouble."
  },
  {
   "key": "1eqczxc1c6oc",
@@ -1666,6 +1922,10 @@
  {
   "key": "1ewf3a8hw6n1",
   "text": "Off script for a second. Napier spent twenty years building tables so that nobody would ever have to do a long multiplication again, and for three centuries nobody did."
+ },
+ {
+  "key": "1exk5pn1ub54",
+  "text": "Both dice have six faces, so the absolute value of A and the absolute value of omega come out the same for both. Ask what that means for a fraction built out of nothing but those two counts."
  },
  {
   "key": "1exru9m6qn97",
@@ -1748,6 +2008,10 @@
   "text": "Direction does most of the work. Before computing anything, ask which way the thing is pointing, and half of these answer themselves."
  },
  {
+  "key": "1fdj5kv91uzz",
+  "text": "Deciding it breaks is only half the answer, since three of these also say how."
+ },
+ {
   "key": "1ferinv1ai1n",
   "text": "That is the first one answered on its own. On that stretch x squared minus 9 is negative, which means 9 minus x squared is positive, and the second condition wanted it below zero."
  },
@@ -1808,6 +2072,10 @@
   "text": "No. Trace what that choice does to x and to y separately. A move that clears one and wrecks the other is not a move."
  },
  {
+  "key": "1fqknom1jb5n",
+  "text": "Write the absolute value of A union B equals the absolute value of A plus the absolute value of B minus the absolute value of A intersection B with numbers in three of the four slots, and the fourth is one subtraction away."
+ },
+ {
   "key": "1fr0oww6rdgf",
   "text": "Not that. Look again at where t actually sits inside x of t and y of t."
  },
@@ -1864,10 +2132,6 @@
   "text": "Two small steps, and infinitely many cases go down at once."
  },
  {
-  "key": "1g6uvevjoohu",
-  "text": "A polynomial reads like a face now: the degree, the leading term, the roots, and you know what it will do before you plot a point."
- },
- {
   "key": "1g81tg7m6j6q",
   "text": "That one. You asked when rather than where, which is the switch this chapter is for."
  },
@@ -1898,6 +2162,10 @@
  {
   "key": "1ggk1on1dbtt",
   "text": "No point on a unit circle can read minus 1 both ways: that would put it the square root of 2 from the centre, and every point on the circle sits exactly 1 away."
+ },
+ {
+  "key": "1ghah659a06b",
+  "text": "Infinitely many numbers could be a root. By the end of this slide you will be down to twelve."
  },
  {
   "key": "1ghapv9qw273",
@@ -1944,6 +2212,10 @@
   "text": "Nobody ever told me why the digit sum thing works. Turns out there is a reason, and it is the same reason every time."
  },
  {
+  "key": "1gw1uk13xr44",
+  "text": "Line the five up and fill one position at a time. At each position ask one thing: how many are still free to stand there? Stop at the position where that question has only one answer left."
+ },
+ {
   "key": "1gw5p4zeqzf0",
   "text": "It's 1 divided by 3, the degree of the term"
  },
@@ -1962,6 +2234,10 @@
  {
   "key": "1gy7dhuatgsz",
   "text": "The identity cannot tell, and you were handed something that can. Second quadrant means left of centre, and that settles the sign on its own."
+ },
+ {
+  "key": "1h04vxbzt4ki",
+  "text": "A cross product hands back two things at once, a length and a direction. Ask the swap about each of them separately."
  },
  {
   "key": "1h62r4wcx2od",
@@ -1990,6 +2266,10 @@
  {
   "key": "1hhyuoomh618",
   "text": "Go on, pick a chapter. I will be here, quietly delighted about parabolas."
+ },
+ {
+  "key": "1hich1x1i4ng",
+  "text": "You have p equals 1 over (4a) and you have a. Everything else on this card is scenery."
  },
  {
   "key": "1hk4tzs1baet",
@@ -2060,6 +2340,10 @@
   "text": "It is worth minus 1 only where x squared is zero, which is one single x. Anywhere else x squared is positive and minus x squared minus 1 sits below minus 1."
  },
  {
+  "key": "1i8a9bqw6lih",
+  "text": "t got you here, and now it does not have to stay in the answer."
+ },
+ {
   "key": "1i9471h158kh",
   "text": "That is the halving without the squaring. b over 2a is the number that goes INSIDE the bracket, and what gets added to the line is its square."
  },
@@ -2096,8 +2380,16 @@
   "text": "Nothing in here is waiting for you to be clever."
  },
  {
+  "key": "1il7v1s15ofi",
+  "text": "Multiply 5 percent by twelve and you have assumed the balance never changes. Does it?"
+ },
+ {
   "key": "1imt1iub4jys",
   "text": "Triangle: 1 over 2 times 12 times 7 equals 42, above pi times 9 is approximately 28.3"
+ },
+ {
+  "key": "1in6uzzqpybn",
+  "text": "Test a split with two questions: does every integer land in one of them, and can any integer land in two of them? Then the one that actually decides it. What is the word even defined in terms of?"
  },
  {
   "key": "1io8d4eo4bd8",
@@ -2108,16 +2400,16 @@
   "text": "45 is 5 times 3 times 3, which still has three pairs of pants in it. The pair that wore out has to come out of the middle factor."
  },
  {
-  "key": "1ipbbw64320p",
-  "text": "A problem that refuses to say what it is no longer stops you from starting."
- },
- {
   "key": "1ipdtzj8378h",
   "text": "Because the arithmetic involves dividing by det, and dividing by zero is not something arithmetic allows"
  },
  {
   "key": "1iq2hkk1p7dj",
   "text": "No. Check what the question is actually asking before you check your arithmetic."
+ },
+ {
+  "key": "1iqx6d0ngn5v",
+  "text": "Every function you've drawn so far is a still photo; this one is a whole reel."
  },
  {
   "key": "1ir5fv7gfmak",
@@ -2130,6 +2422,10 @@
  {
   "key": "1isi4td1cy1r",
   "text": "Those two are where cos is POSITIVE the square root of 2 over 2, on the right half of the circle. A negative cosine puts the point on the left half."
+ },
+ {
+  "key": "1isufim1p7qu",
+  "text": "Try the claim out on the sliders before you commit to it. One counterexample is enough to settle any of these four."
  },
  {
   "key": "1itc1hp1b30g",
@@ -2156,6 +2452,10 @@
   "text": "Whatever a has just done to this curve, no amount of dragging b or c will put it back. Why not?"
  },
  {
+  "key": "1iz29141jn6w",
+  "text": "Find the slope from the two coordinate gaps before anything else, and watch which way y goes: DOWN as x goes up. Then ask which of the line forms takes a slope and a single point as its two ingredients."
+ },
+ {
   "key": "1j0oav31mbw2",
   "text": "Long one. Pace yourself and read the question twice."
  },
@@ -2168,8 +2468,16 @@
   "text": "Distance to one point plus distance to another stays constant"
  },
  {
+  "key": "1j123gnsoh9t",
+  "text": "You wrote the answer down on the first slide of this chapter. You have just never read it that way."
+ },
+ {
   "key": "1j13lunzfh7h",
   "text": "Push the condition through the same algebra as the ellipse and you land on x squared over a squared minus y squared over b squared equals 1, the identical skeleton with a minus where the two curves pull apart."
+ },
+ {
+  "key": "1j3fa251wtod",
+  "text": "You have made every move here before. The one new permission: differentiate the top and the bottom separately."
  },
  {
   "key": "1j6jqswisqch",
@@ -2180,16 +2488,32 @@
   "text": "The quadratic formula only ever produces divisors of c"
  },
  {
+  "key": "1j9glej1470m",
+  "text": "Divide each of the five by 4 and keep only the leftover. Now count how many different leftovers there even are, and put that number next to five."
+ },
+ {
   "key": "1jadrbhx3495",
   "text": "Got it. The structure did the heavy lifting here and gets none of the credit."
+ },
+ {
+  "key": "1jbxx5n10903",
+  "text": "Count the stars, then count the fences: every star, plus one fence fewer than there are variables. Four stars and two bars sit in six places."
  },
  {
   "key": "1jczkw21367f",
   "text": "While you are here: twenty-three people are enough for a shared birthday because you are not counting people, you are counting pairs, and twenty-three of them make two hundred and fifty-three pairs."
  },
  {
+  "key": "1jd708a1hjnb",
+  "text": "Degree 1 crossed once, degree 2 twice, degree 3 three times. The pattern is not a coincidence, and the word at is doing work in at most."
+ },
+ {
   "key": "1jem6c51a5kt",
   "text": "That is a quarter turn the other way round. A positive exponent turns anticlockwise."
+ },
+ {
+  "key": "1jex6f913jus",
+  "text": "The identity only pays out when the bracket is exactly cos squared t plus sin squared t. Get whatever multiplies the coordinates outside it first."
  },
  {
   "key": "1jibkqoer5p0",
@@ -2198,6 +2522,10 @@
  {
   "key": "1jjbsv5v7wd5",
   "text": "Now the same question at x equals 1,"
+ },
+ {
+  "key": "1jjpm3y15ky4",
+  "text": "Try the point you did not build from."
  },
  {
   "key": "1jk8kovg199y",
@@ -2268,6 +2596,10 @@
   "text": "While you are here: Euler wrote f of x for the first time in 1734, and the notation turned out to be so useful it outlived every argument about what a function actually is."
  },
  {
+  "key": "1jvcl6z10hrw",
+  "text": "Write each pair of exponents down: 8 and 4, 3 and 1, 4 and 3, 5 and 2. You want the one where doubling the smaller gives the bigger exactly."
+ },
+ {
   "key": "1jvmpkphxvxi",
   "text": "The same six outcomes is not the same six chances. A count treats everything it counts as equal, and this die hands a six twice the weight of any other face."
  },
@@ -2290,6 +2622,10 @@
  {
   "key": "1k0mpl21kjhf",
   "text": "Turns out Pythagoras was just a special case this whole time."
+ },
+ {
+  "key": "1k1mkgh1pgs8",
+  "text": "Start at d and walk backwards. d is an inverse mod something: what is that something, and what would you need to know about n to get hold of it? Keep walking until you reach the step nobody knows how to do."
  },
  {
   "key": "1k24mcm3rtbk",
@@ -2318,6 +2654,10 @@
  {
   "key": "1k4t13n14oyv",
   "text": "That followed from one thing, and you found which one."
+ },
+ {
+  "key": "1k55pz668nz4",
+  "text": "Every shadow, every word a model reads, every rover joint. Six tools, and you have all of them."
  },
  {
   "key": "1k6w1g91k511",
@@ -2356,6 +2696,10 @@
   "text": "Got it, and the same reading scales to degree nine, where nobody wants to expand anything."
  },
  {
+  "key": "1kfw0swna9xa",
+  "text": "Both amplitudes carry the same A zero. That cancellation is why the formula is shaped this way."
+ },
+ {
   "key": "1kiqmj011tp7",
   "text": "Yes, and the answer did not depend on reaching anything, which is the part that takes getting used to."
  },
@@ -2384,8 +2728,16 @@
   "text": "It is as conclusive as proofs get. Every line after the assumption was forced, so the only thing that can be wrong is the assumption itself."
  },
  {
-  "key": "1kzpdxk19ugf",
-  "text": "Almost any expression, and you can write down how fast it is changing."
+  "key": "1kvhyx8135x2",
+  "text": "Both halves move when you scale the equation. That is the point: work out each one and watch them cancel."
+ },
+ {
+  "key": "1kyzgdj1wotf",
+  "text": "Add up the number of handshakes each person made. What does that total count, exactly?"
+ },
+ {
+  "key": "1l09jjt1c9su",
+  "text": "Count the letters. Three of these get by on two. One needs a third, and the third one is the driver."
  },
  {
   "key": "1l0ean3yqbvm",
@@ -2460,6 +2812,10 @@
   "text": "That one. You asked what the equations are, not what to do with them."
  },
  {
+  "key": "1lc0c3ljvspb",
+  "text": "Fill the four positions left to right, and at each one count how many tiles are still unused. The count drops by one every time you put a tile down."
+ },
+ {
   "key": "1ld50wgsi8y9",
   "text": "Sharp and provable. Write the odd number as 2k plus 1, square it, and look at what comes out. One even square of an odd number would kill it."
  },
@@ -2476,6 +2832,10 @@
   "text": "Correct, and the system told you which one. It usually does."
  },
  {
+  "key": "1li1da01hmey",
+  "text": "Ask what would have to travel out of those nine rounds and into the tenth for its odds to move. Then go looking for the thing that could carry it, roll by roll, and see whether it exists."
+ },
+ {
   "key": "1lifosefj0v9",
   "text": "Got it in one. That instinct is what this chapter is for."
  },
@@ -2486,6 +2846,14 @@
  {
   "key": "1lob6qi139zj",
   "text": "Split into n even and n odd, the same two cases used for n squared plus n."
+ },
+ {
+  "key": "1lpix2v1eud4",
+  "text": "Settle which three terms you are adding, because the third is the first that is not just x."
+ },
+ {
+  "key": "1lrdro51ux5k",
+  "text": "Two things to settle, in this order. First what happens to the y-column. Then whether the crossing point still satisfies the line you have just built, given that it satisfied both of the lines you built it from."
  },
  {
   "key": "1lrfgfeg9qzd",
@@ -2522,6 +2890,10 @@
  {
   "key": "1m2rzt21vktg",
   "text": "Two things about this curve changed at once. Decide which of them the axis actually cares about."
+ },
+ {
+  "key": "1m50a51m5u7x",
+  "text": "You have seven positions in a row and two identical markers to put into two of them. Does it matter which marker goes where?"
  },
  {
   "key": "1m73pe2vwbjh",
@@ -2568,6 +2940,10 @@
   "text": "Do not be generous with yourself here. If I place you too high you will spend a week quietly lost, and that would be my fault rather than yours."
  },
  {
+  "key": "1mdh1j0ogzd3",
+  "text": "The sine half you already know. Watch where the 3x squared inside the brackets ends up."
+ },
+ {
   "key": "1mdhai6z06hd",
   "text": "Far too few for a choice of two out of seven. Even placing them in order gives 7 times 6 equals 42, and halving that for the identical pair still leaves 21."
  },
@@ -2582,6 +2958,10 @@
  {
   "key": "1mlvmmgdk5z8",
   "text": "The arithmetic is not what settles this slide. A choice made before any of it is."
+ },
+ {
+  "key": "1mlzvrifp954",
+  "text": "Count the lines each route actually took here, and ask what made each of them cheap. Then ask whether those two things would still be true if the numbers in front of the letters were different."
  },
  {
   "key": "1mm2umvfmrfc",
@@ -2608,6 +2988,10 @@
   "text": "160 degrees (twice the central angle)"
  },
  {
+  "key": "1ms0gtp1nyd7",
+  "text": "Count how many lengths go into an area before you touch the number 3 at all. Then ask how many of those lengths the scaling gets hold of."
+ },
+ {
   "key": "1mtvgq21xo70",
   "text": "the square root of 2 is the diagonal of the unit square, a length lying in the plane. The cross product measures the AREA the two arrows open, and that square has area 1."
  },
@@ -2620,6 +3004,10 @@
   "text": "How many roots does a polynomial have? Until this slide the honest answer was: it depends. After it, it never depends again."
  },
  {
+  "key": "1mvszqq1cb0h",
+  "text": "Put the two lengths side by side and ask what the readout did with them. Then do the same with the two angles. The two answers are not the same operation."
+ },
+ {
   "key": "1mw738s1hhij",
   "text": "Wrong, and this is the kind of wrong these problems are built to produce. Go again."
  },
@@ -2630,10 +3018,6 @@
  {
   "key": "1mz0prxwgjls",
   "text": "A surface has TWO perpendicular directions, one out of each face, and they are opposites. Which of the two you get is exactly what the order decides."
- },
- {
-  "key": "1mzuawy1o20x",
-  "text": "A quantity that runs over a million million is readable now, and it does not make you flinch."
  },
  {
   "key": "1n08v1xsvhqy",
@@ -2662,6 +3046,10 @@
  {
   "key": "1n36y58u7wvx",
   "text": "You followed the rule where it leads, not where it looks like it leads."
+ },
+ {
+  "key": "1n3logn1r0iz",
+  "text": "Does swapping two picks change the outcome?"
  },
  {
   "key": "1n3u8by1q0ex",
@@ -2702,6 +3090,10 @@
  {
   "key": "1n996yr1n4c3",
   "text": "Push the same condition through the algebra and it settles into x squared over a squared plus y squared over b squared equals 1, where a is the reach along the long axis and b the reach along the short one."
+ },
+ {
+  "key": "1na84qh1fyex",
+  "text": "Stand one right triangle on the circle twice, once with each of its two non-right corners at the centre. The across-reading and the up-reading change places. Then ask what those two corners always add up to."
  },
  {
   "key": "1nb8v1phmbus",
@@ -2748,6 +3140,10 @@
   "text": "Unrelated, but one straight cut can halve a sandwich, the ham and both slices of bread at once, however the three are thrown on the plate. There is always such a cut and the proof does not tell you where it is."
  },
  {
+  "key": "1nj1obk1d0cz",
+  "text": "The picture above is showing one value of n. Before you pick, set it to another and ask whether your reason still holds."
+ },
+ {
   "key": "1nj76fw1vk5j",
   "text": "Decide which batch sizes keep the cost under budget"
  },
@@ -2762,6 +3158,14 @@
  {
   "key": "1nkw0t51to35",
   "text": "Close. Separate the claim from its converse, because only one of the two was handed to you."
+ },
+ {
+  "key": "1nlj4ri1mg6h",
+  "text": "Positives arrive from two different groups and you need both of them. Take a thousand people. How many are sick and test positive, and how many are healthy and test positive anyway? Add those two and hold the total up against the thousand."
+ },
+ {
+  "key": "1nloiwkxqete",
+  "text": "Does 1234 open the same lock as 4321? And once a digit is set, is it still on the table at the next dial? Answer those two and the formula picks itself."
  },
  {
   "key": "1nlzgn5gt6wb",
@@ -2864,6 +3268,10 @@
   "text": "The grey wave underneath never moves. Change one number and you can see exactly what that number owns."
  },
  {
+  "key": "1o50f5l1j7u1",
+  "text": "Adding pi moves the point halfway around the circle, to the spot directly opposite. What happens to the up-coordinate of a point when you send it to the other side of the centre?"
+ },
+ {
   "key": "1o5570j233xp",
   "text": "Quick aside. Descartes published all of this in 1637 as an appendix to a book about how to think clearly, almost as an afterthought."
  },
@@ -2904,6 +3312,10 @@
   "text": "132 ways for seven numbers. You would not want to list them."
  },
  {
+  "key": "1okuztr1s1b9",
+  "text": "Picture the payoff line, not the formula: flat at zero below the strike, rising steadily above it. Now widen the range of possible endings and ask what the extra width is worth on each side of that bend. The two sides do not give the same answer."
+ },
+ {
   "key": "1ol8f9d1r5v0",
   "text": "On the negative real axis, at minus 16"
  },
@@ -2920,10 +3332,6 @@
   "text": "Read, not guessed. That is the difference."
  },
  {
-  "key": "1os5x6b11pu6",
-  "text": "Nothing in space has to be drawn for you to work in it."
- },
- {
   "key": "1osi0s614yej",
   "text": "Yes. The whole numbers decided that one, the arithmetic just wrote it down."
  },
@@ -2934,6 +3342,10 @@
  {
   "key": "1ovx7px1puc4",
   "text": "A phase shift slides the figure about, it never stops it closing. Closing is decided by the ratio of the two frequencies and by nothing else."
+ },
+ {
+  "key": "1owb2ty1140r",
+  "text": "The left side is the sum of the first n odd numbers. Base case: n equals 1. Inductive step: assume it holds for k, prove k plus 1."
  },
  {
   "key": "1owsb95rwgev",
@@ -3016,6 +3428,14 @@
   "text": "Take your time. I have nothing but time."
  },
  {
+  "key": "1pgqfbk16e1u",
+  "text": "Every step you committed is still on the screen above. One of them produced a second conclusion out of the first, and that is the one to re-run."
+ },
+ {
+  "key": "1pgv612xyahd",
+  "text": "Two different machines, same input. One gives you a height, the other how steeply it is climbing."
+ },
+ {
   "key": "1phbh5oj0b05",
   "text": "Mirror the roots and the sum vanishes. Every time."
  },
@@ -3026,6 +3446,22 @@
  {
   "key": "1phx88g18of7",
   "text": "While you are here: every bit of shading on every surface in every game you have played is a dot product somebody wrote down once."
+ },
+ {
+  "key": "1pi43gv10aau",
+  "text": "That a plus b plus c equals 3 is not decoration. Without it abc can be as large as you like. So you want the tool that eats a sum and hands back something about a product."
+ },
+ {
+  "key": "1pig0vp4qa4r",
+  "text": "Nothing to drag here. Take the two gaps first, and only then reach for the root."
+ },
+ {
+  "key": "1pk2lv411bdn",
+  "text": "Nothing in this one needs either root, and that is the part worth noticing before you start."
+ },
+ {
+  "key": "1plbroo1d9jy",
+  "text": "Go to minus 2 and ask whether the sentence lets x actually equal it, then do the same at 3. Only once both ends are settled should you look at whether an option joins the pieces or runs them together."
  },
  {
   "key": "1po0spm1bsd1",
@@ -3052,16 +3488,16 @@
   "text": "No. Did the constant of integration survive, and should it have. That constant is the difference between a family and a function."
  },
  {
+  "key": "1pt67kczikuz",
+  "text": "The question is about what happens near 2, and the only thing that has changed is at 2."
+ },
+ {
   "key": "1ptxo2l8m43w",
   "text": "Not that. The drawing is a suggestion, never evidence. What in the statement makes it true."
  },
  {
   "key": "1pw8wnm1d8oi",
   "text": "Tip the balance, asking for the focus distance to be a fixed fraction of the directrix distance, and the other two come back, each with a line of its own: the ellipse when that fraction is less than 1, the hyperbola when it is greater."
- },
- {
-  "key": "1pwghqy1fvbj",
-  "text": "The thousandth term is something you ask for now, not something you go and fetch."
  },
  {
   "key": "1px070i18h4h",
@@ -3092,6 +3528,10 @@
   "text": "Right. And the number never had a choice about it, which is the good part."
  },
  {
+  "key": "1qcubqt1q96m",
+  "text": "Multiply (x minus x one )(x minus x two ) out on paper and set it beside x squared minus x minus 12, term by term. Two separate conditions fall out of that comparison, and the question is which of the two can narrow the list before you have found anything."
+ },
+ {
   "key": "1qemnvt1mz0j",
   "text": "While you are here: a shape can have a finite volume and an infinite surface. You could fill it with paint and never finish painting it."
  },
@@ -3110,6 +3550,10 @@
  {
   "key": "1qm3lr4v1vbz",
   "text": "What is true no matter what. Start from that."
+ },
+ {
+  "key": "1qmhpxjrv4n3",
+  "text": "All four answers are made of the same four numbers, paired up differently, so this turns on which number belongs with which rather than on the arithmetic."
  },
  {
   "key": "1qn64eqtvpuy",
@@ -3132,8 +3576,16 @@
   "text": "Back at 1 plus i, eight turns of 45 degrees is a full circle, so it returns to its start"
  },
  {
+  "key": "1qrtxet19xtc",
+  "text": "Pick any x that is not minus 1 and not 2, and work out what each of the two expressions gives there. Then ask whether those two numbers can possibly be on the same side of zero."
+ },
+ {
   "key": "1qsse1a1tklg",
   "text": "(x minus 2) squared over (x minus 2): the top carries it twice and the bottom once"
+ },
+ {
+  "key": "1qtell68bovk",
+  "text": "m odd and n odd are two independent facts about two independent numbers. Count how many separate letters an honest encoding needs before you read the options."
  },
  {
   "key": "1qtok8m176bd",
@@ -3184,6 +3636,10 @@
   "text": "Not that one. Ask what happened to the length and what happened to the direction. They are answered separately."
  },
  {
+  "key": "1r6e4mjwhmvt",
+  "text": "Do not compute anything yet. Ask how far down cos C can possibly go, then read the formula at that extreme."
+ },
+ {
   "key": "1r81d9uk5efo",
   "text": "That is what the opening line of the claim was asking for."
  },
@@ -3204,8 +3660,12 @@
   "text": "The extra shirt multiplies, and so does the lost pair of pants. One stage gained a quarter and another lost a third, and a third is the bigger move of the two."
  },
  {
-  "key": "1rbbfr210jkf",
-  "text": "Any angle at all, and you know where it puts you, with no table and no guessing."
+  "key": "1rckvbc3zwen",
+  "text": "n is doing two jobs at once here, and they are off by one. Work out which job the formula wants."
+ },
+ {
+  "key": "1reidij1pjbo",
+  "text": "One vertex sits at the centre and one on the rim, so which way round?"
  },
  {
   "key": "1rfnxav11udw",
@@ -3240,6 +3700,10 @@
   "text": "Nothing ahead of you uses a symbol that is not one of these eight. That is the alphabet, complete."
  },
  {
+  "key": "1rl4g8x9xgf9",
+  "text": "The three spots have names. That one fact decides the whole thing."
+ },
+ {
   "key": "1rl920z1o682",
   "text": "40 degrees (half the central angle)"
  },
@@ -3264,12 +3728,20 @@
   "text": "They're identical everywhere: x and sin(x) are the same function"
  },
  {
+  "key": "1rokajc1mb2w",
+  "text": "Amplitude and period live in two different slots of that expression, and neither of the remaining numbers touches either of them. Find the slot for each, then ask what a multiplier pressed against the x does to how often the wave repeats."
+ },
+ {
   "key": "1rornnj1xsyn",
   "text": "No warm-up. The first question is a real one."
  },
  {
   "key": "1roxz371dijs",
   "text": "Eight straight. I give up, I am making a fuss."
+ },
+ {
+  "key": "1rp41ttikl0x",
+  "text": "Nothing here needs solving. Look only at the number sitting in front of each letter, and ask what dividing the line by that number would do to the rest of it."
  },
  {
   "key": "1rpmd351n2zh",
@@ -3300,12 +3772,24 @@
   "text": "Yes. You followed the growth term by term, which is how every pattern anybody ever found was found."
  },
  {
+  "key": "1s47isz16mo2",
+  "text": "Work the identity first and you will have two candidates. Then ask which coordinate cos theta actually is on the unit circle, and what that coordinate does in the second quadrant."
+ },
+ {
   "key": "1s4omem12uy5",
   "text": "You need three identities, not twenty; the rest fall out of them."
  },
  {
+  "key": "1s4xst7121o7",
+  "text": "Go to the turning point: a squared equals 2b squared forces a even, you substitute a equals 2k, and a factor of 2 lands back on the b side. Do that substitution again with a 4 in place of the 2 and see what is left on each side."
+ },
+ {
   "key": "1s575vu1q0le",
   "text": "Nobody adds a hundred numbers one at a time. A nine-year-old worked out why. Watch."
+ },
+ {
+  "key": "1s5d3u7pju94",
+  "text": "Nothing here turns on whether the statements are true. It turns on what a proof is allowed to start from."
  },
  {
   "key": "1s5l4ic1y8sl",
@@ -3314,6 +3798,10 @@
  {
   "key": "1se7mlyiw8ai",
   "text": "Where does it stop being easy?"
+ },
+ {
+  "key": "1sgkq2vri1tc",
+  "text": "The expected return is nowhere in the formula. That still surprises people who have used it for years."
  },
  {
   "key": "1sgtp4i1qmfx",
@@ -3362,6 +3850,10 @@
  {
   "key": "1svctt1y624b",
   "text": "What do you know for certain here. Start there."
+ },
+ {
+  "key": "1svkfc9rlao1",
+  "text": "The model that autocompletes your sentences learns by asking a derivative which way to move."
  },
  {
   "key": "1syel3019ig0",
@@ -3442,6 +3934,10 @@
  {
   "key": "1tcf2pqno93h",
   "text": "17 is the fourth term on its own. You found the right end of the run; the question wants everything from 2 up to it added together."
+ },
+ {
+  "key": "1tevo6rsno8c",
+  "text": "Build the growth factor for a single year first, then ask what fifteen years of that does to it. Repeating a multiplication fifteen times is a different operation from multiplying by fifteen."
  },
  {
   "key": "1tfk0pzu00r4",
@@ -3528,6 +4024,14 @@
   "text": "The balance really is bigger early on, and that is not what this 200 euro is doing. It comes off the debt outright, and what it saves is the interest it would have drawn for every month still to run."
  },
  {
+  "key": "1twixel1dzud",
+  "text": "Put a equals 1 over 16 into p equals 1 over (4a). Dividing by a sixteenth is multiplying by sixteen, so watch which way the number moves before you trust it."
+ },
+ {
+  "key": "1tzm5xie3ndc",
+  "text": "Two of the four options can be reached by putting x equals 3 into one of the two rules on the chips above. Work out which of those rules the prime symbol in the question is actually pointing at."
+ },
+ {
   "key": "1u2kidj15vbc",
   "text": "Same question, different costume, and you saw straight through it."
  },
@@ -3568,6 +4072,10 @@
   "text": "Try 10 degrees and 10 degrees: cos is near 0.98 and sin near 0.17. The agreement needs the pair to add to 90 degrees."
  },
  {
+  "key": "1uc5elj1cfka",
+  "text": "How many steps it takes, and that it cannot run forever, are two different claims. Only one is visible in a single turn."
+ },
+ {
   "key": "1uczl7l1i7jd",
   "text": "An e survived that had already cancelled. The whole exponent is 2 ln 5, so the exponential collapses completely and nothing is left standing outside it."
  },
@@ -3586,6 +4094,10 @@
  {
   "key": "1ufjesj1qzg0",
   "text": "That is the one. The line that does not follow was the most ordinary-looking line on the board."
+ },
+ {
+  "key": "1uh0qew14o2l",
+  "text": "Nothing here needs integrating. One word in that question is doing all of the work, and the word is signed. Decide what the curve is worth while it is under the axis, then look at the full turn again."
  },
  {
   "key": "1uhafo01lcwv",
@@ -3618,6 +4130,10 @@
  {
   "key": "1un3umj1mo9d",
   "text": "The run goes to zero and so does the rise, and a ratio of two shrinking numbers is not zero. These two shrink in a fixed proportion, and the proportion is what survives."
+ },
+ {
+  "key": "1untujr9arhf",
+  "text": "t is doing two jobs: the angle turned and the road unrolled. Where is the hub? Then where is the rim on it?"
  },
  {
   "key": "1upaibt1la2i",
@@ -3658,6 +4174,10 @@
  {
   "key": "1uw7bj314611",
   "text": "The claim is stated from n is greater than or equal to 1, so the base case is the first value it actually covers."
+ },
+ {
+  "key": "1ux8j9a15ch2",
+  "text": "There is no triangle down there. The definition only ever wanted coordinates."
  },
  {
   "key": "1uyjazk1oe6k",
@@ -3706,6 +4226,10 @@
  {
   "key": "1v7hh82j0h7u",
   "text": "Everything you just learned doubles as a lie detector: three scams, one calculation each."
+ },
+ {
+  "key": "1v8zulyj8k3q",
+  "text": "Put x equals 1 into the identity and look at B's bracket: it becomes (1 minus 1). Whatever B is, it is now being multiplied by zero, so the whole line collapses to 2A equals 1."
  },
  {
   "key": "1vboky113nft",
@@ -3776,10 +4300,6 @@
   "text": "While we are here: the primes thin out for ever and never run out. However far along the number line you walk, there is always another one ahead of you."
  },
  {
-  "key": "1vwazx0152hr",
-  "text": "Questions about a shape get answered now without the shape ever being drawn accurately."
- },
- {
   "key": "1vwle0r15rm1",
   "text": "Not it. Go back to what the slide established and check your answer against it."
  },
@@ -3824,6 +4344,10 @@
   "text": "Not it. Are the terms being added to or multiplied by. The two look alike on paper and behave nothing alike."
  },
  {
+  "key": "1w7n760ggo30",
+  "text": "Every option here is a real interval that some inequality has as its answer. What they disagree about is the endpoints, and whether the two pieces are joined or run together into one."
+ },
+ {
   "key": "1w7o5s80krz4",
   "text": "Negative integers are integers too, and squaring them or doubling them keeps them that way."
  },
@@ -3836,12 +4360,16 @@
   "text": "The 2 went missing. e raised to ln 5 really is 5, and the exponent still carries a 2 after that."
  },
  {
-  "key": "1wd6d6pzbrn5",
-  "text": "Multiplying is for when the two y-coefficients do not already cancel. Here one is plus 1 and the other is minus 1, so the work has been done for you."
+  "key": "1w8ptd210hv3",
+  "text": "Look at the pairs you made, not at the arithmetic that made them. Every one of them keeps equation (1) true."
  },
  {
-  "key": "1wglurtaxok2",
-  "text": "You can disagree with your own instinct about chance, and win the argument."
+  "key": "1wbm7jmehcly",
+  "text": "Signed total and area agree only while the curve stays on one side. Over a full turn, cosine does not."
+ },
+ {
+  "key": "1wd6d6pzbrn5",
+  "text": "Multiplying is for when the two y-coefficients do not already cancel. Here one is plus 1 and the other is minus 1, so the work has been done for you."
  },
  {
   "key": "1whepcm1q3en",
@@ -3866,10 +4394,6 @@
  {
   "key": "1wjxd6k1kbbc",
   "text": "Yes. Every line there falls out of the one above it, and nothing else is asked of it."
- },
- {
-  "key": "1wkq6ij1v8mn",
-  "text": "A promise about money has a price now, and you can read what the small print is really charging."
  },
  {
   "key": "1wn2cfa18gig",
@@ -3902,10 +4426,6 @@
  {
   "key": "1wwxya6azlzf",
   "text": "They did not. Substitution cost three lines and elimination cost four, and the gap comes entirely from the numbers sitting in front of the letters."
- },
- {
-  "key": "1wxotndodi8s",
-  "text": "Counting stopped being something you do one at a time."
  },
  {
   "key": "1x17xdj1ikpj",
@@ -3976,6 +4496,10 @@
   "text": "Under budget is a ceiling, and a ceiling is cleared by a whole run of batch sizes rather than by one. Read the answer back as a sentence and it comes out as a range."
  },
  {
+  "key": "1xdsldsibayj",
+  "text": "A seam has two rules meeting at it and a value written in at it. Not all three of those are part of the test."
+ },
+ {
   "key": "1xe68lu10qga",
   "text": "Nothing here needs solving. Every answer is a question about angles, and an angle is a thing you can see."
  },
@@ -3986,6 +4510,10 @@
  {
   "key": "1xir8ci1ou4b",
   "text": "Something worth knowing: a limit never asks what happens at the point. It only reads the neighbours, which is why a hole in the graph costs it nothing."
+ },
+ {
+  "key": "1xjaci9s23ip",
+  "text": "f of a can be undefined. Doesn't matter."
  },
  {
   "key": "1xkwcfj1ur5h",
@@ -4038,6 +4566,14 @@
  {
   "key": "1y2ijhu5xg8x",
   "text": "Two pins and a slack loop of string: a pencil pulled taut against the loop keeps that sum fixed for you, and traces the curve."
+ },
+ {
+  "key": "1y2xbqdegtjk",
+  "text": "This is a question about every pair of angles that behaves like that, not about the two in front of you."
+ },
+ {
+  "key": "1y539vu1tujv",
+  "text": "Index fund, 40yr hold"
  },
  {
   "key": "1y568771bnou",
@@ -4148,6 +4684,10 @@
   "text": "You came. I will pretend I was busy."
  },
  {
+  "key": "1yt0qigmsrpj",
+  "text": "r equals 3 is still a function of the angle. It just refuses to listen to it. Feed that 3 into both slots of the table above and read off what comes out, then go to the options."
+ },
+ {
   "key": "1yu7byn1iobf",
   "text": "x alone: 57 percent error at pi over 2, no bend."
  },
@@ -4158,6 +4698,10 @@
  {
   "key": "1yvrl7a1cxii",
   "text": "That works when there is an even number of them, where every vector has one facing it. With three, or any odd count, nothing is directly opposite anything, and the sum is still zero, so pairing cannot be what is doing the work."
+ },
+ {
+  "key": "1yxjqhm9odg7",
+  "text": "Two completely different plans can draw the same curve. Read what each line does with its letters, not what it would look like."
  },
  {
   "key": "1yxtt9whxu52",
@@ -4194,6 +4738,10 @@
  {
   "key": "2c33ec1fhf0w",
   "text": "4 is the two humps added as paint, with the sign thrown away. A signed integral is a balance, so it lets them cancel."
+ },
+ {
+  "key": "2d01hf15vf2x",
+  "text": "Guessing from the names of the two operations is what this question is built to catch. What settles it is one specific stretch of the line, and it is short."
  },
  {
   "key": "2e4lgs77pya4",
@@ -4260,8 +4808,16 @@
   "text": "Not that one. Watch the sweep, do not go hunting for a rule."
  },
  {
+  "key": "2u8qvm13lhdy",
+  "text": "Every surface in every 3D game, film and simulation runs this for every pixel, every frame. One dot product, billions of times a second."
+ },
+ {
   "key": "2w41d9155dt4",
   "text": "Watch the sign as b over 2a crosses over. It was added on the left, so it arrives on the right subtracted, and what stands in front of the root is \\u2212b rather than b."
+ },
+ {
+  "key": "2w8k02qfnbwy",
+  "text": "Nothing to solve. Put any number you like in for x and ask whether you still get a say in y."
  },
  {
   "key": "2wpv0p1xxci0",
@@ -4340,6 +4896,14 @@
   "text": "All of this is one point going round a circle. That is the chapter."
  },
  {
+  "key": "3eo0n81o8sx5",
+  "text": "The Shannon number: estimated possible chess games. After White's first move and Black's first, there are already 400 positions. After 3 moves each: about 121 million games, though far fewer distinct positions, since different move orders arrive at the same board. No computer will ever play every game."
+ },
+ {
+  "key": "3hqgvgip276m",
+  "text": "Once the x squared term is on its own with a coefficient of 1, one number completes the square every time. Halve the x-coefficient, then square it."
+ },
+ {
   "key": "3ixlfiijgrdw",
   "text": "The discount factor is built out of the risk-free rate and the time to expiry, and sigma is nowhere inside it."
  },
@@ -4350,6 +4914,10 @@
  {
   "key": "3jjqrh11g5d4",
   "text": "Changing 7 to 70 changes a constant that is already irrelevant: against x cubed as x runs to infinity, 7 and 70 are the same nothing. The limit stays 5."
+ },
+ {
+  "key": "3k7nk55x6mun",
+  "text": "Every option here agrees with some reading of the picture, so looking again will not separate them. They disagree about two things the picture does not print: how many separate stretches the answer is in, and whether the two zeros themselves belong to it."
  },
  {
   "key": "3lk7n3uhcr77",
@@ -4388,6 +4956,10 @@
   "text": "The left half of the graph is the mirror image of the right half across the y-axis, so they must go opposite ways"
  },
  {
+  "key": "3s22x21jugpf",
+  "text": "Fix a delta, then tighten epsilon until it fails. Ask what that says about any claim to have found a single best delta."
+ },
+ {
   "key": "3uk5im1ra9gr",
   "text": "Nothing here needs solving. What is being tested is whether you will trust a picture in front of you more than an equation you have not been given."
  },
@@ -4424,6 +4996,10 @@
   "text": "That squares without halving. On x squared plus 6x you halved 6 to get 3 and then squared it to get 9; skip the halving and you get 36, and x squared plus 6x plus 36 is not a square."
  },
  {
+  "key": "4639p61fph24",
+  "text": "You chose a different x every time and the machine never once refused. Ask what it DID refuse you."
+ },
+ {
   "key": "48o7iskksjj2",
   "text": "Do not rush. Smallest true step first."
  },
@@ -4448,8 +5024,16 @@
   "text": "The hard part here was never the algebra. It was holding on to which side you were on while the signs moved around underneath you, and the sign table you built does that bookkeeping for you from now on, however ugly the expression gets."
  },
  {
+  "key": "4igi0vioulm1",
+  "text": "List the three measurements side side side would need by name, then stand on the near bank and cross out every one you cannot physically take."
+ },
+ {
   "key": "4j4xr4c28iq",
   "text": "Five. You are not even pausing."
+ },
+ {
+  "key": "4k8bj9laspnl",
+  "text": "Go to x equals 1 and work out what the fraction is actually worth there, then try to do the same at x equals minus 2. The two attempts do not end the same way."
  },
  {
   "key": "4pplc115k2ve",
@@ -4496,6 +5080,10 @@
   "text": "That is t equals 2 pi, a whole turn. Half a turn is half the roll, and the marked point is at the top rather than back down on the track."
  },
  {
+  "key": "52m5aj5x9w4b",
+  "text": "Two halves to this, and they are different operations. Do not settle one and assume the other came with it."
+ },
+ {
   "key": "54w9xyidjgm4",
   "text": "Check several examples: 3 times 5 equals 15, 7 times 9 equals 63, 11 times 13 equals 143. All odd. The pattern is clear."
  },
@@ -4512,8 +5100,24 @@
   "text": "It has no business working. Archimedes spent his life at the edge of it, and then it turned out to be differentiation run backwards, which nobody saw coming. Of everything in this place, that is the one I would show somebody first."
  },
  {
+  "key": "55rdg9151fvj",
+  "text": "One of these four you built with your own hands a minute ago, so cross it straight off. Among what is left, ask how many equal parts each one is really demanding."
+ },
+ {
+  "key": "5634ou13w2gm",
+  "text": "You have the where. The question asks the how much, so the only decision is which of the two functions on the screen actually carries a height."
+ },
+ {
   "key": "58x66r147jze",
   "text": "No. Check whether you are assuming the thing you were asked to show, and start from the other end."
+ },
+ {
+  "key": "58x8d31vpp5a",
+  "text": "Same equations, now driving robots, rockets, orbits and game characters."
+ },
+ {
+  "key": "5bn2p61wz1b8",
+  "text": "Once the coefficients have told you which coordinate matters, each point costs one multiplication to check."
  },
  {
   "key": "5bo0oi1rj8cx",
@@ -4604,6 +5208,14 @@
   "text": "That assumes the k plus 1 case, which is precisely what the step has to show. The argument would be proving itself."
  },
  {
+  "key": "61ksnl19yc2m",
+  "text": "Read the numbers before you do any arithmetic. Is one of them a perfect square, or is a whole term missing?"
+ },
+ {
+  "key": "61ndpjm80uxd",
+  "text": "Ask what 10 is worth mod 9. Then 100, then 1000, and watch them all come out the same. If every place value is worth 1, there is nothing left of the number except its digits."
+ },
+ {
   "key": "626lup1bf7m4",
   "text": "Right. Counting is easy once you know exactly what counts as one."
  },
@@ -4628,6 +5240,10 @@
   "text": "Higher sigma increases the expected return of the stock, which directly raises the option value."
  },
  {
+  "key": "6cjvrpecgj1h",
+  "text": "Two conditions came out of the expansion, and only one of them can be checked before you know the answer. That is the one doing the shortening."
+ },
+ {
   "key": "6d4xjo1v6rrh",
   "text": "k stood for any integer from the first line, negatives included: minus 7 arrives as 2k plus 1 with k equals minus 4, and the odd case already covers it."
  },
@@ -4640,6 +5256,10 @@
   "text": "That is the plane talking, and you read it."
  },
  {
+  "key": "6eupfqzk4h9",
+  "text": "Watch t drive x and y at the same moment. That is the trick, and there is no second one."
+ },
+ {
   "key": "6ib48a18zbdf",
   "text": "Got it. The list was never the point. The thing generating the list was."
  },
@@ -4648,12 +5268,28 @@
   "text": "Yes. Most of finance is this: one honest calculation, done before signing."
  },
  {
+  "key": "6lwvtcjmftjy",
+  "text": "f of x approaches L."
+ },
+ {
+  "key": "6ng8oamqdskc",
+  "text": "Ask what the bar actually is. Is it a wall between two kinds of number, or just somewhere to put the equals sign?"
+ },
+ {
   "key": "6nvylk1e98vb",
   "text": "It can be determined: f double prime (0) comes out minus 8, and a second derivative that is not zero settles it outright."
  },
  {
   "key": "6p5axd8ib6v",
   "text": "1: opposite vectors give maximum brightness"
+ },
+ {
+  "key": "6pk5m9105cdu",
+  "text": "Square the sum first: (x one plus x two ) squared multiplies out to x one squared plus 2x one x two plus x two squared, which is what you want plus one extra piece, and that piece is twice the product. Subtract it. Here that is 5 squared, which is 25, minus twice 6, which is 12."
+ },
+ {
+  "key": "6ta3hw1jsw6g",
+  "text": "Leave the equations where they are and look at the wheel. Half a turn: how far has the hub got, and where on the rim is the mark now. Two separate questions, and the answer is the two of them added together."
  },
  {
   "key": "6uk8g51815uf",
@@ -4666,6 +5302,14 @@
  {
   "key": "6z24841y5h9g",
   "text": "The list was just incomplete by accident, a bigger list would work."
+ },
+ {
+  "key": "705w91efzaa1",
+  "text": "Two options say true and two say false, so the verdict on its own will not get you there: the reason bolted onto each one has to survive as well. Test every reason against the ellipse you scrubbed through on the calculus slide."
+ },
+ {
+  "key": "70aht1o6lmz1",
+  "text": "a direction to travel in."
  },
  {
   "key": "70v7ea4x1w70",
@@ -4704,12 +5348,12 @@
   "text": "3 is the input itself. Feed it to the rule f prime (x) equals 2x and it comes back as 2 times 3."
  },
  {
-  "key": "7cyufa1mm0nq",
-  "text": "The simplest numbers there are turn out to be the ones still keeping secrets."
- },
- {
   "key": "7enkra1fjhia",
   "text": "Yes. Two thousand years old and it has not needed a correction yet."
+ },
+ {
+  "key": "7fi33zlbllcr",
+  "text": "As it runs it tells x where to go and y where to go, at the same time and separately."
  },
  {
   "key": "7g0jni1mhmcl",
@@ -4738,6 +5382,10 @@
  {
   "key": "7msvzaj2gp66",
   "text": "Read to the end before you decide what kind of question it is."
+ },
+ {
+  "key": "7mvv1kph0e7m",
+  "text": "A provable claim names its universe and leaves exactly one way to fail. So try building a counterexample to each of these. Where you cannot even say what one would look like, there is nothing there to prove."
  },
  {
   "key": "7ndwlismz40",
@@ -4796,12 +5444,20 @@
   "text": "Showing the n-th prime is always smaller than 2 to the n, so the sequence is infinite"
  },
  {
+  "key": "86t9ys6i40i2",
+  "text": "Put 5 and 2 on one line and shade each set above it, one shading per set. Then look for any single number that both shadings sit over."
+ },
+ {
   "key": "87oyhbfvpj1",
   "text": "Circle: pi times 9 is approximately 28.3, and that beats the triangle"
  },
  {
   "key": "8azsmw10b4w2",
   "text": "That one went at the structure rather than at the arithmetic."
+ },
+ {
+  "key": "8bslwv17yr06",
+  "text": "Sort the five into two piles: the ones saying what you are allowed to draw, and the ones saying how many of something there can be. Only one of those piles has any room to move."
  },
  {
   "key": "8bzrx9kc6wtl",
@@ -4852,8 +5508,16 @@
   "text": "Upward with no ceiling at all, since cos C keeps falling"
  },
  {
+  "key": "8jp3eu1sy72i",
+  "text": "the discriminant x equals 6 minus 1 and the discriminant y equals 14 minus 2. Square each, add them, and the total is a perfect square, so the root comes out whole."
+ },
+ {
   "key": "8kg405e00mat",
   "text": "Multiplication needs a rate that holds still. Yours never does, and everything in this chapter is the way around that."
+ },
+ {
+  "key": "8qq9qf14whra",
+  "text": "An e cancels a ln only when the ln is sitting directly under it with nothing in front of it. There is a 2 in the way, so the first job is to get rid of the 2 without changing the value, which is what the power rule is for."
  },
  {
   "key": "8rhm08yrfnxq",
@@ -4866,6 +5530,10 @@
  {
   "key": "8ruw71qdfb6p",
   "text": "Put it back in: 2(6) is 12, and the plane asks for 6. The 6 on the right is twice the x it wants, not the x itself."
+ },
+ {
+  "key": "8rvfqy1cjudi",
+  "text": "Draw the point, then turn the page a quarter turn anticlockwise and look at where it has gone. That settles it faster than any rule."
  },
  {
   "key": "8twmb12l2q9v",
@@ -4884,8 +5552,16 @@
   "text": "Yes. That step is legal most of the time, which is exactly how it gets through."
  },
  {
+  "key": "8xbrv3jr1ccr",
+  "text": "Primes, gcd, Bézout, inverses. Every one of them was quietly building this lock the whole time."
+ },
+ {
   "key": "8xpnlk1tff7j",
   "text": "In the same places, because the roots are the same"
+ },
+ {
+  "key": "8yaxbb1ial8j",
+  "text": "List the runs that could have led to what you are looking at, and then cross out the ones this host would have ruined by opening the car. Count what survives."
  },
  {
   "key": "8yfa32iioo0a",
@@ -4936,12 +5612,20 @@
   "text": "No. The whole bargain of this subject is that geometry becomes arithmetic, which means the arithmetic now has to be as careful as the geometry used to be."
  },
  {
+  "key": "9axmpltvxujn",
+  "text": "Four ways to combine a rate and a term, all of them plausible. Only one is what a bank does each year."
+ },
+ {
   "key": "9b6my1ad99ne",
   "text": "Every one of these would be easy in the room it came from."
  },
  {
   "key": "9ba7bp1tmndk",
   "text": "Aside. Almost every number is irrational, and almost every number you have ever written down is not. Both of those are true at once."
+ },
+ {
+  "key": "9ex93i17h1ik",
+  "text": "The step only ever says 'if k, then k plus 1'. Ask whether a statement that is false for every single n could still satisfy a promise of that shape."
  },
  {
   "key": "9foims12dufg",
@@ -4996,6 +5680,10 @@
   "text": "Yes. You went at the question rather than at the arithmetic, and that is the order."
  },
  {
+  "key": "9omtf6loirhs",
+  "text": "Running it backwards means being shown an output and naming the input. Ask whether that question even has one answer when the whole plane has been flattened onto a line."
+ },
+ {
   "key": "9oypuq9w3lhg",
   "text": "That is the strip BETWEEN the two sets, and it belongs to neither of them. Test x equals 3: it is not above 5, so it is not in A at all."
  },
@@ -5040,8 +5728,20 @@
   "text": "That is the stretch BETWEEN the two numbers, which is exactly the part the word or leaves out."
  },
  {
+  "key": "9xk6k31bik0e",
+  "text": "Nothing needs solving. The whole question is what you are holding after you add, and whether you are allowed to hold it."
+ },
+ {
   "key": "9y924r3copmj",
   "text": "About 79.6 percent effective, compounding the monthly rate"
+ },
+ {
+  "key": "9y97r6kb8if0",
+  "text": "Five of the six lines are ordinary school algebra. The illegal one is ordinary too, which is why it has to be checked against what step 1 said rather than against how it looks."
+ },
+ {
+  "key": "9yap6eqfks74",
+  "text": "Pick a number between 0 and 1 and work out both heights at it. Whichever is larger goes first, and no option survives disagreeing with that."
  },
  {
   "key": "9yay315qochh",
@@ -5054,6 +5754,14 @@
  {
   "key": "9yx18x1xzy9h",
   "text": "The machine hands y back because you handed it an x first. Give it a different x and it hands back a different y, so neither of the two is settled on its own."
+ },
+ {
+  "key": "9zuj3u10hwcj",
+  "text": "Options, priced to the cent"
+ },
+ {
+  "key": "9zxgj01mm3dx",
+  "text": "Three answers, three different claims about what nine finished rounds send forward into the tenth. Name the thing that would have to carry it."
  },
  {
   "key": "a3e1u66gx09g",
@@ -5086,6 +5794,10 @@
  {
   "key": "aajvdp1o0iv0",
   "text": "Wrong, and usefully wrong. Those are the ones that change something."
+ },
+ {
+  "key": "afjfh1198tpd",
+  "text": "The gcd is not just a number you find. It is a number you can build out of the two you started with, every single time."
  },
  {
   "key": "afse4r1bvtpj",
@@ -5126,6 +5838,10 @@
  {
   "key": "anofaz9lw63",
   "text": "Brightness does not fall in a straight line with the angle, it follows the cosine, and the cosine of half a turn is minus 1 rather than a half."
+ },
+ {
+  "key": "aoi9oj1g85za",
+  "text": "All five tosses have to be accounted for, not just the three that went your way. Then every order they could have come in."
  },
  {
   "key": "apaefv1tvu3s",
@@ -5296,8 +6012,16 @@
   "text": "(2 pi R, 0): at the end of one full rotation"
  },
  {
+  "key": "caado71cl8zw",
+  "text": "Velocity is different at every instant, so any method that quietly picks one number is wrong."
+ },
+ {
   "key": "caxp0ftr78y3",
   "text": "Examples can only ever disprove. However many odd n come out right, the next one is still untested, and the claim is about all of them."
+ },
+ {
+  "key": "cbdvdmd1e1i",
+  "text": "Settle first which of the two vertices is the centre and which one sits on the circle. Then ask which of them the theorem hands the larger angle to, and 80 degrees has only one direction it can travel."
  },
  {
   "key": "cew9nh83ftv3",
@@ -5324,6 +6048,10 @@
   "text": "12 is 4 times 3, which fills the first two places and stops. Two places are still empty and the two remaining tiles still have to go somewhere."
  },
  {
+  "key": "cgst19sghqw5",
+  "text": "A piece is finished when its top is simpler than the factor underneath it, and under a single linear factor the only thing simpler is a plain number. So each top is one unknown constant: A over (x minus 1) plus B over (x plus 1)."
+ },
+ {
   "key": "ci4qj11s259p",
   "text": "N is a product of positive numbers with one added, so it is positive and large."
  },
@@ -5338,6 +6066,14 @@
  {
   "key": "cmd10r14u0g7",
   "text": "e is chosen for convenience, not for hardness, and a quantum computer is a threat precisely because it WOULD factor n. The wall today is the factoring itself."
+ },
+ {
+  "key": "cmpjzl1ppsum",
+  "text": "Take the two terms one at a time, keeping each coefficient outside its integral. Then write down what multiplies x cubed and what multiplies sin x, signs and all, before you subtract anything."
+ },
+ {
+  "key": "cmx9tcysss1k",
+  "text": "Both sets are infinite and two of the options are infinite as well, so size is not what decides this one. Where the two sets sit is."
  },
  {
   "key": "coj5v4ermdmk",
@@ -5372,6 +6108,10 @@
   "text": "You asked to be put on. Here it is."
  },
  {
+  "key": "d0wtxi63uvme",
+  "text": "Write the fraction for 'the die shows a six' on each of the two dice. Compare the two fractions, then compare the two dice."
+ },
+ {
   "key": "d1cfv11grkwb",
   "text": "Write 'Proof.' One word, and the reader knows what follows is an argument and not a chat about one."
  },
@@ -5392,12 +6132,24 @@
   "text": "The test is at the end of its line, not the question. A test going quiet says nothing has been learned yet, not that nothing can be. The exponent on this one is 1.5, and there is a rule in this chapter about exactly that."
  },
  {
+  "key": "d5zc5sc6yql8",
+  "text": "This is not a question about the limit. It is a question about the gap, and the gap is already written out above."
+ },
+ {
   "key": "d7npoovko6c8",
   "text": "The segment A B is drawn, joining the two marked points."
  },
  {
   "key": "d9ah2nxhlijx",
   "text": "Two past it. 3 to the eighth would be 6561, so 2 times 3 to the eighth is 13122. Divide 1458 by 2 first and ask which power of 3 gives 729."
+ },
+ {
+  "key": "d9dpfn6n6nkd",
+  "text": "Work out which numbers condition A leaves out, and write that stretch down. Then check whether condition B contains all of them, and ask which of the two combinations would hand them back."
+ },
+ {
+  "key": "d9ehjq1g45i7",
+  "text": "Think about where the points go, not about the equations. If a whole plane of inputs arrives on a single line, how many of them share an output?"
  },
  {
   "key": "dar35d6iiizp",
@@ -5444,6 +6196,10 @@
   "text": "Go on, poke it. That is what it is for."
  },
  {
+  "key": "dmpmfm8hnfiq",
+  "text": "Confirm the form first: put x equals 0 into the top and into the bottom separately and read what each one hands back. Then notice that the top is one function wrapped inside another, so differentiating it is not a one-step job."
+ },
+ {
   "key": "dpzhce1whr89",
   "text": "No. Does the function being undefined there actually stop the values from heading somewhere."
  },
@@ -5458,6 +6214,14 @@
  {
   "key": "dss8svd6ufov",
   "text": "Everything you already know about measuring distance survives the move into space. Exactly one thing gets added."
+ },
+ {
+  "key": "duu9kb1c33qz",
+  "text": "Halve the width and you double the boxes. Whether that is a good trade depends on what each box is actually getting wrong."
+ },
+ {
+  "key": "dw62gqkiu4mc",
+  "text": "A peak, a valley and some inflections all sit on a flat tangent, so f prime (0) equals 0 tells you nothing yet. Something else sorts them."
  },
  {
   "key": "dxea6qki7ms",
@@ -5476,8 +6240,20 @@
   "text": "No. Read the question once more and name exactly what it is asking for."
  },
  {
+  "key": "dz9gd1s28ut7",
+  "text": "As x gets arbitrarily close to a,"
+ },
+ {
   "key": "e0wtr0jck7um",
   "text": "Nothing here was measured, and that is what makes it permanent. A result proved this way does not get better when the instruments do. What you closed today was closed in exactly the same sense twenty-three centuries ago, and it has not moved since."
+ },
+ {
+  "key": "e0zmfxivilm1",
+  "text": "Do not add anything up. Rotate the whole picture through 360 degrees /n and set it beside the one you started with. Then ask what that turn did to the sum."
+ },
+ {
+  "key": "e22fziehjwq2",
+  "text": "Five brackets, and each one hands over an a or a b, never both. For the term to come out as b cubed, how many of them handed over a b? That number is the k, and all that is left is choosing which brackets they were."
  },
  {
   "key": "e3723j1ped8r",
@@ -5504,6 +6280,10 @@
   "text": "Every payment pays the interest first; whatever survives that is the only part that touches the debt."
  },
  {
+  "key": "echw5qr06d0q",
+  "text": "One of these is not a proof of anything and one is a proof by a different technique. Sort them that way before you pick."
+ },
+ {
   "key": "ecnfhsvqzbpm",
   "text": "the discriminant is minus 12 there, so the axis is never reached, and that is half the test passed. a is negative, which strands the curve on the lower side instead of the upper one."
  },
@@ -5522,6 +6302,10 @@
  {
   "key": "egrcaz1mea85",
   "text": "Two rules cover most of what you will meet, and the rest of the chapter is measured against them. Pick one and watch it build."
+ },
+ {
+  "key": "ehhk015aiptd",
+  "text": "The identity is blind to direction: it squares everything. Whatever tells you the sign has to come from outside it."
  },
  {
   "key": "eic0nv1qcq5x",
@@ -5544,8 +6328,16 @@
   "text": "7 squared allows both fences to stand in the same place. They need two different places out of the seven."
  },
  {
+  "key": "enww1y17l737",
+  "text": "Some of these options are sizes of shaking. The rest are positions on the magnitude scale. Sort them into those two piles, then check which pile the question asked for."
+ },
+ {
   "key": "eor8jlq1m82t",
   "text": "the square root of 2 is the LENGTH of a plus b, the diagonal of the square the two arrows open. A dot product is not a length: it is one number, and it is allowed to be negative."
+ },
+ {
+  "key": "eqnbjz17s45i",
+  "text": "Work out b squared on its own and 4ac on its own, then ask which of the two is bigger."
  },
  {
   "key": "equk3u10gwrg",
@@ -5598,6 +6390,10 @@
  {
   "key": "f798qq1ut4fh",
   "text": "True, and it says nothing about being even. The claim also covers negative n, which this would leave out entirely."
+ },
+ {
+  "key": "f7e9pi1d9dwq",
+  "text": "Three of those percentage points were free to both funds, so neither of them was paid for with risk. Take that off first, then ask what each fund charged you in volatility for the rest."
  },
  {
   "key": "f8mrye4e8ouc",
@@ -5664,6 +6460,10 @@
   "text": "The left side is ( the square root of 2) squared, and squaring a square root gives 2. The 4 came from squaring the 2 rather than the root."
  },
  {
+  "key": "fkdq671ynle8",
+  "text": "Recover the centre and the radius first, taking care over the bracket that is written with a plus and over whether 9 is r or r squared. Then run the one comparison the playground above is built around."
+ },
+ {
   "key": "fki7l4fsd5z2",
   "text": "One fixed point and one fixed distance is the circle, and a circle has a single centre. This room has two places that matter: the one the whisper leaves from and the one that hears it."
  },
@@ -5690,6 +6490,10 @@
  {
   "key": "foxzoi1v631c",
   "text": "A horizontal line cuts a circle twice, not once. 5 pi over 4 is the mirror of 3 pi over 4 below the axis, and it has the same cosine."
+ },
+ {
+  "key": "fpo7sh3bmh67",
+  "text": "A fraction can be zero or it can be undefined, and those are opposite answers. Work out which part of minus x over y actually turns out to be zero at this point, and that settles which of the two you have."
  },
  {
   "key": "fptfd11cettk",
@@ -5722,6 +6526,10 @@
  {
   "key": "fvblachtn5do",
   "text": "Last life. No rush, and no rush is not a kindness here, it is the method."
+ },
+ {
+  "key": "fwk50uyakvv2",
+  "text": "What the answer withholds matters as much as what it gives: a flat tangent is no verdict on the kind of point sitting there."
  },
  {
   "key": "fxg1wfik1xgl",
@@ -5800,6 +6608,10 @@
   "text": "Because the machine stops working altogether at det equals 0 and hands back nothing at all, whichever way you run it"
  },
  {
+  "key": "gde5lm15rb6v",
+  "text": "Do not hunt for the two numbers. Ask instead what the smaller exponent and the larger exponent, taken together for every prime, add up to."
+ },
+ {
   "key": "gf7t2c11o2gt",
   "text": "Your calculator has never once computed e to the x. It adds polynomial terms until the error drops off the display."
  },
@@ -5814,6 +6626,10 @@
  {
   "key": "gi839o38iq62",
   "text": "E: 12 percent beats 8 percent. Return is what compounds, not the Sharpe ratio."
+ },
+ {
+  "key": "gjln1jyxz4m9",
+  "text": "Nothing here needs the series. The formula asks for exactly two numbers, cos( pi over 2) and sin( pi over 2), and you know both."
  },
  {
   "key": "gmfsln1x3ftd",
@@ -5848,8 +6664,16 @@
   "text": "Suppose for contradiction that the square root of 2 IS rational."
  },
  {
+  "key": "gs04lg33gfbe",
+  "text": "Write the two speeds side by side and ask what has to be true of x and y for them to be the same size. Then remember the one thing about this ladder that never changes, and let it finish the job."
+ },
+ {
   "key": "gvdedo1pwj1l",
   "text": "a plus b is odd, since 2(m plus n) always has a leftover plus n term."
+ },
+ {
+  "key": "gxfiluapjdj2",
+  "text": "Picture what each of the two does a long way from zero, and ask whether they can both keep doing it."
  },
  {
   "key": "gxw5f12m7qnj",
@@ -5860,6 +6684,14 @@
   "text": "Integration by parts is the product rule run backwards. You choose which factor to simplify by differentiating it."
  },
  {
+  "key": "gyzz8f154iq9",
+  "text": "Everything moves at once. Not one at a time. That one word changes the whole count."
+ },
+ {
+  "key": "gzwvxt1h7wvy",
+  "text": "Write one expression under the other and compare them term by term before solving either. If you would rather have the two sets in full, the four rows above hand them to you."
+ },
+ {
   "key": "h1a6nc1tivaf",
   "text": "2, from D three equals 3! times (1 minus 1 plus 1 over 2! minus 1 over 3!)"
  },
@@ -5868,16 +6700,20 @@
   "text": "Simple interest pays only on the original 8,000, year after year. Compounding pays on everything sitting in the account, the interest already earned included."
  },
  {
+  "key": "h3lroc1f6haq",
+  "text": "Divide by the fastest-growing term."
+ },
+ {
   "key": "h5teay144ekx",
   "text": "That picks one even pair out of all of them. The argument has to hold for every even pair at once, which is what a letter does and a single number cannot."
  },
  {
-  "key": "h6y4rtuvup6z",
-  "text": "There it is. That is a tool now and not a fact. You can carry it out of here."
+  "key": "h5w19x1d2he3",
+  "text": "One word in each option decides it. Under, every, long enough: each of those lets more than one answer through the door. One of the four has a word that lets exactly one through. Find that word."
  },
  {
-  "key": "ha7kmw1xj31u",
-  "text": "One argument from you, and it holds for every triangle there will ever be."
+  "key": "h6y4rtuvup6z",
+  "text": "There it is. That is a tool now and not a fact. You can carry it out of here."
  },
  {
   "key": "hb030iajf5vc",
@@ -5912,6 +6748,10 @@
   "text": "a quarter turn sends (x, y) to ( minus y, x), so (0,1) lands at ( minus sinA, cosA)"
  },
  {
+  "key": "hi9evvmxdvzr",
+  "text": "A swap only works if the other four can live with it, so ask what each one would wreck."
+ },
+ {
   "key": "hjmm7i1r0tmc",
   "text": "That is the TOP of the circle. At 270 degrees the point hangs below the centre, so the up reading comes out negative."
  },
@@ -5928,8 +6768,16 @@
   "text": "You can press these all day. Only one of them will ever decide anything."
  },
  {
+  "key": "hpqmck18hzrl",
+  "text": "è noiosissimo e la cosa peggiore che puoi fare."
+ },
+ {
   "key": "hptorurq6dms",
   "text": "9 years, dividing the constant by half the rate"
+ },
+ {
+  "key": "hq1xuk1kgo3i",
+  "text": "Write 1458 as 2 times something, then ask what power of 3 that something is. The number you get is not the answer, it is one short of it, and the formula says why."
  },
  {
   "key": "hq67ha1pca4d",
@@ -6000,6 +6848,10 @@
   "text": "You read the integral rather than its symbols."
  },
  {
+  "key": "i5ov5v1kbbuj",
+  "text": "PMT sits outside the bracket, so doubling it doubles the ending and does nothing more than that. n sits in the exponent. So the whole contest comes down to one question: does an extra ten years multiply by more than two?"
+ },
+ {
   "key": "i8okhuzvzl8s",
   "text": "The machine squares first and subtracts second, and it never changes its mind about the order."
  },
@@ -6030,6 +6882,10 @@
  {
   "key": "iii92wkj2tu",
   "text": "Gone. No real roots left, and the two notes went with them."
+ },
+ {
+  "key": "infk2z1bk79e",
+  "text": "A bad split does not give a wrong answer, it gives a proof with a hole. That is why one of these waves through."
  },
  {
   "key": "iouqv42ozpt4",
@@ -6064,8 +6920,16 @@
   "text": "Five assumptions. Everything else in this chapter is borrowed against them."
  },
  {
+  "key": "iscp36nkaqs",
+  "text": "Stop trying to picture the orders. Every position is one choice, and the choices multiply."
+ },
+ {
   "key": "isw488xyn1vq",
   "text": "Yes, and people pay real money for not knowing that."
+ },
+ {
+  "key": "it5dfgp59uas",
+  "text": "Both curves meet at both ends, so the ends are no help whatever. Pick any x strictly between them and compare the two heights there. Then ask why that one point is allowed to speak for the whole interval."
  },
  {
   "key": "itbp7o40pfji",
@@ -6092,12 +6956,24 @@
   "text": "Both parts head to zero, which is what makes this a 0 over 0 rather than an answer of zero. The question is which of them gets there faster."
  },
  {
+  "key": "j2pkcvb3xun9",
+  "text": "Ask what happens to the balance at the very end of each month, before the next month's interest is worked out. Whatever that answer is, it decides which operation the twelve belongs to."
+ },
+ {
   "key": "j2plgha1lrw",
   "text": "No clock on this one, and there never will be. Speed is a side effect of understanding, never a route to it."
  },
  {
   "key": "j2ui34qkpdw0",
   "text": "Back for more. Here is one: there are two people in London with exactly the same number of hairs on their heads, and you can prove it without going outside or counting anything."
+ },
+ {
+  "key": "j3bfwv15j56i",
+  "text": "Unprovable comes in more than one flavour. Only one of them is being false. Both are on this list."
+ },
+ {
+  "key": "j3uir9m5yz6j",
+  "text": "Before you read a single option, work out what v is doing at t equals 0 and what it is doing at t equals 2. Then hold each method up and ask whether it measures the curve, or a straight-sided stand-in that is not on this graph."
  },
  {
   "key": "j5znvs13w1v8",
@@ -6108,12 +6984,20 @@
   "text": "Those are the terms of a different series, 1 plus 1 over 2 plus 1 over 4. The second term of e to the x is x itself, which at x equals 1 is 1, not a half."
  },
  {
+  "key": "j6dcfx1jbpk1",
+  "text": "One more digit gets you nearer and never gets you there. That gap is the question."
+ },
+ {
   "key": "j95ayfrufsyr",
   "text": "This is where most people stop. You are not obliged to."
  },
  {
   "key": "j9w7c5vds3qv",
   "text": "Proving the gaps between primes grow without bound, so there must be infinitely many"
+ },
+ {
+  "key": "jbjajk8qzhvc",
+  "text": "Both readings are reasonable, and one of them is reasonable for a reason that is actually true and still gives the wrong answer. The roots really are the same."
  },
  {
   "key": "jbjsrd9v5gk3",
@@ -6176,12 +7060,20 @@
   "text": "Take the largest prime p n and add 1 to it: N equals p n plus 1."
  },
  {
+  "key": "jmqbab1yhmiz",
+  "text": "Cover the top of the picture with your hand so you cannot see which way the arms point. Count the meetings with the line from whatever is left."
+ },
+ {
   "key": "jnfff01e1o5k",
   "text": "x cubed gives 5x cubed makes the bottom 5x cubed plus 7, so the ratio settles at 5 over 5 equals 1. Closer, and still not 0: you need the bottom to outgrow the top, not to match it."
  },
  {
   "key": "jnzbot1ow45b",
   "text": "Welcome back. A confession: I have been staring at the same parabola all morning and I still think it is a good one."
+ },
+ {
+  "key": "jqlpiv1hzb7d",
+  "text": "The ladder's length pins x and y to each other. You will need that as well as the formula."
  },
  {
   "key": "jqzq0bz6ev6b",
@@ -6204,6 +7096,14 @@
   "text": "x squared is always is greater than or equal to 0, so it can only go up on both sides"
  },
  {
+  "key": "juul2k1x4l55",
+  "text": "Only two things can go wrong in this step, and both of them are bookkeeping rather than algebra."
+ },
+ {
+  "key": "jvmptn1nxjlb",
+  "text": "Every point on this curve sits higher than its lowest one, so a single comparison settles the whole question. Follow the curve down to that lowest point and put it beside the axis."
+ },
+ {
   "key": "jvs1wo1gcac4",
   "text": "The base case anchors n equals 1, and the inductive step shows k true forces k plus 1 true, so by induction, it holds for every n is greater than or equal to 1."
  },
@@ -6214,6 +7114,10 @@
  {
   "key": "jx9um21bq36y",
   "text": "Right. Most of what you did without thinking there took somebody a lifetime to find."
+ },
+ {
+  "key": "jxuw1vlfgj7",
+  "text": "Fill the spots left to right, and at each one count who is still standing free. Three spots, three factors, stop. The pull is to keep the chain running all the way down to 1, and that is a different question."
  },
  {
   "key": "jy2kos1jkl9k",
@@ -6272,10 +7176,6 @@
   "text": "Not that. Ask what power of the base gives that number, out loud, and then pick."
  },
  {
-  "key": "kemm3p12wn5j",
-  "text": "You can say exactly what happens at a place nothing ever arrives at."
- },
- {
   "key": "kfyuj71m0qki",
   "text": "A sum would say that, and the count is a product. 4 times 3 times 3 is 36 and 5 times 2 times 3 is 30: the same ten garments, spread differently across the stages."
  },
@@ -6292,6 +7192,10 @@
   "text": "False: t equals 0.5 is the parameter's midpoint, not the curve's"
  },
  {
+  "key": "kk1yfxs8hdb1",
+  "text": "Government bond pricing"
+ },
+ {
   "key": "kkd1kug655w2",
   "text": "A complex number is a turn and a length. When one of these looks like algebra, try reading it as a movement and watch the difficulty drain out of it."
  },
@@ -6304,12 +7208,16 @@
   "text": "Right. Where were we."
  },
  {
-  "key": "kmut2tml4pbf",
-  "text": "Hand yourself any rule and you can say what it will do, what it will refuse, and what shape it draws."
- },
- {
   "key": "knuu71ympzyr",
   "text": "Correct. Keep how you did it, not only what you got."
+ },
+ {
+  "key": "knxryt1h4hb3",
+  "text": "Two things on this one are written in disguise: a plus inside a bracket, and a number on the right that has already been squared."
+ },
+ {
+  "key": "koru621vqkbt",
+  "text": "The theorem has three conditions and you have just been told which one fails here. Strike it, then ask what is left standing in the way of the system being both things at once."
  },
  {
   "key": "kpae5g1k44w5",
@@ -6344,6 +7252,10 @@
   "text": "Microsoft George - English (United Kingdom)"
  },
  {
+  "key": "kwd4ndrzsxkt",
+  "text": "Valid 9 times 9 Sudoku solutions number 6,670,903,752,021,072,936,960. The rules collapse 9 to the power 81 is approximately 10 to the power 77 random grids down to this, and combinatorics tells you the size of both spaces."
+ },
+ {
   "key": "kxg7t41enr9l",
   "text": "Yes. Nothing in that needed a new rule, only the one you already had."
  },
@@ -6354,6 +7266,14 @@
  {
   "key": "kz69p71cishu",
   "text": "Trisecting an arbitrary angle"
+ },
+ {
+  "key": "kz6in51nlij2",
+  "text": "These exponents count brackets, not places in a row."
+ },
+ {
+  "key": "kzzpj3oa0yxn",
+  "text": "A speed multiplied by a time is a distance, and that holds when the time is a gap between two arrivals. What is left to get wrong is the power of ten."
  },
  {
   "key": "l12lfe2begha",
@@ -6388,8 +7308,16 @@
   "text": "It can be computed to as many places as you like, and that is the point: the digits never fall into a repeat, because no fraction is behind them."
  },
  {
+  "key": "l671j51mimno",
+  "text": "Try it: leave a where it is and drag b and c as far as they go. Ask whether anything you can do with those two ever makes the arms wider, narrower or turned over."
+ },
+ {
   "key": "l6unrb1fo0dl",
   "text": "A power of ten went missing. 0.00001 is 10 to the power minus 5, so the exponents come to 8 minus 5 equals 3, and 3 times 10 cubed is 3000."
+ },
+ {
+  "key": "l6yehm15hn58",
+  "text": "Work the two halves separately. Put P into the left-hand side and compare it with the right-hand side for the top, then take the length of the vector of coefficients for the bottom."
  },
  {
   "key": "l7xtj27bzfb0",
@@ -6468,12 +7396,20 @@
   "text": "Every y secretly depends on x, and the chain rule does the rest."
  },
  {
+  "key": "lp3p1d1qgqa7",
+  "text": "Nothing here needs deriving. Take each line at face value, push its x and its y through 14x plus 9y, and write down what comes out. Judge afterwards."
+ },
+ {
   "key": "lp6485k7usrh",
   "text": "No. This is where going fast catches people, and it has caught better geometers than either of us."
  },
  {
   "key": "lprimgdsniae",
   "text": "On the positive real axis, at about 11.3"
+ },
+ {
+  "key": "lrxvafl8afwz",
+  "text": "Estimate before you calculate. Money growing at 16 percent a year is up roughly a sixth annually, so doubling should land in a handful of years rather than a decade and a half. That alone strikes one option off the list."
  },
  {
   "key": "lsad2r1u1i28",
@@ -6496,8 +7432,16 @@
   "text": "Those are f of 3 and f of 1, the original function. The endpoints go into F, the antiderivative, never back into f."
  },
  {
+  "key": "lxmi9519q6wk",
+  "text": "Linearity does the splitting. All that is left to watch is what each piece keeps on the way out."
+ },
+ {
   "key": "lziqg5193bbd",
   "text": "Spotting a leap is the whole skill here. Look one step earlier than where you looked."
+ },
+ {
+  "key": "lzq6f9vpkn55",
+  "text": "c is the part of the height you control from here: it slides the whole curve up and down. Grab the vertex, the lowest point of the curve, and pull it down."
  },
  {
   "key": "m221v61roxch",
@@ -6564,6 +7508,10 @@
   "text": "Then geometry goes first. Seeing the picture is a skill and not a gift, and it is the one that carries furthest into everything else."
  },
  {
+  "key": "mfei8c1azqoj",
+  "text": "Trace the curve left to right with your finger and mark every moment it is exactly on the line. How long it spends above or below the line is not what is being counted."
+ },
+ {
   "key": "mffka21rf5kr",
   "text": "One positive and one negative"
  },
@@ -6594,6 +7542,10 @@
  {
   "key": "mjfmzv1qyb1n",
   "text": "Weirdness drains out of i the moment multiplying is allowed to steer."
+ },
+ {
+  "key": "moepcau33g4a",
+  "text": "Impossible here means proved impossible, not merely unsolved. Ask what each of the four is really demanding of two tools that can draw nothing but straight lines and circles."
  },
  {
   "key": "mqcrxxk9g1db",
@@ -6656,12 +7608,20 @@
   "text": "Not a hint, just a fact. You can tell whether a system has an answer before you go looking for one, which is unusual: most of mathematics makes you find out the hard way."
  },
  {
+  "key": "ndw9ck18t8r9",
+  "text": "Move the b over 2a term across, mind what that does to its sign, then ask whether the two terms left could be written over one denominator."
+ },
+ {
   "key": "ngqr77e06qsp",
   "text": "Some landed, some did not. That is what practice looks like from the inside."
  },
  {
   "key": "nh3aoy17v8o3",
   "text": "Round two. The version of you that stopped yesterday would find today easier than it expects."
+ },
+ {
+  "key": "nia0wc1vpfxg",
+  "text": "You are not meant to find the roots. Read the sum off the quadratic first, using the rule above it, then take away the root you were handed."
  },
  {
   "key": "njfovm1engxl",
@@ -6720,8 +7680,8 @@
   "text": "Not it. Say which part of the expression this question is about, then pick again."
  },
  {
-  "key": "nt908o1yigcv",
-  "text": "You can add up infinitely many infinitely small things and get an exact answer."
+  "key": "nt6zb41wln33",
+  "text": "The number on screen was worked out for a host who could never open the car. This one could have."
  },
  {
   "key": "nv4jag2nlxbu",
@@ -6764,12 +7724,32 @@
   "text": "Wherever the speed is at its largest"
  },
  {
+  "key": "o1rngf1d1t2b",
+  "text": "This is a question about how the two expressions are related, not about either solution set on its own. It can be answered without solving anything, and missed after solving both."
+ },
+ {
+  "key": "o1u4681r010l",
+  "text": "L equals 1 is a fact about the ratio test, not about the series. Write the series in the shape the sum of 1 over n to the power p and ask which earlier rule reads it straight off."
+ },
+ {
+  "key": "o68a8j1nvi5e",
+  "text": "Everything you need is already on the line above, and none of it is P. Ask what is left of the sum once the root you were given has taken its share."
+ },
+ {
   "key": "o6pl0n11johy",
   "text": "No. Anything in this chapter that measures a distance is Pythagoras wearing coordinates, so ask which right triangle yours is standing on."
  },
  {
   "key": "o6uberp58prr",
   "text": "That is a proof by contradiction, and this asks for a direct one. It may well work; it is simply not the method on the table."
+ },
+ {
+  "key": "o6vqutzf94ct",
+  "text": "Bernoulli's 1696 question: the fastest way down is not the straight line."
+ },
+ {
+  "key": "o6wvzw112g86",
+  "text": "Work out z one from z zero equals 0, then ask whether z two has any way of coming out different from z one. Whatever this orbit is doing by the second step, it is doing forever."
  },
  {
   "key": "o7sefi1gzvej",
@@ -6796,6 +7776,10 @@
   "text": "x of t equals cos(3t), y of t equals sin(3t)"
  },
  {
+  "key": "obktsw74v0j4",
+  "text": "Do not reach for a new rule. This is the formula you already have, read backwards."
+ },
+ {
   "key": "od7vz37z8lxv",
   "text": "Right, and 'probably' would not have survived there. You didn't reach for it."
  },
@@ -6820,6 +7804,10 @@
   "text": "Four solutions in [0, 2 pi )"
  },
  {
+  "key": "ohbvmb39it",
+  "text": "All four are correct arithmetic. They differ in which function got evaluated. And in whether both ends were used."
+ },
+ {
   "key": "oin505vjhlpn",
   "text": "42 ways to parenthesise 6 numbers"
  },
@@ -6836,12 +7824,20 @@
   "text": "The 2 was removed rather than taken out. Factoring leaves it standing in front: 2(2k squared plus k), and the bracket is still multiplied by it."
  },
  {
+  "key": "olhlu71lzp6w",
+  "text": "Two minus signs are in play: the one the formula already has, and the one you pick up integrating sin to get v. Keep them apart."
+ },
+ {
   "key": "oo4ba1jrl8xn",
   "text": "You kept x of t and y of t apart in your head. That is the skill."
  },
  {
   "key": "oosznbqrwipb",
   "text": "Because countless inputs now land on the same output, and nothing could say which one you started from"
+ },
+ {
+  "key": "opr5ai9wa8ws",
+  "text": "One of these checks ten numbers and stops. One quotes a fact about last digits that nobody here has proved. One argues about a multiple of 6 it never has to name. Ask which of the three leaves nothing owing."
  },
  {
   "key": "opvusz1smafy",
@@ -6860,8 +7856,16 @@
   "text": "Not that. Try it on the very first term, where the arithmetic is small enough to see."
  },
  {
+  "key": "os4mhubqtbj0",
+  "text": "Work out the new product and put it beside 36. Then count the garments in each wardrobe, and notice that those two counts do not tell the same story."
+ },
+ {
   "key": "ou2wedd7pp0v",
   "text": "Got it. No ruler, no protractor, nothing measured."
+ },
+ {
+  "key": "oux37ltd1dzj",
+  "text": "Every option names a reason, so work the number out first and then go looking for the line that matches it."
  },
  {
   "key": "ov0788o4lit0",
@@ -6904,6 +7908,10 @@
   "text": "minus x cubed over 6 was never aimed at pi over 2, and it still took the error there from 57 percent to 7.5 percent."
  },
  {
+  "key": "p3pj381tq6ih",
+  "text": "All three techniques are on the table. Ask which one the claim actually hands something to."
+ },
+ {
   "key": "p4ps2au8jp5i",
   "text": "The harmonic series is the sum of 1 over n, which is p equals 1. This one has the exponent 3 on the n, and that one character is the difference between a sum that settles and a sum that does not."
  },
@@ -6944,6 +7952,10 @@
   "text": "It works perfectly well going forwards. Hand it any pair and it hands you a point back, every time. What it cannot do is tell you which pair it was given."
  },
  {
+  "key": "pbk4tp8fhtrj",
+  "text": "Leave the formula alone. Write both events out as actual faces and count how many distinct ones would make you win. Now add the two set sizes and find where the two counts disagree."
+ },
+ {
   "key": "pf26wu1u955k",
   "text": "Count the places, not the directions. A meeting and a crossing are not automatically the same event."
  },
@@ -6968,6 +7980,10 @@
   "text": "No. At least one and exactly one are different questions, and they have different answers."
  },
  {
+  "key": "plkdsta853st",
+  "text": "30-year mortgage payoff"
+ },
+ {
   "key": "plmzwbm47lnt",
   "text": "Work both sides out: the left is just 1, and 1(1 plus 1) over 2 is 2 over 2, which is 1 as well."
  },
@@ -6978,6 +7994,10 @@
  {
   "key": "pov5n1g4n0uf",
   "text": "It can be determined. a squared is even, and only an even number squares to an even one."
+ },
+ {
+  "key": "prjcq1nyzvr5",
+  "text": "You are not being asked what 1024 is. You are being asked how many twos it took."
  },
  {
   "key": "psx0rjmij6rn",
@@ -7004,6 +8024,10 @@
   "text": "the integral of zero to the power 0.5 (x minus x cubed ) dx, then double it by symmetry"
  },
  {
+  "key": "q09zfsptek3y",
+  "text": "Price one specific run first, say heads heads heads tails tails. Then ask how many other orders of three heads and two tails would have made you just as happy."
+ },
+ {
   "key": "q4ojjb1qwqdo",
   "text": "How MANY steps it takes is a different claim and needs its own proof. What stops the chain is that one of the two numbers is strictly smaller every round."
  },
@@ -7022,6 +8046,10 @@
  {
   "key": "q9r21lnhsoj1",
   "text": "Assume the next odd number after 2k minus 1 is k plus 1."
+ },
+ {
+  "key": "qa7qckp58sd6",
+  "text": "Six shuffles. Write them out. That is the hint. Cross out any that leaves even one item where it started, and count what is still standing."
  },
  {
   "key": "qau11r72r0sp",
@@ -7144,6 +8172,10 @@
   "text": "Right. The coefficient of x handed you the sum, and you took it."
  },
  {
+  "key": "qwqvwd1bja84",
+  "text": "Every integer only opens one way. Find that one combination and the whole number is yours."
+ },
+ {
   "key": "qy0lry167awq",
   "text": "One idea, that money has a time dimension, and it carries you the whole way to option pricing."
  },
@@ -7162,6 +8194,10 @@
  {
   "key": "r03kdp1ljqdv",
   "text": "5 choose 0 is the coefficient of the term with no b in it at all, which is a to the fifth. The term asked for carries three of them."
+ },
+ {
+  "key": "r22uqg1x32kz",
+  "text": "Retirement account growth"
  },
  {
   "key": "r2rvojsr7f67",
@@ -7188,10 +8224,6 @@
   "text": "Yes, and it holds for every shape of that kind. Every one."
  },
  {
-  "key": "r98jyc9nk9l8",
-  "text": "You can look at three numbers now and say what a curve will do before anything is drawn."
- },
- {
   "key": "raxmho1soxpx",
   "text": "A convention could have been settled another way. e could not: it is the one base whose exponential grows at exactly its own size, and that is a fact about growth, not a choice."
  },
@@ -7202,6 +8234,10 @@
  {
   "key": "rbuv3kwsjag",
   "text": "Exactly. The equations gave that away and you caught it."
+ },
+ {
+  "key": "rdzlcvsl01bt",
+  "text": "Nothing here is being arranged. The only decision in the whole problem is which places in the row hold the bars."
  },
  {
   "key": "reqpsss4vi6",
@@ -7218,6 +8254,14 @@
  {
   "key": "rgm7lixv68l6",
   "text": "Microsoft Guy Online (Natural) - English (United States)"
+ },
+ {
+  "key": "rgubjbpx5mf",
+  "text": "Vertical means x has stopped changing for an instant while y has not. Which of the two derivatives has to be zero for that, and at which t on this ellipse does it happen?"
+ },
+ {
+  "key": "riizqi2wuuhi",
+  "text": "Four numbers in front of you and two slots in the answer. Decide which numbers belong in which slot before you add anything at all."
  },
  {
   "key": "rj3f55w9gr11",
@@ -7256,6 +8300,10 @@
   "text": "No. Say in words what each symbol stands for, then pick. A log is a question in words before it is an operation."
  },
  {
+  "key": "rq680g1ikr6f",
+  "text": "Forget the drawing and count laps. Both coordinates must have finished a whole number of cycles at the very same t, and the FIRST such t is what is asked for, so put 4: 6 in lowest terms before you count. Then ask whether shifting one wave sideways could ever change the answer."
+ },
+ {
   "key": "rqqohpejbdn3",
   "text": "Yes. That is not cleverness, it is having seen the shape before. Now you have."
  },
@@ -7268,8 +8316,16 @@
   "text": "Right, and you did it without drawing anything, which is the advantage of the method."
  },
  {
+  "key": "rteh2n102c4i",
+  "text": "Halving and squaring are two separate moves, and the order they happen in decides the answer."
+ },
+ {
   "key": "rtorlk8hywqk",
   "text": "Sooner than I expected. No complaints."
+ },
+ {
+  "key": "ru495e786l9m",
+  "text": "Put in t equals 0, then pi over 2, then pi, and watch the sign of y. It is never negative, so the point never drops below the horizontal axis."
  },
  {
   "key": "ruux7l1o06gp",
@@ -7360,6 +8416,10 @@
   "text": "No. Read the claim again and say what it is actually about. Half an olympiad problem is scenery."
  },
  {
+  "key": "slg79csmgmse",
+  "text": "A slide and a lift move where the wave sits. Height and repeat rate are somebody else's job."
+ },
+ {
   "key": "sm9c4hw7zsyz",
   "text": "Aside. Every speed limit, every dose on a label and every load rating in a lift is an inequality somebody solved and then printed as a single number."
  },
@@ -7414,6 +8474,10 @@
  {
   "key": "sw8sgputio1p",
   "text": "This is the one rule that deserves a reason instead of a mnemonic. It is a gear driving a gear."
+ },
+ {
+  "key": "swe044zgcgva",
+  "text": "a starting point, here (2,1,2)."
  },
  {
   "key": "swq66hfry8qj",
@@ -7472,6 +8536,10 @@
   "text": "The hardest thing on this slide is not the interval. It is the bracket at each end of it."
  },
  {
+  "key": "t8tjym16k769",
+  "text": "Try writing any of these three the ordinary way first. That it cannot be done is the whole reason for this slide."
+ },
+ {
   "key": "t96ejhl78fwf",
   "text": "It feels illegal until you count. n equals 1000 is the base case plus the step, 999 times. No case is ever reached by an infinite argument."
  },
@@ -7500,6 +8568,10 @@
   "text": "b squared is even. So b is also even."
  },
  {
+  "key": "tea911h740mr",
+  "text": "Look at the S-shaped spline in the animation card and cut it in two at t equals 0.5. Before you pick, ask what would have to be true of the point's speed along it for those two halves to come out the same length."
+ },
+ {
   "key": "tge2tenwm8zy",
   "text": "Done. Three bets, three E[X] values, three long-run fates, and every one of them was readable from a single line of arithmetic before the first trial ran."
  },
@@ -7510,6 +8582,10 @@
  {
   "key": "thcrhq1ennxx",
   "text": "No. Go back to what is written and read it again before deciding what it means."
+ },
+ {
+  "key": "tidboo98f568",
+  "text": "This is the one that hands you back an arrow instead of a number."
  },
  {
   "key": "tin3nbxsa6zx",
@@ -7564,6 +8640,10 @@
   "text": "the absolute value of n equals minus n in this case, same as the other one."
  },
  {
+  "key": "tsexoeu10toq",
+  "text": "Two functions are on the screen and only one of them returns a height. Decide which before you substitute."
+ },
+ {
   "key": "tt4xink1mfud",
   "text": "Sharp as well: one perfect square ending in 7 would settle it, and squaring the ten possible last digits proves it in a line."
  },
@@ -7582,6 +8662,10 @@
  {
   "key": "turjsj1tglli",
   "text": "This number is already hiding inside the slope test. Now it gets its name, and a meaning you can see."
+ },
+ {
+  "key": "tyndtv1uq28r",
+  "text": "Both endpoints were left out of the strict answer, and what the options disagree about is whether they were left out for the same reason."
  },
  {
   "key": "tytumby00mth",
@@ -7612,8 +8696,16 @@
   "text": "That is 4 plus 7 with the middle term dropped. At x equals 2 the minus 4x is worth minus 8."
  },
  {
+  "key": "u4402zaq3efd",
+  "text": "Economists find the price that maximises profit."
+ },
+ {
   "key": "u4h7ewpo4cbq",
   "text": "That is Euclid's very first proposition: two circles of radius AB, and either crossing point is the third corner."
+ },
+ {
+  "key": "u95wyg1tz8ni",
+  "text": "Ask what the bx term does on each side of zero. At positive x it adds height; at negative x it takes height away. Then ask which side the bottom of the curve moves towards."
  },
  {
   "key": "uah2ykgofhra",
@@ -7664,6 +8756,10 @@
   "text": "Every column gives the same total, n plus 1."
  },
  {
+  "key": "ujhewg1n054u",
+  "text": "Find the lowest point of the curve, then find the axis. Now ask whether the curve is anywhere else on that line, to the left or to the right of that point."
+ },
+ {
   "key": "uk2wgxvetvl3",
   "text": "Still here. Sitting with a question you cannot do yet is most of the work."
  },
@@ -7678,6 +8774,10 @@
  {
   "key": "ulev5pjpknfb",
   "text": "That is one hump counted negative. There are two of them in a full turn, they are opposite, and opposites cancel rather than survive."
+ },
+ {
+  "key": "um03s21kvfd3",
+  "text": "Nothing cancels while something is standing between the e and its ln. Deal with that first."
  },
  {
   "key": "umrdhfozwywp",
@@ -7696,8 +8796,20 @@
   "text": "n squared equals 2m plus 1 gives n squared is odd by definition."
  },
  {
+  "key": "up21511x1rtl",
+  "text": "Nothing about the pair changed. Only the stretch of t you are allowed to use did."
+ },
+ {
+  "key": "utl80l1fye5f",
+  "text": "Does order matter, and can a digit repeat? The pill has already answered one of those."
+ },
+ {
   "key": "utzo8p1ycynq",
   "text": "That is the definition of EVEN. An odd number is one more than an even one."
+ },
+ {
+  "key": "uufhfg15yq24",
+  "text": "Count them in pairs if it is easier: four 2s make 16, eight 2s make 256, and there are a couple left after that."
  },
  {
   "key": "uw9x3fafjv4j",
@@ -7800,6 +8912,10 @@
   "text": "Every proof in here, you build yourself."
  },
  {
+  "key": "viiyus1qbq4g",
+  "text": "Both of these fix a triangle completely. The question is not which theorem is true, it is which of the measurements it wants you could actually take."
+ },
+ {
   "key": "viyyfuubs8by",
   "text": "These are aimed at you specifically. I picked them off what you have been getting wrong."
  },
@@ -7876,6 +8992,14 @@
   "text": "R S A, the thing between you and everyone else on the internet, leans on a theorem from the 1600s about primes."
  },
  {
+  "key": "vyx6tzph06zd",
+  "text": "Find the size first, worry about where it sits after. A minus moves answers round, it never removes one."
+ },
+ {
+  "key": "vyxqtyk28lt4",
+  "text": "Assume there is a largest prime. Call the complete list p one, p two,,, p n. Now construct a new number from this list."
+ },
+ {
   "key": "w12v9gsg8df0",
   "text": "Quick aside. Bernoulli asked in 1696 for the fastest slope to slide down, as a public challenge to the best minds in Europe. The answer is not the straight line."
  },
@@ -7916,8 +9040,8 @@
   "text": "Four triangles, shuffled about, and the gaps do all the talking."
  },
  {
-  "key": "w8y1d486dz0c",
-  "text": "Curves that no equation in x and y could ever hold are yours to describe."
+  "key": "w8zgztfit16t",
+  "text": "Two functions are sitting in the chips above and only one of them is allowed anywhere near the endpoints. Pick that one, feed it 3, feed it 1, and then decide what to do with the pair it hands back."
  },
  {
   "key": "wbss00b1b8g4",
@@ -7952,10 +9076,6 @@
   "text": "Yes, and you did not take the bait."
  },
  {
-  "key": "wlgbbl1lrqf0",
-  "text": "A number can carry a direction, and multiplying can turn things."
- },
- {
   "key": "wmremx9fs89h",
   "text": "Both would mean one pair and only one. You built several pairs that all worked, and that is the test: an equation that settled both would have refused every pair but one."
  },
@@ -7966,6 +9086,10 @@
  {
   "key": "wnpu9pdbha13",
   "text": "Close. Check that every piece is being treated as the thing it actually is. The rules care about that and the symbols do not say."
+ },
+ {
+  "key": "woce1kafc780",
+  "text": "the absolute value of a and the absolute value of b are both 1 here, so the whole answer sits in the one factor left."
  },
  {
   "key": "wod5xwbahkzm",
@@ -7994,6 +9118,10 @@
  {
   "key": "wraibztgg4xb",
   "text": "No. Is that rate per year or per period. The two differ by exactly the size of this question."
+ },
+ {
+  "key": "wroklt1wsf32",
+  "text": "Same move, other target: at x equals minus 1 it is A's bracket that goes to zero. What is left standing is B times ( minus 1 minus 1), so the line reads minus 2B equals 1, minus sign and all."
  },
  {
   "key": "wtdi3hvlfe6h",
@@ -8088,8 +9216,16 @@
   "text": "7, the value that was just written in"
  },
  {
+  "key": "xiln7e1jedad",
+  "text": "Write down the two operations you performed on x squared plus 6x, in order, then run those same two on b over a."
+ },
+ {
   "key": "xkazpp11l23p",
   "text": "Got it. The same circle answers every question in this chapter, which is why it is worth the trouble."
+ },
+ {
+  "key": "xl034m147zxv",
+  "text": "The identity only pays out on exactly cos squared t plus sin squared t, with nothing else attached. So the real job is getting whatever multiplies the coordinates outside that bracket, and the squaring is what decides how big it comes out."
  },
  {
   "key": "xlx6ujynnbjb",
@@ -8102,6 +9238,10 @@
  {
   "key": "xpqkv6acczsc",
   "text": "That one. Solving an inequality is bookkeeping about sign, and your books balance."
+ },
+ {
+  "key": "xqeza51i20ng",
+  "text": "Attached to r or attached to the angle, that number does completely different work. Which is it on here?"
  },
  {
   "key": "xqsfqov3n74y",
@@ -8160,6 +9300,14 @@
   "text": "Continuity needs f of 1 to exist first, and here the formula gives 0 over 0 at x equals 1. Nothing is defined there, so the pen has to lift."
  },
  {
+  "key": "y2csndu6lvv3",
+  "text": "One equation, four letters, and three of them are an arrow you can point."
+ },
+ {
+  "key": "y324sw16s32v",
+  "text": "Work out what cancels and what does not. The slope across each box is cancelled by the midpoint; the bend is not. Then ask what halving the width does to a leftover that depends on width squared."
+ },
+ {
   "key": "y3xbw01hlebi",
   "text": "Case 1: n is greater than or equal to 0. Then the absolute value of n equals n is greater than or equal to 0 by definition and assumption."
  },
@@ -8216,8 +9364,16 @@
   "text": "Induction, contradiction, invariants. Where you stop computing and start arguing."
  },
  {
+  "key": "yfned11uhqil",
+  "text": "It gets narrower and never gets shorter. That is a difference of kind, not of patience."
+ },
+ {
   "key": "yg05vx19vi42",
   "text": "Sum zero, and that is the one thing two mirrored roots can never avoid."
+ },
+ {
+  "key": "ygjrj51qnu8f",
+  "text": "Both expressions show the same symptom, so the symptom is not what separates them. Something else does."
  },
  {
   "key": "ygzxoo1a1kcd",
@@ -8242,6 +9398,10 @@
  {
   "key": "yjel1z1e5ipd",
   "text": "Quick aside. The word function is about three hundred and fifty years old, and mathematicians spent decades arguing over whether a curve drawn freehand counted as one."
+ },
+ {
+  "key": "yl92yoxki31c",
+  "text": "Keep an eye on that flat paper. It does not stay flat."
  },
  {
   "key": "yla4kztvfsbf",
@@ -8324,6 +9484,14 @@
   "text": "Yes. What the function does AT the point and what it heads TOWARDS are different questions, and you answered the one asked."
  },
  {
+  "key": "z6s7sv1votfn",
+  "text": "Write down what one whole path is made of, in distances, before thinking about any shape. Then ask what has to be true of that total for every path, if they are all to arrive together."
+ },
+ {
+  "key": "z991t8167c6f",
+  "text": "Read i pi over 2 as a quarter turn starting from 1. Where on the circle does a quarter turn put you? Then check that cos and sin of pi over 2 give you that same point."
+ },
+ {
   "key": "za1l815p6xh7",
   "text": "n times n plus 3 is even, as this proof will now show."
  },
@@ -8364,8 +9532,20 @@
   "text": "Started as pure curiosity about primes. Ended up guarding the entire internet."
  },
  {
+  "key": "zjpgyy1b9mo7",
+  "text": "The arithmetic is one keystroke. Which level of the formula do those two numbers sit on?"
+ },
+ {
+  "key": "zkkhbe1467gt",
+  "text": "The question is about two clocks and the moment they next agree. Decide what the pair of numbers in front of you is really saying about their speeds."
+ },
+ {
   "key": "zkphc99y0937",
   "text": "The first two match because 30 degrees and 60 degrees are the two acute angles of one triangle, read from either end of it."
+ },
+ {
+  "key": "zkunwtebjkub",
+  "text": "Vertical means dx over dt equals 0 with dy over dt still alive. If both die at once the point has stopped and there is no tangent to speak of."
  },
  {
   "key": "zm00ig8fensg",
@@ -8390,6 +9570,14 @@
  {
   "key": "zr1jw91tdzme",
   "text": "No. Check whether your count makes a distinction the question never asked for, or refuses one it did."
+ },
+ {
+  "key": "zs7q8q18rvsy",
+  "text": "Forget the rest of the mortgage and follow only the 200. euro Put the two cases side by side and ask what that one lump is let off paying in each."
+ },
+ {
+  "key": "zsb5jo1tbvgj",
+  "text": "Rewrite. Factor, or conjugate if a root is in the way."
  },
  {
   "key": "zsuian1wsles",

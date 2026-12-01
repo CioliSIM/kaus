@@ -4,7 +4,7 @@ import { litText } from "./textSafe"
 import { runningAudioCtx } from "./audio"
 import { voiceOn, writeVoicePref, readVoiceName, writeVoiceName } from "./voicePref"
 import { speakable } from "./speakable"
-import { playRecorded, stopRecorded, unlockAudioFiles } from "./voiceFiles"
+import { playRecorded, stopRecorded, unlockAudioFiles, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
 import { sfxTap } from "./sfx"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -732,6 +732,51 @@ async function _drainQueue() {
   // lost and the browser speaks the line as it always did. A reader never
   // hears both and never hears neither.
   if (await playRecorded(spoken, { onStart: announce, isStale: () => gen !== _speechGen })) {
+    release()
+    if (gen !== _speechGen) return
+    onEnd?.()
+    setTimeout(_drainQueue, 120)
+    return
+  }
+
+  // ── ONE VOICE, OR NONE ────────────────────────────────────────────────
+  // There is no recording for this line. On a build that carries recordings
+  // that is NOT a reason to hand it to the browser's engine: a reader who
+  // has been listening to Pi would hear a stranger read one sentence and
+  // then Pi again, which is what Simone met on opening Systems of Equations
+  // and the single thing he said he could not stand about the voice.
+  // The line is not lost: every word of it is on the screen, where it was
+  // being read from. What it loses is the voice, and it keeps the TIME,
+  // because the pacing of this app is built on how long a line takes to say
+  // and the callbacks that advance beats and close bubbles hang off it. So
+  // the queue holds for as long as the line would have taken and then
+  // carries on, silently. estimateSpeechMs is the same clock the rest of
+  // the file uses.
+  // Two exits keep the engine: a build with no recordings in it at all, and
+  // a session whose recordings have been taken away by the network. In both
+  // of those nothing can mismatch, because there is nothing to mismatch
+  // with.
+  // AND ONE SAFETY UNDER ALL OF IT. The marker says this build carries
+  // recordings; it cannot say they were actually deployed. If six lines in a
+  // row have come back 404 and not one file has ever played, the marker is
+  // lying, the folder did not ship, and the choice is no longer between two
+  // voices but between one voice and none at all. Then the engine comes
+  // back. Six, because that is more lines than any single screen asks for,
+  // so the test cannot be tripped by a handful of genuinely uncovered ones.
+  const rec = recordedState()
+  const markerLies = !rec.proved && rec.absentCount >= 6
+  if (!markerLies && !recordedChannelDead() && await recordingsPresent()) {
+    announce()
+    // READING TIME, NOT SPEAKING TIME. estimateSpeechMs is a generous upper
+    // bound built to decide when an engine has stopped answering, 110ms a
+    // character plus two and a half seconds, which on a ninety character
+    // line is twelve seconds of nothing. A line nobody is reading aloud is
+    // taken in by the eye instead, at something closer to twenty-two
+    // characters a second, so the hold is 45ms a character between about
+    // one and six seconds: long enough that the next line does not tread on
+    // this one, short enough that the silence never feels like a hang.
+    const wait = Math.min(6000, Math.max(1100, spoken.length * 45))
+    await new Promise(r => setTimeout(r, wait))
     release()
     if (gen !== _speechGen) return
     onEnd?.()

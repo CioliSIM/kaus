@@ -85,7 +85,28 @@ const PATS = {
   // The key list is deliberately short. Any `word: "..."` rule would take
   // every slide title, hint and caption in the app with it, and a recording
   // nobody ever plays is a megabyte and a minute of synthesis for nothing.
-  speech:  { re: () => /^\s{2,}(?:text|say|says|pi|line|coachTip|quip)\s*:\s*"((?:[^"\\]|\\.){10,600})"[,\s}\])]*$/gm,
+  // THE END OF THE LINE WAS THE WRONG THING TO INSIST ON.
+  // This rule wanted the string to be the last thing on its line, which is
+  // how a beat is written and is NOT how a coach tip is written: those sit
+  // inside an options object with more properties after them on the same
+  // line. Simone opened Systems of Equations and the first coach message he
+  // met was read by the browser engine in a different voice, then the next
+  // one came back in Pi's: twenty-nine literals in that one chapter were
+  // missing, and every one of them was a coachTip or a hint that happened
+  // to have a comma after it.
+  // So the anchor is gone and `hint` is in the list. A hint is spoken out
+  // loud in two places, the companion's offered hand inside a chapter and
+  // PiSays over a practice question, which makes it one of the lines a
+  // reader is most likely to hear.
+  // AND A COLON WAS THE WRONG THING TO INSIST ON TOO.
+  // The same line can arrive as an object property, `coachTip: "..."`, or
+  // as a JSX attribute, `coachTip="..."`, and a chapter uses whichever fits
+  // the component it is handing the line to. Systems of Equations writes
+  // every one of its tips as an attribute, which is why relaxing the
+  // end-of-line anchor alone changed nothing there: the rule was still
+  // looking for a colon. Both forms now, with the optional brace that a JSX
+  // attribute written `prop={"..."}` puts in the way.
+  speech:  { re: () => /\b(?:text|say|says|pi|coachTip|quip|hint)\s*[:=]\s*\{?\s*"((?:[^"\\]|\\.){10,600})"/g,
              min: 10 },
   // coachSay("correct", "..."), the other way a module speaks: a mood and a
   // sentence, in that order, as arguments rather than as object keys. The

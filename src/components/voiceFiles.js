@@ -111,8 +111,56 @@ export function stopRecorded() {
 // For a probe, and for a reader who wants to know whether they are hearing
 // the recording or the browser.
 export function recordedState() {
-  return { channelDead, netFails, proved, absentCount: absent.size }
+  return { channelDead, netFails, proved, absentCount: absent.size, present }
 }
+
+// ── DOES THIS BUILD CARRY RECORDINGS AT ALL ──────────────────────────────
+//
+// Simone opened Systems of Equations: the first coach line he met was read
+// by the browser's engine in a stranger's voice, and the next one came back
+// in Pi's. Two voices in one chapter is worse than either voice on its own,
+// and it is the one thing about the whole channel he said he could not
+// stand. Covering more lines helps and will never be enough: a line built
+// around the reader's own numbers is a different sentence every time and
+// cannot be recorded at all.
+//
+// So the fallback stops being a voice and becomes silence, on one
+// condition: that this build HAS recordings. A page served without them, a
+// local checkout where nobody has run say.py, has to keep the engine or Pi
+// goes mute everywhere, and a mute coach is a worse bug than a mismatched
+// one.
+//
+// The question is answered once, by one request for a marker file that
+// ships beside the audio, and the answer is cached for the session. It is
+// not answered by "has a file played yet": the first line of a session can
+// be an uncovered one, which is exactly the case Simone hit, and by then it
+// is too late to ask.
+//
+// The marker is WRITTEN BY tools/say.py, at the end of a run that made
+// audio, and not kept in the repository by hand. That is the whole point of
+// it: a checkout where nobody has run say.py has no mp3s, and a marker
+// committed by hand would tell this code they were there and leave Pi mute
+// on every line. Made by the thing that makes the audio, shipped with it,
+// gone when it is.
+const PRESENT_URL = "/voice/present.txt"
+let present = null          // null = not asked yet, true/false = answered
+let presentProbe = null
+export function recordingsPresent() {
+  if (present !== null) return Promise.resolve(present)
+  if (!presentProbe) {
+    presentProbe = fetch(PRESENT_URL, { cache: "force-cache" })
+      .then(r => r.ok)
+      .catch(() => false)
+      .then(v => { present = v; return v })
+  }
+  return presentProbe
+}
+
+// A dead channel is weather, not a verdict on the build: if the network has
+// taken the recordings away mid-session the engine is the right fallback
+// again, because the alternative is a reader in silence for a reason that
+// has nothing to do with them.
+export function recordedChannelDead() { return channelDead }
 
 // ── WHY THE BYTES ARE FETCHED AND NOT STREAMED ───────────────────────────
 //

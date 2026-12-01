@@ -77,4 +77,21 @@ async def main():
     if failed:
         print("Run it again: it only retries the ones that are missing.")
 
+    # ── THE MARKER THAT SAYS PI HAS A VOICE IN THIS BUILD ─────────────────
+    # The app asks for this file once a session, and the answer decides what
+    # happens to a line that has no recording: with the marker it is left
+    # silent, without it the browser's own engine reads it. Two voices in one
+    # chapter is the thing Simone could not stand, and this is how the app
+    # tells the difference between "this line was not recorded" and "nothing
+    # here was recorded at all".
+    # It is written HERE, by the thing that makes the audio, and not kept in
+    # the repository by hand: a checkout where nobody has run this script has
+    # no audio, and must not claim otherwise, or Pi goes mute on it.
+    # It ships with the mp3s, so the two always travel together.
+    n_files = len([f for f in os.listdir(OUT) if f.endswith(".mp3")])
+    if n_files:
+        with open(os.path.join(OUT, "present.txt"), "w", encoding="utf8") as f:
+            f.write(f"{n_files} recordings\n")
+        print(f"wrote public/voice/present.txt ({n_files} recordings)")
+
 asyncio.run(main())
