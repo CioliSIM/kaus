@@ -290,7 +290,28 @@ function Shape({ data, sel, onSel, size = 430 }) {
   const R = size / 2 - 66, cx = size / 2, cy = size / 2
   const got = data.chapters.slice().sort((a, b) => a.n - b.n)
   const blanks = Object.keys(CHAPTERS).map(Number).filter(n => !got.some(c => c.n === n))
-  const lo = 850, hi = Math.max(1500, data.overall + 320)
+  // ── THE BAND THE FIGURE IS DRAWN IN ────────────────────────────────────
+  // It used to run from 850 to at least 1500, which is the whole width of
+  // the rating ladder, and that is why the figure did not work. Everybody
+  // starts at 1000 and a real record sits in a band a hundred points wide,
+  // so on the sample record, where the arms run 955 to 1041, every vertex
+  // landed between sixteen and twenty-nine per cent of the radius: a small
+  // blob in the middle of a ring of labels, with the headline above it
+  // announcing that eighty-six points separate the longest arm from the
+  // shortest and the picture showing thirteen pixels of difference.
+  //
+  // So the band comes off the record, the way the two other figures in this
+  // file already do it, and the floor of 240 points is what keeps it honest:
+  // a reader whose arms are all within four points of each other gets a
+  // near-circle rather than a dramatic lopsided star, because the span
+  // cannot close up around them. The dotted tier rings land inside the band
+  // instead of on top of the blob, so the next tier is finally something to
+  // aim at rather than a line through the figure.
+  const vals = got.map(c => c.rating)
+  const vmid = vals.length ? (Math.min(...vals) + Math.max(...vals)) / 2 : 1000
+  const spread = vals.length ? Math.max(...vals) - Math.min(...vals) : 0
+  const span = Math.max(240, spread * 2)
+  const lo = vmid - span / 2, hi = vmid + span / 2
   const rad = v => 14 + (R - 14) * Math.min(1, Math.max(0, (v - lo) / (hi - lo)))
   const pt = (i, r, total) => {
     const a = (i / total) * Math.PI * 2 - Math.PI / 2
@@ -828,7 +849,15 @@ function Tile({ n, c, on, onPick, narrow }) {
         // is still plainly secondary to the chapter name above it, which is
         // bigger, darker and heavier. Nothing else on the page was below
         // the line.
-        <span style={{ marginTop: "auto", minWidth: 0, fontSize: ".92rem",
+        // AND ON A PHONE IT SITS UNDER THE NAME, NOT AT THE FOOT. The grid
+        // gives every tile in a row the height of the tallest, so a
+        // bottom-anchored line leaves a hole in the middle of every tile
+        // whose name and lure are shorter than that: measured at 390, sixty
+        // pixels of nothing between "Quadratic Equations" and "the arc of
+        // anything thrown". On a wide screen the foot alignment across six
+        // columns is worth more than the hole, which is small there. On two
+        // columns it is not.
+        <span style={{ marginTop: narrow ? ".3rem" : "auto", minWidth: 0, fontSize: ".92rem",
           color: PAL.ink2, lineHeight: 1.3,
           display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3,
           overflow: "hidden", overflowWrap: "anywhere" }}>
@@ -898,8 +927,15 @@ function ChapterGrid({ d, sel, onSel, onOpen, narrow }) {
       {rated === 0 && narrow && (
         <div style={{ fontSize: ".98rem", color: PAL.ink2, lineHeight: 1.5,
           marginTop: "-.15rem" }}>
-          Hatched means not measured yet. Answer a few questions in a chapter and its
-          tile fills in with your rating.
+          {/* IT SAID HATCHED AND NOTHING IS HATCHED ANY MORE. The diagonal
+              fill under an untouched chapter was taken out rounds ago,
+              because hatching is how an interface draws a thing that is
+              switched off, and an unopened chapter is waiting rather than
+              disabled. The sentence explaining the hatching stayed, so the
+              one line on this screen that tells a first visitor how to read
+              it was describing a drawing that is not there. */}
+          A dashed tile has not been measured yet. Answer a few questions in a
+          chapter and its tile fills in with your rating.
         </div>
       )}
       <div style={{ display: "grid",
@@ -909,7 +945,14 @@ function ChapterGrid({ d, sel, onSel, onOpen, narrow }) {
         // it, eleven of the twenty-two clipped on a phone. The floor stays so
         // a cramped window cannot crush the grid, and `auto` lets the two
         // longest names take the pixels they need instead of losing a line.
-        gridAutoRows: narrow ? "minmax(min(150px, 100%),auto)" : "minmax(min(118px, 100%),1fr)",
+        // AND THE FLOOR CAME DOWN WITH THE LINE. 150 was the height a tile
+        // needed when its lure hung at the foot under a two-line name; now
+        // that the lure sits directly under the name on a phone, the
+        // tallest tile in the catalogue measures about 140 and most of them
+        // nearer 115, so a 150 floor was printing a band of empty paper
+        // under every short one. `auto` still lets any row grow to whatever
+        // its two tiles need.
+        gridAutoRows: narrow ? "minmax(min(116px, 100%),auto)" : "minmax(min(118px, 100%),1fr)",
         gap: ".5rem" }}>
         {ns.map(n => {
           const c = d.chapters.find(x => x.n === n)
@@ -1033,10 +1076,17 @@ function AreaMark({ k, c, size = 22 }) {
 }
 
 const AREAS = [
-  { k: "map",     name: "The map",     line: "all 22 chapters", hue: PAL.warm },
-  { k: "shape",   name: "Your mind",   line: "the figure you draw", hue: PAL.sage },
-  { k: "skills",  name: "The evidence", line: "every skill, ranked", hue: PAL.sand },
-  { k: "beliefs", name: "What you believe", line: "sentences you act on", hue: PAL.clay },
+  // `short` is the phone label. Four cells across a 390px screen leave 87px
+  // each, and "What you believe" needs a hundred and twenty of them: it
+  // wrapped to two lines, and because the four cells are grid siblings all
+  // four grew to match it, which cost eighteen pixels of the one thing on
+  // this screen that is short of room, the list under them. One word each
+  // fits at 320 with the mark above it carrying the colour, and the full
+  // name is the first thing the view itself says.
+  { k: "map",     name: "The map",     short: "Map",      line: "all 22 chapters", hue: PAL.warm },
+  { k: "shape",   name: "Your mind",   short: "Mind",     line: "the figure you draw", hue: PAL.sage },
+  { k: "skills",  name: "The evidence", short: "Evidence", line: "every skill, ranked", hue: PAL.sand },
+  { k: "beliefs", name: "What you believe", short: "Beliefs", line: "sentences you act on", hue: PAL.clay },
 ]
 
 function AreaRail({ v, set, counts, narrow }) {
@@ -1104,7 +1154,7 @@ function AreaRail({ v, set, counts, narrow }) {
                 color: textSafe(a.hue), fontWeight: 800, letterSpacing: "-0.015em",
                 textAlign: narrow ? "center" : "left",
                 whiteSpace: "normal", overflowWrap: "break-word",
-                overflow: "hidden" }}>{a.name}</span>
+                overflow: "hidden" }}>{narrow ? (a.short || a.name) : a.name}</span>
               {/* THE COUNT MOVED UNDER THE NAME, BESIDE THE LINE. It used
                   to sit beside the name as a third column, and once the
                   name grew to 1.22rem and the badge to a readable size the
@@ -1455,6 +1505,13 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
   // exactly as this screen did before.
   const [rowAway, setRowAway] = useState(true)
   const rowRef = useRef(null)
+  // ── AND SOMETHING TO SCROLL TO ──────────────────────────────────────────
+  // On a phone the beliefs view is one column: thirty-eight sentences, and
+  // then the panel that refutes the chosen one. Tapping a sentence set the
+  // selection and moved nothing, so the answer to the tap was six thousand
+  // pixels further down and the reader's honest conclusion was that nothing
+  // had happened. The press takes them to it now.
+  const panelRef = useRef(null)
   useEffect(() => {
     const el = rowRef.current
     if (!el || typeof IntersectionObserver !== "function") { setRowAway(true); return }
@@ -1541,7 +1598,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
               {!narrow && <> Somebody else{"\u2019"}s training, so there is something here to look at.</>}</span>
             <button type="button" onClick={() => { clearSample(); window.location.reload() }}
               style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, letterSpacing: ".04em",
-                       textTransform: "uppercase", cursor: "pointer", minHeight: 34,
+                       textTransform: "uppercase", cursor: "pointer", minHeight: 44,
                        padding: ".3rem .7rem", borderRadius: 8, color: PAL.ink,
                        border: `1.5px solid ${PAL.line}`, background: "transparent" }}>
               {/* At 320 the strip is two rows if the label is two words, and
@@ -1563,7 +1620,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
               }}
               style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, letterSpacing: ".04em",
                        textTransform: "uppercase", cursor: loadingSample ? "progress" : "pointer",
-                       minHeight: 34, padding: ".3rem .7rem", borderRadius: 8,
+                       minHeight: 44, padding: ".3rem .7rem", borderRadius: 8,
                        color: PAL.ink, border: `1.5px solid ${PAL.sand}`,
                        background: `${PAL.sand}1f` }}>
               {loadingSample ? "Loading\u2026" : narrow ? "Show a sample" : "Fill it with a sample"}
@@ -1909,7 +1966,20 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                   {d.beliefs.map((b, i) => {
                     const on = (belief ?? 0) === i
                     return (
-                      <motion.button key={b.id} type="button" onClick={() => setBelief(i)}
+                      <motion.button key={b.id} type="button"
+                        onClick={() => {
+                          setBelief(i)
+                          if (!narrow) return
+                          // After the state lands, so the panel is the chosen
+                          // one before it is scrolled to. The row going off
+                          // screen is what makes the panel quote the sentence
+                          // back, which is the whole reason that quote exists.
+                          setTimeout(() => {
+                            try {
+                              panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                            } catch {}
+                          }, 60)
+                        }}
                         ref={on ? rowRef : undefined}
                         whileHover={{ y: -2, boxShadow: `0 12px 26px ${PAL.clay}26` }}
                         whileTap={{ y: 0, scale: .99 }}
@@ -1976,8 +2046,9 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                   const b = d.beliefs[belief ?? 0] || d.beliefs[0]
                   const sk = d.all.find(x => x.id === b.m.skill)
                   return (
+                    <div ref={panelRef} style={{ alignSelf: "start", scrollMarginTop: ".5rem" }}>
                     <Card hue={PAL.clay} pad="1.1rem" style={{ display: "flex",
-                      flexDirection: "column", gap: ".7rem", alignSelf: "start" }}>
+                      flexDirection: "column", gap: ".7rem" }}>
                       {/* THE PANEL SAYS WHICH ONE IT IS, BUT ONLY WHERE THE
                           LIST CANNOT. It opened straight into "what breaks
                           it", so a reader on a phone, who has scrolled the
@@ -2094,6 +2165,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         </Btn>
                       )}
                     </Card>
+                    </div>
                   )
                 })()}
               </div>

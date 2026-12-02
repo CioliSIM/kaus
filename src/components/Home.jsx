@@ -4,6 +4,7 @@ import { getProgress, getPctForModule, getModuleStats, onboardingInviteDue, dism
 import { getRecommendation } from "./recommend"
 import { getRankProgress, getOverallRating, rankForPoints, getAllSkills, RANKS, dueSkills } from "./useSkillRating"
 import KausMark from "./KausMark"
+import Glyph from "./glyphs"
 // React.lazy with one retry and a last-resort reload. See lazyRetry.js.
 import lazyRetry from "./lazyRetry"
 // THE SEASON IS NO LONGER ON THIS PAGE. seasonRead.js and Season.jsx are
@@ -183,13 +184,19 @@ const HOOKS = {
 // The six families the chapter grid is cut into. A description used to
 // hang off each one; see the note where the heading is rendered for why
 // there is nothing here now but a name and a glyph.
+// `id` keys the drawn mark in glyphs.jsx. The emoji that used to sit here
+// are gone from all three places that showed them: the discipline heading
+// over each row of chapters, the Cross-Training terrain table, and the
+// legend above it. They were the same six system emoji the onboarding used
+// until the round that drew them properly, and leaving them on the home
+// page meant a stranger met the borrowed version first.
 const CATS = [
-  { name:"Algebra",     icon:"🔢" },
-  { name:"Analysis",    icon:"📊" },
-  { name:"Geometry",    icon:"📐" },
-  { name:"Discrete",    icon:"➗" },
-  { name:"Applied",     icon:"🌍" },
-  { name:"Foundations", icon:"🧭" },
+  { id:"algebra",     name:"Algebra" },
+  { id:"analysis",    name:"Analysis" },
+  { id:"geometry",    name:"Geometry" },
+  { id:"discrete",    name:"Discrete" },
+  { id:"applied",     name:"Applied" },
+  { id:"foundations", name:"Foundations" },
 ]
 
 // The twenty-two line drawings moved to moduleMotif.jsx, so the chapter's
@@ -1280,7 +1287,12 @@ function WhatThisIs({ onChapters, onQuestions, ink, ink2, bdr, card, warm, sage,
           choice. These two are the real fork a visitor is at. Either they
           know what they want to open, or they do not and would rather be
           pointed. */}
-      <div style={{ display:"flex", flexWrap:"wrap", gap:"0.6rem", marginTop:"0.95rem" }}>
+      {/* THE LABEL DID NOT FIT. Two buttons at a 10rem basis share a 324px
+          card on a 390px phone, which is 158px each, and "PICK A CHAPTER →"
+          needs 161 of them: the arrow wrapped onto a line of its own under
+          the words. On a phone they stack and take the whole width each,
+          which is also the easier thing to hit. See .hs-doors. */}
+      <div className="hs-doors" style={{ display:"flex", flexWrap:"wrap", gap:"0.6rem", marginTop:"0.95rem" }}>
         <button onClick={onChapters}
           onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(0)}
           style={{ flex:"1 1 10rem", minHeight:48, cursor:"pointer",
@@ -1340,7 +1352,8 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen }) {
   )
 }
 
-function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, darkMode, height = 300 }) {
+function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, darkMode, height = 300,
+                      className }) {
   const [narrow, setNarrow] = useState(() => {
     try { return window.matchMedia("(max-width: 700px)").matches } catch { return false }
   })
@@ -1352,15 +1365,29 @@ function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, d
     mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f)
     return () => { mq.removeEventListener ? mq.removeEventListener("change", f) : mq.removeListener(f) }
   }, [])
-  if (!narrow || open) return children
+  // THE CLASS HAS TO SURVIVE BOTH SHAPES. The home column orders its
+  // sections on a phone, and a section that is a fold has to carry the same
+  // class whether it is currently folded or opened out, or it jumps in the
+  // order the moment somebody presses "read the rest".
+  if (!narrow || open) {
+    return className ? <div className={className}>{children}</div> : children
+  }
   return (
-    <div>
+    <div className={className}>
       <div style={{ position:"relative", maxHeight:height, overflow:"hidden" }}>
         {children}
         {/* The fade is the paper, not a grey: a grey band over cream reads
-            as a bug on the one screen this exists for. */}
+            as a bug on the one screen this exists for.
+            THREE STOPS, NOT TWO. A straight ramp is still a third
+            transparent twenty pixels from the bottom, so whatever the cut
+             happened to land on showed through it: on the home page it was
+            the top edge of the card below the opening paragraphs, a faint
+            rounded sliver hanging over the "read the rest" line that read
+            as a rendering fault rather than as a page continuing. Reaching
+            full paper at 82% of a taller fade leaves the last stretch
+            genuinely opaque, and nothing peeks. */}
         <div aria-hidden="true" style={{ position:"absolute", left:0, right:0, bottom:0, height:120,
-          background:`linear-gradient(to bottom, ${darkMode ? "rgba(26,23,20,0)" : "rgba(250,247,240,0)"}, ${darkMode ? "#1a1714" : "#faf7f0"})` }}/>
+          background:`linear-gradient(to bottom, ${darkMode ? "rgba(26,23,20,0)" : "rgba(250,247,240,0)"} 0%, ${darkMode ? "rgba(26,23,20,0.75)" : "rgba(250,247,240,0.75)"} 48%, ${darkMode ? "#1a1714" : "#faf7f0"} 80%)` }}/>
       </div>
       <button onClick={() => setOpen(true)}
         style={{ display:"block", width:"100%", marginTop:"-0.4rem", marginBottom:"2.2rem",
@@ -3450,6 +3477,9 @@ Got it. That is the part I cannot get any other way.
               style={{ width:"100%", boxSizing:"border-box", fontFamily:"inherit", fontSize:"1.02rem",
                        color:ink, background:card, border:`1.5px solid ${contactFocused ? warm : bdr}`, borderRadius:12,
                        padding:"0.7rem 1rem", marginBottom:"0.7rem", outline:"none",
+                       // 39px measured on a phone, and a text field is a tap
+                       // target like any other.
+                       minHeight:44,
                        boxShadow: contactFocused ? `0 0 0 3px ${warm}1c` : "none", transition:"border-color 0.15s, box-shadow 0.15s" }}/>
             <textarea value={text} onChange={e => setText(e.target.value)}
               onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -3479,6 +3509,7 @@ Got it. That is the part I cannot get any other way.
                 whileTap={text.trim() ? { scale:0.97 } : {}}
                 aria-disabled={!text.trim() || status === "sending" || undefined}
                 style={{ background: text.trim() ? warm : bdr, border:"none", borderRadius:12,
+                         minHeight:44,
                          padding:"0.85rem 1.9rem", color: text.trim() ? "#fff" : ink2, fontSize:"0.98rem",
                          fontWeight:700, cursor: text.trim() ? "pointer" : "not-allowed",
                          boxShadow: text.trim() ? `0 8px 22px ${warm}38` : "none" }}>
@@ -4695,7 +4726,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
       {/* ── NARROW: THE DOCKED STRIP, WHICH IS STILL RIGHT DOWN THERE ──── */}
       <AnimatePresence>
         {past && !rail.show && (
-          <motion.nav key="strip" aria-label="The four parts"
+          <motion.nav key="strip" aria-label="The four parts" className="kaus-parts-strip"
             initial={{ opacity:0, y:-10 }} animate={{ opacity:1, y:0 }}
             exit={{ opacity:0, y:-10 }} transition={{ duration:0.2 }}
             style={{ position:"fixed", top:0, left:0, right:0, zIndex:60,
@@ -4705,6 +4736,22 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
                      backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
                      borderBottom:`1px solid ${bdr}` }}>
             {parts.map(({ id, name, short, col, colT }) => {
+              // ── ALL FOUR ON THE SCREEN, RATHER THAN THREE AND A
+              // SLICE ─────────────────────────────────────────────
+              // This strip is the phone's version of the rail and it
+              // scrolls sideways, which is fine in principle and read
+              // as broken in practice: the fourth pill was cut
+              // mid-word at the right edge with nothing to say it
+              // could be scrolled, so the strip looked like a layout
+              // that had failed.
+              // Measured at 390: four pills at a 1rem label with
+              // 0.95rem of side padding and a colour bar each come to
+              // 388px against 343 of room. The bar is what goes. It
+              // repeats what the pill's own border already says, and
+              // without it, at a 0.95rem label and 0.8rem padding,
+              // the four come to about 304 and fit at 360 as well.
+              // The scroll stays, because a longer name in another
+              // language would need it.
               const on = active === id
               return (
                 <button key={id} type="button" onClick={() => go(id)}
@@ -4748,14 +4795,12 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
                   }}
                   style={{ flex:"0 0 auto", minHeight:44, cursor:"pointer",
                            display:"flex", alignItems:"center", gap:"0.45rem",
-                           padding:"0.4rem 0.95rem", borderRadius:999,
+                           padding:"0.4rem 0.8rem", borderRadius:999,
                            border: on ? `2px solid ${col}` : `1.5px solid ${bdr}`,
                            background: on ? `${col}24` : "transparent",
-                           fontFamily:"'Fraunces',serif", fontSize:"1rem",
+                           fontFamily:"'Fraunces',serif", fontSize:"0.95rem",
                            fontWeight: on ? 800 : 700, letterSpacing:"-0.012em",
                            color:colT }}>
-                  <span aria-hidden="true"
-                    style={{ width:4, height:16, borderRadius:3, background:col }}/>
                   {short}
                 </button>
               )
@@ -5272,7 +5317,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // be ignored.
   if (caseSession) {
     return (
-      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(0.7rem,3vw,2rem) 6rem" }}>
+      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(16px,3vw,2rem) 6rem" }}>
         <BackPill onClick={() => setCaseSession(null)}
           style={{ marginBottom:"1.8rem" }} hue={warm} dark={darkMode}>
           Back to training ground
@@ -5287,7 +5332,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
 
   if (ctSession) {
     return (
-      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(0.7rem,3vw,2rem) 6rem" }}>
+      <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(16px,3vw,2rem) 6rem" }}>
         {/* NOT "back to the training ground". That is the name of part 02,
             the twenty-two chapters, and leaving a mixed run does not go
             there: it goes back out to the page this section lives on.
@@ -5313,7 +5358,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   }
 
   return (
-    <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(0.7rem,3vw,2rem) 6rem" }}>
+    <div className="kaus-home-col" style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(16px,3vw,2rem) 6rem" }}>
 
       {/* Top bar: the streak, and nothing else. */}
       <div style={{ display:"flex", justifyContent:"flex-end", alignItems:"center", marginBottom:"2rem" }}>
@@ -5483,6 +5528,29 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage}
                 darkMode={darkMode}/>
             )}
+            {/* ── THE CASE, BEHIND ONE PRESS, ON A PHONE ────────────────
+                A first-time visitor does not see this page at all now: the
+                four intro cards are the front door, and they say what this
+                is in about forty words with a picture each. So everybody
+                reading this column has been here before, and what they came
+                back for is at the bottom of it.
+                The argument is two and a half screens in a 268px column. It
+                is the best writing on the site and it stays whole, one press
+                away, with its own two folds inside it for the reader who
+                wants all of it. What the top of the phone screen carries
+                instead is the name, the claim, and the way in.
+                A desktop column is 665px wide and reads it in three, which
+                is what it was written for: this wrapper does not exist
+                there. */}
+            {/* 300 and not 200. The fade covers the last 120px of whatever
+                the fold shows, so at 200 three quarters of the visible text
+                sat under it and the best sentence on the page, that
+                mathematicians are no different, was greyed out at the cut.
+                300 leaves the whole opening paragraph in full ink and spends
+                the fade on what comes after it, which is what a fade is
+                for. */}
+            <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+              more="The case for all this" height={300}>
             <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
               transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
               style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, marginBottom:"0.9rem" }}>
@@ -5666,6 +5734,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               more="Where the name comes from" height={420}>
               <KausEtymology ink={ink} ink2={ink2} card={card} warm={warm} sand={sand}
                 sage={sage} darkMode={darkMode}/>
+            </FoldOnPhone>
             </FoldOnPhone>
 
             {/* THE WORKED EXAMPLE THAT USED TO STAND HERE IS GONE.
@@ -5876,7 +5945,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           moment this scrolls past, a slim rail down the left edge of the
           window: the only door to Cross-Training that is not nine thousand
           pixels down. */}
-      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
         more="All four of them" height={260}>
         <PartRail parts={PARTS} ink={ink} bdr={bdr} card={card}
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
@@ -5904,7 +5973,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           chapter card is now about two screens further down than it was.
           The button on the record card in the hero jumps straight to the
           grid for anybody who does not want the tour. */}
-      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things">
+      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things">
         <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
       </FoldOnPhone>
 
@@ -6019,7 +6088,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           appears with the first chapter they open. */}
       <div style={{ display:"grid", gap:"0.75rem", marginBottom:"3rem", maxWidth:900,
                     gridTemplateColumns:"repeat(auto-fit, minmax(min(250px, 100%), 1fr))" }}>
-        {CATS.map(({ name:cat, icon:catIcon }) => {
+        {CATS.map(({ id:catId, name:cat }) => {
           const mods = MODULES.filter(m => m.cat === cat)
           const col  = mods[0]?.color || warm
           const colT = textSafe(col, darkMode)
@@ -6035,7 +6104,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                      background:`linear-gradient(155deg, ${col}${darkMode ? "1c" : "14"}, ${card} 78%)` }}>
               <div style={{ display:"flex", alignItems:"center", gap:"0.5rem",
                             marginBottom:"0.6rem" }}>
-                <span aria-hidden="true" style={{ fontSize:"1.1rem", lineHeight:1 }}>{catIcon}</span>
+                <span aria-hidden="true" style={{ lineHeight:0, display:"grid",
+                              placeItems:"center", flexShrink:0 }}>
+                  <Glyph id={catId} col={colT} size={19}/>
+                </span>
                 <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.16rem", fontWeight:700,
                                color:colT, letterSpacing:"-0.01em" }}>{cat}</span>
                 <span style={{ marginLeft:"auto", display:"inline-flex", alignItems:"center",
@@ -6157,7 +6229,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           are not prose. The paragraph keeps its own 660 so the reading
           measure is unchanged; only the pair of cards uses the extra
           room. */}
-      <div style={{ maxWidth:1040, marginBottom:"2.6rem" }}>
+      <div className="hs-explain" style={{ maxWidth:1040, marginBottom:"2.6rem" }}>
         {/* FOLDED ON A PHONE, LIKE EVERY OTHER EXPLANATION ON THIS PAGE.
             Measured at 390: the eyebrow, the heading, the claim and the two
             halves come to 945px, a screen and an eighth of prose about what
@@ -6179,9 +6251,13 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                       fontWeight:800 }}>
           Inside a chapter
         </div>
+        {/* ONE WORD ON A LINE OF ITS OWN. On a phone this broke after
+            "open", leaving "one" alone on a 38px last line under 329 of
+            heading. textWrap balance evens the lines out instead, which is
+            what every other display heading on this page already does. */}
         <h2 style={{ margin:"0 0 1.4rem", fontFamily:"'Fraunces',serif",
                      fontSize:"clamp(1.9rem, 5.6vw, 2.35rem)", fontWeight:700, color:ink,
-                     letterSpacing:"-0.018em", lineHeight:1.12 }}>
+                     letterSpacing:"-0.018em", lineHeight:1.12, textWrap:"balance" }}>
           What happens when you open one
         </h2>
 
@@ -6356,7 +6432,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           the claim about each discipline, and that has moved onto the
           banner it used to point at, where the reader is actually choosing
           a chapter rather than choosing which heading to scroll to. */}
-      {CATS.map(({ name:cat, icon:catIcon }) => {
+      {CATS.map(({ id:catId, name:cat }) => {
         const mods = MODULES.filter(m => m.cat === cat)
         const catColor = mods[0]?.color || "#c8602a"
         const catT = textSafe(catColor, darkMode)
@@ -6377,10 +6453,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                           borderBottomWidth:1, borderBottomStyle:"solid",
                           borderBottomColor:`${catColor}3d`,
                           display:"flex", alignItems:"center", gap:"0.8rem" }}>
-              <span style={{ width:34, height:34, borderRadius:"50%", background:catColor,
-                            display:"grid", placeItems:"center", fontSize:"1.05rem",
+              {/* The disc is filled with the discipline's colour, so the
+                  mark on it is drawn in the paper rather than in the hue:
+                  a 2px line of the same colour on the same colour is not a
+                  mark, it is a disc. */}
+              <span aria-hidden="true"
+                    style={{ width:34, height:34, borderRadius:"50%", background:catColor,
+                            display:"grid", placeItems:"center",
                             flexShrink:0, boxShadow:`0 3px 10px ${catColor}45` }}>
-                {catIcon}
+                <Glyph id={catId} col="#fffdf8" size={20}/>
               </span>
               <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.52rem", fontWeight:400,
                              color:ink, lineHeight:1.12, letterSpacing:"-0.015em" }}>{cat}</span>
@@ -6586,7 +6667,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               the minimum was never what was binding. */}
           <div style={{ display:"grid", gap:"0.7rem", marginBottom:"1.6rem",
                         gridTemplateColumns:"repeat(auto-fit,minmax(min(140px, 100%),1fr))" }}>
-            {CATS.map(({ name:cat, icon:catIcon }) => {
+            {CATS.map(({ id:catId, name:cat }) => {
               const active = ctCats.includes(cat)
               const catColor = MODULES.find(m => m.cat === cat)?.color || sage
               const catCount = MODULES.filter(m => m.cat === cat).length
@@ -6635,8 +6716,8 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                                  background: active ? `${catColor}2e` : `${catColor}14`,
                                  border:`1.5px solid ${active ? catColor : catColor+"3d"}`,
                                  boxShadow: active ? `0 4px 12px ${catColor}45` : "none",
-                                 display:"grid", placeItems:"center", fontSize:"1.4rem" }}>
-                    <span aria-hidden="true">{catIcon}</span>
+                                 display:"grid", placeItems:"center" }}>
+                    <Glyph id={catId} col={active ? catColor : textSafe(catColor, darkMode)} size={26}/>
                     {active && (
                       <span aria-hidden="true" style={{ position:"absolute", right:-5, top:-5,
                         width:19, height:19, borderRadius:"50%", background:catColor,
@@ -6906,10 +6987,18 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       {/* Why this exists, then an honest ask for feedback, deliberately the
           last two things on the page and in that order: explain the why
           first, then invite the reader to help shape what comes next. */}
-      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" height={240}>
+      {/* ── THE CLOSING RUN, AND ON A PHONE IT CLOSES ────────────────────
+          Everything from here down is the writing, the asking and the
+          housekeeping: what the word means, why it was built, what anybody
+          has said about it, the box that asks, the voice and the record.
+          On a phone these carry hs-tail and sort after the chapters and the
+          three explanations, so a reader who came back to do some work
+          meets the work first. On a desktop the class does nothing and the
+          page reads in the order it is written. */}
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" height={240}>
         <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
-      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it">
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it">
         <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
 
@@ -6917,9 +7006,9 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           nothing at all while there is nothing real to draw, which is the
           state it ships in: see voices.js. It sits directly above the box
           that produces its own contents, so the two read as one thing. */}
-      <VoicesPanel ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} darkMode={darkMode}/>
+      <div className="hs-tail"><VoicesPanel ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} darkMode={darkMode}/></div>
 
-      <FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
+      <div className="hs-tail"><FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/></div>
 
       {/* THE RECORD GOES LAST, AND IT IS HOUSEKEEPING, NOT ARGUMENT.
           It used to sit in the middle of the closing run, between the letter
@@ -6934,12 +7023,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           A reader who is moving to another machine comes looking for exactly
           this, and the end of the page is where anybody looks for the
           practical notes. */}
-      <VoiceSection ink={ink} ink2={ink2} bdr={bdr} card={card} sand={sand} darkMode={darkMode}/>
+      <div className="hs-tail"><VoiceSection ink={ink} ink2={ink2} bdr={bdr} card={card} sand={sand} darkMode={darkMode}/></div>
 
-      <RecordSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
-        sand={sand} sage={sage} darkMode={darkMode}/>
+      <div className="hs-tail"><RecordSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+        sand={sand} sage={sage} darkMode={darkMode}/></div>
 
-      <PageFooter ink2={ink2} bdr={bdr} warm={warm} darkMode={darkMode}/>
+      <div className="hs-tail"><PageFooter ink2={ink2} bdr={bdr} warm={warm} darkMode={darkMode}/></div>
     </div>
   )
 }

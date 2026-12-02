@@ -33,6 +33,12 @@ import { hasRecord } from "./components/record"
 // essay and lands straight on home, and the effect below pays most of that
 // back by fetching the chunk quietly while the essay is being read.
 const Home = lazyRetry(() => import("./components/Home"))
+// ── THE FRONT DOOR FOR A FIRST VISIT ─────────────────────────────────────
+// Four cards, one idea each, ending in the three questions. It is eager
+// rather than lazy on purpose: it IS the first screen for a visitor who has
+// never been here, so a loading state in front of it would be the first
+// thing they saw. It is small, and it replaces a page that is not.
+import Intro, { introSeen, markIntroSeen } from "./components/Intro"
 const TheClaim = lazyRetry(() => import("./components/TheClaim"))
 const Module = lazyRetry(() => import("./components/Module"))
 const Onboarding = lazyRetry(() => import("./components/Onboarding"))
@@ -125,6 +131,13 @@ const FIX_FROM = { claim: "claim", repair: "repair", skills: "skills" }
 const BACK_LABEL = { repair: "The file", claim: "Back", skills: "Your skills" }
 
 export default function App() {
+  // ── IS THIS SOMEBODY'S FIRST TIME HERE ───────────────────────────────
+  // Three questions in one: have they seen the intro, is there a record of
+  // any work, and is a sample loaded. Any of the last two means they are not
+  // a stranger and the front door is the home page, as it always was.
+  const [showIntro, setShowIntro] = useState(() => {
+    try { return !introSeen() && !hasRecord() && !isSample() } catch { return false }
+  })
   const [screen, setScreen] = useState("loading")
   const [currentModule, setCurrentModule] = useState(null)
   // Set only when the misconceptions page sends the reader to the one slide
@@ -660,7 +673,24 @@ export default function App() {
             </MotionConfig>
           </motion.div>
         )}
-        {screen === "home" && (
+        {/* ── A FIRST VISIT MEETS THE INTRO, NOT THE ESSAY ──────────────
+            It stands in front of the home page for somebody with no record
+            here and nothing seen, and it is the only gate in the app: every
+            other screen opens on a press. Skip is on every card and the
+            last card offers the chapters directly, so nobody is held.
+            The condition is deliberately narrow. One answered question, one
+            rated skill or a loaded sample and this never appears again. */}
+        {screen === "home" && showIntro && (
+          <motion.div key="intro"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <MotionConfig reducedMotion="user">
+              <Intro
+                onQuestions={() => { setShowIntro(false); setScreen("onboarding") }}
+                onSkip={() => setShowIntro(false)} />
+            </MotionConfig>
+          </motion.div>
+        )}
+        {screen === "home" && !showIntro && (
           <motion.div key="home"
             initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}>
             {/* THE HOME PAGE OBEYS THE SETTING THE READER ALREADY MADE.

@@ -15,6 +15,9 @@ import { mutedText } from "./textSafe"
 import { chapterMeta } from "./skillChapters"
 import { setCoachOverlayVisible } from "./CoachOverlay"
 import { carryOver } from "./kausStorage"
+import { hashFor } from "./routes"
+import Glyph from "./glyphs"
+import { scrollPageToTop } from "./pageTop"
 import { recordAnswer, checkAchievements, getOverallRating, rankForPoints, RANKS, matchupFor } from "./useSkillRating"
 // The stopwatch for one question, and the one place that decides whether a
 // reading counts as a time. See answerClock.js: it runs only while the page
@@ -130,18 +133,22 @@ const P = (dark) => ({
 // `shake` flips true then false briefly whenever a life is lost, so the
 // whole row flinches. A small physical acknowledgment of the miss, like a
 // scoreboard buzzer, instead of the hearts silently blinking out.
-function Lives({ lives, max = 3, shake }) {
+function Lives({ lives, max = 3, shake, warm = "#c8602a", gone = "#ddd5c8" }) {
   return (
     <motion.div
       animate={shake ? { x:[0,-6,6,-4,4,0] } : { x:0 }}
       transition={{ duration:0.4 }}
       style={{ display:"flex", gap:"0.3rem" }}>
       {Array.from({ length: max }).map((_, i) => (
-        <motion.span key={i}
-          animate={{ scale: i < lives ? 1 : 0.7, opacity: i < lives ? 1 : 0.25 }}
+        <motion.span key={i} aria-hidden="true"
+          // A spent life still has to be countable at a glance: the outline
+          // is already drawn in the border colour, so fading it as far as
+          // the emoji used to be faded left three marks where only two
+          // could be seen.
+          animate={{ scale: i < lives ? 1 : 0.8, opacity: i < lives ? 1 : 0.85 }}
           transition={{ type:"spring", stiffness:300 }}
-          style={{ fontSize:"1.2rem" }}>
-          {i < lives ? "❤️" : "🖤"}
+          style={{ lineHeight:0, display:"grid", placeItems:"center" }}>
+          <Glyph id={i < lives ? "life" : "lifeOut"} col={i < lives ? warm : gone} size={20}/>
         </motion.span>
       ))}
     </motion.div>
@@ -532,6 +539,17 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
   // the frame this screen first appears, so leaving by any route (the
   // button, the back arrow, closing the tab) still keeps them.
   useEffect(() => { onKeepIdeas && onKeepIdeas() }, [])
+  // ── THE RESULT STARTS AT THE TOP OF THE RESULT ───────────────────────────
+  // Nothing in this file ever reset the scroll, so a run that ended on the
+  // sixteenth question ended with the reader still parked wherever that
+  // question had put them: measured on a phone, the chapter header was
+  // thirty-six pixels above the viewport and the first line of the result
+  // began a hundred and seventy-one pixels down, under a band of nothing.
+  // scrollPageToTop is this project's single scroll authority and is built
+  // for exactly this case: it holds the top while the page is still growing
+  // and lets go once the height has settled, which matters here because a
+  // match review is seven thousand pixels that arrive in pieces.
+  useEffect(() => { try { scrollPageToTop() } catch {} }, [])
   // How the run went, as one of four words. The score itself is the
   // reader's; whether runs are being finished at all is the site's problem.
   useEffect(() => { track("practice_finished", { band: bandFor(score, total) }) }, [])
@@ -832,6 +850,43 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               </div>
             )}
 
+            {/* IT WAS A SENTENCE WHERE A DOOR BELONGED. "The whole map is on
+                your skills page" is true and a reader who has just been told
+                which idea caught them cannot act on it: there was nothing to
+                press, and the beliefs view is three taps away behind a link
+                named after something else. Simone, on exactly this: the false
+                beliefs and the reasoning behind them are the best thing here
+                and the reader never even reaches them.
+                So the line is the button, and it lands on the beliefs view
+                itself rather than on the skills page's front door. The hash
+                is built by routes.js, which is the only file in this project
+                allowed to know what one looks like, and App.jsx turns it into
+                a screen the same way it does for a pasted link. */}
+            {acted.length > 0 && (
+            <motion.button type="button"
+              whileHover={{ y:-2 }} whileTap={{ y:0, scale:0.99 }}
+              onClick={() => { try { window.location.hash = hashFor("skills", { skillsView:"beliefs" }) } catch {} }}
+              style={{ marginTop:"0.9rem", width:"100%", minHeight:48, cursor:"pointer",
+                       borderRadius:12, border:`1.5px solid ${pal.warm}66`,
+                       background: dark ? "rgba(212,112,58,0.12)" : "rgba(200,96,42,0.08)",
+                       color: pal.ink, fontFamily:"'Fraunces',serif", fontSize:"1.04rem",
+                       fontWeight:700, letterSpacing:"-0.01em" }}>
+              {acted.length === 1 ? "Take this one apart" : "Take these apart"} <span aria-hidden="true">&rarr;</span>
+            </motion.button>
+            )}
+            {/* And when the only news is a trap gone clean past, there is
+                nothing to take apart, so the old sentence stands. */}
+            {acted.length === 0 && (
+              <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:pal.ink2,
+                            marginTop:"0.8rem", opacity:0.85 }}>
+                The whole map is on your skills page.
+              </div>
+            )}
+            {/* AND THIS SITS UNDER THE DOOR, NOT OVER IT. The rules for
+                closing a belief the slow way are five lines, and a reader
+                who has just read which idea caught them and wants to go and
+                take it apart should not have to read a paragraph about
+                three-day waiting periods to find the way through. */}
             {/* The fast path, one line, and it belongs here rather than
                 only on the map, because this is the moment a disagreement
                 is actually felt. With only the slow path, a reader who has
@@ -852,10 +907,6 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               </div>
             )}
 
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:pal.ink2,
-                          marginTop:"0.8rem", opacity:0.85 }}>
-              The whole map is on your skills page.
-            </div>
           </motion.div>
         )
       })()}
@@ -2545,7 +2596,8 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                            whiteSpace:"nowrap" }}>Fixture</span>
           ) : (
             <>
-              <Lives lives={lives} shake={livesShake}/>
+              <Lives lives={lives} shake={livesShake}
+                warm={pal.warmT || pal.warm} gone={pal.bdr}/>
               <AnimatePresence mode="wait">
                 <ComboLabel streak={currentStreak} dark={dark}/>
               </AnimatePresence>
@@ -2574,7 +2626,9 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           {!isMatch && <div style={{ display:"flex", alignItems:"center", gap:"0.4rem",
                         fontFamily:"'DM Mono',monospace", fontSize:"1.02rem", fontWeight:800,
                         color:pal.sandT, whiteSpace:"nowrap" }}>
-            <span style={{ fontSize:"1.1rem" }}>💡</span>
+            <span aria-hidden="true" style={{ lineHeight:0, display:"grid", placeItems:"center" }}>
+              <Glyph id="hint" col={pal.sandT} size={19}/>
+            </span>
             <span>{hintsLeft}</span>
             {/* The fade put this at 3.48:1. The smaller size and the lighter
                 weight already say it is the label and not the count. */}

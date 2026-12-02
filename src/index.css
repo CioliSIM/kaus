@@ -461,3 +461,94 @@ input:focus-visible {
   }
   .ct-terrain > span:first-of-type { width: 38px; height: 38px; border-radius: 12px; font-size: 1.2rem }
 }
+
+/* ── THE ORDER OF THE HOME, ON A PHONE ────────────────────────────────────
+   Simone, having used it on his own phone: "è inutilizzabile da telefono,
+   non si capisce niente". Part of that is now answered by the intro, which
+   is what a stranger meets instead of this page. The rest is this page's
+   own order, which was written for a desktop reader scrolling a column:
+   the argument, then how the place works, then what is inside a chapter,
+   and only then the twenty-two chapters themselves, nine thousand pixels
+   down.
+   On a phone the reader who gets here has already been introduced, so the
+   order inverts: what there is to do first, the chapters next, the match
+   after it, and the three explanations and the rest of the writing behind
+   them. Nothing is removed and nothing moves on a desktop.
+   Flex `order` does this without touching the order in the file, which is
+   the order the desktop keeps. Items with no order set stay at 0 and keep
+   their place in the file relative to each other, so the hero, the chapters
+   and Cross-Training stay as they are and only the named groups move. */
+@media (max-width: 700px) {
+  .kaus-home-col { display: flex; flex-direction: column }
+  .kaus-home-col > .hs-explain { order: 2 }
+  .kaus-home-col > .hs-tail { order: 3 }
+}
+
+/* ── THE AMBIENT FIGURE DOES NOT TAKE THE TAP ON A PHONE ──────────────────
+   Measured on the phone home, scrolled into the catalogue: Pi stands at
+   322,703 in a 390px window, 56 wide and 123 tall, and every chapter card
+   runs nearly the full width of the screen and IS the button that opens its
+   chapter. A thumb reaching for Trigonometry in the bottom right corner
+   landed on a drawing.
+   Two attempts to do this from the component failed for the same reason
+   twice: the flag that says "he has something to say" stays set long after
+   the words have gone, so the wrapper never went back to letting taps
+   through. This is the honest version. `pi-solo` is the figure rendered
+   without a bubble beside it, which is exactly the ambient one; the panel
+   that carries his words is a separate element and keeps its own taps, so
+   nothing that was worth pressing stops being pressable.
+   Above 600px he is in the margin, over nothing, and keeps his press. */
+@media (max-width: 600px) {
+  .pi-row.pi-solo > .pi-figure { pointer-events: none }
+}
+
+/* ── the front door on a short screen ──────────────────────────────────────
+   The four intro cards never scroll, which is the whole promise of them, and
+   on a 640px phone the last card is the one that tests it: it is the only one
+   carrying a second button. The figure band is already proportional to the
+   screen; these two margins are not, so they halve. */
+@media (max-height: 700px) {
+  .intro-air { min-height: 0.4rem !important }
+  .intro-dots { margin-top: 0.7rem !important; margin-bottom: 0.4rem !important }
+}
+
+/* The front door stops growing on a laptop. 680px is the height at which the
+   four cards still breathe and the picture is still the first thing read;
+   past that the card is only being stretched. */
+@media (min-width: 900px) and (min-height: 760px) {
+  .intro-stack { flex: 0 1 auto !important; height: 680px }
+}
+
+/* ── the four parts on a 320px phone ──────────────────────────────────────
+   The docked strip was measured until all four pills fit a 360px screen,
+   which is the narrowest phone anybody still carries. Below that, at 320,
+   the fourth was cut at the edge again: it scrolls, but a pill sliced
+   mid-word reads as a broken layout rather than an invitation to swipe.
+   Tighter padding and a slightly smaller label buy the pixels the fourth
+   pill needs, and the class is its own rather than .kaus-strip, which is
+   already taken by another scroller on this page. */
+@media (max-width: 345px) {
+  .kaus-parts-strip { padding-left: 0.55rem !important; padding-right: 0.55rem !important;
+                      gap: 0.28rem !important }
+  .kaus-parts-strip > button { padding-left: 0.55rem !important;
+                               padding-right: 0.55rem !important;
+                               font-size: 0.9rem !important }
+}
+
+/* ── the two doors on the New here card ───────────────────────────────────
+   They sit side by side from 431px up, where both labels fit on one line.
+   Under that they stack, because "PICK A CHAPTER →" is 161px of mono and
+   the card gives each button 158. */
+@media (max-width: 430px) {
+  .hs-doors > button { flex: 1 1 100% !important }
+}
+
+/* ── the live intro card on the shortest screen there is ──────────────────
+   The reveal is five lines of reasoning plus the belief it is reasoning
+   about, and on a 568px phone, which is the first iPhone SE, the whole
+   thing came to 573. The card never scrolls, so the two measurements that
+   are not proportional to anything give back the difference. */
+@media (max-height: 610px) {
+  .taste-rows { gap: 0.4rem !important }
+  .taste-card { padding-top: 0.8rem !important; padding-bottom: 0.85rem !important }
+}

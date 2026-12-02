@@ -242,7 +242,14 @@ export function Meter({ pct, hue, h = 5, track = "#efe8da" }) {
 // a phone: `size` is a prop, so a caller can still name its own, and the
 // floor travels with whatever it names only if the caller writes one too.
 export function Delta({ v, size = "max(12.4px, .84rem)" }) {
-  if (!v) return <span style={{ ...MONO, fontSize: size, color: PAL.ink3 }}>–</span>
+  // A DASH IN FRONT OF A NUMBER IS A MINUS SIGN. Nothing-moved used to be an
+  // en dash, and in the evidence list, where the movement column sits to the
+  // LEFT of the rating, every unmoved skill read "– 1041": a rating that can
+  // genuinely fall, printed as if it had. A middle dot cannot be read as a
+  // sign, and beside the ▲ and ▼ of its neighbours it still says the one
+  // thing it has to say, which is that this one has not moved.
+  if (!v) return <span aria-label="no change"
+    style={{ ...MONO, fontSize: size, color: PAL.ink3 }}>&middot;</span>
   const up = v > 0
   return (
     <span style={{ ...MONO, fontSize: size, fontWeight: 700,

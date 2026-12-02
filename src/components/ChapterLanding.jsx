@@ -1,4 +1,5 @@
 import { motion } from "framer-motion"
+import Glyph from "./glyphs"
 import { textSafe } from "./PlayCard"
 import { getModuleStats } from "./useProgress"
 import { getAllSkills } from "./useSkillRating"
@@ -164,12 +165,20 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
   // above it. It was a lightning bolt, which is chapter 1's own mark, so
   // quadratic equations would have opened with the same glyph on both of
   // its doors.
+  // AND NOW NEITHER DOOR BORROWS ANYTHING. The learn door used to take the
+  // chapter's own emoji and the practice door a pencil, so one chapter
+  // opened with a lightning bolt beside a pencil: two glyphs from two
+  // different alphabets, neither of them drawn here. Both are the marks
+  // glyphs.jsx draws for the two halves of a chapter, the same pair the
+  // Learn and Practice tabs carry directly above these cards. A module can
+  // still override the learn mark by passing learnIcon, and a mark passed
+  // that way is printed as before.
   const doors = [
-    { key: "learn", icon: learnIcon || (n != null && CHAPTERS[n] ? CHAPTERS[n].icon : "📖"),
+    { key: "learn", icon: learnIcon || null, glyph: learnIcon ? null : "learn",
       head: "Learn",
       col: learnCol || pal.warm || HOUSE_WARM(dark),
       desc: learnDesc, go: onLearn, tip: suggestLearn ? "start here" : null },
-    { key: "practice", icon: "✏️", head: "Practice",
+    { key: "practice", icon: null, glyph: "practice", head: "Practice",
       col: practiceCol || pal.sage || HOUSE_SAGE(dark),
       desc: practiceDesc, go: onPractice, tip: null },
   ]
@@ -192,7 +201,7 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
     <div style={{ marginTop: "2rem", ...style }}>
     <div style={{ display: "grid", gap: "1rem",
       gridTemplateColumns: "repeat(auto-fit, minmax(min(248px, 100%), 1fr))" }}>
-      {doors.map(({ key, icon, col, head, desc, go, tip }) => {
+      {doors.map(({ key, icon, glyph, col, head, desc, go, tip }) => {
         const colT = textSafe(col, dark)
         return (
           <motion.button key={key} onClick={() => go?.()}
@@ -208,10 +217,11 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
                 ones into a grey blob. Fraunces and the accent so the
                 mathematical glyphs (an integral sign, a circled plus) are
                 set rather than defaulted; an emoji ignores both. */}
-            <span aria-hidden="true" style={{ fontSize: "1.85rem", lineHeight: 1,
+            <span aria-hidden="true" style={{ fontSize: "1.85rem", lineHeight: glyph ? 0 : 1,
               color: colT, fontFamily: "'Fraunces',serif", fontWeight: 600,
-              marginBottom: "0.6rem" }}>
-              {icon}
+              marginBottom: "0.6rem", display: glyph ? "grid" : undefined,
+              placeItems: glyph ? "start" : undefined }}>
+              {glyph ? <Glyph id={glyph} col={colT} size={32}/> : icon}
             </span>
             <div style={{ display: "flex", alignItems: "baseline", gap: "0.6rem",
               flexWrap: "wrap", marginBottom: "0.55rem" }}>

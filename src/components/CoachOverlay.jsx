@@ -19,6 +19,27 @@ const _visListeners = new Set()
 // ambient aside is only worth hearing at the moment it applies, and
 // replaying it when the guide finishes would put the figure a paragraph
 // behind the reader.
+// ── how wide the screen is ───────────────────────────────────────────────
+// The corner is a margin on a laptop and the reader's text on a phone. The
+// figure stands in the bottom right of a 390px screen, which is on top of
+// whatever is there: caught standing over the "spot the type" control on the
+// last slide of chapter one. Taps already pass through him under 600px, by a
+// rule in index.css; what was left was the ink. See the opacity below.
+function usePhone(px = 600) {
+  const [on, setOn] = useState(() => {
+    try { return window.matchMedia(`(max-width:${px}px)`).matches } catch { return false }
+  })
+  useEffect(() => {
+    let mq
+    try { mq = window.matchMedia(`(max-width:${px}px)`) } catch { return }
+    const f = e => setOn(e.matches)
+    setOn(mq.matches)
+    try { mq.addEventListener("change", f) } catch { mq.addListener(f) }
+    return () => { try { mq.removeEventListener("change", f) } catch { mq.removeListener(f) } }
+  }, [px])
+  return on
+}
+
 let _claimed = false
 export function isCoachOverlayClaimed() { return _claimed }
 
@@ -155,6 +176,7 @@ export default function CoachOverlay({ dark, hide }) {
   const [mood, setMood]       = useState("idle")
   const [message, setMessage] = useState(null)
   const [active, setActive]   = useState(false)   // talking vs. quiet figure
+  const phone = usePhone()
   const [hidden, setHidden]   = useState(false)
 
   const settleTimer  = useRef(null)
@@ -253,9 +275,20 @@ export default function CoachOverlay({ dark, hide }) {
           <AnimatePresence mode="popLayout">
             <motion.div key={active ? "active" : "idle"}
               initial={{ opacity: 0, y: 64, scale: 0.7, rotate: active ? -6 : 0 }}
-              animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+              // The opacity lives in the ANIMATE and not in the style: this
+              // element is a motion.div whose animate already drives opacity
+              // to 1, and a motion value beats an inline style every time.
+              // Measured: with the style on it the corner figure came back
+              // computed at 1 on a phone.
+              animate={{ opacity: phone && !active ? 0.6 : 1, y: 0, scale: 1, rotate: 0 }}
               exit={{ opacity: 0, y: 18, scale: 0.85 }}
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              // QUIET, HE LETS THE PAGE THROUGH HIM. Same treatment as the
+              // arrival figure on the home page and for the same reason: on a
+              // phone this corner is the reader's text, not a margin. Six
+              // tenths is still plainly a figure and the words behind him are
+              // readable; the instant he has something to say he is whole
+              // again, because then he is the thing being read.
               style={{ pointerEvents: "auto", transformOrigin: "bottom right" }}>
               {/* Pi is the same size whether he is speaking or waiting now.
                   The card beside him is small and flat, and an 84px figure

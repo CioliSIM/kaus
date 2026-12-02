@@ -730,11 +730,30 @@ export default function PiArrival({ lines = [], dark = false }) {
           // He settles when he stops talking: a step smaller, out of the
           // way, still there. The scale lives on this wrapper rather than
           // on the `size` prop so the drawing is never re-laid-out.
+          // THE TAP, ON A PHONE, BELONGS TO WHATEVER HE IS STANDING ON.
+          // He overlaps the chapter cards there and every card is the button
+          // that opens its chapter, so index.css turns pointer-events off
+          // for `.pi-row.pi-solo > .pi-figure` under 600px. It is done in CSS
+          // and not here because the flags this component has for "he is
+          // saying something" stay set long after the words are gone: two
+          // attempts from this line read auto sixteen seconds into silence.
+          // AND ON A PHONE, WHEN HE HAS NOTHING TO SAY, HE LETS THE PAGE
+          // THROUGH HIM. He stands in the bottom right corner of a 390px
+          // screen, which is on top of whatever the reader has scrolled to:
+          // caught on the home page standing over the first words of "Your
+          // mathematical mind", and on a chapter slide over the button that
+          // throws the keys. The taps already pass through him, so what was
+          // left was the ink. Quiet, he is a little over half there and
+          // still perfectly visible as a figure; the moment he speaks he is
+          // whole again, because then he is the thing being read. `said` is
+          // the line itself and is null at rest, which is the one flag in
+          // here that genuinely tracks silence.
           style={{ pointerEvents: "auto", cursor: "pointer", flexShrink: 0,
                    position: "relative", lineHeight: 0,
+                   opacity: narrow && !said ? 0.6 : 1,
                    transform: said ? "scale(1)" : "scale(0.8)",
                    transformOrigin: "bottom right",
-                   transition: "transform 0.5s cubic-bezier(0.22,0.61,0.36,1)" }}
+                   transition: "transform 0.5s cubic-bezier(0.22,0.61,0.36,1), opacity 0.45s ease" }}
           onClick={poke}
           title={voice ? "Pi" : "Press Pi to hear him"}>
           <Coach mood={cur ? cur.m : (fidget === "peek" ? "thinking" : "idle")}

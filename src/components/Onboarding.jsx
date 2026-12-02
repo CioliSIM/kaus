@@ -4,6 +4,7 @@ import Coach from "./Coach"
 import { saveProfile } from "./useProgress"
 import { CHAPTERS, CAT_COLOR, CHAPTER_SIZE } from "./skillChapters"
 import { textSafe } from "./PlayCard"
+import Glyph from "./glyphs"
 
 // The recommendation engine and its tables live in recommend.js: Home needs
 // the function and not this screen. Re-exported so an existing import of
@@ -477,7 +478,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         {!react && step === 0 && (
           <motion.div key="ladder" {...slide}>
             <Head q={q} i={0} T={T} />
-            <PiPanel T={T} mood="thinking" text={q.pi} size={54} />
+            <PiAside T={T} mood="thinking" text={q.pi} />
             <Ladder T={T} hover={hover} setHover={setHover} onPick={v => answer(0, v)} />
           </motion.div>
         )}
@@ -485,13 +486,13 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         {!react && step === 1 && (
           <motion.div key="field" {...slide}>
             <Head q={q} i={1} T={T} />
-            <PiPanel T={T} mood="exploring" text={q.pi} size={54} />
+            <PiAside T={T} mood="exploring" text={q.pi} />
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
                           marginTop: "1.7rem" }}>
               {FIELDS.map((f, i) => (
                 <Choice key={f.id} i={i} T={T}
                   col={textSafe(CAT_COLOR[f.cat] || pal.warm, dark)}
-                  icon={f.icon} onClick={() => answer(1, f.id)}
+                  glyph={f.id} onClick={() => answer(1, f.id)}
                   label={f.name} note={f.line} />
               ))}
             </div>
@@ -501,7 +502,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         {!react && step === 2 && (
           <motion.div key="goal" {...slide}>
             <Head q={q} i={2} T={T} />
-            <PiPanel T={T} mood="challenge" text={q.pi} size={54} />
+            <PiAside T={T} mood="challenge" text={q.pi} />
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
                           marginTop: "1.7rem" }}>
               {/* ONE COLOUR HERE, NOT FOUR. The six disciplines own the six
@@ -511,7 +512,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
                   four versions of one thing, your reason, which is the
                   coach's own colour. The icons carry the variety instead. */}
               {GOALS.map((g, i) => (
-                <Choice key={g.id} i={i} T={T} col={warmT} icon={g.icon}
+                <Choice key={g.id} i={i} T={T} col={warmT} glyph={g.id}
                   onClick={() => answer(2, g.id)}
                   label={g.label} note={g.does} mono />
               ))}
@@ -603,6 +604,47 @@ function Btn({ T, tone = "warm", onClick, children, wide }) {
 // line he says, anywhere on this screen, is the same object: a warm wash
 // fading out to the right, a rule down the left edge, his name above it, and
 // him beside it. He speaks all of them out loud.
+// ── PI, BESIDE A QUESTION RATHER THAN ON TOP OF IT ──────────────────────
+// Simone, on the three questions: "non mi piace come appare, tutto
+// disorganizzato nella pagina con un messaggio gigante del coach, e fatto
+// tutto male". He is right, and the diagnosis is exact. What stood between
+// the question and the answers was PiPanel at size 54: a portrait, a
+// bordered panel with its own gradient and a 3px warm bar, and inside it a
+// thirty-word sentence set in a column 268px wide, which on a phone is five
+// lines. Three things were competing to be read first, and the one the
+// reader came for, the question, was losing.
+//
+// What Pi says there is worth keeping, every word of it: do not be generous
+// with yourself, you may pick something you can already do, there is no
+// ambitious answer here. It is an aside, so it is set as one. A small
+// portrait, his name, and the sentence underneath at the full width of the
+// column, which turns five lines into two. No panel, no gradient, no bar:
+// a rule above it, the way a footnote is marked, and the quieter ink.
+// He still says it out loud, from the same element, with the same gate.
+function PiAside({ T, mood, text, wait }) {
+  const { pal, warmT, dark } = T
+  if (!text) return null
+  return (
+    <div style={{ marginTop: "1.15rem", paddingTop: "0.9rem",
+                  borderTop: `1px solid ${pal.bdr}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem",
+                    marginBottom: "0.35rem" }}>
+        <Coach mood={mood} size={22} showBubble={false} message={text}
+               autoSpeak speakOnVisible={!!wait} dark={dark} />
+        <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.78rem)",
+                       letterSpacing: "0.16em", textTransform: "uppercase",
+                       color: warmT, fontWeight: 700 }}>
+          Pi
+        </span>
+      </div>
+      <p style={{ margin: 0, fontSize: "max(13px, 1rem)", lineHeight: 1.55,
+                  color: pal.ink2 }}>
+        {text}
+      </p>
+    </div>
+  )
+}
+
 function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }) {
   const { pal, warmT, dark } = T
   if (!text && !children) return null
@@ -861,7 +903,7 @@ function Ladder({ T, hover, setHover, onPick }) {
 }
 
 // ── one option ──────────────────────────────────────────────────────────────
-function Choice({ i, T, col, label, note, onClick, icon, mono }) {
+function Choice({ i, T, col, label, note, onClick, icon, glyph, mono }) {
   const { pal } = T
   const [on, setOn] = useState(false)
   return (
@@ -884,13 +926,15 @@ function Choice({ i, T, col, label, note, onClick, icon, mono }) {
                display: "flex", alignItems: "flex-start", gap: "1.05rem",
                transform: on ? "translateX(4px)" : "none",
                transition: "background 0.15s, border-color 0.15s, transform 0.15s" }}>
-      {icon && (
+      {(glyph || icon) && (
         <span aria-hidden="true"
-              style={{ fontSize: "1.45rem", flexShrink: 0, width: "2.7rem", height: "2.7rem",
-                       borderRadius: 13, background: `${col}18`, display: "flex",
-                       alignItems: "center", justifyContent: "center",
+              style={{ fontSize: "1.45rem", flexShrink: 0, width: "3rem", height: "3rem",
+                       borderRadius: 13, background: `${col}14`,
+                       borderStyle: "solid", borderWidth: glyph ? 1 : 0,
+                       borderColor: `${col}33`,
+                       display: "grid", placeItems: "center",
                        marginTop: "0.05rem" }}>
-          {icon}
+          {glyph ? <Glyph id={glyph} col={col} /> : icon}
         </span>
       )}
       <span style={{ flex: 1, minWidth: 0 }}>
@@ -1147,11 +1191,18 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
                        whiteSpace: "nowrap" }}>{matchMeta.name}</span>{" "}
         at the end of them.
       </h2>
+      {/* TWO PARAGRAPHS, NOT ONE. This is the payoff of the three taps and
+          it was arriving as a single eight-line block on a phone, which is
+          the shape a reader skips. The break falls where the subject
+          changes: what the answers decided, and then what they did not. */}
+      <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
+                  lineHeight: 1.7, margin: "0 0 0.85rem", maxWidth: "38rem" }}>
+        {fromLadder ? `${fromLadder} ` : ""}{order}
+      </p>
       <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
                   lineHeight: 1.7, margin: "0 0 1.5rem", maxWidth: "38rem" }}>
-        {fromLadder ? `${fromLadder} ` : ""}{order}{weakLine ? ` And ${weakLine}.` : ""}{" "}
-        The other fourteen stay open the whole time; this is the order I would
-        take them in, not a gate.
+        {weakLine ? `And ${weakLine}. ` : ""}The other fourteen stay open the whole
+        time; this is the order I would take them in, not a gate.
       </p>
 
       {/* THREE FACTS, COUNTED RATHER THAN CLAIMED.

@@ -422,9 +422,19 @@ export default function BeliefShare({ narrow }) {
             ? `${totals.live} open${totals.shut ? `, ${totals.shut} closed` : ""}`
             : `${totals.shut} closed`}
         </span>
-        <div style={{ marginLeft: narrow ? 0 : "auto", display: "flex",
-                      flexDirection: "column", alignItems: narrow ? "stretch" : "flex-end",
-                      gap: ".3rem", minWidth: 0, flex: narrow ? "1 1 100%" : "0 1 auto" }}>
+        {/* ON A PHONE IT STOPPED TAKING A ROW OF ITS OWN. Full width under
+            the count, the control and its line came to a hundred and sixty
+            pixels before the first belief, on the one screen whose whole
+            point is the list of them. The control sits beside the count now,
+            with a shorter label that still says what it makes, and the line
+            explaining it goes under both, full width, where it costs one row
+            instead of two. The line is what makes it fit: at 46ch it is 322
+            pixels wide, so a column holding the button AND the line could
+            never share a 358 pixel row with anything. Nothing is demoted: it
+            is the same control at the same size, in the same colour. */}
+        <div style={{ marginLeft: "auto", display: "flex",
+                      flexDirection: "column", alignItems: "flex-end",
+                      gap: ".3rem", minWidth: 0, flex: "0 1 auto" }}>
           <motion.button type="button" onClick={() => setOpen(true)}
             whileHover={{ y: -2, boxShadow: `0 12px 28px ${PAL.clay}3d` }}
             whileTap={{ y: 0, scale: 0.99 }}
@@ -438,14 +448,23 @@ export default function BeliefShare({ narrow }) {
               padding: ".5rem 1.15rem", fontFamily: `'${SERIF}',serif`, fontSize: "1.04rem",
               fontWeight: 800, letterSpacing: "-0.01em" }}>
             <KausMark color={textSafe(PAL.clay)} size={0.62} />
-            Make a card of these &rarr;
+            {narrow ? <>Make a card &rarr;</> : <>Make a card of these &rarr;</>}
           </motion.button>
-          <span style={{ fontSize: ".92rem", color: PAL.ink2, lineHeight: 1.45,
-                         textAlign: narrow ? "left" : "right", maxWidth: "46ch" }}>
+          {!narrow && (
+            <span style={{ fontSize: ".92rem", color: PAL.ink2, lineHeight: 1.45,
+                           textAlign: "right", maxWidth: "46ch" }}>
+              One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
+              on it, in your own words, to keep or to send.
+            </span>
+          )}
+        </div>
+        {narrow && (
+          <span style={{ flex: "1 1 100%", fontSize: ".92rem", color: PAL.ink2,
+                         lineHeight: 1.45, marginTop: "-.15rem" }}>
             One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
             on it, in your own words, to keep or to send.
           </span>
-        </div>
+        )}
       </div>
       <AnimatePresence>
         {open && <ShareSheet items={items} totals={totals} onClose={() => setOpen(false)}/>}

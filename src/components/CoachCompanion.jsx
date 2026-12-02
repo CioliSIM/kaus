@@ -992,6 +992,22 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
             {/* Rides along beside the box, always breathing, never a
                 still sprite pasted next to the text, with a soft coloured
                 glow behind it instead of floating on bare page. */}
+            {/* ── AND NOT BESIDE IT ON A PHONE ────────────────────────────
+                Measured at 390: the figure and its glow take 78px of the
+                left edge and the sheet gets 292, which leaves Pi's own
+                sentence 266px, or about 29 characters a line. That is the
+                narrowest measure anywhere in the app, on the line a reader
+                meets most often. The glow is worse than narrow: it is
+                drawn with a negative inset of 34% and 40%, so on a phone it
+                reaches eleven pixels off the left of the screen and Pi
+                arrives looking half cut off, which is what it looked like
+                in the shot Simone was sent.
+                So below 480px he is not beside the sheet at all. He goes
+                inside it, small, on the row that already says COACH PI,
+                and the sentence gets the whole width: 330px, about 36
+                characters, which is the figure this project has been
+                aiming at since the phone pass began. */}
+            {!narrowView && (
             <div style={{ position: "relative", flexShrink: 0 }}>
               {/* HE WAS STANDING ON THE ARTICLE. The panel beside him is
                   solid, for the reason written on it: the slide's own text
@@ -1037,6 +1053,7 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
                   onSpeechEnd={() => setReady(true)} />
               </motion.div>
             </div>
+            )}
             <AnimatePresence mode="wait">
               <motion.div key={i}
                 initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }}
@@ -1067,8 +1084,18 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)", fontWeight: 800,
                     letterSpacing: "0.14em", textTransform: "uppercase", color: pal.warmT, marginBottom: "0.4rem",
                     display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: pal.warm,
-                      boxShadow: `0 0 8px ${pal.warm}` }}/>
+                    {/* On a phone the dot becomes Pi himself: the row
+                        already names him, so the drawing belongs on it
+                        rather than outside the sheet. 26px, which is the
+                        height of the eyebrow's own type, so the line does
+                        not grow. */}
+                    {narrowView
+                      ? <span style={{ display: "inline-flex", alignItems: "center", marginRight: "0.1rem" }}>
+                          <Coach mood={beat.mood || "idle"} size={13} showBubble={false}
+                            autoSpeak={false} dark={dark}/>
+                        </span>
+                      : <span style={{ width: 6, height: 6, borderRadius: "50%", background: pal.warm,
+                          boxShadow: `0 0 8px ${pal.warm}` }}/>}
                     {beat.eyebrow}
                     {/* The way back to the voice, for a line that is no
                         longer read out on its own. It sits in the eyebrow

@@ -725,6 +725,33 @@ async function _drainQueue() {
   // engine that did want short chunks, and runs once.
   const spoken = speakable(text)
 
+  // ── NOTHING IS SPOKEN BEFORE THE READER HAS TOUCHED ANYTHING ─────────
+  //
+  // Simone, after the recordings went up: the first two coach messages on
+  // arriving at the site are never heard. They were not: a browser refuses
+  // to play audio in a tab nobody has interacted with, the recording came
+  // back refused, and since a line with no sound now stays silent rather
+  // than falling back to the engine, the first two sentences of the visit
+  // went into the void. The engine path has waited for a press for months
+  // (see onFirstGesture); the recorded path never did.
+  //
+  // It is not fixed by waiting either. Four lines parked on a first press
+  // would all arrive at once the moment somebody taps, which is a worse
+  // thing than silence. The arrival is WRITTEN now, and the voice starts
+  // from the reader's first action, which is what Simone asked for in the
+  // same breath: "il coach non farlo parlare appena entri nel sito, fallo
+  // presentare con un messaggio".
+  // So a line that arrives before any gesture is dropped from the queue, not
+  // held: its words are on the screen, where they were always going to be,
+  // and the reader has lost nothing they could have heard.
+  if (!_userGestured) {
+    release()
+    if (gen !== _speechGen) return
+    onEnd?.()
+    setTimeout(_drainQueue, 60)
+    return
+  }
+
   // ── A RECORDING FIRST, WHEN THERE IS ONE ──────────────────────────────
   // public/voice holds Pi read by a proper voice, one file per line, named
   // from the words themselves (see voiceFiles.js). When the file is there it
@@ -2870,6 +2897,28 @@ export function setVoiceOn(v) {
   if (!v) stopSpeaking()
   try { window.dispatchEvent(new Event(VOICE_EVT)) } catch {}
 }
+// ── how wide the screen is, asked once and kept current ──────────────────
+// PiSays lays Pi out beside his line, which is right on a laptop and wrong
+// on a phone: a 48px portrait and a 44px speaker either side of a column
+// 358px wide leave the sentence 248 of them, and the practice opener
+// arrived as nine lines of a narrow gutter before the first question was
+// anywhere near the screen. Under 600px the portrait and the speaker go up
+// onto a label row of their own and the words get the whole width.
+function usePiNarrow(px = 600) {
+  const [narrow, setNarrow] = useState(() => {
+    try { return window.matchMedia(`(max-width:${px}px)`).matches } catch { return false }
+  })
+  useEffect(() => {
+    let mq
+    try { mq = window.matchMedia(`(max-width:${px}px)`) } catch { return }
+    const on = e => setNarrow(e.matches)
+    setNarrow(mq.matches)
+    try { mq.addEventListener("change", on) } catch { mq.addListener(on) }
+    return () => { try { mq.removeEventListener("change", on) } catch { mq.removeListener(on) } }
+  }, [px])
+  return narrow
+}
+
 export function useVoiceOn() {
   const [on, setOn] = useState(isVoiceOn)
   useEffect(() => {
@@ -3199,6 +3248,7 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
   children, speakNow = false, id, mark = false, markCol, autoSpeak = true,
   glyph = true }) {
   const on = useVoiceOn()
+  const narrow = usePiNarrow()
   const ref = useRef(null)
   const said = useRef(null)
   const [busy, setBusy] = useState(false)
@@ -3374,6 +3424,30 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
         </span>}
         <div style={{ color: ink, minWidth: 0, flex: 1 }}>{children}</div>
         {speaker}
+      </div>
+    )
+  }
+
+  // ── THE PHONE: PI ON A LABEL ROW, THE WORDS UNDERNEATH ───────────────
+  // Same furniture, stacked. Measured on the practice opener at 390px: the
+  // line went from a 248px column to the full 358, which is nine lines down
+  // to six, and the first question up onto the screen the reader lands on.
+  // The small portrait is still a portrait and not a glyph, because this is
+  // the same Pi who is about to talk, and the speaker keeps its 44px target
+  // at the end of the row where a reader's thumb can find it.
+  if (narrow) {
+    return (
+      <div ref={ref} style={{ display: "flex", flexDirection: "column",
+        gap: "0.5rem", minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <Coach mood={busy ? "challenge" : mood} size={22} showBubble={false}
+            autoSpeak={false} dark={dark} />
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.72rem)",
+            letterSpacing: "0.14em", textTransform: "uppercase", color: dim,
+            fontWeight: 700 }}>Pi</span>
+          <span style={{ marginLeft: "auto" }}>{speaker}</span>
+        </div>
+        <div style={{ color: ink, minWidth: 0 }}>{children}</div>
       </div>
     )
   }

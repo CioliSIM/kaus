@@ -9,6 +9,7 @@ import lazyRetry from "./lazyRetry"
 // was: the one moment with something worth saying was the one moment that
 // said nothing.
 import ChapterClose, { hasChapterClose } from "./ChapterClose"
+import Glyph from "./glyphs"
 import { setCoachChapter, VoiceMark } from "./Coach"
 // Lazy, because a reader opening a chapter is opening Learn. Held
 // statically this pulled the practice screens, and through them the
@@ -560,9 +561,17 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                                  background:TAB_FILL,
                                  boxShadow:"0 2px 8px rgba(0,0,0,0.18)" }}/>
                     )}
-                    <span aria-hidden="true" style={{ position:"relative", fontSize:"1.02rem",
-                      lineHeight:1, filter: on ? "none" : "grayscale(0.35)" }}>
-                      {m === "learn" ? "📖" : "✏️"}
+                    {/* THE TWO EMOJI ON THE MOST-PRESSED CONTROL IN THE APP.
+                        A book and a pencil, rendered by whatever phone the
+                        reader holds, on the one control every chapter visit
+                        begins with. They are drawn now, in the same hand as
+                        the six disciplines: a page with the mathematics on
+                        it, and a hurdle. The grayscale filter went with
+                        them, because a drawn mark takes the colour it is
+                        given and never needs desaturating. */}
+                    <span aria-hidden="true" style={{ position:"relative", lineHeight:0,
+                      display:"grid", placeItems:"center", flexShrink:0 }}>
+                      <Glyph id={m} col={on ? "#fffdf8" : ink2} size={18}/>
                     </span>
                     <span style={{ position:"relative", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                       letterSpacing:"0.1em", textTransform:"uppercase",
@@ -854,7 +863,9 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
           style={{ background:card, borderRight: `1px solid ${bdr}`, borderBottom: `1px solid ${bdr}`, borderLeft: `1px solid ${bdr}`, borderTop:`4px solid ${warm}`,
                    borderRadius:14, padding:"1.8rem 1.5rem", textAlign:"left",
                    cursor:"pointer", fontFamily:"inherit" }}>
-          <div style={{ fontSize:"1.9rem", marginBottom:"0.6rem" }}>📖</div>
+          <div aria-hidden="true" style={{ marginBottom:"0.6rem", lineHeight:0 }}>
+            <Glyph id="learn" col={warm} size={34}/>
+          </div>
           <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.36rem", color:ink, marginBottom:"0.6rem" }}>
             Learn
           </div>
@@ -875,7 +886,9 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
           style={{ background:card, borderRight: `1px solid ${bdr}`, borderBottom: `1px solid ${bdr}`, borderLeft: `1px solid ${bdr}`, borderTop:`4px solid ${sage}`,
                    borderRadius:14, padding:"1.8rem 1.5rem", textAlign:"left",
                    cursor:"pointer", fontFamily:"inherit" }}>
-          <div style={{ fontSize:"1.9rem", marginBottom:"0.6rem" }}>✏️</div>
+          <div aria-hidden="true" style={{ marginBottom:"0.6rem", lineHeight:0 }}>
+            <Glyph id="practice" col={sage} size={34}/>
+          </div>
           <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.36rem", color:ink, marginBottom:"0.6rem" }}>
             Practice
           </div>
@@ -1090,7 +1103,13 @@ function useRevealAnchor(ref, slideChangedAtRef, slideSerialRef) {
       // Chapter chrome and Previous send the reader somewhere else entirely,
       // and a slide change is scrollPageToTop's job, not this one.
       const label = (control.textContent || "").trim().toLowerCase()
-      if (/^(←|previous|chapters|📖|✏️)/.test(label)) return
+      // The two tab labels used to begin with an emoji, so this guard
+      // matched on the emoji. They are drawn marks now and the label a
+      // button reports begins with the word, so the guard matches the word.
+      // Measured: without this the Learn and Practice tabs stopped counting
+      // as chapter chrome and the scroll handler treated them as in-slide
+      // controls.
+      if (/^(←|previous|chapters|learn|practice)/.test(label)) return
       // AN OPT-OUT, AND IT IS NOT A LUXURY. Two kinds of control want this
       // anchor to keep its hands off, and the effect it needs in both cases
       // is the same: do nothing at all.
