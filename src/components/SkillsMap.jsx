@@ -52,6 +52,8 @@ import { CLAIM_IDS } from "./claims"
 import { Btn, Back, Card, Chip, Meter, Delta, Dial, bandOf, rankBandOf, PAL, MONO, SERIF } from "./ui"
 import { textSafe } from "./PlayCard"
 import { whiteOn } from "./textSafe"
+import { getProgress } from "./useProgress"
+import { getRecommendation } from "./recommend"
 import { isSample, sampleOffered, loadSample, clearSample } from "./sample"
 
 const WEEK  = 7 * 24 * 3600 * 1000
@@ -857,7 +859,9 @@ function Tile({ n, c, on, onPick, narrow }) {
           <span style={{ display: "flex", alignItems: "baseline", gap: ".4rem", marginTop: "auto" }}>
             <span style={{ ...MONO, fontSize: "1.3rem", fontWeight: 800, color: textSafe(col),
                            lineHeight: 1 }}>{c.rating}</span>
-            <Delta v={c.delta}/>
+            {/* Only when it moved. A lone middle dot after the number read
+                as a stray mark on the tile, not as "no change". */}
+            {c.delta ? <Delta v={c.delta}/> : null}
           </span>
           {/* The tier name under every tile was a fourth line of type on a
               94 pixel card, and it said what the colour of the card already
@@ -1220,7 +1224,7 @@ function AreaRail({ v, set, counts, narrow }) {
 // the same components as the real one and labelled as a sample in a way that
 // cannot be misread, so the screen shows what it is for instead of promising
 // it. The numbers in the samples are invented and say so.
-function Empty({ title, line, onStart, hue = PAL.warm, preview }) {
+function Empty({ title, line, onStart, hue = PAL.warm, preview, cta }) {
   return (
     <Card hue={hue} pad="1.6rem" style={{ alignSelf: "start", maxWidth: 520 }}>
       {/* Read off a screenshot at 1280: the accent as 13.1px type on this
@@ -1232,7 +1236,10 @@ function Empty({ title, line, onStart, hue = PAL.warm, preview }) {
                     margin: ".4rem 0 .5rem", lineHeight: 1.2 }}>{title}</div>
       <div style={{ fontSize: "1.02rem", color: PAL.ink2, lineHeight: 1.6,
                     marginBottom: "1rem" }}>{line}</div>
-      <Btn weight="solid" hue={hue} onClick={onStart}>Open your first chapter →</Btn>
+      {/* "Open your first chapter" was said to readers with chapters behind
+          them: the beliefs view is empty for anybody whose mistakes have not
+          repeated yet, however much they have trained. */}
+      <Btn weight="solid" hue={hue} onClick={onStart}>{cta || "Open your first chapter \u2192"}</Btn>
       {preview && (
         <div aria-hidden="true" style={{ marginTop: "1.3rem", paddingTop: ".9rem",
           borderTop: `1px dashed ${PAL.line2}` }}>
@@ -1454,6 +1461,21 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
   // that does not is a chapter being opened normally, which is allowed to
   // offer the reader their saved place back.
   const openCh = (mod, slide, mode) => (onOpenFix || openModule)?.({ mod, slide, mode })
+  // WHERE "START HERE" POINTS. It always said Quadratic Equations, which
+  // contradicted the season a reader had just been handed by the three
+  // questions: Pi says start with Derivatives, this page says start with
+  // Quadratics. With a profile it is the first chapter of their season;
+  // without one it is chapter one, which everything else does lean on.
+  const firstCh = (() => {
+    try {
+      const pr = getProgress().profile
+      if (pr && pr.level) {
+        const m = (getRecommendation(pr) || {}).modules
+        if (m && m.length && CHAPTERS[m[0]]) return m[0]
+      }
+    } catch {}
+    return 1
+  })()
   // A SKILL IS TRAINED IN ITS CHAPTER, NOT PUT ON TRIAL.
   // Measured: pressing a skill row used to hand its id to the claim screen,
   // which is written for BELIEFS and answers an unknown id with "nothing of
@@ -1688,7 +1710,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                     ? <Empty title="The shape comes from your answers."
                         line="Every chapter you train becomes an arm of this figure, and the figure is the quickest way to see where you are strong and where you are not."
                         preview={<SampleShape/>}
-                        onStart={() => openCh(1)}/>
+                        onStart={() => openCh(firstCh)}/>
                     : <Mind d={d} sel={sel} onSel={pick} narrow={narrow}/>)
                 : <div style={{ width: "100%", height: "100%", display: "flex",
                                 flexDirection: "column", minHeight: 0 }}>
@@ -1852,8 +1874,9 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       Press any tile to open that chapter. Once it has answers in it, its
                       rating, its skills and its eight weeks appear here.
                     </div>
-                    <Btn weight="solid" wide onClick={() => openCh(1)}>
-                      Answer your first question →
+                    <Btn weight="solid" wide onClick={() => openCh(firstCh)}
+                         style={{ paddingInline: ".6rem", whiteSpace: "nowrap" }}>
+                      Answer your first question{"\u00a0"}→
                     </Btn>
                   </div>
                 )}
@@ -1866,7 +1889,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
           <Empty title="No skill has been asked anything yet."
             line="Every chapter rates the handful of skills it teaches. Answer a few and they are listed here, ranked, with how far each one has come."
             preview={<SampleSkills/>}
-            onStart={() => openCh(1)}/>
+            onStart={() => openCh(firstCh)}/>
         )}
 
         {view === "skills" && d.all.length > 0 && (
@@ -2004,7 +2027,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             ? <Empty hue={PAL.clay} title="Nothing of yours is on file."
                 line="A wrong answer here is not a mark, it is evidence of a particular idea. When one of those ideas turns up twice, the sentence you are acting on appears here with the line that breaks it."
                 preview={<SampleBelief/>}
-                onStart={() => openCh(1)}/>
+                cta={d.chapters.length ? `Keep training in ${CHAPTERS[firstCh].short || CHAPTERS[firstCh].name} \u2192` : undefined}
+                onStart={() => openCh(firstCh)}/>
             // THE LAST CONTROL IN HERE HAS TO BE ABLE TO CLEAR THE EDGE.
             // On a phone this column scrolls and the panel ends with "open
             // the repair", which is the one press this whole screen exists
@@ -2307,8 +2331,9 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             doing, so that is what it says. */}
         {!d.weakest && !d.chapters[0] && !d.beliefs[0] && (
           <Action narrow={narrow} hue={PAL.warm} mark="→" label="start here"
-            note={`${CHAPTERS[1].name}, the chapter everything else leans on`}
-            onClick={() => openCh(1)}/>
+            note={firstCh === 1 ? `${CHAPTERS[1].name}, the chapter everything else leans on`
+                                : `${CHAPTERS[firstCh].name}, the first of your season`}
+            onClick={() => openCh(firstCh)}/>
         )}
       </footer>
     </div>

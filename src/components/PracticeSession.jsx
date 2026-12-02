@@ -2523,8 +2523,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
       {questionsShown === 1 && !feedback && (
         <motion.div initial={{ opacity:0, y:-8 }} animate={{ opacity:1, y:0 }}
           transition={{ duration:0.45 }}
-          style={{ marginBottom:"1.15rem", paddingLeft:"1.05rem",
-                   borderLeft:`3px solid ${isMatch ? pal.sand : pal.sage}` }}>
+          style={{ marginBottom:"1.15rem" }}>
           {/* TWO SENTENCES, HANDED OVER AS TWO. They used to be joined with
               a space into one string, which is what made this, the first
               line of every session, the one line with no recording: the
@@ -2532,8 +2531,8 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
               recorded under the greeting and the chapter line joined
               together. See `then` in PiSays. */}
           <PiSays text={opener} then={chapterOpen || null}
-            mood="idle" dark={dark} size={46} speakNow id="practice-open"
-            markCol={isMatch ? pal.sand : pal.sage}>
+            mood="idle" dark={dark} size={46} speakNow id="practice-open" bubble
+            markCol={textSafe(isMatch ? pal.sand : pal.sage, dark)}>
             {/* MEASURED, THEN TIGHTENED. Both lines were 1.12rem at 1.6 and
                 1.65, which on a phone is nine lines and 293px of the screen
                 before the reader has seen a single question. Neither line is
@@ -2555,9 +2554,10 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 and gets the full treatment rather than inheriting the
                 quiet one by accident. */}
             <span className="prac-open-greet" style={{ display:"block",
-                           fontSize: chapterOpen ? "1.06rem" : "1.24rem",
+                           fontSize: chapterOpen ? "1rem" : "1.2rem",
                            color: chapterOpen ? pal.ink2 : pal.ink,
-                           fontWeight: 500 }}>
+                           fontFamily: chapterOpen ? "inherit" : "'Fraunces',serif",
+                           fontWeight: chapterOpen ? 500 : 400, lineHeight: 1.5 }}>
               {opener}
             </span>
             {/* THE ONE LINE THAT SAYS WHAT THIS CHAPTER'S QUESTIONS ARE
@@ -2572,8 +2572,9 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                   somebody speaking. Desktop keeps 1.24 at 1.62. */}
             {chapterOpen && (
               <span className="prac-open-line"
-                    style={{ display:"block", marginTop:"0.5rem", fontSize:"1.24rem",
-                             color:pal.ink, fontWeight:500 }}>
+                    style={{ display:"block", marginTop:"0.4rem", fontSize:"1.2rem",
+                             fontFamily:"'Fraunces',serif", lineHeight:1.5,
+                             color:pal.ink, fontWeight:400 }}>
                 {chapterOpen}
               </span>
             )}
@@ -2817,7 +2818,14 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                             qText={q.q} revealed={!!feedback}
                             answerText={q.options ? q.options[q.correct] : ""}
                             bare style={{ margin:"0.95rem -0.95rem -0.95rem", width:"auto",
-                                          maxWidth:"none", borderRadius:0 }}/>
+                                          maxWidth:"none", borderRadius:0,
+                                          // ON A DESKTOP THE PICTURE PUSHED THE ANSWERS OFF
+                                          // THE SCREEN. Full bleed across an 860px card it
+                                          // was 516px tall, and the first option landed at
+                                          // 1095 in a 900px window: the reader had to scroll
+                                          // to answer. The band stays full width; the height
+                                          // stops at 320 and the drawing centres in it.
+                                          maxHeight:320 }}/>
           </div>
 
           {/* THE TWO OPTIONAL TOOLS, ON ONE LINE, AND NOT IN THE WAY.
@@ -2880,12 +2888,11 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
               everywhere else. */}
           {!feedback && q.hint && hintRevealedForCurrent && (
             <motion.div initial={{ opacity:0, y:6 }} animate={{ opacity:1, y:0 }}
-              style={{ marginBottom:"1.15rem", paddingLeft:"1.05rem",
-                       borderLeft:`3px solid ${pal.sage}` }}>
-              <PiSays text={typeof q.hint === "string" ? q.hint : ""} mood="idle" dark={dark}
-                      size={44} speakNow id={`hint-${questionsShown}`} markCol={pal.sage}>
-                <span style={{ display:"block", fontSize:"1.22rem", lineHeight:1.6,
-                               color:pal.ink, fontWeight:500 }}>
+              style={{ marginBottom:"1.15rem" }}>
+              <PiSays text={typeof q.hint === "string" ? q.hint : ""} mood="idle" dark={dark} bubble
+                      size={44} speakNow id={`hint-${questionsShown}`} markCol={textSafe(pal.sage, dark)}>
+                <span style={{ display:"block", fontSize:"1.18rem", lineHeight:1.55,
+                               fontFamily:"'Fraunces',serif", color:pal.ink, fontWeight:400 }}>
                   {q.hint}
                 </span>
               </PiSays>

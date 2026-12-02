@@ -49,6 +49,8 @@ import { motion, useReducedMotion } from "framer-motion"
 import { sayMinutes } from "./trainingLog"
 import { markSeen } from "./todayPick"
 import { textSafe } from "./PlayCard"
+import { ModuleMotif } from "./moduleMotif"
+import { chapterColor } from "./skillChapters"
 
 // THE DONE STATE WAS A TICK AND A TINT, AND NOTHING ELSE. Both are colour and
 // shape: a reader using a screen reader was told the row's role, its title and
@@ -251,7 +253,7 @@ function Bars({ rows, max, col, rest, todayCol, letters = false, ink, small = fa
   )
 }
 
-export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = false }) {
+export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = false, stretch = false }) {
   const reduce = useReducedMotion()
   // WRITTEN DOWN AFTER IT HAS BEEN DRAWN, not when the record was read. The
   // sheet marks a finished row `fresh` until the card has actually shown it,
@@ -311,7 +313,13 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
         // two that read as a misalignment. The column decides now.
         : { margin: 0, width: "100%", minWidth: 0,
             background: card, border: `1px solid ${edge}`, borderRadius: 16,
-            padding: "1.1rem 1.2rem", textAlign: "left" }}>
+            padding: "1.1rem 1.2rem", textAlign: "left",
+            // STRETCH: beside a taller card in the training ground's top
+            // row, the card takes the row's height and its rows share it,
+            // each with its button at the foot, so a one-item day is a full
+            // card and not a short one over a band of empty white.
+            ...(stretch ? { height: "100%", boxSizing: "border-box",
+                            display: "flex", flexDirection: "column" } : {}) }}>
 
       {/* ── THE HEAD: TWO LINES, AND THE SECOND ONE IS THE DAY'S NAME ─────
           It was four: a mono "TODAY · SATURDAY 28 NOVEMBER", a chip saying
@@ -383,7 +391,8 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
           on paper for a century: the order down the left, the work beside
           it. */}
       <div style={{ display: "grid", gridTemplateColumns: "30px minmax(0,1fr)",
-                    columnGap: ".7rem", rowGap: ".5rem" }}>
+                    columnGap: ".7rem", rowGap: ".5rem",
+                    ...(stretch ? { flex: "1 1 auto", gridAutoRows: "minmax(min-content, 1fr)" } : {}) }}>
         {sheet.items.map((it, i) => {
           // THE COLOUR IS THE SLOT, NOT THE POSITION, for the same reason the
           // role is: a one-row sheet holding the thing to go after was drawn
@@ -457,13 +466,29 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                            ? (dark ? "rgba(95,169,138,0.11)" : "rgba(45,90,78,0.07)")
                            : `${col}1c`,
                          border: `1px solid ${it.done ? `${sage}3d` : `${col}4d`}`,
-                         padding: ".6rem .75rem" }}>
+                         padding: ".6rem .75rem",
+                         display: "flex", flexDirection: "column" }}>
                 {it.done && (
                   <span style={SAID_NOT_SEEN}>
                     Done{it.result ? `, ${it.result}` : ""}.
                   </span>
                 )}
-                <div style={{ minWidth: 0 }}>
+                <div style={{ minWidth: 0, flex: "1 1 auto", display: "flex", flexDirection: "column" }}>
+                {/* A DAY OF ONE THING, IN A ROW BUILT FOR TWO CARDS. Stretched
+                    beside the training card, a single row is a tall tint with
+                    its words at the top and its button at the foot and nothing
+                    between. When that row opens a chapter, the space between
+                    carries the chapter's own drawing, the band its card wears
+                    in the catalogue, so the day's one job looks like the place
+                    it sends you. */}
+                {stretch && sheet.items.length === 1 && !it.done && it.go && it.go.n && (
+                  <span aria-hidden="true" style={{ order: 1, position: "relative", display: "block",
+                         flex: "1 1 auto", minHeight: 76, maxHeight: 170, margin: ".75rem 0 0",
+                         borderRadius: 10, overflow: "hidden",
+                         background: `linear-gradient(135deg, ${chapterColor(it.go.n)}c4 0%, ${chapterColor(it.go.n)} 70%)` }}>
+                    <ModuleMotif n={it.go.n} tint="rgba(255,255,255,0.55)" fade={1}/>
+                  </span>
+                )}
                 {/* ROLE AND DOSE ON ONE LINE. Which part of the session this
                     is, and how much of it there is, which is what a reader
                     scanning a sheet needs in order to decide what they have
@@ -530,16 +555,20 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                     type on the slot colour is the strongest contrast the
                     card has anywhere. */}
                 {!it.done && it.go && (
+                  <span aria-hidden="true" style={{ order: 2, display: "block", height: ".65rem", flexShrink: 0 }}/>
+                )}
+                {!it.done && it.go && (
                   <motion.button type="button" onClick={() => onGo?.(it.go)}
                     whileHover={{ y: -2, boxShadow: `0 8px 22px ${col}44` }}
                     whileTap={{ scale: 0.98 }}
-                    style={{ marginTop: ".6rem", background: fill(col),
-                             border: "none", borderRadius: 11,
-                             padding: ".58rem 1rem", color: "#fff", fontSize: ".97rem",
-                             fontFamily: "'DM Mono',monospace", fontWeight: 800,
-                             letterSpacing: ".01em",
-                             boxShadow: `0 4px 14px ${col}33`,
-                             cursor: "pointer", minHeight: 44 }}>
+                    style={{ order: 2, marginTop: "auto", alignSelf: "flex-start", background: fill(col),
+                             border: "none", borderRadius: 13,
+                             padding: ".6rem 1.1rem", color: "#fff", fontSize: "1.02rem",
+                             // The house button: serif, sentence case. See cta.js.
+                             fontFamily: "'Fraunces',serif", fontWeight: 700,
+                             letterSpacing: "-.005em", lineHeight: 1.2,
+                             boxShadow: `0 6px 16px ${col}38`,
+                             cursor: "pointer", minHeight: 46 }}>
                     {it.go.label}
                   </motion.button>
                 )}
@@ -669,9 +698,9 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
         <motion.button type="button" onClick={onFresh}
           whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}
           style={{ marginTop: ".9rem", background: "none",
-                   border: `1.5px solid ${bdr}`, borderRadius: 10,
-                   padding: ".55rem 1rem", color: ink2, fontSize: ".94rem",
-                   fontFamily: "'DM Mono',monospace", fontWeight: 700,
+                   border: `1.5px solid ${bdr}`, borderRadius: 13,
+                   padding: ".55rem 1.1rem", color: ink2, fontSize: "1rem",
+                   fontFamily: "'Fraunces',serif", fontWeight: 700,
                    cursor: "pointer", minHeight: 44 }}>
           Another three →
         </motion.button>

@@ -398,8 +398,8 @@ export default function Intro({ onQuestions, onSkip, onChapters }) {
   // a size at which the whistle stops being a whistle.
   const [piSize] = useState(() => {
     try {
-      const band = Math.max(140, Math.min(330, window.innerHeight * 0.34))
-      return Math.round(Math.max(80, Math.min(148, band / 2.2)))
+      const band = Math.max(140, Math.min(380, window.innerHeight * 0.4))
+      return Math.round(Math.max(80, Math.min(168, band / 2.2)))
     } catch { return 118 }
   })
 
@@ -460,7 +460,11 @@ export default function Intro({ onQuestions, onSkip, onChapters }) {
           style={{ background: "none", border: "none", cursor: "pointer", color: PAL.ink2,
                    fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.1em",
                    textTransform: "uppercase", padding: "0.6rem 0.2rem 0.6rem 0.8rem", minHeight: 44 }}>
-          Skip
+          {/* "Skip intro", not "Skip": the live card has its own "Skip this
+              one" at the foot, and two buttons both reading Skip, one
+              meaning this card and one meaning all of them, is a guess the
+              reader should not have to make. */}
+          Skip intro
         </button>
       </div>
 
@@ -492,7 +496,10 @@ export default function Intro({ onQuestions, onSkip, onChapters }) {
                 the top of a 557px band with 300px of nothing under him. The
                 slack goes to the spacer below instead, where it belongs. */}
             {c.kind !== "taste" && (
-              <div style={{ height: "clamp(140px, 34vh, 330px)" }}>
+              // 40vh, not 34: on a 390x844 phone 34 left 250px of empty
+              // paper between the picture and the words. The picture takes
+              // most of it now and the words still sit by the button.
+              <div style={{ height: "clamp(140px, 40vh, 380px)" }}>
                 <Figure kind={c.kind} piSize={piSize} />
               </div>
             )}

@@ -302,7 +302,10 @@ export default function CoachOverlay({ dark, hide }) {
                   and confetti are drawn outside the figure's box, which at
                   the corner of the screen means off it. */}
               <Coach mood={mood} message={active ? message : null} dark={dark}
-                size={active ? 46 : 44} autoSpeak={active} showBubble={active}
+                // Waiting on a phone he is smaller: at 320 the 44 figure stood
+                // over the last four words of every line of a chapter's
+                // opening paragraph.
+                size={active ? 46 : (phone ? 36 : 44)} autoSpeak={active} showBubble={active}
                 shell quietFx bubbleWidth={300} rowGap=".55rem"/>
             </motion.div>
           </AnimatePresence>

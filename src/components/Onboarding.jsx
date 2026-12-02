@@ -466,6 +466,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           .onb-prog { margin-bottom: 1.2rem }
           .onb-head { margin-bottom: 0 }
           .onb-goals { grid-template-columns: 1fr; gap: 0.75rem }
+          .onb-head-pi { padding: 0.85rem 0.9rem 0.95rem !important }
           .onb-rung { min-height: 64px }
           .onb-rung-body { padding: 0.5rem 0 }
           .onb-ask { margin-bottom: 0.25rem }
@@ -545,14 +546,21 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           home page's offer already honours. It is gone on the last screen,
           where the season is being handed over and leaving means refusing
           something that is already made. */}
+      {/* AND IT SAYS WHERE IT GOES. "Not now" in small capitals under a
+          rule read as the end of a form, and nothing said what pressing it
+          did. It skips the questions and opens the chapters, so that is what
+          it says, as a quiet underlined line centred under the options, the
+          same shape every way out on the site now has. */}
       {onSkip && !react && step < 3 && (
-        <div style={{ marginTop: "2rem", borderTop: `1px solid ${pal.bdr}`, paddingTop: "1rem" }}>
+        <div style={{ marginTop: "1.8rem", textAlign: "center" }}>
           <button onClick={onSkip}
-            style={{ background: "none", border: "none", padding: "0.5rem 0", minHeight: 44,
-                     cursor: "pointer", textAlign: "left", fontFamily: MONO,
-                     fontSize: "max(12.4px, 0.86rem)", fontWeight: 700, letterSpacing: "0.1em",
-                     textTransform: "uppercase", color: pal.ink2 }}>
-            Not now
+            style={{ background: "none", border: "none", padding: "0.5rem 0.6rem", minHeight: 44,
+                     cursor: "pointer", fontFamily: "inherit", fontSize: "1rem", fontWeight: 600,
+                     color: pal.ink2, textDecoration: "underline", textUnderlineOffset: "0.22em",
+                     textDecorationThickness: "1px" }}>
+            {pending && CHAPTERS[pending]
+              ? `Not now, open ${CHAPTERS[pending].name}`
+              : "Not now, show me the chapters"}
           </button>
         </div>
       )}
@@ -590,7 +598,10 @@ function Btn({ T, tone = "warm", onClick, children, wide }) {
                color: solid ? "#fff" : pal.ink2,
                borderStyle: "solid", borderWidth: solid ? 0 : 1.5,
                borderColor: solid ? "transparent" : pal.bdr,
-               borderRadius: 15, padding: "1rem 1.85rem",
+               // Side padding comes down for a wide button: in a two-up row
+               // on a desktop, "Start with Euclidean Geometry" broke onto two
+               // lines inside 1.85rem of padding it did not need.
+               borderRadius: 15, padding: wide ? "1rem 1.1rem" : "1rem 1.85rem",
                fontFamily: SERIF, fontWeight: 700,
                fontSize: "clamp(1.02rem,3.4vw,1.1rem)", cursor: "pointer",
                minHeight: 56, width: wide ? "100%" : "auto",
@@ -674,21 +685,59 @@ function PiNote({ T, hue, mood, figure, label = "Pi", children }) {
   const { pal, dark } = T
   const narrow = usePhonePanel()
   const tint = `linear-gradient(135deg, ${hue}17 0%, ${hue}07 55%, ${hue}00 100%), ${pal.card}`
+  const fig = figure || <Coach mood={mood} size={narrow ? 17 : 40} showBubble={false}
+                               autoSpeak={false} dark={dark} />
+  const quote = (
+    <span aria-hidden="true"
+          style={{ position: "absolute", right: narrow ? 12 : 18, top: narrow ? 2 : 0,
+                   fontFamily: SERIF, fontSize: narrow ? "3.4rem" : "4.4rem", lineHeight: 1,
+                   color: hue, opacity: 0.16, pointerEvents: "none" }}>{"\u201c"}</span>
+  )
+  const name = (
+    <div className="onb-pi-label"
+         style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.17em",
+                  textTransform: "uppercase", color: hue, fontWeight: 800 }}>
+      {label}
+    </div>
+  )
+  // ON A PHONE THE BUBBLE TAKES THE WIDTH. Beside a figure on a stage of
+  // its own, at 320 the line had 150 pixels to run in and Pi's twenty-five
+  // words stood nine lines tall. On a phone he sits on the bubble's top
+  // row beside his name, small, and the line gets the full measure.
+  if (narrow) {
+    return (
+      <div style={{ position: "relative", background: tint, border: `1px solid ${hue}36`,
+                    borderRadius: 18, padding: "0.75rem 0.95rem 0.9rem",
+                    boxShadow: `0 8px 22px ${hue}12` }}>
+        {quote}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+          <span aria-hidden="true"
+                style={{ width: 36, height: 42, borderRadius: 11, flexShrink: 0, display: "grid",
+                         placeItems: "end center", paddingBottom: 2, boxSizing: "border-box",
+                         background: `radial-gradient(circle at 50% 30%, ${hue}2b, ${hue}0d 72%)`,
+                         border: `1px solid ${hue}38` }}>
+            {fig}
+          </span>
+          {name}
+        </div>
+        <div style={{ position: "relative" }}>{children}</div>
+      </div>
+    )
+  }
   return (
-    <div style={{ display: "flex", gap: narrow ? "0.75rem" : "1rem", alignItems: "flex-start" }}>
+    <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
       <span aria-hidden="true"
-            style={{ flexShrink: 0, width: narrow ? 50 : 64, height: narrow ? 58 : 74,
+            style={{ flexShrink: 0, width: 64, height: 74,
                      borderRadius: 18, display: "grid", placeItems: "end center",
                      paddingBottom: 4, boxSizing: "border-box",
                      background: `radial-gradient(circle at 50% 30%, ${hue}2b, ${hue}0d 72%)`,
                      border: `1.5px solid ${hue}38`, boxShadow: `0 6px 16px ${hue}1c` }}>
-        {figure || <Coach mood={mood} size={narrow ? 30 : 40} showBubble={false}
-                          autoSpeak={false} dark={dark} />}
+        {fig}
       </span>
       <div style={{ position: "relative", flex: 1, minWidth: 0, marginTop: 6,
                     background: tint, border: `1px solid ${hue}36`,
                     borderRadius: "6px 20px 20px 20px",
-                    padding: narrow ? "0.85rem 1rem 0.95rem" : "1.05rem 1.3rem 1.15rem",
+                    padding: "1.05rem 1.3rem 1.15rem",
                     boxShadow: `0 8px 22px ${hue}12` }}>
         {/* the tail, pointing at him */}
         <span aria-hidden="true"
@@ -696,15 +745,8 @@ function PiNote({ T, hue, mood, figure, label = "Pi", children }) {
                        background: `linear-gradient(${hue}17, ${hue}17), ${pal.card}`,
                        borderLeft: `1px solid ${hue}36`, borderBottom: `1px solid ${hue}36`,
                        transform: "rotate(45deg)" }}/>
-        <span aria-hidden="true"
-              style={{ position: "absolute", right: narrow ? 12 : 18, top: narrow ? 2 : 0,
-                       fontFamily: SERIF, fontSize: narrow ? "3.4rem" : "4.4rem", lineHeight: 1,
-                       color: hue, opacity: 0.16, pointerEvents: "none" }}>{"\u201c"}</span>
-        <div className="onb-pi-label"
-             style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.17em",
-                      textTransform: "uppercase", color: hue, fontWeight: 800 }}>
-          {label}
-        </div>
+        {quote}
+        {name}
         <div style={{ position: "relative" }}>{children}</div>
       </div>
     </div>
@@ -720,7 +762,7 @@ function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }
   // speaks at once and takes priority; the one at the foot of the season,
   // which can sit unseen for a while, still waits (`wait`).
   const figure = (
-    <Coach mood={mood} size={narrow ? 30 : 40} showBubble={false} message={text}
+    <Coach mood={mood} size={narrow ? 17 : 40} showBubble={false} message={text}
            autoSpeak speakOnVisible={!!wait} dark={dark} />
   )
   return (
@@ -835,7 +877,7 @@ function Head({ q, i, T }) {
           the sentence at reading size under it, and a rule between him and
           what he is talking about. `say` is spoken, `pi` is shown; the two
           differ by the question itself, which he reads out first. */}
-      <div style={{ padding: "1.05rem 1.3rem 1.25rem",
+      <div className="onb-head-pi" style={{ padding: "1.05rem 1.3rem 1.25rem",
                     borderTopStyle: "solid", borderTopWidth: 1,
                     borderTopColor: `${hue}2e` }}>
         {/* PiSays, not a hand-built row: it is this project's standard for a
@@ -1213,7 +1255,9 @@ function Reaction({ T, react, step, onGo }) {
               </span>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)",
-                               letterSpacing: "0.16em", textTransform: "uppercase",
+                               // 0.1em, not 0.16: at 320 "THE ONE YOU POINTED
+                               // AT" left "AT" alone on a second line.
+                               letterSpacing: "0.1em", textTransform: "uppercase",
                                fontWeight: 600, color: cat, lineHeight: 1.3 }}>
                   {react.top ? "Nothing on that ladder stopped you" : "The one you pointed at"}
                 </span>

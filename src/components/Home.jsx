@@ -26,6 +26,7 @@ import { lastDays, weekBefore, totals, sessionsIn, streakFrom, usualSession } fr
 const PracticeSession = lazyRetry(() => import("./PracticeSession"))
 import { ModuleCard, textSafe } from "./PlayCard"
 import { whiteOn } from "./textSafe"
+import { ctaStyle } from "./cta"
 import { skillLabel } from "./skillLabel"
 import { glide } from "./pageTop"
 import MindProfile from "./MindProfile"
@@ -391,12 +392,9 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
         // not a text colour: painting the label with it puts the accent on
         // the accent, which is how the first draft of this came out
         // unreadable.
-        style={{ width:"100%", marginTop:"1rem", minHeight:48, borderRadius:999,
-                 border:"none", background: busy ? `${warm}33` : whiteOn(warm),
-                 color: busy ? warmT : "#fff", cursor: busy ? "default" : "pointer",
-                 fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:800,
-                 letterSpacing:"0.12em", textTransform:"uppercase",
-                 display:"flex", alignItems:"center", justifyContent:"center", gap:"0.5rem" }}>
+        style={{ ...ctaStyle(warm, { wide:true }), marginTop:"1rem",
+                 background: busy ? `${warm}33` : whiteOn(warm),
+                 color: busy ? warmT : "#fff", cursor: busy ? "default" : "pointer" }}>
         {busy ? "Getting them" : <>Six questions <span aria-hidden="true">→</span></>}
       </button>
     </motion.div>
@@ -1337,15 +1335,9 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             above, because that is very often the only thing they came for. */}
         <button type="button" onClick={onEnter}
           onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(0)}
-          style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:"0.55rem",
-                   width:"100%", minHeight:56, marginTop:"1.2rem", cursor:"pointer",
-                   background: hover === 1 ? darken(warmT, 0.12) : warmT,
-                   color:"#fffdf8", border:"none", borderRadius:14,
-                   fontFamily:"'DM Mono',monospace", fontSize:"0.98rem",
-                   fontWeight:700, letterSpacing:"0.07em", textTransform:"uppercase",
-                   padding:"0.8rem 1rem", transition:"background 0.2s, transform 0.2s",
+          style={{ ...ctaStyle(warmT, { wide:true, size:"lg", dark:darkMode }), marginTop:"1.2rem",
                    transform: hover === 1 ? "translateY(-1px)" : "none",
-                   boxShadow:`0 8px 22px ${warmT}40` }}>
+                   boxShadow: hover === 1 ? `0 12px 26px ${warmT}4d` : `0 8px 20px ${warmT}3d` }}>
           {known ? "Back to training" : "Start training"}
           <span aria-hidden="true" style={{ display:"inline-block", transition:"transform 0.2s",
                  transform: hover === 1 ? "translateX(4px)" : "none" }}>{"\u2192"}</span>
@@ -1353,11 +1345,8 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
         {m && onOpen && (
           <button type="button" onClick={() => onOpen(m.n)}
             onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(0)}
-            style={{ display:"block", width:"100%", minHeight:46, marginTop:"0.55rem", cursor:"pointer",
-                     background: hover === 2 ? `${col}14` : "transparent",
-                     border:`1.5px solid ${col}55`, borderRadius:14, color:colT,
-                     fontSize:"1rem", fontWeight:700, padding:"0.55rem 1rem",
-                     transition:"background 0.2s" }}>
+            style={{ ...ctaStyle(colT, { kind:"ghost", wide:true, dark:darkMode }), marginTop:"0.6rem",
+                     background: hover === 2 ? `${col}14` : (darkMode ? "transparent" : "#fffdf8") }}>
             {going ? "Straight back into " : "Straight into "}{m.short || m.name}
           </button>
         )}
@@ -1365,7 +1354,8 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             asked once, and not at all for somebody who has already walked
             past them, so the line is there only when it is true. */}
         {asks && (
-          <div style={{ marginTop:"0.7rem", fontSize:"0.98rem", lineHeight:1.5, color:ink2, textAlign:"center" }}>
+          <div style={{ marginTop:"0.7rem", fontSize:"0.98rem", lineHeight:1.5, color:ink2, textAlign:"center",
+                        textWrap:"balance" }}>
             Three questions on the way in, so the order is yours.
           </div>
         )}
@@ -1389,7 +1379,7 @@ const OFFER_QS = [
   ["What you want", "What do you most want to get properly good at?"],
   ["What for", "And what are you training for?"],
 ]
-function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen }) {
+function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen, onGone }) {
   const [gone, setGone] = useState(false)
   const due = (() => { try { return onboardingInviteDue() } catch { return false } })()
   if (gone || !due) return null
@@ -1426,18 +1416,16 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen }) {
           </div>
         ))}
       </div>
-      <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap", marginTop:"auto" }}>
-        <button onClick={onOpen}
-          style={{ flex:"1 1 10rem", background:warmT, border:"none", borderRadius:12, color:"#fff",
-                   cursor:"pointer", minHeight:48, padding:"0 1.1rem", fontFamily:"'DM Mono',monospace",
-                   fontSize:"0.92rem", fontWeight:800, letterSpacing:"0.06em",
-                   boxShadow:`0 6px 16px ${warmT}38` }}>
+      <div style={{ display:"flex", gap:"0.8rem", flexWrap:"wrap", alignItems:"center", marginTop:"auto" }}>
+        <button onClick={onOpen} style={{ ...ctaStyle(warmT, { dark:darkMode }), flex:"1 1 10rem" }}>
           Answer them &rarr;
         </button>
-        <button onClick={() => { try { dismissOnboardingPrompt() } catch {} ; setGone(true) }}
-          style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:12, color:ink2,
-                   cursor:"pointer", minHeight:48, padding:"0 1.1rem",
-                   fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:700 }}>
+        {/* A WAY OUT, NOT A SECOND DOOR. It was a bordered button the same
+            height as Answer them, so the card offered two equal choices
+            and one of them was "no". It is a quiet link now, and it says
+            how long the card goes away for. */}
+        <button onClick={() => { try { dismissOnboardingPrompt() } catch {} ; setGone(true); onGone && onGone() }}
+          style={ctaStyle(ink2, { kind:"quiet", size:"sm" })}>
           Not now
         </button>
       </div>
@@ -1482,14 +1470,21 @@ function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, d
         <div aria-hidden="true" style={{ position:"absolute", left:0, right:0, bottom:0, height:120,
           background:`linear-gradient(to bottom, ${darkMode ? "rgba(26,23,20,0)" : "rgba(250,247,240,0)"} 0%, ${darkMode ? "rgba(26,23,20,0.75)" : "rgba(250,247,240,0.75)"} 48%, ${darkMode ? "#1a1714" : "#faf7f0"} 80%)` }}/>
       </div>
-      <button onClick={() => setOpen(true)}
-        style={{ display:"block", width:"100%", marginTop:"-0.4rem", marginBottom:"2.2rem",
-                 background:"none", border:"none", borderTop:`1px solid ${bdr}`,
-                 paddingTop:"0.9rem", cursor:"pointer", color:ink2, minHeight:48,
-                 fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", fontWeight:700,
-                 letterSpacing:"0.12em", textTransform:"uppercase" }}>
-        {more} ↓
-      </button>
+      {/* A PILL, NOT A CAPTION. Five of these on the front page were small
+          grey capitals under a hairline, and a reader scrolling past read
+          them as section labels rather than as something to press. Centred,
+          outlined and in the house button's serif, they read as the door to
+          the rest of the section they close. */}
+      <div style={{ display:"flex", justifyContent:"center", marginTop:"0.2rem", marginBottom:"2.2rem" }}>
+        <button onClick={() => setOpen(true)}
+          style={{ display:"inline-flex", alignItems:"center", gap:"0.5rem", minHeight:46,
+                   padding:"0 1.2rem", borderRadius:999, cursor:"pointer",
+                   background: darkMode ? "transparent" : "#fffdf8", border:`1.5px solid ${bdr}`,
+                   color:ink, fontFamily:"'Fraunces',serif", fontSize:"1rem", fontWeight:700,
+                   boxShadow: darkMode ? "none" : "0 3px 10px rgba(60,40,20,0.06)" }}>
+          {more} <span aria-hidden="true" style={{ color:ink2 }}>↓</span>
+        </button>
+      </div>
     </div>
   )
 }
@@ -3696,10 +3691,7 @@ function NextStep({ upNext, onOpen, ink, ink2, bdr, card, warmT, darkMode }) {
         </div>
         {m && (
           <button type="button" onClick={() => onOpen(m.n)}
-            style={{ minHeight:48, padding:"0 1.15rem", borderRadius:12, cursor:"pointer",
-                     border:"none", background:textSafe(col, darkMode), color:"#fffdf8",
-                     fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:700,
-                     letterSpacing:"0.05em", boxShadow:`0 6px 16px ${col}40` }}>
+            style={ctaStyle(textSafe(col, darkMode), { dark:darkMode })}>
             {going ? "Back into" : "Open"} {m.short || m.name} <span aria-hidden="true">&rarr;</span>
           </button>
         )}
@@ -3807,12 +3799,8 @@ function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter, next }) 
           )}
           <motion.button type="button" onClick={onEnter}
             whileHover={{ y:-1 }} whileTap={{ scale:0.97 }}
-            style={{ minHeight:44, padding:"0 1.1rem", borderRadius:14, cursor:"pointer",
-                     background:`linear-gradient(135deg, ${warmT}, ${darken(warmT, 0.1)})`,
-                     color:"#fffdf8", border:"none",
-                     fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)",
-                     fontWeight:700, letterSpacing:"0.07em", textTransform:"uppercase",
-                     whiteSpace:"nowrap", boxShadow:`0 6px 16px ${warmT}45` }}>
+            style={{ ...ctaStyle(warmT, { size:"sm", dark:darkMode }), minHeight:44,
+                     whiteSpace:"nowrap" }}>
             {known ? "Back to training \u2192" : "Start training \u2192"}
           </motion.button>
           <span aria-hidden="true" ref={lineRef}
@@ -5373,7 +5361,10 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
     letterSpacing:"0.16em", textTransform:"uppercase", fontWeight:800, color:col,
     marginBottom:"0.65rem" })
   return (
-    <section aria-label="Two ways in" style={{ margin:"2.2rem 0 1.8rem" }}>
+    // No top margin: the training top above already ends on 2.6rem of its
+    // own, and the two together left a 58px hole on a phone between cards
+    // that are otherwise 19px apart.
+    <section aria-label="Two ways in" style={{ margin:"0 0 1.8rem" }}>
       <style>{`
         .kaus-ways { display:grid; gap:1rem; grid-template-columns:1fr; }
         @media (min-width:900px) { .kaus-ways { grid-template-columns:1.5fr 1fr; } }
@@ -5431,13 +5422,8 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
           ))}
           <button type="button" onClick={toggle} aria-expanded={open}
             onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-            style={{ marginTop:"auto", minHeight:48, width:"100%", cursor:"pointer",
-                     borderRadius:13, border:`1.5px solid ${warmT}`,
-                     background: open || hover ? warmT : "transparent",
-                     color: open || hover ? "#fffdf8" : warmT,
-                     fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", fontWeight:800,
-                     letterSpacing:"0.07em", textTransform:"uppercase",
-                     transition:"background 0.18s, color 0.18s" }}>
+            style={{ ...ctaStyle(warmT, { kind:"ghost", wide:true, dark:darkMode }), marginTop:"auto",
+                     background: hover ? `${warmT}12` : (darkMode ? "transparent" : "#fffdf8") }}>
             {open ? "Close it \u2191" : "Read how it works \u2193"}
           </button>
         </div>
@@ -5531,7 +5517,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // Whether the three-questions card would show: it hides itself for a
   // fortnight after "Not now", and the column it sits in needs to know that
   // in advance, or a dismissed offer leaves the column empty.
-  const offerDue = (() => { try { return onboardingInviteDue() } catch { return false } })()
+  // Bumped when the offer is sent away, so the slot it leaves is filled by
+  // the next step at once instead of standing empty until a reload.
+  const [offerGone, setOfferGone] = useState(0)
+  const offerDue = offerGone ? false : (() => { try { return onboardingInviteDue() } catch { return false } })()
   // ── WHERE THE HURDLE PICTURE GOES ON A PHONE ─────────────────────────────
   // Simone, opening the site on his phone: "la prima cosa che vedi e il
   // cervello in movimento, poi le cose a step, non riesci a capire dove sei
@@ -5744,8 +5733,14 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // beliefs plus the skills that have gone quiet) and it is offered from
   // the belief card, which is where a reader is already looking at the
   // things that need answering again.
+  // NOTHING CHOSEN MEANS EVERYTHING. The start button used to be a grey
+  // slab saying "Choose a terrain first" until a terrain was tapped: a
+  // button that refuses the first press a new reader gives it. The whole
+  // point of the match is questions from anywhere, so with no terrain
+  // picked the deal is drawn from all of them, and the button says so.
   async function startCrossTraining() {
-    const modNs = MODULES.filter(m => ctCats.includes(m.cat) && !ctOff.includes(m.n)).map(m => m.n)
+    const cats = ctCats.length ? ctCats : CATS.map(c => c.name)
+    const modNs = MODULES.filter(m => cats.includes(m.cat) && !ctOff.includes(m.n)).map(m => m.n)
     setPoolFailed(null)
     setPoolLoading(true)
     try {
@@ -5992,6 +5987,8 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   const ctMods = MODULES.filter(m => ctCats.includes(m.cat))
   const ctModsOn = ctMods.filter(m => !ctOff.includes(m.n))
   const ctModCount = ctModsOn.length
+  // Ready unless terrains were chosen and every chapter in them switched off.
+  const ctReady = ctCats.length === 0 || ctModCount > 0
   // Whether THIS deal would end on a last one. The run closes on the
   // weakest skill the chosen chapters ask about, so the promise is only
   // made when the reader has a rating on one of them. See pickBoss in
@@ -6129,7 +6126,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   is the first thing they meet, and it can be sent away. */}
               {!sheet && offerDue && (
                 <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
-                  darkMode={darkMode} onOpen={openOnboarding}/>
+                  darkMode={darkMode} onOpen={openOnboarding} onGone={() => setOfferGone(1)}/>
               )}
               {!sheet && !offerDue && (
                 <NextStep upNext={upNext} onOpen={n => openModule(n)} ink={ink} ink2={ink2}
@@ -6146,7 +6143,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   It renders nothing for a reader with no record, so a first
                   visit is untouched. */}
               {sheet && (
-                <Today sheet={sheet} dark={darkMode} week={week} day={todayWords}
+                <Today sheet={sheet} dark={darkMode} week={week} day={todayWords} stretch
                   onFresh={() => { try { newSheet(profile) } catch {} ; setSheetBump(b => b + 1) }}
                   onGo={go => {
                     if (!go) return
@@ -6252,20 +6249,23 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           now clipped by a layer of their own, which is all the clipping
           was ever for, and the card column can follow the argument down. */}
       {landing && (
-      <div style={{ position:"relative", marginBottom:"2.8rem" }}>
+      <div style={{ position:"relative", marginBottom:"clamp(1rem, 4vw, 2.8rem)" }}>
         {/* Soft glow blobs, decorative and aria-hidden, the same device
             other cards on this page use. The name mounts straight
             inside this relative container and shares this exact background,
             so it has no card of its own. */}
-        <div aria-hidden="true" style={{ position:"absolute", inset:0, overflow:"hidden",
-          borderRadius:20, pointerEvents:"none" }}>
-          <div style={{
-            position:"absolute", top:-140, left:-120, width:420, height:420, borderRadius:"50%",
-            background:warm, opacity:darkMode?0.16:0.10, filter:"blur(90px)" }}/>
-          <div style={{
-            position:"absolute", top:-60, right:-160, width:380, height:380, borderRadius:"50%",
-            background:sage, opacity:darkMode?0.14:0.08, filter:"blur(100px)" }}/>
-        </div>
+        {/* THE GLOW HAD AN EDGE. It was two blurred discs half outside a
+            clipping box with a rounded corner, so the warm one was cut off
+            along the top and the left of the hero and drew a pale
+            rectangle with a rounded corner behind the name: on a phone it
+            ended in a hard line across "is an athlete". Two radial washes
+            now, each fading to nothing before it reaches any edge, so there
+            is nothing for a clip to cut. */}
+        <div aria-hidden="true" style={{ position:"absolute", inset:0, pointerEvents:"none",
+          background: [
+            `radial-gradient(380px 300px at 300px 230px, ${warm}${darkMode ? "24" : "17"} 0%, ${warm}00 80%)`,
+            `radial-gradient(360px 300px at calc(100% - 280px) 260px, ${sage}${darkMode ? "20" : "12"} 0%, ${sage}00 80%)`,
+          ].join(", ") }}/>
 
         {/* ON A PHONE, A READER WITH A RECORD WAS SHOWN THE PITCH FIRST,
             EVERY SINGLE TIME.
@@ -6398,7 +6398,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 argument starts, so it reads as the thing this screen is for
                 and not as one more paragraph. */}
             {!wideHero && (
-              <div style={{ margin:"0.4rem 0 2.6rem" }}>{frontDoor}</div>
+              <div style={{ margin:"0.4rem 0 2.6rem", maxWidth:600 }}>{frontDoor}</div>
             )}
             {/* ── THE CASE, BEHIND ONE PRESS, ON A PHONE ────────────────
                 A first-time visitor does not see this page at all now: the
@@ -6667,6 +6667,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               content by default, and at 320 wide this column held itself
               at 290 against 256 of room, which pushed two pixels of
               sideways scroll onto the whole page. */}
+          {/* An empty column is still a flex item, and with the row gap
+              it put 36px of nothing under the phone's opening. On a phone
+              both of its children live elsewhere, so it is not drawn. */}
+          {(wideHero || !narrowHome) && (
           <div className="kaus-hero-card"
             style={wideHero
               ? { flex:"1 1 0", minWidth:0, display:"flex", flexDirection:"column", gap:"1.8rem" }
@@ -6687,6 +6691,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
 
 
           </div>
+          )}
         </div>
       </div>
       )}
@@ -6742,7 +6747,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           round itself, and the front page is read top to bottom. */}
       {landing && (
       <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-        more="All four of them" height={260}>
+        more="All four of them" height={400}>
         <PartRail parts={PARTS} nav={false} onPart={onLandingDoor} ink={ink} bdr={bdr} card={card}
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
       </FoldOnPhone>
@@ -6770,7 +6775,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           The button on the record card in the hero jumps straight to the
           grid for anybody who does not want the tour. */}
       {landing && (
-      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things">
+      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things" height={560}>
         <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
       </FoldOnPhone>
       )}
@@ -7226,7 +7231,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               happens. */}
           <div style={{ fontSize:"1.2rem", color:ink, lineHeight:1.6, maxWidth:700,
                         marginBottom:"0.95rem" }}>
-            Tap a terrain to put its chapters in the deal.
+            All six are in by default. Tap a terrain to narrow the deal to it.
           </div>
           {/* TWO COLUMNS ON A PHONE, AND IT IS THE MINIMUM THAT DECIDES.
               At 196px the six terrains could only ever be one column in a
@@ -7365,7 +7370,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                       four, so the slot was taller than the thing it stands
                       in for. The interface face fits it on two. */}
                   <span style={{ fontSize:"1rem", color:ink2, lineHeight:1.45 }}>
-                    Nothing in the deal yet. Tap a terrain and watch it fill.
+                    Every terrain is in the deal. Tap one to narrow it down.
                   </span>
                 </motion.div>
               ) : (
@@ -7490,13 +7495,14 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 a screen reader, and the press is refused in onClick instead
                 of by the browser. The cursor and the colours are unchanged. */}
             <motion.button className="kaus-ct-start"
-              whileHover={ctModCount ? { y:-3, scale:1.02, boxShadow:`0 16px 34px ${sand}5e` } : {}}
-              whileTap={ctModCount ? { scale:0.975 } : {}}
-              onClick={() => { if (ctModCount === 0 || poolLoading) return; startCrossTraining() }}
-              aria-disabled={ctModCount === 0 || poolLoading || undefined}
+              whileHover={{ y:-3, scale:1.02, boxShadow:`0 16px 34px ${sand}5e` }}
+              whileTap={{ scale:0.975 }}
+              onClick={() => { if (poolLoading || (ctCats.length && ctModCount === 0)) return; startCrossTraining() }}
+              aria-disabled={poolLoading || (ctCats.length > 0 && ctModCount === 0) || undefined}
               aria-busy={poolLoading || undefined}
               style={{ position:"relative", overflow:"hidden", textAlign:"left",
                        display:"flex", alignItems:"center", gap:"0.9rem",
+                       fontFamily:"'Fraunces',serif",
                        // THE SECTION IS OCHRE NOW, AND WHITE DOES NOT SIT ON
                        // OCHRE. The green this button used is dark enough to
                        // carry white at both stops; #a8893e is not, and the
@@ -7504,15 +7510,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                        // stops are walked down until white clears, which is
                        // exactly what whiteOn is for and what the solid
                        // button in ui.jsx already does.
-                       background: ctModCount
+                       background: ctReady
                          ? `linear-gradient(135deg, ${whiteOn(sand, 5.6)}, ${whiteOn(sand)})`
                          : bdr,
-                       border: ctModCount ? `1.5px solid ${sand}` : `1.5px solid ${bdr}`,
+                       border: ctReady ? `1.5px solid ${sand}` : `1.5px solid ${bdr}`,
                        borderRadius:16, padding:"1.05rem 1.6rem",
-                       color: ctModCount ? "#fff" : ink2, fontFamily:"inherit",
-                       cursor: ctModCount ? "pointer" : "not-allowed",
-                       boxShadow: ctModCount ? `0 10px 26px ${sand}45` : "none" }}>
-              {ctModCount > 0 && (
+                       color: ctReady ? "#fff" : ink2,
+                       cursor: ctReady ? "pointer" : "not-allowed",
+                       boxShadow: ctReady ? `0 10px 26px ${sand}45` : "none" }}>
+              {ctReady && (
                 <motion.span aria-hidden="true"
                   animate={{ x:["-130%","230%"] }}
                   transition={{ duration:2.8, repeat:Infinity, repeatDelay:2.4, ease:"easeInOut" }}
@@ -7522,12 +7528,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               )}
               <span className="kaus-ct-icon"
                     style={{ width:44, height:44, flexShrink:0, borderRadius:14, position:"relative",
-                             background: ctModCount ? "rgba(255,255,255,0.22)" : "transparent",
-                             border: ctModCount ? "1.5px solid rgba(255,255,255,0.45)" : `1.5px solid ${ink2}33`,
+                             background: ctReady ? "rgba(255,255,255,0.22)" : "transparent",
+                             border: ctReady ? "1.5px solid rgba(255,255,255,0.45)" : `1.5px solid ${ink2}33`,
                              display:"grid", placeItems:"center",
-                             opacity: ctModCount ? 1 : 0.5 }}>
-                <ShuffleMark a={ctModCount ? "#ffffff" : ink2}
-                             b={ctModCount ? "rgba(255,255,255,0.78)" : ink2} size={24}/>
+                             opacity: ctReady ? 1 : 0.5 }}>
+                <ShuffleMark a={ctReady ? "#ffffff" : ink2}
+                             b={ctReady ? "rgba(255,255,255,0.78)" : ink2} size={24}/>
               </span>
               <span style={{ position:"relative", minWidth:0 }}>
                 <span style={{ display:"block", fontSize:"clamp(1.12rem,4.4vw,1.35rem)",
@@ -7540,11 +7546,18 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                     the deck heading directly above that, three times in
                     nine centimetres. The button says what it does; the
                     prompt only appears while it cannot do it. */}
-                {ctModCount === 0 && (
+                {!ctReady && (
                   <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                                  fontSize:"max(12.4px, 0.88rem)", lineHeight:1.4, marginTop:"0.2rem",
                                  color:ink2 }}>
-                    Choose a terrain first
+                    Turn a chapter back on first
+                  </span>
+                )}
+                {ctReady && ctCats.length === 0 && !poolLoading && (
+                  <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
+                                 fontSize:"max(12.4px, 0.84rem)", lineHeight:1.4, marginTop:"0.25rem",
+                                 color:"rgba(255,255,255,0.88)", letterSpacing:"0.02em" }}>
+                    from every terrain
                   </span>
                 )}
               </span>

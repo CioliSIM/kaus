@@ -3136,7 +3136,7 @@ function SpeakerGlyph({ state, col, size = 19 }) {
 // recordings. It is also the truer reading: they are two sentences.
 export function PiSays({ text, then = null, mood = "thinking", dark = false, size = 48,
   children, speakNow = false, id, mark = false, markCol, autoSpeak = true,
-  glyph = true }) {
+  glyph = true, bubble = false }) {
   const on = useVoiceOn()
   const narrow = usePiNarrow()
   const ref = useRef(null)
@@ -3309,6 +3309,71 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
   // The small portrait is still a portrait and not a glyph, because this is
   // the same Pi who is about to talk, and the speaker keeps its 44px target
   // at the end of the row where a reader's thumb can find it.
+  // ── THE BUBBLE: PI SPEAKING, THE SAME WAY EVERYWHERE ─────────────────
+  // The three questions settled how Pi talks to a reader: his figure on a
+  // small stage of its own and the line in a bubble that points at him,
+  // with his name and the speaker on the bubble's top row. Simone: we have
+  // found the line, now carry it everywhere. `bubble` is that shape, for
+  // every place a whole line of his stands on its own (the opener of a
+  // practice run, a hint), so a reader meets one Pi and not four.
+  if (bubble) {
+    const paper = dark ? "#1a1714" : "#ffffff"
+    // On a phone the bubble takes the width and Pi sits on its top row,
+    // the same as the questions screen: beside a stage of his own the line
+    // had too narrow a measure to read as speech.
+    if (narrow) return (
+      <div ref={ref} style={{ position: "relative", minWidth: 0,
+        background: `linear-gradient(135deg, ${mc}17 0%, ${mc}07 55%, ${mc}00 100%), ${paper}`,
+        border: `1px solid ${mc}36`, borderRadius: 18, padding: "0.7rem 0.95rem 0.85rem",
+        boxShadow: `0 8px 22px ${mc}12` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+          <span aria-hidden="true" style={{ width: 36, height: 42, borderRadius: 11, flexShrink: 0,
+            display: "grid", placeItems: "end center", paddingBottom: 2, boxSizing: "border-box",
+            background: `radial-gradient(circle at 50% 30%, ${mc}2b, ${mc}0d 72%)`,
+            border: `1px solid ${mc}38` }}>
+            <Coach mood={busy ? "challenge" : mood} size={17} showBubble={false}
+              autoSpeak={false} dark={dark} />
+          </span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)",
+            letterSpacing: "0.17em", textTransform: "uppercase", color: mc,
+            fontWeight: 800 }}>Pi</span>
+          <span style={{ marginLeft: "auto" }}>{speaker}</span>
+        </div>
+        <div style={{ color: ink, minWidth: 0 }}>{children}</div>
+      </div>
+    )
+    return (
+      <div ref={ref} style={{ display: "flex", gap: narrow ? "0.7rem" : "1rem",
+        alignItems: "flex-start", minWidth: 0 }}>
+        <span aria-hidden="true" style={{ flexShrink: 0, width: narrow ? 48 : 60,
+          height: narrow ? 56 : 70, borderRadius: 17, display: "grid",
+          placeItems: "end center", paddingBottom: 4, boxSizing: "border-box",
+          background: `radial-gradient(circle at 50% 30%, ${mc}2b, ${mc}0d 72%)`,
+          border: `1.5px solid ${mc}38`, boxShadow: `0 6px 16px ${mc}1c` }}>
+          <Coach mood={busy ? "challenge" : mood} size={narrow ? 28 : 36}
+            showBubble={false} autoSpeak={false} dark={dark} />
+        </span>
+        <div style={{ position: "relative", flex: 1, minWidth: 0, marginTop: 6,
+          background: `linear-gradient(135deg, ${mc}17 0%, ${mc}07 55%, ${mc}00 100%), ${paper}`,
+          border: `1px solid ${mc}36`, borderRadius: "6px 20px 20px 20px",
+          padding: narrow ? "0.75rem 0.95rem 0.9rem" : "0.95rem 1.25rem 1.1rem",
+          boxShadow: `0 8px 22px ${mc}12` }}>
+          <span aria-hidden="true" style={{ position: "absolute", left: -7, top: 16,
+            width: 12, height: 12, background: `linear-gradient(${mc}17, ${mc}17), ${paper}`,
+            borderLeft: `1px solid ${mc}36`, borderBottom: `1px solid ${mc}36`,
+            transform: "rotate(45deg)" }}/>
+          <div style={{ display: "flex", alignItems: "center", marginBottom: "0.35rem" }}>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)",
+              letterSpacing: "0.17em", textTransform: "uppercase", color: mc,
+              fontWeight: 800 }}>Pi</span>
+            <span style={{ marginLeft: "auto" }}>{speaker}</span>
+          </div>
+          <div style={{ color: ink, minWidth: 0 }}>{children}</div>
+        </div>
+      </div>
+    )
+  }
+
   if (narrow) {
     return (
       <div ref={ref} style={{ display: "flex", flexDirection: "column",

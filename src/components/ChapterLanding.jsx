@@ -65,7 +65,7 @@ export function ChapterTitle({ pal, title, blurb }) {
           now, so this line is the section under it, which is also what it
           reads as: the name of the page, then what the chapter is. The type
           is stated here in full, so the tag change moves nothing. */}
-      <h2 style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(2.3rem, 6.2vw, 2.9rem)",
+      <h2 style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(1.95rem, 9.4vw, 2.9rem)",
         fontWeight: 700, color: pal.ink, lineHeight: 1.12, letterSpacing: "-0.028em",
         margin: "0 0 0.7rem", maxWidth: "22ch" }}>
         {title}
