@@ -95,19 +95,51 @@ let unlocked = false
 // not count.
 export function unlockAudioFilesAgain() { unlocked = false }
 
+// ── ONE PLAYER, BLESSED ONCE ─────────────────────────────────────────────
+// Simone, on his phone: Pi's lines are not heard unless you tap Pi first.
+// That is iPhone Safari's rule for <audio>, and it is per ELEMENT, not per
+// page: an audio element may only start making sound if play() was first
+// called on it inside a tap. Every line used to get a brand new Audio(),
+// created seconds after any tap, so every one was refused, and the only
+// line that ever played was the one started by pressing Pi's own speaker,
+// because that press WAS the tap. Android lets any element play once the
+// page has been tapped, which is why it worked there.
+// So there is one player for the whole page. The first real tap anywhere
+// (see the gesture listeners in Coach.jsx) plays a fraction of a second of
+// silence on it, which is what blesses it, and every line after that is
+// played on the same element by swapping its source: allowed for as long as
+// the page is open, tap or no tap.
+let shared = null
+let silentUrl = null
+function silence() {
+  if (silentUrl) return silentUrl
+  // 0.05s of 8 kHz, 8-bit mono silence as a WAV: built here rather than
+  // inlined as base64 so there is no doubt it decodes everywhere.
+  const n = 400, buf = new ArrayBuffer(44 + n), v = new DataView(buf)
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)) }
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt ")
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true)
+  w(36, "data"); v.setUint32(40, n, true)
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128)
+  silentUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }))
+  return silentUrl
+}
+export function sharedPlayer() { return shared }
+
 export function unlockAudioFiles() {
-  if (unlocked || typeof window === "undefined") return
+  if (unlocked || typeof window === "undefined" || typeof Audio === "undefined") return
   unlocked = true
   try {
-    const a = new Audio()
-    a.muted = true
-    // A few bytes of nothing. The only purpose is to be a play() that
-    // happens inside the gesture.
-    a.src = "data:audio/mp4;base64,AAAAHGZ0eXBNNEEgAAAAAE00QSBtcDQyaXNvbQAAAAhmcmVl"
-    const p = a.play()
-    if (p && p.catch) p.catch(() => {})
-    setTimeout(() => { try { a.pause(); a.removeAttribute("src"); a.load() } catch {} }, 400)
-  } catch {}
+    if (!shared) shared = new Audio()
+    // Not muted: a muted play does not count as permission to make sound.
+    // The clip is silence, so nothing is heard either way.
+    if (!playing) {
+      shared.src = silence()
+      const p = shared.play()
+      if (p && p.catch) p.catch(() => { unlocked = false })
+    }
+  } catch { unlocked = false }
 }
 
 export function stopRecorded() {
@@ -209,13 +241,18 @@ export function playRecorded(spokenText, { onStart, isStale, volume = 0.92 } = {
     let endTimer = 0, watch = 0
     let own = null          // an object url this call created and must revoke
     let a = null
+    const me = {}           // this call's token on the shared player
     const ctl = typeof AbortController === "function" ? new AbortController() : null
 
     const clean = () => {
       clearTimeout(giveUp); clearTimeout(endTimer); clearInterval(watch)
       try { ctl && ctl.abort() } catch {}
-      if (a) {
+      // The shared player is touched only while this call still owns it: a
+      // line that was overtaken must not stop the line that overtook it.
+      if (a && a._kausOwner === me) {
         if (playing === a) playing = null
+        a._kausOwner = null
+        a.onended = a.onplaying = a.onerror = null
         try { a.pause(); a.removeAttribute("src"); a.load() } catch {}
       }
       // Only a url this call owns, never one the cache is holding for later.
@@ -245,24 +282,28 @@ export function playRecorded(spokenText, { onStart, isStale, volume = 0.92 } = {
     const play = (url, borrowed) => {
       if (settled) return
       if (!borrowed) own = url
-      a = new Audio()
+      a = shared || new Audio()
+      if (playing && playing !== a) { try { playing.pause() } catch {} }
+      a._kausOwner = me
+      a.onended = a.onplaying = a.onerror = null
       a.volume = volume
       playing = a
-      a.addEventListener("ended", () => done(true))
+      a.onended = () => { if (a._kausOwner === me) done(true) }
       // ── 3. IT STARTS AND NEVER ENDS ─────────────────────────────────
       // A truncated file can play and then stop without an ended event, and
       // the queue would wait on this promise for the rest of the session:
       // Pi silent for good, and nothing anywhere saying why. The real
       // duration is known by now, so the line gets its own length and a
       // second and a half of grace.
-      a.addEventListener("playing", () => {
+      a.onplaying = () => {
+        if (a._kausOwner !== me) return
         clearTimeout(giveUp)
         try { onStart?.() } catch {}
         const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 30
         clearTimeout(endTimer)
         endTimer = setTimeout(() => done(true), d * 1000 + 1500)
-      })
-      a.addEventListener("error", () => { absent.add(key); done(false) })
+      }
+      a.onerror = () => { if (a._kausOwner !== me || a.src !== url) return; absent.add(key); done(false) }
       a.src = url
       const pl = a.play()
       // A refusal here is the autoplay gate rather than a bad file, so the

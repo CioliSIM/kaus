@@ -17,7 +17,7 @@ const GLOBALS = new Set([
   "Boolean","Date","Promise","Set","Map","WeakMap","WeakSet","Symbol","RegExp",
   "Error","TypeError","parseInt","parseFloat","isNaN","isFinite","setTimeout",
   "clearTimeout","setInterval","clearInterval","requestAnimationFrame",
-  "cancelAnimationFrame","fetch","URL","Blob","FileReader","localStorage",
+  "cancelAnimationFrame","fetch","URL","Blob","ArrayBuffer","DataView","FileReader","localStorage",
   "sessionStorage","navigator","performance","undefined","NaN","Infinity",
   "React","globalThis","process","require","module","exports","structuredClone",
   "IntersectionObserver","ResizeObserver","MutationObserver","AbortController",
