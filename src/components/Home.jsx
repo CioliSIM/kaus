@@ -1468,14 +1468,9 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen, onGone 
         <button onClick={onOpen} style={{ ...ctaStyle(warmT, { dark:darkMode }), flex:"1 1 10rem" }}>
           Answer them &rarr;
         </button>
-        {/* A WAY OUT, NOT A SECOND DOOR. It was a bordered button the same
-            height as Answer them, so the card offered two equal choices
-            and one of them was "no". It is a quiet link now, and it says
-            how long the card goes away for. */}
-        <button onClick={() => { try { dismissOnboardingPrompt() } catch {} ; setGone(true); onGone && onGone() }}
-          style={ctaStyle(ink2, { kind:"quiet", size:"sm" })}>
-          Not now
-        </button>
+        {/* NO "NOT NOW". The questions cannot be walked past anywhere
+            (Simone: it takes a minute), so the card stays until they are
+            answered. */}
       </div>
     </div>
   )

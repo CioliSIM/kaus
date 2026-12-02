@@ -406,21 +406,8 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
               questions come back in a fortnight and twice is the end of it.
               The offer never disappears either: "Build my season" is on the
               home page for as long as it has not been answered. */}
-          {onSkip && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-              transition={{ delay: 0.8 }} style={{ marginTop: "1.1rem" }}>
-              <button onClick={onSkip}
-                style={{ background: "none", border: "none", padding: "0.6rem 0",
-                         minHeight: 44, cursor: "pointer", textAlign: "left",
-                         fontFamily: SERIF, fontSize: "1.08rem", color: pal.ink2,
-                         lineHeight: 1.5, textDecoration: "underline",
-                         textUnderlineOffset: "0.25em" }}>
-                {pendingName
-                  ? <>Or go straight to {pendingName}. I will ask another time.</>
-                  : <>Or go straight to the chapters. I will ask another time.</>}
-              </button>
-            </motion.div>
-          )}
+          {/* (The "or go straight to the chapters" door that stood here is
+              gone with the one under the questions: see the note there.) */}
         </motion.div>
       </motion.div>
     )
@@ -538,32 +525,11 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         )}
       </AnimatePresence>
 
-      {/* ── THE WAY OUT, WHERE SOMEBODY ACTUALLY CHANGES THEIR MIND ────────
-          It used to live on the hello screen, which was the one place
-          nobody wanted it: a reader has not decided to leave before they
-          have seen what is being asked. It sits under the questions now,
-          quiet, and the fortnight's silence it buys is the same one the
-          home page's offer already honours. It is gone on the last screen,
-          where the season is being handed over and leaving means refusing
-          something that is already made. */}
-      {/* AND IT SAYS WHERE IT GOES. "Not now" in small capitals under a
-          rule read as the end of a form, and nothing said what pressing it
-          did. It skips the questions and opens the chapters, so that is what
-          it says, as a quiet underlined line centred under the options, the
-          same shape every way out on the site now has. */}
-      {onSkip && !react && step < 3 && (
-        <div style={{ marginTop: "1.8rem", textAlign: "center" }}>
-          <button onClick={onSkip}
-            style={{ background: "none", border: "none", padding: "0.5rem 0.6rem", minHeight: 44,
-                     cursor: "pointer", fontFamily: "inherit", fontSize: "1rem", fontWeight: 600,
-                     color: pal.ink2, textDecoration: "underline", textUnderlineOffset: "0.22em",
-                     textDecorationThickness: "1px" }}>
-            {pending && CHAPTERS[pending]
-              ? `Not now, open ${CHAPTERS[pending].name}`
-              : "Not now, show me the chapters"}
-          </button>
-        </div>
-      )}
+      {/* NO WAY PAST THE QUESTIONS. There was a "Not now, show me the
+          chapters" under every question. Simone: I do not want it, do not
+          let the reader do it, it takes a minute. The three questions are
+          what every suggestion afterwards is built on, so they are asked
+          whole. */}
     </div>
   )
 }
