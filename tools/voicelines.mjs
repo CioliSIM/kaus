@@ -229,6 +229,11 @@ for (const { file: rel, pat } of SOURCES) {
       // single letter is a different thing and stays, because that is how
       // a sentence about x or n begins.
       if (/^[a-z]{2}/.test(raw)) continue
+      // The names of the engine's voices. getBestVoice in Coach.jsx lists
+      // them one per line, which is exactly the shape of a line of speech,
+      // and eight of them were on this list waiting to be recorded: "Microsoft
+      // Ryan Online (Natural) - English (United Kingdom)", read aloud by Ryan.
+      if (/^(?:Microsoft|Google) .*English/.test(raw)) continue
       const said = speakable(raw.replace(/\\"/g, '"'))
       if (said.length < min) continue
       if (!lines.has(said)) lines.set(said, { key: voiceKey(said), text: said, from: rel })

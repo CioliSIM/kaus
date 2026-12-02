@@ -108,8 +108,10 @@ export function ChapterTitle({ pal, title, blurb }) {
           sentence about the subject and two doors, and every further
           paragraph put in front of those doors is a paragraph somebody has
           to get past to reach them. What the chapter is about belongs in
-          the chapter. The block lives on in chapterOut.jsx, which is still
-          needed: SkillsMap prints each chapter's lure from it. */}
+          the chapter. The block lives on in chapterOut.jsx. SkillsMap
+          printed each chapter's lure from it until the map's subtitles went
+          the same way, so nothing imports it now; it is kept as the record
+          of what each chapter is for. */}
     </div>
   )
 }

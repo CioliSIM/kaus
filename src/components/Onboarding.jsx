@@ -171,17 +171,27 @@ const FIELD_SAY = {
 // would say them. The earlier set read like a form: "understand deeply",
 // "prepare for an exam". Nobody has ever said "I want to understand deeply"
 // out loud.
+// FOUR REASONS, FOUR COLOURS. They were one colour, the coach's, on the
+// argument that the six disciplines own the six hues and these are four
+// versions of one thing. Simone, on the screen that produced: they are all
+// the same, same colour, same lettering, nothing tells them apart and
+// nothing makes you want to read them. He is right; the reason a reader
+// gives is the most personal answer of the three and it was the most
+// uniform screen. So each reason has a hue of its own, picked away from the
+// six discipline colours so nothing here reads as "geometry" or "money":
+// teal, berry, a deep red and indigo. `em` is the part of the note that is
+// the actual consequence, and it is the part set in that colour.
 const GOALS = [
-  { id: "understand", icon: "🔍",
+  { id: "understand", icon: "🔍", hue: "#23716b", em: "strict order",
     label: "I want to be able to derive it, not remember it",
     does: "strict order, nothing before the thing it stands on" },
-  { id: "exam", icon: "📅",
+  { id: "exam", icon: "📅", hue: "#9a3f68", em: "breadth first",
     label: "Something is coming and I have to be ready for it",
     does: "breadth first, one of every area before a second of anything" },
-  { id: "olympiad", icon: "⚔️",
+  { id: "olympiad", icon: "⚔️", hue: "#b4442c", em: "competitions",
     label: "I want to sit in front of a problem I cannot do, and win",
     does: "the standard run, then the chapters competitions are made of" },
-  { id: "curious", icon: "🧭",
+  { id: "curious", icon: "🧭", hue: "#4a4f9e", em: "least like school",
     label: "Nothing is coming. I want to see what is in here",
     does: "we open on the chapters that look least like school" },
 ]
@@ -445,6 +455,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         .onb-prog { margin-bottom: 2.4rem }
         .onb-head { margin-bottom: 0 }
         .onb-kicker { display: flex }
+        .onb-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem }
         .onb-rung { min-height: 86px }
         .onb-rung-body { padding: 1rem 0 }
         .onb-ask { margin-bottom: 0.42rem }
@@ -454,7 +465,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           .onb-wrap { padding: 1.3rem 1rem 3rem }
           .onb-prog { margin-bottom: 1.2rem }
           .onb-head { margin-bottom: 0 }
-          .onb-kicker { display: none }
+          .onb-goals { grid-template-columns: 1fr; gap: 0.75rem }
           .onb-rung { min-height: 64px }
           .onb-rung-body { padding: 0.5rem 0 }
           .onb-ask { margin-bottom: 0.25rem }
@@ -510,18 +521,11 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         {!react && step === 2 && (
           <motion.div key="goal" {...slide}>
             <Head q={{ ...q, mood: "challenge" }} i={2} T={T} />
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
-                          marginTop: "1.7rem" }}>
-              {/* ONE COLOUR HERE, NOT FOUR. The six disciplines own the six
-                  hues, and giving the third question four of them made the
-                  violet mean "geometry" on one screen and "competitions" on
-                  the next. These four are not four territories, they are
-                  four versions of one thing, your reason, which is the
-                  coach's own colour. The icons carry the variety instead. */}
+            <div className="onb-goals" style={{ marginTop: "1.7rem" }}>
+              {/* See GOALS for why there are four colours here now. */}
               {GOALS.map((g, i) => (
-                <Choice key={g.id} i={i} T={T} col={warmT} glyph={g.id}
-                  onClick={() => answer(2, g.id)}
-                  label={g.label} note={g.does} mono />
+                <GoalCard key={g.id} i={i} T={T} g={g}
+                  onClick={() => answer(2, g.id)} />
               ))}
             </div>
           </motion.div>
@@ -652,74 +656,88 @@ function usePhonePanel() {
   return narrow
 }
 
+// ── PI, AS A VOICE AND NOT AS A BOX ─────────────────────────────────────────
+// Every line Pi says on these screens was a white rectangle with sentences in
+// it: a figure on the left, a rule, and body type. Simone: make them bigger
+// and present them better, still neutral and elegant, but as it is it looks
+// like somebody took a white box and wrote words in it, it is too
+// elementary. So he speaks now the way a person in a drawing speaks: his
+// figure on a small stage of its own, and the line in a bubble that points
+// at him, set in the serif at a size that is read rather than skimmed, on a
+// wash of the colour of whatever he is talking about, with a quiet opening
+// quotation mark behind it. The speaker sits at the end of the sentence,
+// where a reader who wants it again looks.
+const PI_LINE = (pal) => ({ fontFamily: SERIF, fontSize: "clamp(1.14rem,3.8vw,1.28rem)",
+  fontWeight: 400, lineHeight: 1.52, color: pal.ink, letterSpacing: "-0.005em" })
+
+function PiNote({ T, hue, mood, figure, label = "Pi", children }) {
+  const { pal, dark } = T
+  const narrow = usePhonePanel()
+  const tint = `linear-gradient(135deg, ${hue}17 0%, ${hue}07 55%, ${hue}00 100%), ${pal.card}`
+  return (
+    <div style={{ display: "flex", gap: narrow ? "0.75rem" : "1rem", alignItems: "flex-start" }}>
+      <span aria-hidden="true"
+            style={{ flexShrink: 0, width: narrow ? 50 : 64, height: narrow ? 58 : 74,
+                     borderRadius: 18, display: "grid", placeItems: "end center",
+                     paddingBottom: 4, boxSizing: "border-box",
+                     background: `radial-gradient(circle at 50% 30%, ${hue}2b, ${hue}0d 72%)`,
+                     border: `1.5px solid ${hue}38`, boxShadow: `0 6px 16px ${hue}1c` }}>
+        {figure || <Coach mood={mood} size={narrow ? 30 : 40} showBubble={false}
+                          autoSpeak={false} dark={dark} />}
+      </span>
+      <div style={{ position: "relative", flex: 1, minWidth: 0, marginTop: 6,
+                    background: tint, border: `1px solid ${hue}36`,
+                    borderRadius: "6px 20px 20px 20px",
+                    padding: narrow ? "0.85rem 1rem 0.95rem" : "1.05rem 1.3rem 1.15rem",
+                    boxShadow: `0 8px 22px ${hue}12` }}>
+        {/* the tail, pointing at him */}
+        <span aria-hidden="true"
+              style={{ position: "absolute", left: -7, top: 16, width: 12, height: 12,
+                       background: `linear-gradient(${hue}17, ${hue}17), ${pal.card}`,
+                       borderLeft: `1px solid ${hue}36`, borderBottom: `1px solid ${hue}36`,
+                       transform: "rotate(45deg)" }}/>
+        <span aria-hidden="true"
+              style={{ position: "absolute", right: narrow ? 12 : 18, top: narrow ? 2 : 0,
+                       fontFamily: SERIF, fontSize: narrow ? "3.4rem" : "4.4rem", lineHeight: 1,
+                       color: hue, opacity: 0.16, pointerEvents: "none" }}>{"\u201c"}</span>
+        <div className="onb-pi-label"
+             style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.17em",
+                      textTransform: "uppercase", color: hue, fontWeight: 800 }}>
+          {label}
+        </div>
+        <div style={{ position: "relative" }}>{children}</div>
+      </div>
+    </div>
+  )
+}
+
 function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }) {
   const { pal, warmT, dark } = T
   const narrow = usePhonePanel()
   if (!text && !children) return null
   // SPEAKING AND BEING ON SCREEN ARE NOT THE SAME GATE, AND USING ONE FOR
-  // BOTH PUT PI A SENTENCE BEHIND HIMSELF.
-  // `speakOnVisible` also means "do not interrupt": a coach the reader has
-  // just scrolled to has no business cutting off a line already in the air.
-  // That is right at the bottom of a long page and wrong here, where there
-  // is exactly one panel on screen at a time and answering replaces it. A
-  // reader who answered quickly heard Pi finish the previous question while
-  // looking at the reply to it. Every panel in the question flow speaks at
-  // once and takes priority; the one at the foot of the season, which can
-  // sit unseen for a while, still waits.
+  // BOTH PUT PI A SENTENCE BEHIND HIMSELF. Every panel in the question flow
+  // speaks at once and takes priority; the one at the foot of the season,
+  // which can sit unseen for a while, still waits (`wait`).
   const figure = (
-    <Coach mood={mood} size={narrow ? 26 : size} showBubble={false} message={text}
+    <Coach mood={mood} size={narrow ? 30 : 40} showBubble={false} message={text}
            autoSpeak speakOnVisible={!!wait} dark={dark} />
   )
-  // AND A WAY TO HEAR IT AGAIN. Simone, on the line this panel carries after
-  // the ladder: non mi piace come e presentato cosi del coach, e manco viene
-  // letto. Whether a line was read or not, a reader who did not hear it had
-  // nothing to press: this panel was the one place in the project where Pi
-  // speaks and there is no speaker beside him. SpeakThis is the same control
-  // every slide in every chapter already carries.
-  const name = (
-    <div className="onb-pi-label"
-         style={{ display: "flex", alignItems: "center", gap: "0.4rem",
-                  fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.17em",
-                  textTransform: "uppercase", color: warmT, fontWeight: 700 }}>
-      <span>{label}</span>
-      <span style={{ marginLeft: "auto" }}>
-        <SpeakThis text={text} mood={mood} dark={dark} col={warmT} size={17}/>
-      </span>
-    </div>
-  )
-  const body = (
-    <div style={{ flex: 1, minWidth: 0, borderRadius: narrow ? "0 16px 16px 0" : "0 16px 16px 0",
-                  borderStyle: "solid",
-                  borderTopWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
-                  borderTopColor: `${pal.warm}2b`, borderRightColor: `${pal.warm}2b`,
-                  borderBottomColor: `${pal.warm}2b`,
-                  borderLeftWidth: 3, borderLeftColor: warmT,
-                  background: `linear-gradient(100deg, ${pal.warm}1f 0%, ${pal.warm}0d 48%, ${pal.warm}00 100%)`,
-                  padding: big ? "1.15rem 1.4rem 1.25rem" : "0.95rem 1.25rem 1rem" }}>
-      {/* 0.63rem was ten pixels: the one line that says who is talking,
-          set smaller than everything he says. */}
-      {narrow
-        ? <div style={{ display: "flex", alignItems: "center", gap: "0.5rem",
-                        marginBottom: "0.4rem" }}>
-            {figure}{name}
-          </div>
-        : name}
+  return (
+    <PiNote T={T} hue={warmT} figure={figure} label={label}>
       {text && (
         <p className="onb-pi-text"
-           style={{ margin: 0, fontSize: big ? "clamp(1.1rem,3.7vw,1.22rem)" : "1.05rem",
-                    color: pal.ink }}>
+           style={{ margin: 0, ...PI_LINE(pal),
+                    fontSize: big ? "clamp(1.2rem,4vw,1.38rem)" : PI_LINE(pal).fontSize }}>
           {text}
+          {/* AND A WAY TO HEAR IT AGAIN, the control every slide carries. */}
+          <span style={{ display: "inline-flex", verticalAlign: "-0.25em", marginLeft: "0.55rem" }}>
+            <SpeakThis text={text} mood={mood} dark={dark} col={warmT} size={17}/>
+          </span>
         </p>
       )}
       {children}
-    </div>
-  )
-  if (narrow) return <div style={{ display: "flex" }}>{body}</div>
-  return (
-    <div style={{ display: "flex", gap: "0.9rem", alignItems: "flex-start" }}>
-      <div style={{ flexShrink: 0, marginTop: "0.1rem" }}>{figure}</div>
-      {body}
-    </div>
+    </PiNote>
   )
 }
 
@@ -764,31 +782,45 @@ function Progress({ step, T }) {
 // companion inside a chapter does on a phone, and the line he says gets the
 // full width at reading size in full ink. A coach whose words are set in grey
 // at thirteen pixels is furniture.
+// EACH QUESTION IN ITS OWN COLOUR, AND THE NUMBER IS AN OBJECT.
+// The kicker was "03 ── WHAT FOR" in small ochre capitals, on a phone it
+// was hidden altogether, and the three questions were the same sand-tinted
+// card. Simone: make these titles bigger, coloured, beautiful, important,
+// though not much bigger. The number is a filled badge now, the kicker is
+// set in the serif in the question's own colour, the band behind the
+// question is washed in that colour, and the title gained a step of weight
+// rather than a lot of size. Warm, sage, sand: the three colours the
+// progress bar and the claim on the front page are already drawn in.
+const Q_HUE = ["warmT", "sageT", "sandT"]
 function Head({ q, i, T }) {
-  const { pal, dark, warmT, sandT } = T
+  const { pal, dark } = T
+  const hue = T[Q_HUE[i]] || T.warmT
   return (
     <div className="onb-head"
-         style={{ borderRadius: 20, overflow: "hidden", background: pal.card,
-                  borderStyle: "solid", borderWidth: 1.5, borderColor: `${pal.sand}47`,
-                  boxShadow: `0 10px 30px ${pal.ink}0a` }}>
-      <div style={{ padding: "1.15rem 1.25rem 1.2rem",
-                    background: `linear-gradient(135deg, ${pal.sand}26 0%, ${pal.sand}10 55%, ${pal.sand}05 100%)` }}>
-        <div className="onb-kicker" style={{ alignItems: "center", gap: "0.7rem",
-                      marginBottom: "0.9rem" }}>
-          <span style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
-                         color: sandT, fontWeight: 600 }}>
+         style={{ borderRadius: 22, overflow: "hidden", background: pal.card,
+                  borderStyle: "solid", borderWidth: 1.5, borderColor: `${hue}3d`,
+                  boxShadow: `0 14px 36px ${hue}17` }}>
+      <div style={{ position: "relative", padding: "1.2rem 1.3rem 1.25rem",
+                    background: `linear-gradient(135deg, ${hue}24 0%, ${hue}0e 55%, ${hue}03 100%)` }}>
+        <div className="onb-kicker" style={{ alignItems: "center", gap: "0.65rem",
+                      marginBottom: "0.85rem" }}>
+          <span aria-hidden="true"
+                style={{ width: "2.15rem", height: "2.15rem", borderRadius: 11, flexShrink: 0,
+                         display: "grid", placeItems: "center",
+                         background: `linear-gradient(145deg, ${hue}, ${hue}d0)`,
+                         boxShadow: `0 4px 12px ${hue}45`,
+                         fontFamily: MONO, fontSize: "0.92rem", fontWeight: 800,
+                         color: "#fffdf8", letterSpacing: "0.02em" }}>
             {String(i + 1).padStart(2, "0")}
           </span>
-          <span aria-hidden="true"
-                style={{ height: 2, width: "1.8rem", background: sandT, opacity: 0.6,
-                         borderRadius: 2 }} />
-          <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.17em",
-                         textTransform: "uppercase", color: sandT, fontWeight: 600 }}>
+          <span style={{ fontFamily: SERIF, fontStyle: "italic",
+                         fontSize: "clamp(1.12rem,3.8vw,1.24rem)", fontWeight: 600,
+                         color: hue, letterSpacing: "-0.01em" }}>
             {q.kicker}
           </span>
         </div>
-        <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.72rem,5.8vw,2.3rem)",
-                     fontWeight: 400, color: pal.ink, lineHeight: 1.16,
+        <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.8rem,6vw,2.4rem)",
+                     fontWeight: 500, color: pal.ink, lineHeight: 1.14,
                      letterSpacing: "-0.03em", margin: "0 0 0.6rem",
                      textWrap: "balance" }}>
           {q.title}
@@ -803,9 +835,9 @@ function Head({ q, i, T }) {
           the sentence at reading size under it, and a rule between him and
           what he is talking about. `say` is spoken, `pi` is shown; the two
           differ by the question itself, which he reads out first. */}
-      <div style={{ padding: "0.9rem 1.25rem 1.1rem",
+      <div style={{ padding: "1.05rem 1.3rem 1.25rem",
                     borderTopStyle: "solid", borderTopWidth: 1,
-                    borderTopColor: `${pal.sand}3d` }}>
+                    borderTopColor: `${hue}2e` }}>
         {/* PiSays, not a hand-built row: it is this project's standard for a
             line Pi says out loud, and it brings the two things this screen
             was missing. The speaker beside his name, so a reader who heard
@@ -813,14 +845,12 @@ function Head({ q, i, T }) {
             voice does not work, which is exactly what happened; and `then`,
             which speaks the question and the note as two sentences so each
             keeps its own recording. */}
-        <PiSays text={q.title} then={q.pi} mood={q.mood || "thinking"}
-                dark={dark} size={44}>
-          <p className="onb-pi-text"
-             style={{ margin: 0, fontSize: "clamp(1.02rem,3.4vw,1.1rem)",
-                      color: pal.ink }}>
-            {q.pi}
-          </p>
-        </PiSays>
+        <PiNote T={T} hue={hue} mood={q.mood || "thinking"}>
+          <PiSays text={q.title} then={q.pi} mood={q.mood || "thinking"}
+                  dark={dark} mark glyph={false} markCol={hue}>
+            <span className="onb-pi-text" style={PI_LINE(pal)}>{q.pi}</span>
+          </PiSays>
+        </PiNote>
       </div>
     </div>
   )
@@ -1048,6 +1078,68 @@ function Choice({ i, T, col, label, note, onClick, icon, glyph, mono }) {
                      transform: on ? "translateX(2px)" : "none",
                      transition: "opacity 0.15s, transform 0.15s" }}>
         &rarr;
+      </span>
+    </motion.button>
+  )
+}
+
+// ── one reason, as a card of its own ────────────────────────────────────────
+// A card per reason in that reason's colour: a cap along the top, the mark
+// filled with the hue, a wash of it behind the words, and the consequence
+// in the note set in the hue so the eye lands on what the choice DOES. Two
+// columns on a wide screen, where four long cards in a stack read as a
+// form; one on a phone.
+function GoalCard({ i, T, g, onClick }) {
+  const { pal, dark } = T
+  const col = textSafe(g.hue, dark)
+  const [on, setOn] = useState(false)
+  const at = g.em ? g.does.indexOf(g.em) : -1
+  const note = at < 0 ? g.does : (
+    <>
+      {g.does.slice(0, at)}
+      <strong style={{ color: col, fontWeight: 700 }}>{g.em}</strong>
+      {g.does.slice(at + g.em.length)}
+    </>
+  )
+  return (
+    <motion.button type="button"
+      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.05 + i * 0.06 }}
+      whileTap={{ scale: 0.985 }}
+      onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}
+      onFocus={() => setOn(true)} onBlur={() => setOn(false)}
+      onClick={onClick}
+      className="onb-goal"
+      style={{ position: "relative", overflow: "hidden", width: "100%", textAlign: "left",
+               cursor: "pointer", borderRadius: 18, minHeight: 92,
+               background: `linear-gradient(150deg, ${col}${on ? "24" : "14"} 0%, ${col}08 45%, ${pal.card} 85%)`,
+               border: `1.5px solid ${on ? col : col + "47"}`,
+               padding: "1.25rem 1.15rem 1.1rem",
+               display: "flex", alignItems: "flex-start", gap: "0.95rem",
+               boxShadow: on ? `0 14px 30px ${col}2e` : `0 5px 16px ${col}14`,
+               transform: on ? "translateY(-2px)" : "none",
+               transition: "background 0.18s, border-color 0.18s, transform 0.18s, box-shadow 0.18s" }}>
+      <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 4,
+             background: `linear-gradient(90deg, ${col}, ${col}99)` }}/>
+      <span aria-hidden="true"
+            style={{ flexShrink: 0, width: "3rem", height: "3rem", borderRadius: 15,
+                     background: `linear-gradient(145deg, ${col}, ${col}d9)`,
+                     boxShadow: `0 4px 12px ${col}4d`,
+                     display: "grid", placeItems: "center" }}>
+        <Glyph id={g.id} col="#fffdf8" size={27} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontFamily: SERIF,
+                       fontSize: "clamp(1.16rem,3.9vw,1.3rem)", fontWeight: 600,
+                       color: pal.ink, lineHeight: 1.28, marginBottom: "0.45rem",
+                       letterSpacing: "-0.015em" }}>
+          {g.label}
+        </span>
+        <span style={{ display: "flex", gap: "0.45rem", fontSize: "1rem",
+                       color: pal.ink2, lineHeight: 1.5 }}>
+          <span aria-hidden="true" style={{ color: col, fontWeight: 800 }}>&rarr;</span>
+          <span>{note}</span>
+        </span>
       </span>
     </motion.button>
   )

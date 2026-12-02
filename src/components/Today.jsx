@@ -305,7 +305,11 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
         // MARGIN ZERO: this is a card in the hero's column now, and the
         // column's own gap spaces it. Its 1.3rem top margin was left over
         // from the days when it stood on its own under the fold.
-        : { margin: 0, width: "100%", maxWidth: 560, minWidth: 0,
+        // NO WIDTH CAP OF ITS OWN. 560 was right for the narrow column of
+        // the old hero; in the training ground the card has a column sized
+        // for it beside the training card, and a cap left a gap between the
+        // two that read as a misalignment. The column decides now.
+        : { margin: 0, width: "100%", minWidth: 0,
             background: card, border: `1px solid ${edge}`, borderRadius: 16,
             padding: "1.1rem 1.2rem", textAlign: "left" }}>
 

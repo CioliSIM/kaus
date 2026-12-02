@@ -76,6 +76,16 @@ import Coach, { estimateSpeechMs, useVoiceOn, setVoiceOn, useAudioBlocked, useAu
 // back.
 let greetedThisLoad = false
 
+// WHERE HE WAS CUT OFF, IF HE WAS.
+// The front page and the training ground are two screens now, and each
+// mounts its own Pi. A reader who pressed "Back to training" while he was
+// half way through his hello left one Pi mid-sentence and met another who
+// had been told the hello was already done, so he stood in the corner with
+// nothing to say. Simone: the coach wanted to speak and could not. The line
+// he was on is kept here when a Pi leaves mid-script, and the next one to
+// mount picks the script up at that line instead of resting.
+let resumeBeat = null
+
 // HOW LONG TO HOLD A LINE WHOSE VOICE HAS NOT STARTED YET.
 //
 // This is the number that lost Pi's opening line on the home page, and it is
@@ -277,6 +287,12 @@ export default function PiArrival({ lines = [], dark = false }) {
   // session.
   const [phase, setPhase] = useState("wait")
   const [beat, setBeat] = useState(0)
+  // Mirrored for the unmount below, which runs once and cannot read state.
+  const phaseNow = useRef(phase), beatNow = useRef(beat)
+  useEffect(() => { phaseNow.current = phase; beatNow.current = beat }, [phase, beat])
+  useEffect(() => () => {
+    if (phaseNow.current === "in" || phaseNow.current === "land") resumeBeat = beatNow.current
+  }, [])
   // The voice follows the one preference the whole app shares, rather
   // than a switch that only exists here.
   const voice = useVoiceOn()
@@ -389,7 +405,14 @@ export default function PiArrival({ lines = [], dark = false }) {
     // page from a chapter the companion was not on the page at all. A
     // companion who exists only during his own introduction is an
     // announcement.
-    if (greetedThisLoad) { setPhase("rest"); return }
+    if (greetedThisLoad) {
+      if (resumeBeat != null && resumeBeat < lines.length) {
+        const b = resumeBeat
+        resumeBeat = null
+        setBeat(b); setPhase("land"); return
+      }
+      setPhase("rest"); return
+    }
 
     // HE DOES NOT INTERRUPT A FIRST PARAGRAPH ON A PHONE.
     //

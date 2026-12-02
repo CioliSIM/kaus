@@ -60,8 +60,18 @@ import WayOut from "./components/WayOut"
 // for the module rather than holding it: when nothing has spoken there is
 // nothing to stop, and when something has, the import resolves from cache in
 // the same tick.
+// AND WHEN IT IS LOADED, IT STOPS NOW, NOT ON THE NEXT TICK.
+// A promise resolves after the current task, which is after React has
+// rendered the screen the press asked for. So a stop issued on the way from
+// one screen to another landed on the NEW screen's first line: measured on
+// the way from the front page into the training ground, the cancel arrived
+// 600ms after the press. Once Pi has said anything the module is in memory,
+// so the stop is made synchronously from the cached copy; the import is only
+// for the case where nothing has spoken and there is nothing to stop.
+let coachMod = null
 function stopSpeaking() {
-  import("./components/Coach").then(m => { try { m.stopSpeaking() } catch {} }).catch(() => {})
+  if (coachMod) { try { coachMod.stopSpeaking() } catch {} ; return }
+  import("./components/Coach").then(m => { coachMod = m; try { m.stopSpeaking() } catch {} }).catch(() => {})
 }
 
 // ── an address that names a part of the home ────────────────────────────────
@@ -231,6 +241,15 @@ export default function App() {
   // seeing it are three questions about nothing. The onboarding questions
   // are not gone: Home offers them as an optional invite, and this screen
   // stays reachable from there at any time, not only on a first visit.
+  useEffect(() => {
+    // Hold the coach module as soon as it is in memory, so the first stop on
+    // the way between screens is already a synchronous one. See stopSpeaking.
+    const t = setTimeout(() => {
+      import("./components/Coach").then(m => { coachMod = m }).catch(() => {})
+    }, 2500)
+    return () => clearTimeout(t)
+  }, [])
+
   useEffect(() => {
     const prog = getProgress()
     setProfile(prog.profile)

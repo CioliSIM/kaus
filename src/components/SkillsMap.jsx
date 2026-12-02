@@ -31,7 +31,7 @@
 // Nothing here invents data: every number comes from the same store the old
 // page read, and a chapter nobody has answered anything in draws nothing
 // rather than a zero.
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getAllSkills, getOverallRating, tierForRating, TIERS, overallFrom, speedOf } from "./useSkillRating"
 // How long the clean answers took, and how to say a duration. The rating on
@@ -41,7 +41,6 @@ import { sayMs } from "./answerClock"
 // rather than a measurement. matches.js says why that distinction matters.
 import { matchesFor, sayScore, sayWhen } from "./matches"
 import { CHAPTERS, CHAPTER_ORDER, chapterOf } from "./skillChapters"
-import { OUT } from "./chapterOut"
 import { skillLabel } from "./skillLabel"
 import { skillWorld } from "./skillWorld"
 import BeliefShare from "./BeliefShare"
@@ -782,7 +781,7 @@ function DoorSheet({ to, onLearn, onPractice, onClose }) {
 // a colour the tile is washed in, the rating as a number, the movement this
 // week as an arrow, and how far through the tier as a length. A chapter
 // nobody has answered anything in is not a zero, it is an empty frame with
-// an invitation on it.
+// its name in it.
 function Tile({ n, c, on, onPick, narrow }) {
   const col = c ? tierForRating(c.rating).color : PAL.ink3
   const band = c ? bandOf(c.rating) : null
@@ -795,6 +794,7 @@ function Tile({ n, c, on, onPick, narrow }) {
         position: "relative", overflow: "hidden", textAlign: "left", cursor: "pointer",
         borderRadius: 15, padding: narrow ? ".55rem .62rem" : ".48rem .6rem",
         display: "flex", flexDirection: "column", gap: ".16rem", minWidth: 0,
+        minHeight: narrow ? 78 : undefined,
         // WORKED IN, OR NOT YET: THE TWO STATES, DRAWN PROPERLY.
         // Simone: you can do a much better, clearer and better looking job
         // of showing which ones you have worked on and which you have not.
@@ -873,44 +873,13 @@ function Tile({ n, c, on, onPick, narrow }) {
             textTransform: "uppercase", color: textSafe(col), fontWeight: 800, whiteSpace: "nowrap",
             overflow: "hidden", textOverflow: "ellipsis" }}>{band.t.name}</span>
         </>
-      ) : (
-        // AN EMPTY TILE WAS SAYING NOTHING WORTH PRESSING. On a first
-        // visit twenty of the twenty-two read "no answers yet", so the map
-        // was a table of names with a disclaimer under each one: the one
-        // surface on this site that was still exactly what Simone objected
-        // to. A chapter that has never been answered in has something far
-        // better to offer than the absence of a number, which is the thing
-        // in the world it turns out to be about. The line is the same
-        // `lure` the chapter's own opening block then delivers on, so the
-        // tile makes a promise this app keeps one press later.
-        // ONE LINE, AND IT IS READABLE. There were two things here and the
-        // second, an "open it" in mono caps, measured 9px on a phone: the
-        // smallest type anywhere on the screen, saying something the tile
-        // already says by being a button. Gone, and the line that gives a
-        // reader a reason to press takes the room it freed.
-        // THE OPACITY IS GONE AND THE SIZE DOES THE RECEDING. Measured on
-        // all twenty-two tiles: ink2 at 86% on the tile's cream is 4.15:1,
-        // under the 4.5:1 that 14.7px text has to clear, and this is the
-        // only line on the page a reader is meant to read before choosing a
-        // chapter. At full strength the same colour is 5.62:1, and the line
-        // is still plainly secondary to the chapter name above it, which is
-        // bigger, darker and heavier. Nothing else on the page was below
-        // the line.
-        // AND ON A PHONE IT SITS UNDER THE NAME, NOT AT THE FOOT. The grid
-        // gives every tile in a row the height of the tallest, so a
-        // bottom-anchored line leaves a hole in the middle of every tile
-        // whose name and lure are shorter than that: measured at 390, sixty
-        // pixels of nothing between "Quadratic Equations" and "the arc of
-        // anything thrown". On a wide screen the foot alignment across six
-        // columns is worth more than the hole, which is small there. On two
-        // columns it is not.
-        <span style={{ marginTop: narrow ? ".3rem" : "auto", minWidth: 0, fontSize: ".92rem",
-          color: PAL.ink2, lineHeight: 1.3,
-          display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3,
-          overflow: "hidden", overflowWrap: "anywhere" }}>
-          {OUT[n]?.lure}
-        </span>
-      )}
+) : null}
+      {/* NO LINE UNDER THE NAME ON A CHAPTER NOBODY HAS ANSWERED IN. Each
+          of those tiles carried the chapter's lure, "the arc of anything
+          thrown", "every speed limit ever set", and on a first visit that
+          was twenty-two subtitles in a grid whose job is to show a rating.
+          Simone: keep the titles, take every subtitle away. The lures still
+          open each chapter, where they belong. */}
     </motion.button>
   )
 }
@@ -999,7 +968,13 @@ function ChapterGrid({ d, sel, onSel, onOpen, narrow }) {
         // nearer 115, so a 150 floor was printing a band of empty paper
         // under every short one. `auto` still lets any row grow to whatever
         // its two tiles need.
-        gridAutoRows: narrow ? "minmax(min(116px, 100%),auto)" : "minmax(min(118px, 100%),1fr)",
+        // AND DOWN AGAIN WITH THE SUBTITLES GONE: an unanswered tile is a
+        // mark and a name now, and the rated ones grow their row as they need.
+        // On a phone the floor is on the tile and the row is plain `auto`:
+        // a percentage inside minmax() resolves against a grid with no
+        // height of its own, and measured at 390 that pinned every row to
+        // 74px with a rated tile needing 107, so its bar and tier were cut.
+        gridAutoRows: narrow ? "auto" : "minmax(min(92px, 100%),1fr)",
         gap: ".5rem" }}>
         {ns.map(n => {
           const c = d.chapters.find(x => x.n === n)
@@ -1828,14 +1803,54 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                     )}
                   </>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: ".7rem" }}>
-                    <div style={{ fontFamily: SERIF, fontSize: "1.2rem", color: PAL.ink,
-                                  lineHeight: 1.3 }}>
+                  // ── THE PANEL BEFORE THE FIRST ANSWER ───────────────────
+                  // It was two sentences and a button on white, the plainest
+                  // thing on a screen that is otherwise all colour. Simone:
+                  // the graphics here can be much better. What a stranger
+                  // needs to understand is one change, so it is drawn: the
+                  // same chapter as it is now, dashed and empty, and as it
+                  // will look after a few answers, with a rating, a bar and
+                  // a tier, made from the real tile so the picture cannot
+                  // drift from the thing it promises.
+                  <div style={{ display: "flex", flexDirection: "column", gap: ".85rem" }}>
+                    <div style={{ ...MONO, fontSize: "max(12.4px, .8rem)", fontWeight: 800,
+                                  letterSpacing: ".14em", textTransform: "uppercase",
+                                  color: textSafe(PAL.warm) }}>
+                      Before the first answer
+                    </div>
+                    <div style={{ fontFamily: SERIF, fontSize: "1.28rem", color: PAL.ink,
+                                  lineHeight: 1.25, fontWeight: 600, letterSpacing: "-.01em" }}>
                       Twenty-two chapters, and no answers in any of them yet.
                     </div>
+                    <div aria-hidden="true" style={{ position: "relative", borderRadius: 16,
+                         padding: ".7rem .55rem .6rem",
+                         background: `linear-gradient(150deg, ${PAL.warm}14, ${PAL.sage}14)`,
+                         border: `1px solid ${PAL.line}` }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr",
+                                    alignItems: "stretch", gap: ".3rem", pointerEvents: "none" }}>
+                        {[null, { rating: 1062, delta: 31 }].map((c, i) => (
+                          <Fragment key={i}>
+                            {i === 1 && (
+                              <span style={{ alignSelf: "center", color: textSafe(PAL.warm),
+                                             fontSize: "1.25rem", fontWeight: 700 }}>→</span>
+                            )}
+                            <div style={{ display: "flex", flexDirection: "column", gap: ".35rem", minWidth: 0 }}>
+                              <div style={{ flex: "1 1 auto", display: "grid", minHeight: 104 }}>
+                                <Tile n={7} c={c} on={false} narrow={false} onPick={() => {}}/>
+                              </div>
+                              <span style={{ ...MONO, fontSize: "max(12.4px, .76rem)", letterSpacing: ".08em",
+                                             textTransform: "uppercase", color: PAL.ink2, textAlign: "center",
+                                             fontWeight: 700 }}>
+                                {c ? "after a few" : "now"}
+                              </span>
+                            </div>
+                          </Fragment>
+                        ))}
+                      </div>
+                    </div>
                     <div style={{ fontSize: ".98rem", color: PAL.ink2, lineHeight: 1.55 }}>
-                      Press any tile to see what it teaches. Once a chapter has answers in
-                      it, its rating, its skills and its eight weeks appear here.
+                      Press any tile to open that chapter. Once it has answers in it, its
+                      rating, its skills and its eight weeks appear here.
                     </div>
                     <Btn weight="solid" wide onClick={() => openCh(1)}>
                       Answer your first question →

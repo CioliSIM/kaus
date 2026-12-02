@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useId } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { litText } from "./textSafe"
 import { runningAudioCtx } from "./audio"
-import { voiceOn, writeVoicePref, readVoiceName, writeVoiceName } from "./voicePref"
+import { voiceOn, writeVoicePref } from "./voicePref"
 import { speakable } from "./speakable"
 import { playRecorded, stopRecorded, unlockAudioFiles, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
 import { sfxTap } from "./sfx"
@@ -197,20 +197,29 @@ function getBestVoice(voices) {
   // Microsoft neural voices ship with Edge and are available to every
   // browser on Windows, so they head the list. Then the Apple male voices,
   // which is what an iPhone and a Mac actually carry, then the generic ones.
+  // GEORGE, OR THE NEAREST THING TO HIM. Simone chose Pi's voice: Microsoft
+  // George, recorded through its modern equivalent en-GB-RyanNeural, and
+  // every fixed line plays from those recordings. What reaches the browser
+  // engine is only the handful of lines that carry the reader's own numbers,
+  // so the engine is asked for the same man as nearly as the device has him:
+  // British and male first, in the order closest to George, and an American
+  // voice only on a device with no British one at all.
   const priority = [
     "Microsoft Ryan Online (Natural) - English (United Kingdom)",
-    "Microsoft Guy Online (Natural) - English (United States)",
-    "Microsoft Ryan - English (United Kingdom)",
-    "Microsoft Guy - English (United States)",
     "Microsoft George - English (United Kingdom)",
-    "Microsoft David - English (United States)",
-    "Microsoft Mark - English (United States)",
+    "Microsoft Ryan - English (United Kingdom)",
+    "Microsoft Thomas Online (Natural) - English (United Kingdom)",
     "Daniel",              // iOS and macOS, en-GB, the one to want
     "Arthur",              // iOS, en-GB
+    "Google UK English Male",
+    "Oliver",              // iOS, en-GB
+    "Microsoft Guy Online (Natural) - English (United States)",
+    "Microsoft Guy - English (United States)",
+    "Microsoft David - English (United States)",
+    "Microsoft Mark - English (United States)",
     "Aaron",               // iOS, en-US
     "Alex",                // macOS male
     "Gordon",              // iOS, en-AU
-    "Google UK English Male",
     "Google US English",
   ]
   for (const name of priority) {
@@ -236,14 +245,9 @@ export function chosenVoice() {
   let list = []
   try { list = window.speechSynthesis.getVoices() || [] } catch {}
   if (!list.length) return _voiceObj        // keep whatever worked last time
-  // What the reader picked, if they ever picked, outranks everything. It is
-  // checked against the live list every time rather than trusted, because a
-  // voice can be removed from a device between one visit and the next.
-  const wanted = readVoiceName()
-  if (wanted) {
-    const theirs = list.find(v => v.name === wanted)
-    if (theirs) { _voiceName = wanted; _voiceObj = theirs; return theirs }
-  }
+  // A voice a reader picked before the choice was taken away is no longer
+  // obeyed: there is one voice for Pi, and a stored name from the old
+  // picker would make him two people on that one device.
   if (_voiceName) {
     const again = list.find(v => v.name === _voiceName)
     if (again) { _voiceObj = again; return again }
@@ -253,34 +257,6 @@ export function chosenVoice() {
   const v = getBestVoice(list)
   if (v) { _voiceName = v.name; _voiceObj = v }
   return v || _voiceObj
-}
-
-// ── THE READER CHOOSES, BECAUSE NOBODY HERE CAN HEAR THEIR PHONE ─────────
-//
-// Every English voice the device will give a web page, best guess first.
-// On a desktop this list is long and most of it is good. On a phone it is
-// short and none of it is, which is the whole reason the choice is handed
-// over: which of five ordinary voices is least annoying is a question about
-// an ear, not about a device, and it cannot be answered from here.
-export function englishVoices() {
-  let list = []
-  try { list = window.speechSynthesis.getVoices() || [] } catch {}
-  const en = list.filter(v => (v.lang || "").toLowerCase().startsWith("en") && !NOVELTY.test(v.name))
-  const best = getBestVoice(en)
-  // Best first, then the rest in the order the device gave them, which on
-  // every engine measured puts the ones it considers primary at the top.
-  return best ? [best, ...en.filter(v => v !== best)] : en
-}
-
-// Forget the page's cached choice so the next utterance resolves again.
-export function setVoiceName(name) {
-  writeVoiceName(name || null)
-  _voiceName = null
-  _voiceObj = null
-}
-export function currentVoiceName() {
-  const v = chosenVoice()
-  return v ? v.name : null
 }
 
 // THE FIRST LINE OF A PAGE IS HANDED TO AN ENGINE THAT IS NOT AWAKE YET.
@@ -2929,78 +2905,6 @@ export function useVoiceOn() {
   return on
 }
 
-// ── CHOOSING THE VOICE, WHERE STOPPING HIM ALREADY HAPPENS ───────────────
-//
-// The same press that offers silence offers a different voice, because they
-// are answers to the same complaint. A reader who has just stopped Pi
-// mid-sentence either wants him quiet or wants him to sound like something
-// else, and on a phone it is nearly always the second.
-//
-// Each name speaks a sample the moment it is pressed, because nobody can
-// choose a voice from a list of names. The sample is the shortest sentence
-// in the app that contains the two sounds these engines get wrong, a long
-// vowel and a consonant cluster.
-const VOICE_SAMPLE = "This is how I sound. Press another one if you would rather."
-
-export function VoicePicker({ dark, onDone }) {
-  const [list, setList] = useState([])
-  const [now, setNow] = useState(null)
-  useEffect(() => {
-    let alive = true
-    voicesReady().then(() => {
-      if (!alive) return
-      setList(englishVoices())
-      setNow(currentVoiceName())
-    })
-    return () => { alive = false }
-  }, [])
-  const ink  = dark ? "#e8e0d4" : "#1a1814"
-  const ink2 = dark ? "#a89a88" : "#6b6356"
-  const line = dark ? "#4a4038" : "#d8cfc0"
-  const card = dark ? "#221d17" : "#fffdf8"
-  const pick = (name) => {
-    setVoiceName(name)
-    setNow(name)
-    try { window.speechSynthesis.cancel() } catch {}
-    setTimeout(() => { piSpeak(VOICE_SAMPLE, "idle", null, true).catch(() => {}) }, 200)
-  }
-  return (
-    <div role="group" aria-label="Choose the voice Pi speaks in"
-      style={{ background: card, border: `1px solid ${line}`, borderRadius: 14,
-               padding: "0.7rem 0.8rem", maxWidth: 320 }}>
-      <div style={{ fontSize: "0.92rem", color: ink2, lineHeight: 1.45, marginBottom: "0.55rem" }}>
-        Press one to hear it. On a phone the browser only offers these.
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-        {list.length === 0 && (
-          <span style={{ fontSize: "0.92rem", color: ink2 }}>
-            This browser offers no voice of its own.
-          </span>
-        )}
-        {list.map(v => {
-          const mine = v.name === now
-          return (
-            <button key={v.name} onClick={e => { e.stopPropagation(); pick(v.name) }}
-              aria-pressed={mine}
-              style={{ background: mine ? (dark ? "#2d5a4e" : "#e8f0ec") : "transparent",
-                       border: `1px solid ${mine ? "#2d5a4e" : line}`, borderRadius: 999,
-                       color: ink, cursor: "pointer", minHeight: 40,
-                       padding: "0 0.75rem", fontSize: "0.92rem", fontWeight: mine ? 700 : 500 }}>
-              {v.name.replace(/\s*\(.*\)\s*/, " ").trim()}
-            </button>
-          )
-        })}
-      </div>
-      <button onClick={e => { e.stopPropagation(); onDone() }}
-        style={{ marginTop: "0.6rem", background: "none", border: "none", cursor: "pointer",
-                 color: ink2, fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.76rem)",
-                 fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
-                 minHeight: 40, padding: 0 }}>
-        Done
-      </button>
-    </div>
-  )
-}
 
 // ── PI'S OWN MARK, NOT A SETTING IN THE CHROME ──────────────────────────
 //
@@ -3087,18 +2991,17 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
   const on = useVoiceOn()
   const speaking = useSpeaking()
   const [offer, setOffer] = useState(false)
-  const [picking, setPicking] = useState(false)
   const offerTimer = useRef(null)
   useEffect(() => () => clearTimeout(offerTimer.current), [])
   // The offer belongs to the press that stopped a line, not to the page. It
   // goes when it is used, when the voice comes back, and on its own after a
   // few seconds, so it never becomes another standing button.
-  useEffect(() => { if (!on) { setOffer(false); setPicking(false) } }, [on])
+  useEffect(() => { if (!on) setOffer(false) }, [on])
   // A line can sit in the queue with the engine refusing to play it until
   // the reader touches the page, and `isSpeaking` is true for the whole of
   // that wait. A mark offering to stop a sound nobody has heard is the
   // permanent button all over again, so it waits for a real gesture too.
-  if (on && !offer && !picking && (!speaking || !_userGestured)) return null
+  if (on && !offer && (!speaking || !_userGestured)) return null
   const c = col || (dark ? "#e8e0d4" : "#1a1814")
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem",
@@ -3123,27 +3026,14 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
           display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
         <SpeakerGlyph size={size} state={on ? "speaking" : "muted"} col={c}/>
       </button>
-      {on && offer && !picking && (
-        <>
-          <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
-          {/* The second half of the same answer. Stopping a line and
-              wanting a different voice are the same complaint, and on a
-              phone it is nearly always the second one. */}
-          <button
-            onClick={e => { e.stopPropagation(); clearTimeout(offerTimer.current); setPicking(true) }}
-            aria-label="Choose the voice Pi speaks in"
-            style={{ background: dark ? "#221d17" : "#fffdf8",
-                     border: `1px solid ${dark ? "#4a4038" : "#d8cfc0"}`,
-                     borderRadius: 999, cursor: "pointer", color: dark ? "#e8e0d4" : "#1a1814",
-                     flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)",
-                     fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
-                     padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
-            His voice
-          </button>
-        </>
-      )}
-      {on && picking && (
-        <VoicePicker dark={dark} onDone={() => { setPicking(false); setOffer(false) }}/>
+      {/* THE VOICE IS NOT A CHOICE ANY MORE. "His voice" stood beside the
+          offer to stop, and opened a list of every English voice the device
+          had. Simone has chosen Pi's voice, George, and every fixed line is
+          recorded in it; he asked for the choice to go. What stays is the
+          offer to stop, which is not a choice of voice but a reader who
+          cannot have sound right now. */}
+      {on && offer && (
+        <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
       )}
     </span>
   )
@@ -3261,7 +3151,6 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
   // offers the quiet switch in words instead, exactly as the mark in a
   // chapter header does. See QuietOffer.
   const [offer, setOffer] = useState(false)
-  const [picking, setPicking] = useState(false)
   const offerTimer = useRef(null)
   useEffect(() => () => clearTimeout(offerTimer.current), [])
   useEffect(() => { if (!on) setOffer(false) }, [on])
@@ -3365,23 +3254,8 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
       <SpeakerGlyph size={mark ? 17 : 19} state={!on ? "muted" : busy ? "speaking" : "idle"}
         col={busy ? mc : dim}/>
     </button>
-    {on && offer && !picking && (
-      <>
-        <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
-        <button onClick={e => { e.stopPropagation(); setPicking(true) }}
-          aria-label="Choose the voice Pi speaks in"
-          style={{ background: dark ? "#221d17" : "#fffdf8",
-                   border: `1px solid ${dark ? "#4a4038" : "#d8cfc0"}`,
-                   borderRadius: 999, cursor: "pointer", color: dark ? "#e8e0d4" : "#1a1814",
-                   flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)",
-                   fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
-                   padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
-          His voice
-        </button>
-      </>
-    )}
-    {on && picking && (
-      <VoicePicker dark={dark} onDone={() => { setPicking(false); setOffer(false) }}/>
+    {on && offer && (
+      <QuietOffer dark={dark} onQuiet={() => { setOffer(false); setVoiceOn(false) }}/>
     )}
     </span>
   )
