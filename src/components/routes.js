@@ -103,6 +103,19 @@ export function parseHash(hash) {
   // the anchor to land on, and App.jsx scrolls there once the home is up.
   // Without it there is no address to paste into an application form.
   if (parts[0] === "about") return { screen: "home", at: "about" }
+  // ── /#/train ────────────────────────────────────────────────────────────
+  // THE PLACE AND THE PAGE ABOUT THE PLACE ARE TWO ADDRESSES NOW.
+  // The home used to be both at once: the case for the subject, how the
+  // machinery works and why it was built, and underneath all of it the
+  // twenty-two chapters and the day's work. Simone, comparing it with
+  // Brilliant: that app captures you and puts you to work, and ours reads
+  // like an introduction you have to get through first. He proposed the
+  // split himself: the explanation becomes a front page you can always come
+  // back to, and the training is somewhere you go, through the three
+  // questions the first time.
+  // So #/ is the front page and #/train is the training ground. A chapter's
+  // way out, the skills page's way out and the day's work all lead here.
+  if (parts[0] === "train") return { screen: "train" }
   if (parts[0] === "chapter") {
     const n = moduleForSlug(parts[1])
     if (!n) return { screen: "home" }
@@ -142,6 +155,7 @@ export function hashFor(screen, { module: n, skillsView } = {}) {
   if (screen === "skills") return skillsView && skillsView !== "map"
     ? `#/skills/${skillsView}` : "#/skills"
   if (screen === "module") { const s = slugFor(n); return s ? `#/chapter/${s}` : "#/" }
+  if (screen === "train") return "#/train"
   return "#/"
 }
 
@@ -187,6 +201,7 @@ export function titleFor(screen, { module: n, skillsView } = {}) {
     const v = SKILLS_TITLE[skillsView] || SKILLS_TITLE.map
     return `${v} \u00b7 ${site}`
   }
+  if (screen === "train") return `Training \u00b7 ${site}`
   return HOME_TITLE
 }
 

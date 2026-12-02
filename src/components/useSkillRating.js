@@ -467,8 +467,20 @@ export function recordAnswer(skillId, difficulty, correct, timing = null) {
   if (correct) skill.correct += 1
   skill.lastPracticed = new Date().toISOString()
 
-  const isPersonalBest = skill.rating > skill.bestRating
-  if (isPersonalBest) skill.bestRating = skill.rating
+  // ── A PERSONAL BEST HAS TO HAVE SOMETHING TO BEAT ───────────────────────
+  // The record is updated whenever the rating goes above it, which is simply
+  // what a record is. Whether it is worth ANNOUNCING is a different
+  // question, and it was not being asked: every account starts at 1000, so
+  // the first answer that gains anything is a personal best by arithmetic
+  // and the screen said so. Measured on a fresh record: "BEST YET" on every
+  // single correct answer for the whole first session, which is the fastest
+  // way to make the one genuinely exciting badge in this app mean nothing.
+  // Four answers is this project's own bar for a rating worth believing: it
+  // is what the evidence page counts as "enough answers to be believed".
+  // Under it the record still moves, it just does not get announced.
+  const beatsRecord = skill.rating > skill.bestRating
+  if (beatsRecord) skill.bestRating = skill.rating
+  const isPersonalBest = beatsRecord && skill.attempts >= 4
 
   // ── and the time, beside the rating and not inside it ───────────────────
   // Everything above this line has already happened: the rating step is

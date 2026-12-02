@@ -184,7 +184,12 @@ const CARDS = [
     kind: "track",
     eyebrow: "What it costs",
     title: "Nothing, and there is no account.",
-    body: "Three questions, twenty seconds, and I will tell you which chapter to open first.",
+    // NO STOPWATCH. "Twenty seconds" stood here and "3 taps, under a minute"
+    // stood on the first question. Simone, on both: non mi piace che
+    // specifichi il tempo. A promise about the clock turns three questions
+    // about the reader into a task to be got through, and it is the one
+    // claim on this card that is about us rather than about them.
+    body: "Three questions, and I will tell you which chapter to open first.",
     cta: "Answer the three questions",
     alt: "Just show me the chapters",
   },
@@ -379,7 +384,7 @@ function BeliefTaste({ picked, onPick }) {
   )
 }
 
-export default function Intro({ onQuestions, onSkip }) {
+export default function Intro({ onQuestions, onSkip, onChapters }) {
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState(null)
   const c = CARDS[i]
@@ -595,7 +600,7 @@ export default function Intro({ onQuestions, onSkip }) {
           {soft ? "Skip this one" : <>{c.cta} <span aria-hidden="true">→</span></>}
         </motion.button>
         {last && (
-          <button onClick={() => done(onSkip)}
+          <button onClick={() => done(onChapters || onSkip)}
             style={{ width: "100%", minHeight: 52, borderRadius: 15, cursor: "pointer",
                      background: "transparent", color: PAL.ink,
                      border: `1.5px solid ${PAL.bdr}`,

@@ -255,7 +255,7 @@ function useMap(textReady) {
 // that HAVE a rating, in their own order, and the untouched ones are ticks
 // around the rim where they can be counted without being pretended into
 // data points.
-function Shape({ data, sel, onSel, size = 430 }) {
+function Shape({ data, sel, onSel, size = 430, inert = false }) {
   // A FONT SIZE WRITTEN IN VIEWBOX UNITS IS NOT A FONT SIZE. The figure is
   // width:100%, so the same `fontSize={11}` renders at 24px inside a desktop
   // card and at 8.6px on a phone, well under the floor this project holds
@@ -371,11 +371,40 @@ function Shape({ data, sel, onSel, size = 430 }) {
         // handling. Same class of defect as the two found in the Quadratics
         // and Inequalities chapters: usable with a mouse, invisible to a
         // keyboard.
+        // A FIGURE NOBODY CAN ACT ON IS NOT A ROW OF BUTTONS. The same
+        // component draws the live radar and the SAMPLE one under "nothing
+        // measured yet", and the sample was handed `onSel={() => {}}`: five
+        // points carrying role="button", a tab stop each and an aria-label
+        // each, and pressing any of them did nothing at all, which is the
+        // worst thing a control can do. Found by measuring tap targets, of
+        // all things: the two small ones on this page were the sample's.
+        // So the figure is interactive only when it is given something to
+        // do, and the sample is drawn as what it is, a picture.
+        const live = typeof onSel === "function" && !inert
+        const act = live ? {
+          onClick: () => onSel(c.n), role: "button", tabIndex: 0,
+          "aria-label": `${CHAPTERS[c.n].short}, rating ${c.rating}`,
+          onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSel(c.n) } },
+        } : {}
         return (
-          <g key={c.n} onClick={() => onSel(c.n)} style={{ cursor: "pointer", outlineOffset: 2 }}
-            role="button" tabIndex={0}
-            aria-label={`${CHAPTERS[c.n].short}, rating ${c.rating}`}
-            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSel(c.n) } }}>
+          <g key={c.n} {...act} style={{ cursor: live ? "pointer" : "default", outlineOffset: 2 }}>
+            {/* FORTY-FOUR PIXELS OF IT, SINCE IT IS A CONTROL ON A PHONE.
+                The visible point is six pixels across and the two labels
+                are text: measured at 390 the whole group came to 35px
+                tall, under this project's own floor for something a thumb
+                has to hit. A transparent circle the size of a fingertip
+                sits under the marks and takes the press. `transparent`
+                and not `none`, because a shape with no fill is not hit at
+                all, which is the mistake that looks identical in a diff.
+                Twenty-two is also smaller than half the gap between two
+                neighbouring points at eight chapters, so it never steals a
+                press meant for the next one along.
+                AND IT IS WRITTEN IN REAL PIXELS, NOT VIEWBOX UNITS, which
+                is the same trap the label sizes in this figure fell into:
+                the box is width:100%, so at 390 the viewBox runs 454 units
+                across 299 pixels and a radius of 22 units arrives as 29px.
+                `k` is units per pixel and is already measured here. */}
+            {live && <circle cx={x} cy={y} r={22 * k} fill="transparent"/>}
             {on && <circle cx={x} cy={y} r={15} fill={col} opacity={.16}/>}
             <circle cx={x} cy={y} r={on ? 9 : 6} fill={col}
                     stroke="#fff" strokeWidth={on ? 3 : 1.8}/>
@@ -468,7 +497,7 @@ function Mind({ d, sel, onSel, narrow }) {
           const col = tierForRating(c.rating).color, on = sel === c.n
           return (
             <button key={c.n} type="button" onClick={() => onSel(c.n)}
-              style={{ display: "grid", gridTemplateColumns: "16px 1fr 44px auto",
+              style={{ display: "grid", gridTemplateColumns: "16px 1fr 34px auto",
                 alignItems: "center", gap: ".4rem", width: "100%", textAlign: "left",
                 background: on ? `${col}12` : "transparent", border: "none",
                 // A TWENTY-SEVEN PIXEL ROW IS NOT A TARGET. Three of these
@@ -483,8 +512,26 @@ function Mind({ d, sel, onSel, narrow }) {
                   the rating fixed, so letting this cell wrap costs a few
                   pixels of height on the two longest names and nothing on
                   the other twenty. */}
-              <span style={{ fontFamily: SERIF, fontSize: ".98rem", minWidth: 0,
-                color: PAL.ink, lineHeight: 1.2, overflowWrap: "anywhere" }}>
+              {/* AND IT BREAKS WHERE A WORD IS ALLOWED TO BREAK. `anywhere`
+                  did stop the truncation, and it also split the longest name
+                  on this page into "Trigonometr" and "y", a letter alone on
+                  a second line, which is how it was photographed at 1280.
+                  The cell is 86px and the name wants 100, so something has
+                  to give; a hyphen at a syllable is the one thing here that
+                  gives nothing away. break-word so a name that FITS is never
+                  broken at all. */}
+              {/* HYPHENATION WAS TRIED HERE AND IT IS NOT A TOOL YOU CAN
+                  LEAN ON: `hyphens: auto` needs the browser's dictionary for
+                  the language and quietly does nothing where there is none,
+                  which is how "Trigonometr" and a lonely "y" survived a
+                  second attempt. So the name is given the room instead. The
+                  meter gives up ten of its forty-four pixels, which it does
+                  not need, and the two names over eleven characters are set
+                  a notch smaller: measured, the longest of them then takes
+                  88px of a 96px cell and stays on one line. */}
+              <span style={{ fontFamily: SERIF, minWidth: 0,
+                fontSize: String(CHAPTERS[c.n].short).length > 11 ? ".92rem" : ".98rem",
+                color: PAL.ink, lineHeight: 1.2, overflowWrap: "break-word" }}>
                 {CHAPTERS[c.n].short}
               </span>
               <Meter pct={bandOf(c.rating).pct} hue={col} h={4}/>
@@ -1340,7 +1387,7 @@ function SampleShape() {
   return (
     <div style={{ width: "100%", maxWidth: 340, margin: "0 auto",
                   aspectRatio: "1 / 1" }}>
-      <Shape data={SAMPLE} sel={null} onSel={() => {}} size={330}/>
+      <Shape data={SAMPLE} sel={null} onSel={null} size={330} inert/>
     </div>
   )
 }
@@ -1551,8 +1598,10 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
           whiteSpace: "nowrap", border: 0 }}>
           Your skills
         </h1>
-        {/* it says where it goes. It used to say "chapters" and land on the home. */}
-        <Back onClick={back}>Home</Back>
+        {/* it says where it goes. It used to say "chapters" and land on the home.
+            The home is two places now, and this goes back to the one where
+            the work is: the training ground. */}
+        <Back onClick={back}>Training</Back>
 
         <Dial rating={d.overall} band={band} delta={d.delta} size={narrow ? 58 : 72}/>
 
@@ -1678,16 +1727,35 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                   </div>}
             </Card>
 
+            {/* ON A PHONE THIS IS A SHEET, SO IT IS BACKED LIKE ONE. The
+                aside is laid over the figure at inset 0, and it carried no
+                background of its own: measured at 390 with a chapter
+                selected, the heading YOUR MATHEMATICAL MIND and the line
+                under it stood half behind the panel's top edge and the
+                "← map" button sat on top of the heading, which reads as a
+                layout that has come apart. The card inside it is opaque
+                now (see Card in ui.jsx), and the sheet itself takes the
+                paper, so what it covers is covered. */}
             <aside style={ narrow
-              ? { position: "absolute", inset: 0, zIndex: 5,
-                  display: sheet ? "flex" : "none", flexDirection: "column", gap: ".6rem" }
+              ? { position: "absolute", inset: 0, zIndex: 5, background: PAL.paper,
+                  display: sheet ? "flex" : "none", flexDirection: "column", gap: ".6rem",
+                  overflowY: "auto" }
               : { minHeight: 0, display: "flex", flexDirection: "column", gap: ".6rem" }}>
               {narrow && sheet && (
                 <Btn weight="ghost" size="sm" mono onClick={() => setSheet(false)}
                      style={{ alignSelf: "flex-start" }}>← map</Btn>
               )}
+              {/* AND IT IS AS TALL AS WHAT IS IN IT. On a desktop this card
+                  fills its column, which is right: the column is there and
+                  the figure beside it is the same height. On a phone the
+                  same `flex: 1` stretched it to the whole sheet, and a
+                  chapter with one skill in it came out as a head, a row, a
+                  sparkline, five hundred pixels of nothing, and then the
+                  button. The sheet scrolls instead, for a chapter with
+                  eight skills in it. */}
               <Card hue={selC ? tierForRating(selC.rating).color : undefined} pad=".9rem"
-                style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column",
+                style={{ flex: narrow ? "0 0 auto" : 1, minHeight: 0, display: "flex",
+                         flexDirection: "column",
                          gap: ".5rem", boxShadow: narrow ? "0 16px 44px #1a181433" : undefined }}>
                 {selC ? (
                   <>
@@ -1922,8 +1990,17 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                 line="A wrong answer here is not a mark, it is evidence of a particular idea. When one of those ideas turns up twice, the sentence you are acting on appears here with the line that breaks it."
                 preview={<SampleBelief/>}
                 onStart={() => openCh(1)}/>
+            // THE LAST CONTROL IN HERE HAS TO BE ABLE TO CLEAR THE EDGE.
+            // On a phone this column scrolls and the panel ends with "open
+            // the repair", which is the one press this whole screen exists
+            // to offer. With nothing under it the button could only ever
+            // reach the bottom edge of the scroller, where it sat sliced in
+            // half against the footer. A screen's worth of nothing after it
+            // is what lets it come up into the middle of the view, which is
+            // where a thumb is.
             : <div style={{ display: "flex", flexDirection: "column", minHeight: 0,
-                            overflowY: "auto" }}>
+                            overflowY: "auto",
+                            paddingBottom: narrow ? "5rem" : 0 }}>
               {/* The one object on this site somebody would post. It is a
                   row above the list rather than a button on a single
                   belief, because the thing worth sharing is the SET: one

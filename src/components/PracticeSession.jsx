@@ -619,7 +619,15 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
   return (
     <motion.div initial={{ opacity:0, scale:0.95 }} animate={{ opacity:1, scale:1 }}
       transition={{ type:"spring", stiffness:80 }}
-      style={{ textAlign:"center", padding:"4rem 2rem", maxWidth:480, margin:"0 auto" }}>
+      // FOUR REM AT THE TOP AND TWO AT THE SIDES WERE DESKTOP NUMBERS. On a
+      // phone that is fifty-six pixels of nothing above a result the reader
+      // has just earned, and a side gutter of twenty-eight where the rest of
+      // this site uses sixteen. Nobody saw the top band until the screen
+      // started scrolling itself to the top. Both clamp now: a laptop keeps
+      // what it had, a phone gets the air of a phone.
+      style={{ textAlign:"center",
+               padding:"clamp(1.4rem, 4vw, 4rem) clamp(16px, 4vw, 2rem)",
+               maxWidth:480, margin:"0 auto" }}>
 
       {/* THE ONE PLACE A LOST RUN HAS TO BE ADMITTED. Every screen below
           this line reports what the session taught Kaus, and in a private
@@ -1279,6 +1287,19 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           the filled button whenever it is offered, and the door is still
           right beside it. A run played to the end has no second button, so
           the door is filled again there, which is what it is. */}
+      {/* AND A SET PLAYED TO THE END NEEDS IT TOO, WHICH IS A REVERSAL.
+          The note above says a finished set needs no second button beside
+          the door, and that was right while the question was tidiness. The
+          question Simone is asking now is whether anybody wants to keep
+          going: "si divertono gli utenti, sono entusiasti, incollati allo
+          schermo". At the moment of most appetite in the whole app, the
+          instant sixteen questions have been finished, the only thing on
+          offer was a way out. The pool holds five hundred and forty-two
+          questions and a second run draws different ones, so another go is
+          a true offer and not a nudge.
+          The emphasis does not change: whoever lost three lives wants
+          another run and gets it filled, whoever finished the set is done
+          and gets the door filled, with the second go beside it, quiet. */}
       <div style={{ display:"flex", flexWrap:"wrap", gap:"0.7rem", justifyContent:"center" }}>
         {stoppedEarly && onRetry && (
           <motion.button whileHover={{ scale:1.04 }} whileTap={{ scale:0.96 }}
@@ -1302,6 +1323,16 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                 boxShadow:"0 6px 20px rgba(200,96,42,0.3)" } }>
           {doneLabel}
         </motion.button>
+        {!stoppedEarly && onRetry && (
+          <motion.button whileHover={{ scale:1.04 }} whileTap={{ scale:0.96 }}
+            onClick={onRetry}
+            style={{ background:"transparent", border:`2px solid ${pal.warm}`,
+                     borderRadius:12, padding:"0.9rem 1.8rem",
+                     color:textSafe(pal.warm, dark), fontSize:"1rem",
+                     fontWeight:700, cursor:"pointer" }}>
+            Another run at it
+          </motion.button>
+        )}
       </div>
     </motion.div>
   )

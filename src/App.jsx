@@ -84,6 +84,25 @@ function landOnAnchor(at, tries = 12) {
 }
 import { getProgress } from "./components/useProgress"
 
+// ── SOMEBODY WHO HAS BEEN IN THE TRAINING GROUND BEFORE ─────────────────────
+// Answered the questions, opened a chapter, or walked past the questions on
+// the way in: any of the three means this reader knows what the place is
+// and came back to train. Opening the bare address puts them straight into
+// the training ground, the way an app opens on your path and not on its own
+// advertisement. The front page is one press away, on the wordmark.
+// Not hasRecord(): that counts any key of ours with a few bytes in it, and a
+// voice preference is not a reason to skip the front page.
+function trainedHere() {
+  try {
+    const p = getProgress()
+    if (p.profile && p.profile.level) return true
+    if (Object.values(p.modules || {}).some(m => m && (m.visited || m.learnCompleted))) return true
+    if ((p.onboardingDismissals || []).length > 0) return true
+  } catch {}
+  try { if (isSample()) return true } catch {}
+  return false
+}
+
 // ── What fills the gap while a screen arrives ───────────────────────────────
 // A screen is a fetch away now, which on a fast connection is a flicker and
 // on a slow one is a second or two of nothing. A full-height panel in the
@@ -159,7 +178,7 @@ export default function App() {
   // Which entry the file opens on, or null for the index, and where the
   // reader came in from so the way out lands where they were.
   const [repairId, setRepairId] = useState(null)
-  const [repairFrom, setRepairFrom] = useState("home")
+  const [repairFrom, setRepairFrom] = useState("train")
   // WHICH SCREEN SENT THE READER INTO THIS CHAPTER. Three screens open a
   // chapter at a particular slide to show the reader the thing being talked
   // about: the claim, the repair file, the skills map. All three used to
@@ -167,7 +186,20 @@ export default function App() {
   // the home page, so a reader who followed "read the slide this comes
   // from" out of a cause had no way back to the cause except the browser's
   // own back button. The pill now says where it goes, and goes there.
-  const [moduleFrom, setModuleFrom] = useState("home")
+  const [moduleFrom, setModuleFrom] = useState("train")
+  // The chapter the reader has just come OUT of, so the training ground can
+  // open at that chapter's discipline. Only a chapter's own way out sets it;
+  // every other way in clears it, because arriving from the front page or
+  // from the questions should start at the top, and `currentModule` alone
+  // cannot tell those apart: it keeps the last chapter for ever.
+  const [returnFrom, setReturnFrom] = useState(null)
+  // The hashchange listener is set up once and cannot read state, so the two
+  // facts it needs about where the reader was are mirrored into refs.
+  const lastScreen = useRef(null)
+  const lastModule = useRef(null)
+  // Where in the training ground a door on the front page asked to land,
+  // held across the three questions when they come in between.
+  const pendingAt = useRef(null)
   // No switch anywhere calls this, on purpose: the dark theme is built into
   // every component and the app stays light for everybody. Simone's call,
   // and the cream is the look of the project. The plumbing is left exactly
@@ -232,7 +264,7 @@ export default function App() {
       setCurrentModule(want.module)
       // Development only, and the build strips the branch. See routes.js.
       if (import.meta.env?.DEV && typeof want.slide === "number") setOpenAt(want.slide)
-      setModuleFrom("home"); setScreen("module"); return
+      setModuleFrom("train"); setScreen("module"); return
     }
     if (want.screen === "skills") { setSkillsView(want.skillsView); setScreen("skills"); return }
 
@@ -266,11 +298,17 @@ export default function App() {
       landOnAnchor(want.at)
       return
     }
-    // EVERYBODY LANDS ON THE HOME. The opening essay used to stand in
-    // front of it for a first-time visitor, which meant a stranger met a
-    // claim about formulas before ever being told what this place is.
-    // The essay was taken apart in that round: its two live pieces are on
-    // the home now, and the rest is gone.
+    if (want.screen === "train") { setScreen("train"); return }
+    // THE BARE ADDRESS OPENS WHERE THE READER WORKS.
+    // A stranger gets the front page, with the intro over it on a first
+    // visit. Somebody who has trained here before gets the training ground:
+    // they typed the site's name to train, not to be told what it is again.
+    // Only the BARE address does this. "#/" written out is the front page on
+    // purpose, so the wordmark, a reload on it and a link to it all land on
+    // the page they name.
+    let bare = true
+    try { bare = !window.location.hash || window.location.hash === "#" } catch {}
+    if (bare && trainedHere()) { setScreen("train"); return }
     setScreen("home")
   }, [])
 
@@ -328,6 +366,9 @@ export default function App() {
     // does not get a place in the history of a visit that began on it.
     window.location.hash = want
   }, [screen, currentModule, skillsView])
+
+  useEffect(() => { lastScreen.current = screen; lastModule.current = currentModule },
+            [screen, currentModule])
 
   // ── and the tab follows it too ────────────────────────────────────────────
   // Separate from the effect above on purpose. That one writes the address
@@ -426,6 +467,11 @@ export default function App() {
       // the pattern that makes a bug like this look like a rendering problem.
       if (window.location.hash === wrote.current) { wrote.current = null; return }
       fromUrl.current = true
+      // BACK OUT OF A CHAPTER IS THE SAME AS THE CHAPTER'S OWN WAY OUT. On a
+      // phone the system back gesture is how people leave a chapter, and it
+      // never passes through the pill's handler, so without this the
+      // training ground reopened at whatever place it was last told about.
+      if (r.screen === "train") setReturnFrom(lastScreen.current === "module" ? lastModule.current : null)
       if (r.screen === "module") {
         setCurrentModule(r.module)
         setOpenAt(import.meta.env?.DEV && typeof r.slide === "number" ? r.slide : null)
@@ -463,7 +509,7 @@ export default function App() {
   // four-thousand pixel glide through content the reader is leaving reads
   // as a fault rather than as a transition.
   useEffect(() => {
-    if (screen === "loading" || screen === "home") return
+    if (screen === "loading" || screen === "home" || screen === "train") return
     // Held until the incoming screen stops growing rather than for a fixed
     // stretch: a screen that is still laying out when the hold lets go gets
     // its old offset put straight back by Chrome's scroll anchoring. The
@@ -522,8 +568,9 @@ export default function App() {
   function onOnboardingDone(p, openN) {
     setProfile(p)
     setPendingModule(null)
-    if (openN) { setCurrentModule(openN); setOpenAt(null); setModuleFrom("home"); setScreen("module") }
-    else setScreen("home")
+    setReturnFrom(null)
+    if (openN) { pendingAt.current = null; setCurrentModule(openN); setOpenAt(null); setModuleFrom("train"); setScreen("module") }
+    else { setScreen("train"); landPending() }
   }
 
   // Answered means answered: the ladder always sets a level, so this is the
@@ -565,7 +612,7 @@ export default function App() {
     setCurrentModule(n)
     setOpenAt(Number.isInteger(opts?.at) && opts.at >= 0 ? opts.at : null)
     setOpenMode(opts?.mode === "practice" || opts?.mode === "match" ? opts.mode : null)
-    setModuleFrom("home"); setScreen("module")
+    setModuleFrom("train"); setScreen("module")
   }
 
   function onOnboardingSkip() {
@@ -573,8 +620,40 @@ export default function App() {
     setAsked(a => a + 1)
     const n = pendingModule
     setPendingModule(null)
-    if (n) { setCurrentModule(n); setOpenAt(null); setOpenMode(null); setModuleFrom("home"); setScreen("module") }
-    else setScreen("home")
+    setReturnFrom(null)
+    if (n) { pendingAt.current = null; setCurrentModule(n); setOpenAt(null); setOpenMode(null); setModuleFrom("train"); setScreen("module") }
+    else { setScreen("train"); landPending() }
+  }
+
+  // ── THE WAY INTO THE TRAINING GROUND ──────────────────────────────────
+  // From the front page, the first time, the three questions come first:
+  // they are what turns twenty-two chapters into an order for this reader,
+  // and the training ground opens on the plan they produce. Simone: before
+  // taking you to the modules, ask the questions, done well and useful, and
+  // then arrive at the things.
+  // Never as a trap. They are asked once; walking past them is one press and
+  // is remembered; and nothing else in the app goes through here: a chapter
+  // card opens its chapter, a pasted link opens what it names, and a reader
+  // who has been in before goes straight in.
+  // `at` is the part of the training ground the reader asked for by name
+  // (the match, say, from its door on the front page). If the questions come
+  // first it is kept and honoured when they end, so the door still lands
+  // where its words said.
+  function enterTraining(at) {
+    stopSpeaking()
+    setReturnFrom(null)
+    const answered = !!(profile && profile.level)
+    if (!answered && !trainedHere() && onboardingInviteDue()) {
+      pendingAt.current = typeof at === "string" ? at : null
+      setScreen("onboarding"); return
+    }
+    setScreen("train")
+    if (typeof at === "string" && at !== "gym") landOnAnchor(at)
+  }
+  function landPending() {
+    const at = pendingAt.current
+    pendingAt.current = null
+    if (at && at !== "gym") landOnAnchor(at)
   }
 
   const bg  = darkMode ? "#0f0e0c" : "#f9f6f0"
@@ -617,7 +696,7 @@ export default function App() {
               onOpenFix={({ mod, slide, mode, fromRepair }) => {
                 stopSpeaking()
                 if (fromRepair) setRepairId(fromRepair)
-                setModuleFrom(FIX_FROM[screen] || "home")
+                setModuleFrom(FIX_FROM[screen] || "train")
                 setCurrentModule(mod)
                 // A CALL WITH NO SLIDE IS NOT A CALL TO SLIDE ZERO. This
                 // used to coerce every open from these screens to slide 0,
@@ -642,7 +721,7 @@ export default function App() {
               onOpenFix={({ mod, slide, mode, fromRepair }) => {
                 stopSpeaking()
                 if (fromRepair) setRepairId(fromRepair)
-                setModuleFrom(FIX_FROM[screen] || "home")
+                setModuleFrom(FIX_FROM[screen] || "train")
                 setCurrentModule(mod)
                 // A CALL WITH NO SLIDE IS NOT A CALL TO SLIDE ZERO. This
                 // used to coerce every open from these screens to slide 0,
@@ -686,12 +765,33 @@ export default function App() {
             <MotionConfig reducedMotion="user">
               <Intro
                 onQuestions={() => { setShowIntro(false); setScreen("onboarding") }}
-                onSkip={() => setShowIntro(false)} />
+                onSkip={() => setShowIntro(false)}
+                // ── "JUST SHOW ME THE CHAPTERS" HAS TO SHOW THE CHAPTERS ──
+                // It called onSkip, which is the same thing the quiet Skip in
+                // the corner calls, so a reader who asked for the chapters by
+                // name landed at the top of the home page: the wordmark, the
+                // claim, the card explaining what this is, and the chapters
+                // twelve hundred pixels below. Asking for a thing and being
+                // handed the argument for it is the shortest way to feel lost
+                // on arrival. `gym` is the anchor the training ground already
+                // carries for the four-parts rail, and landOnAnchor waits for
+                // the home to mount before using it.
+                // AND NOW THE CHAPTERS ARE A PLACE OF THEIR OWN. "Just show
+                // me the chapters" is the reader walking past the questions
+                // by name, so it is remembered as that, and it opens the
+                // training ground rather than an anchor on the front page.
+                onChapters={() => {
+                  setShowIntro(false)
+                  try { dismissOnboardingPrompt() } catch {}
+                  setAsked(a => a + 1)
+                  setReturnFrom(null)
+                  setScreen("train")
+                }} />
             </MotionConfig>
           </motion.div>
         )}
-        {screen === "home" && !showIntro && (
-          <motion.div key="home"
+        {(screen === "train" || (screen === "home" && !showIntro)) && (
+          <motion.div key={screen}
             initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}>
             {/* THE HOME PAGE OBEYS THE SETTING THE READER ALREADY MADE.
                 A visitor who has asked their operating system for less
@@ -716,10 +816,13 @@ export default function App() {
                 in Home.jsx. The seen flag is left alone, because it HAS been
                 read, and the essay's own exit already lands back here. */}
             <Home darkMode={darkMode} setDarkMode={setDarkMode}
-              onPutToWork={id => { setClaimId(id); setClaimFrom("home"); setScreen("claim") }}
-              onOpenRepair={id => { stopSpeaking(); setRepairId(id || null); setRepairFrom("home"); setScreen("repair") }}
+              view={screen === "train" ? "train" : "landing"}
+              onEnterTraining={enterTraining}
+              onOpenLanding={() => { stopSpeaking(); setScreen("home") }}
+              onPutToWork={id => { setClaimId(id); setClaimFrom("train"); setScreen("claim") }}
+              onOpenRepair={id => { stopSpeaking(); setRepairId(id || null); setRepairFrom("train"); setScreen("repair") }}
               profile={profile}
-              scrollToModule={currentModule}
+              scrollToModule={screen === "train" ? returnFrom : null}
               openModule={openChapter}
               openOnboarding={() => setScreen("onboarding")}
               openSkills={v => { setSkillsView(typeof v === "string" ? v : "map"); setScreen("skills") }}
@@ -748,7 +851,8 @@ export default function App() {
               setDarkMode={setDarkMode}
               homeLabel={BACK_LABEL[moduleFrom] || "Chapters"}
               goHome={() => { stopSpeaking(); setOpenAt(null)
-                              setScreen(moduleFrom); setModuleFrom("home") }}/>
+                              if (moduleFrom === "train") setReturnFrom(currentModule)
+                              setScreen(moduleFrom); setModuleFrom("train") }}/>
             </MotionConfig>
           </motion.div>
         )}
@@ -762,7 +866,7 @@ export default function App() {
                 it the four views shared one URL and the back button could not
                 step between them. */}
             <MotionConfig reducedMotion="user">
-            <SkillsPage darkMode={darkMode} goHome={() => setScreen("home")}
+            <SkillsPage darkMode={darkMode} goHome={() => { setReturnFrom(null); setScreen("train") }}
               initialView={skillsViewFromSlug(skillsView)}
               onViewChange={onSkillsView}
               onPutToWork={id => { stopSpeaking(); setClaimId(id); setClaimFrom("skills"); setScreen("claim") }}
@@ -770,7 +874,7 @@ export default function App() {
               onOpenFix={({ mod, slide, mode, fromRepair }) => {
                 stopSpeaking()
                 if (fromRepair) setRepairId(fromRepair)
-                setModuleFrom(FIX_FROM[screen] || "home")
+                setModuleFrom(FIX_FROM[screen] || "train")
                 setCurrentModule(mod)
                 // A CALL WITH NO SLIDE IS NOT A CALL TO SLIDE ZERO. This
                 // used to coerce every open from these screens to slide 0,
@@ -792,7 +896,7 @@ export default function App() {
       {screen !== "onboarding" && screen !== "skills"
         && screen !== "claim" && screen !== "repair" && (
         <Suspense fallback={null}>
-          <CoachOverlay dark={darkMode} hide={screen === "home"}/>
+          <CoachOverlay dark={darkMode} hide={screen === "home" || screen === "train"}/>
         </Suspense>
       )}
 
@@ -816,7 +920,7 @@ export default function App() {
         // file reached from the map goes back to the map, and the same file
         // reached from home goes home. A second exit that says one and does
         // the other is worse than no second exit.
-        const named = from => (from === "skills" ? "The map" : "Home")
+        const named = from => (from === "skills" ? "The map" : from === "train" ? "Training" : "Home")
         const exits = {
           // No second exit on the case either, for the reason given above
           // where it is routed. It still gets the way back up, which is what
@@ -827,7 +931,7 @@ export default function App() {
     // needed to leave, a slide is not long enough to make that a trek, and a
     // button hovering over somebody mid-explanation is an interruption rather
     // than a convenience.
-          skills: ["Home", () => setScreen("home")],
+          skills: ["Training", () => { setReturnFrom(null); setScreen("train") }],
         }
         const [label, go] = exits[screen] || [null, null]
         return <WayOut dark={darkMode} backLabel={label} onBack={go}/>

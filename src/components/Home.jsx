@@ -1248,19 +1248,19 @@ function VoiceSection({ ink, ink2, bdr, card, sand, darkMode }) {
 // there is a record, the same column carries the day's work with its own
 // buttons, and a second "here is what this is" above it would be a leaflet
 // handed to somebody already inside the building. See `knowsYou`.
-function WhatThisIs({ onChapters, onQuestions, ink, ink2, bdr, card, warm, sage, darkMode }) {
+function WhatThisIs({ known, asks, onEnter, ink, ink2, bdr, card, warm, sage, darkMode }) {
   const warmT = darkMode ? "#d4703a" : "#c8602a"
   const sageT = darkMode ? "#7fa88f" : "#4a7c59"
   const [hover, setHover] = useState(0)
   return (
-    <motion.div initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }}
+    <motion.div id="kaus-door" initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }}
       transition={{ duration:0.45, delay:0.3, ease:"easeOut" }}
       style={{ background:card, border:`1.5px solid ${bdr}`, borderRadius:16,
                padding:"1rem 1.1rem 1.05rem", marginBottom:"1.3rem" }}>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
                     letterSpacing:"0.16em", textTransform:"uppercase",
                     color:warmT, fontWeight:800, marginBottom:"0.55rem" }}>
-        New here
+        {known ? "What this place is" : "New here"}
       </div>
       {/* Three lines, not a paragraph. Each one answers a different question
           a stranger is actually asking, in the order they ask it: what is
@@ -1281,39 +1281,36 @@ function WhatThisIs({ onChapters, onQuestions, ink, ink2, bdr, card, warm, sage,
         Free. No account, nothing to install.
       </div>
 
-      {/* TWO DOORS, AND THEY ARE NOT THE SAME ROOM. An earlier round took a
-          second button off this screen for exactly that reason: both of
-          them went to the chapter grid, which is furniture rather than a
-          choice. These two are the real fork a visitor is at. Either they
-          know what they want to open, or they do not and would rather be
-          pointed. */}
-      {/* THE LABEL DID NOT FIT. Two buttons at a 10rem basis share a 324px
-          card on a 390px phone, which is 158px each, and "PICK A CHAPTER →"
-          needs 161 of them: the arrow wrapped onto a line of its own under
-          the words. On a phone they stack and take the whole width each,
-          which is also the easier thing to hit. See .hs-doors. */}
+      {/* ONE DOOR, AND IT LEADS TO THE TRAINING GROUND.
+          This was "Pick a chapter", an anchor further down this same page,
+          with a quiet offer under it to be pointed at one. The chapters are
+          a place of their own now, and the three questions are on the way
+          into it the first time, which is the order Simone asked for: this
+          page says what the place is, and the door goes in. For somebody who
+          has been in before it says so and goes straight back. */}
       <div className="hs-doors" style={{ display:"flex", flexWrap:"wrap", gap:"0.6rem", marginTop:"0.95rem" }}>
-        <button onClick={onChapters}
+        <button onClick={onEnter}
           onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(0)}
-          style={{ flex:"1 1 10rem", minHeight:48, cursor:"pointer",
+          style={{ flex:"1 1 10rem", minHeight:52, cursor:"pointer",
                    background: hover === 1 ? darken(warmT, 0.12) : warmT,
-                   color:"#fffdf8", border:"none", borderRadius:11,
-                   fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
+                   color:"#fffdf8", border:"none", borderRadius:12,
+                   fontFamily:"'DM Mono',monospace", fontSize:"0.95rem",
                    fontWeight:700, letterSpacing:"0.06em", textTransform:"uppercase",
-                   padding:"0.7rem 0.9rem", transition:"background 0.2s" }}>
-          Pick a chapter →
-        </button>
-        <button onClick={onQuestions}
-          onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(0)}
-          style={{ flex:"1 1 10rem", minHeight:48, cursor:"pointer",
-                   background: hover === 2 ? (darkMode ? "#221d17" : "#f6f1e6") : "transparent",
-                   color:ink, border:`1.5px solid ${bdr}`, borderRadius:11,
-                   fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
-                   fontWeight:700, letterSpacing:"0.06em", textTransform:"uppercase",
-                   padding:"0.7rem 0.9rem", transition:"background 0.2s" }}>
-          Point me at one
+                   padding:"0.75rem 0.9rem", transition:"background 0.2s",
+                   boxShadow:`0 6px 18px ${warmT}38` }}>
+          {known ? "Back to training \u2192" : "Start training \u2192"}
         </button>
       </div>
+      {/* SAID BEFORE THE PRESS, NOT DISCOVERED AFTER IT. A door that opens
+          on a form is the fault Simone reported once already, so the line
+          under it says what is on the other side, and it is there only when
+          that is true: the questions are asked once, and not at all for
+          somebody who has already walked past them. */}
+      {asks && (
+        <div style={{ marginTop:"0.6rem", fontSize:"0.98rem", lineHeight:1.5, color:ink2 }}>
+          Three questions on the way in, so the order is yours.
+        </div>
+      )}
     </motion.div>
   )
 }
@@ -1324,15 +1321,15 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen }) {
   if (gone || !due) return null
   const warmT = textSafe(warm, darkMode)
   return (
-    <div style={{ marginBottom:"2.6rem", padding:"1.1rem 1.2rem", background:card,
+    <div style={{ marginBottom:0, padding:"1.1rem 1.2rem", background:card,
                   border:`1px solid ${bdr}`, borderLeft:`4px solid ${warmT}`, borderRadius:14 }}>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", letterSpacing:"0.14em",
                     textTransform:"uppercase", color:warmT, fontWeight:800, marginBottom:"0.45rem" }}>
         Three questions
       </div>
       <p style={{ margin:"0 0 0.9rem", fontSize:"1.08rem", lineHeight:1.55, color:ink }}>
-        Where you are, what you are drawn to, and what you want out of this. A minute,
-        and everything this page suggests afterwards is aimed at you rather than at nobody.
+        Where you are, what you are drawn to, and what you want out of this. Everything
+        this page suggests afterwards is then aimed at you rather than at nobody.
       </p>
       <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap" }}>
         <button onClick={onOpen}
@@ -3559,6 +3556,113 @@ Got it. That is the part I cannot get any other way.
 // of the first screen answers "what does this name mean" before anything has
 // answered "what is this". The name opens the page, the entry waits until the
 // page has earned the question.
+// ── THE WAY IN, KEPT ON SCREEN ──────────────────────────────────────────────
+// The front page is read top to bottom and its one door is in the first
+// screen. Simone: in qualsiasi momento deve poter andare ai capitoli. So the
+// moment that door has scrolled away, a slim bar takes its place at the top
+// of the window carrying the same door, and it leaves again when the door
+// itself comes back into view. Same paper, blur and rule as the training
+// ground's own strip, so the two pages are visibly one site.
+function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter }) {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    let raf = 0
+    const read = () => {
+      raf = 0
+      const el = document.getElementById("kaus-door")
+      const gone = el ? el.getBoundingClientRect().bottom < 0 : window.scrollY > 900
+      setShow(v => (v === gone ? v : gone))
+    }
+    const on = () => { if (!raf) raf = requestAnimationFrame(read) }
+    window.addEventListener("scroll", on, { passive: true })
+    window.addEventListener("resize", on)
+    read()
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on)
+                   if (raf) cancelAnimationFrame(raf) }
+  }, [])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div key="landing-bar"
+          initial={{ opacity:0, y:-10 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-10 }}
+          transition={{ duration:0.2 }}
+          style={{ position:"fixed", top:0, left:0, right:0, zIndex:60,
+                   display:"flex", alignItems:"center", justifyContent:"space-between",
+                   gap:"0.8rem", padding:"0.5rem clamp(16px,3vw,2rem) 0.55rem",
+                   background: darkMode ? "rgba(17,15,12,0.92)" : "rgba(249,246,240,0.94)",
+                   backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
+                   borderBottom:`1px solid ${bdr}` }}>
+          <button type="button" aria-label="Back to the top of the page"
+            onClick={() => { try { window.scrollTo({ top:0, behavior:glide() }) } catch { window.scrollTo(0, 0) } }}
+            style={{ background:"none", border:"none", padding:0, minHeight:44, cursor:"pointer",
+                     display:"inline-flex", alignItems:"center", gap:"0.16em" }}>
+            <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.45rem", fontWeight:600,
+                           color:sageT, letterSpacing:"-0.03em", lineHeight:1 }}>Kaus</span>
+            <KausMark color={warmT} size={0.5} style={{ transform:"translateY(-0.55em)" }}/>
+          </button>
+          <button type="button" onClick={onEnter}
+            style={{ minHeight:44, padding:"0 1.05rem", borderRadius:11, cursor:"pointer",
+                     background:warmT, color:"#fffdf8", border:"none",
+                     fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)",
+                     fontWeight:700, letterSpacing:"0.07em", textTransform:"uppercase",
+                     whiteSpace:"nowrap", boxShadow:`0 4px 12px ${warmT}38` }}>
+            {known ? "Back to training \u2192" : "Start training \u2192"}
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+// ── THE HEAD OF THE TRAINING GROUND ─────────────────────────────────────────
+// Small on purpose. The front page opens on the name at six rems because it
+// is introducing the place; in here the reader already knows where they are
+// and came to work, so the name is a wordmark in the corner that leads back
+// to the front page, the one other place they go is the button opposite, and
+// the heading under them says what this page holds in a sentence.
+function TrainHead({ ink, ink2, bdr, card, warmT, sageT, darkMode, known, hasSheet,
+                     onLanding, onSkills }) {
+  return (
+    <div style={{ marginBottom:"1.5rem" }}>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
+                    gap:"0.8rem", marginBottom:"1.4rem" }}>
+        <button type="button" onClick={onLanding}
+          aria-label="Kaus, the front page: what this place is"
+          style={{ background:"none", border:"none", padding:0, minHeight:44, cursor:"pointer",
+                   display:"inline-flex", alignItems:"baseline", gap:"0.16em" }}>
+          <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.75rem", fontWeight:600,
+                         color:sageT, letterSpacing:"-0.03em", lineHeight:1 }}>Kaus</span>
+          <KausMark color={warmT} size={0.5} style={{ transform:"translateY(-0.55em)" }}/>
+        </button>
+        <button type="button" onClick={onSkills}
+          style={{ minHeight:44, padding:"0 1rem", borderRadius:999, cursor:"pointer",
+                   background:card, border:`1.5px solid ${bdr}`, color:ink,
+                   fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)",
+                   fontWeight:700, letterSpacing:"0.08em", textTransform:"uppercase",
+                   whiteSpace:"nowrap" }}>
+          Your skills <span aria-hidden="true" style={{ color:warmT }}>&rarr;</span>
+        </button>
+      </div>
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)",
+                    letterSpacing:"0.18em", textTransform:"uppercase", color:warmT,
+                    fontWeight:800, marginBottom:"0.45rem" }}>
+        The training ground
+      </div>
+      {/* The one h1 on this page. The front page's is the name; this page's
+          is what the page is for. */}
+      <h1 style={{ margin:0, fontFamily:"'Fraunces',serif", fontWeight:700, color:ink,
+                   fontSize:"clamp(1.85rem, 6.6vw, 2.6rem)", lineHeight:1.12,
+                   letterSpacing:"-0.025em", textWrap:"balance" }}>
+        {known && hasSheet
+          ? <>Today&rsquo;s work first. <span style={{ color:sageT, fontStyle:"italic" }}>Then
+              anything you like.</span></>
+          : <>Twenty-two chapters. <span style={{ color:sageT, fontStyle:"italic" }}>All of
+              them open.</span></>}
+      </h1>
+    </div>
+  )
+}
+
 function KausName({ warm, sage, darkMode }) {
   const warmT = textSafe(warm, darkMode), sageT = textSafe(sage, darkMode)
   return (
@@ -4488,10 +4592,26 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
 // colour used as TEXT has to be the deepened one. esbuild does not catch an
 // identifier that is simply not there, so this arrived as a blank page and
 // a root boundary saying "sandT is not defined". Measured the hard way.
-function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
+// TWO JOBS, AND SINCE THE SPLIT EACH PAGE WANTS ONE OF THEM.
+// The front page shows the four DOORS, which now lead out of it: into the
+// training ground, the match, the skills page, and the writing further down
+// the same page. The training ground shows the NAVIGATION, a rail on a wide
+// screen and a docked strip on a phone, over its own few parts. `doors` and
+// `nav` say which; `onPart` lets a door go somewhere other than an anchor,
+// and a part with its own `onClick` does the same in the strip.
+function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode,
+                    doors = true, nav = true, onPart = null }) {
   const [active, setActive] = useState(parts[0]?.id)
   const [past, setPast] = useState(false)
   const [rail, setRail] = useState({ show:false, w:0, left:0 })
+  // THE RAIL IS IN THE ORDER THE PAGE IS IN, WHICH IS NOT ALWAYS THIS ORDER.
+  // Under 700px index.css sorts the written halves after the catalogue, so
+  // the four parts run down a phone as Training, The match, Your mind, The
+  // kaus. The strip kept the list order and the lit pill therefore went
+  // second, third, FIRST, fourth as the reader scrolled: a bar that says
+  // where you are, jumping backwards. Measured ids, so a desktop, where the
+  // two orders agree, is unchanged by construction.
+  const [order, setOrder] = useState(null)
   const ref = useRef(null)
 
   // THE RAIL IS MEASURED, NOT BROKEN AT A POINT.
@@ -4522,12 +4642,35 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
       // line is a hundred and forty pixels down rather than at the very top
       // so a part counts as entered when its first content is on screen,
       // not when its anchor grazes the edge.
+      // THE FOUR PARTS ARE NOT IN THIS ORDER ON A PHONE. This read used to
+      // take the last part in PARTS whose top had passed the line, which is
+      // the same thing as "the furthest one down the page" only while the
+      // page order and the list order agree. Under 700px they do not: the
+      // catalogue comes first and the two written halves sort after it, so
+      // a reader inside "Your mind" at eight and a half thousand pixels lit
+      // "The match", which is a thousand pixels above them. Furthest down
+      // the page, measured, in both layouts.
       const line = window.scrollY + 140
-      let now = parts[0]?.id
+      let now = null, best = -Infinity, firstId = null, firstTop = Infinity
+      const seen = []
       for (const p of parts) {
         const el = document.getElementById(p.id)
-        if (el && el.getBoundingClientRect().top + window.scrollY <= line) now = p.id
+        if (!el) continue
+        const top = el.getBoundingClientRect().top + window.scrollY
+        seen.push([p.id, top])
+        if (top < firstTop) { firstTop = top; firstId = p.id }
+        if (top <= line && top >= best) { best = top; now = p.id }
       }
+      // Only once all four have been found, so a half-mounted page never
+      // reorders the bar, and only when the answer is different from the
+      // one already on screen.
+      if (seen.length === parts.length) {
+        const sorted = seen.slice().sort((a, b) => a[1] - b[1]).map(x => x[0])
+        setOrder(o => (o && o.length === sorted.length && o.every((v, i) => v === sorted[i])) ? o : sorted)
+      }
+      // Above all four of them: the one that opens the page, whichever that
+      // is at this width, and not whichever the list happens to name first.
+      if (!now) now = firstId || parts[0]?.id
       setActive(a => (a === now ? a : now))
       // READ OFF THE ELEMENT, NOT GUESSED FROM A SCROLL NUMBER. The
       // sentinel sits at the foot of the introduction, and the hero above
@@ -4558,6 +4701,11 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
   }, [parts])
 
   const go = id => document.getElementById(id)?.scrollIntoView({ behavior:glide() })
+  // What both the rail and the strip draw: the four parts, top of the page
+  // first. Falls back to the list order until the four have been measured.
+  const inPageOrder = order
+    ? order.map(id => parts.find(p => p.id === id)).filter(Boolean)
+    : parts
 
   return (
     <>
@@ -4579,7 +4727,8 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
       `}</style>
 
       {/* ── THE INTRODUCTION, IN THE FLOW, ONCE ─────────────────────────── */}
-      <nav aria-label="The four parts of this page" style={{ marginBottom:"3rem" }}>
+      {doors && (
+      <nav aria-label="The four parts of Kaus" style={{ marginBottom:"3rem" }}>
         {/* THE SENTENCE IS THE MAP, AND THE FOUR NAMES ARE THE POETRY.
             What stood here was "Press one and you go straight to it. From
             there on a slim rail keeps all four within reach", which is a
@@ -4613,7 +4762,8 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
         <div className="kaus-doors"
           style={{ display:"flex", alignItems:"stretch", gap:"0.6rem" }}>
           {parts.map(({ id, n, name, blurb, col, colT }) => (
-            <motion.button key={id} type="button" onClick={() => go(id)}
+            <motion.button key={id} type="button"
+              onClick={() => (onPart ? onPart(id) : go(id))}
               whileHover={{ y:-3 }} whileTap={{ scale:0.985 }}
               style={{ flex:"1 1 0", minWidth:0, textAlign:"left", cursor:"pointer",
                        display:"flex", flexDirection:"column", gap:"0.5rem",
@@ -4654,6 +4804,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
           ))}
         </div>
       </nav>
+      )}
       {/* The sentinel. The side rail takes over the moment this passes the
           top of the window, which is the moment the introduction above is
           no longer on screen to be read. */}
@@ -4661,8 +4812,8 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
 
       {/* ── THE SIDE RAIL, FROM THERE ON ───────────────────────────────── */}
       <AnimatePresence>
-        {past && rail.show && (
-          <motion.nav key="spine" aria-label="The four parts, side rail"
+        {nav && past && rail.show && (
+          <motion.nav key="spine" aria-label="The training ground, side rail"
             initial={{ opacity:0, x:-14 }} animate={{ opacity:1, x:0 }}
             exit={{ opacity:0, x:-14 }} transition={{ duration:0.22 }}
             style={{ position:"fixed", top:"50%", translateY:"-50%",
@@ -4681,11 +4832,11 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
                 reads as a mistake rather than as a column. Under 132 the
                 type comes down a notch and every row is given the taller
                 height, so the four are level whatever each one does. */}
-            {parts.map(({ id, name, short, col, colT }) => {
+            {inPageOrder.map(({ id, name, short, col, colT }) => {
               const on = active === id
               const tight = rail.w < 132
               return (
-                <motion.button key={id} type="button" onClick={() => go(id)}
+                <motion.button key={id} type="button" onClick={() => (parts.find(q => q.id === id)?.onClick || (() => go(id)))()}
                   aria-label={name} aria-current={on ? "true" : undefined}
                   whileHover={{ x:2 }} whileTap={{ scale:0.97 }}
                   style={{ display:"flex", alignItems:"center", gap:"0.5rem",
@@ -4725,8 +4876,8 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
 
       {/* ── NARROW: THE DOCKED STRIP, WHICH IS STILL RIGHT DOWN THERE ──── */}
       <AnimatePresence>
-        {past && !rail.show && (
-          <motion.nav key="strip" aria-label="The four parts" className="kaus-parts-strip"
+        {nav && past && !rail.show && (
+          <motion.nav key="strip" aria-label="The training ground" className="kaus-parts-strip"
             initial={{ opacity:0, y:-10 }} animate={{ opacity:1, y:0 }}
             exit={{ opacity:0, y:-10 }} transition={{ duration:0.2 }}
             style={{ position:"fixed", top:0, left:0, right:0, zIndex:60,
@@ -4735,7 +4886,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
                      background: darkMode ? "rgba(17,15,12,0.92)" : "rgba(249,246,240,0.94)",
                      backdropFilter:"blur(10px)", WebkitBackdropFilter:"blur(10px)",
                      borderBottom:`1px solid ${bdr}` }}>
-            {parts.map(({ id, name, short, col, colT }) => {
+            {inPageOrder.map(({ id, name, short, col, colT }) => {
               // ── ALL FOUR ON THE SCREEN, RATHER THAN THREE AND A
               // SLICE ─────────────────────────────────────────────
               // This strip is the phone's version of the rail and it
@@ -4754,7 +4905,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
               // language would need it.
               const on = active === id
               return (
-                <button key={id} type="button" onClick={() => go(id)}
+                <button key={id} type="button" onClick={() => (parts.find(q => q.id === id)?.onClick || (() => go(id)))()}
                   aria-label={name} aria-current={on ? "true" : undefined}
                   // THE STRIP TOLD YOU WHERE YOU WERE, EXCEPT IN THE ONE
                   // PLACE IT COULD NOT SHOW YOU.
@@ -4817,8 +4968,86 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode }) {
 // first thing in it: the map, the chapters, the Cross-Training card. This
 // exists only so the rail has something to scroll to and something to
 // measure against.
-function PartMark({ id }) {
-  return <div id={id} aria-hidden="true" style={{ scrollMarginTop:"4.6rem" }}/>
+// ── WHERE AM I, AND WHERE IS GEOMETRY ────────────────────────────────────────
+// The six disciplines, drawn small, as a way into the catalogue on a phone.
+// Not a filter: pressing one scrolls the page to that section and leaves
+// every other chapter exactly where it was. See the note at the site where
+// this is rendered for why a phone needs it and a desktop does not.
+function DisciplineIndex({ ink, ink2, bdr, card, warmT, darkMode }) {
+  const jump = cat => {
+    try {
+      document.getElementById(`cat-${cat}`)
+        ?.scrollIntoView({ behavior: glide(), block: "start" })
+    } catch {}
+  }
+  return (
+    <div style={{ margin:"0.1rem 0 1.8rem" }}>
+      {/* THE SECOND DISPLAY SENTENCE WAS CUT. This block carried a heading
+          of its own, "Twenty-two chapters, six disciplines", directly above
+          the verdict that says none of them is chapter one: two serif
+          sentences at display size, back to back, saying overlapping
+          things, and 190px of the 422 this head cost. The verdict is the
+          heading. The count is on the tiles, six times over, with the
+          chapters each discipline holds, which is the part a reader
+          actually needs. */}
+      <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
+                    letterSpacing:"0.14em", textTransform:"uppercase", color:ink2,
+                    fontWeight:700, marginBottom:"0.55rem" }}>
+        Jump to a discipline
+      </div>
+      {/* Two columns rather than a sideways rail: a rail hides half of a
+          six-item list behind a swipe, and the whole point of this block is
+          that you can see the six at once. minmax(0, 1fr) so a long name
+          wraps inside its own cell instead of widening the track and
+          pushing sideways scroll onto the page at 320. */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(2, minmax(0, 1fr))",
+                    gap:"0.6rem" }}>
+        {CATS.map(({ id:catId, name:cat }) => {
+          const mods = MODULES.filter(m => m.cat === cat)
+          const col  = mods[0]?.color || "#c8602a"
+          return (
+            <button key={cat} type="button" onClick={() => jump(cat)}
+              aria-label={`Jump to ${cat}, ${mods.length} chapter${mods.length !== 1 ? "s" : ""}`}
+              style={{ minHeight:52, display:"flex", alignItems:"center", gap:"0.55rem",
+                       background:card, border:`1px solid ${bdr}`, borderRadius:14,
+                       padding:"0.5rem 0.6rem", textAlign:"left", cursor:"pointer",
+                       boxShadow:darkMode ? "none" : "0 1px 3px rgba(26,24,20,0.05)" }}>
+              <span aria-hidden="true"
+                    style={{ width:28, height:28, borderRadius:"50%", background:col,
+                             display:"grid", placeItems:"center", flexShrink:0 }}>
+                <Glyph id={catId} col="#fffdf8" size={16}/>
+              </span>
+              <span style={{ display:"flex", flexDirection:"column", gap:1, minWidth:0 }}>
+                <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.02rem",
+                               fontWeight:600, color:ink, lineHeight:1.12 }}>{cat}</span>
+                <span style={{ fontFamily:"'DM Mono',monospace",
+                               fontSize:"max(12.4px, 0.78rem)", color:ink2,
+                               letterSpacing:"0.04em" }}>
+                  {mods.length} chapter{mods.length !== 1 ? "s" : ""}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// THE MARKER TRAVELS WITH THE PART, OR THE RAIL LIES. On a phone the page
+// is re-ordered by index.css: the three explanations sort after the
+// catalogue and the tail after them (`hs-explain`, `hs-tail`). The markers
+// are separate empty elements and were left at order 0, so they stayed
+// where the file put them while the content they mark moved thousands of
+// pixels away. Measured at 390: "Your mind" and "Training" both landed on
+// 970, which is the Algebra banner, and "The kaus" landed on the first
+// explanation. Two of the four doors in the rail went somewhere else.
+// A marker given its group's class is sorted with the group, so it arrives
+// at the head of the same content in both layouts. The class carries no
+// styling of its own outside that media query, so a desktop is untouched.
+function PartMark({ id, className }) {
+  return <div id={id} className={className} aria-hidden="true"
+              style={{ scrollMarginTop:"4.6rem" }}/>
 }
 
 function PageFooter({ ink2, bdr, warm, darkMode }) {
@@ -4855,8 +5084,43 @@ function PageFooter({ ink2, bdr, warm, darkMode }) {
   )
 }
 
-export default function Home({ darkMode, setDarkMode, profile, openModule, scrollToModule, openOnboarding, openSkills, onPutToWork, onOpenRepair }) {
+export default function Home({ darkMode, setDarkMode, profile, openModule, scrollToModule, openOnboarding, openSkills, onPutToWork, onOpenRepair,
+                              view = "landing", onEnterTraining, onOpenLanding }) {
   useEffect(() => { track("home_seen") }, [])
+  // ── TWO PAGES, ONE FILE ────────────────────────────────────────────────
+  // `landing` is the front page: what this is, how it works, why it was
+  // built, and one way in. `train` is the training ground: the day's work,
+  // the reader's own shape, the twenty-two chapters and the match. They
+  // share every component and every colour, which is why they share a
+  // file: each block below says which page it belongs to, and nothing is
+  // written twice. See routes.js for why there are two at all.
+  const train = view === "train"
+  const landing = !train
+  // ── WHERE THE HURDLE PICTURE GOES ON A PHONE ─────────────────────────────
+  // Simone, opening the site on his phone: "la prima cosa che vedi e il
+  // cervello in movimento, poi le cose a step, non riesci a capire dove sei
+  // entrato e perche". He is reading the second screenful, and he is right
+  // about what is in it. The hurdle track is the thesis drawn as a picture
+  // and on a desktop it sits in the column BESIDE the opening, which is
+  // exactly where a picture of an argument belongs. A phone has one column,
+  // so it stops being beside the argument and becomes the thing between a
+  // stranger and the chapters: name, claim, what this is, two doors, and
+  // then a drawing with a brain on it, and only then the twenty-two
+  // chapters at thirteen hundred pixels.
+  // Under 700px it moves down into the explaining half, where it introduces
+  // the argument instead of interrupting the way in. It is the same card in
+  // both places; nothing is duplicated and nothing is lost.
+  const [narrowHome, setNarrowHome] = useState(() => {
+    try { return window.matchMedia("(max-width: 700px)").matches } catch { return false }
+  })
+  useEffect(() => {
+    let mq
+    try { mq = window.matchMedia("(max-width: 700px)") } catch { return }
+    const f = e => setNarrowHome(e.matches)
+    setNarrowHome(mq.matches)
+    try { mq.addEventListener("change", f) } catch { mq.addListener(f) }
+    return () => { try { mq.removeEventListener("change", f) } catch { mq.removeListener(f) } }
+  }, [])
   // THE SENTENCES FOR THE READER'S OWN BELIEFS, AND NO OTHERS. The catalogue
   // is one file per chapter now (see misconceptions.js), so this fetches the
   // two or three that the beliefs in this browser belong to and redraws when
@@ -4884,30 +5148,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // side by side, which Simone called loud. This is the blue the modules
   // already use for a measured quantity, so it is not a new colour in the
   // app, only a new one on this page.
-  // Whether this reader has a record at all. One question, asked once, so
-  // the hero can decide whether to lead with the argument or with their
-  // own card on a phone. See the order flip in the hero below.
-  // A RATED SKILL WAS TOO NARROW A TEST, and it decided the order of the
-  // whole first screen. A reader can have opened four chapters, read them
-  // to the end and kept a week of diary without a single skill rating,
-  // because ratings are written by practice runs and nothing else: that
-  // reader has a record by every ordinary meaning of the word and was
-  // still shown the pitch first, with their own season three and a half
-  // thousand pixels down. Measured by seasonlook at 390: top 3360 for a
-  // seeded reader with four chapters behind them.
-  // A SEASON COUNTS TOO, AND IT IS THE CASE THAT MATTERS MOST. Somebody who
-  // has just answered the three questions has a season and nothing else: no
-  // rated skill, no visited chapter. That reader was sent back to the top of
-  // the pitch to read it again, with the thing they had just built three and
-  // a half thousand pixels under it. A first visit, which is what the order
-  // below is protecting, is a reader with no profile at all.
-  const heroHasRecord = (() => {
-    try {
-      if (profile && profile.level) return true
-      if (Object.keys(getAllSkills()).length > 0) return true
-      return MODULES.some(m => getModuleStats(m.n).visited)
-    } catch { return false }
-  })()
+  // (heroHasRecord stood here: it decided whether a phone opened on the
+  // argument or on the reader's own card. Since the split the front page
+  // carries no record and the training ground carries nothing else, so the
+  // question no longer has anything to decide.)
   // Cross-Training: a session that shuffles questions from WHICHEVER
   // chapters are picked (one, a whole discipline, several at once) rather
   // than always being scoped to a single chapter, the way an athlete mixes
@@ -5187,7 +5431,6 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   }, [visited, completed, sheetBump])
   const upNext = pickUpNext(MODULES, recommended)
   const upNextModN = upNext.kind !== "mastered" ? upNext.mod.n : null
-  const goToChapters = () => document.getElementById("chapters")?.scrollIntoView({ behavior:glide() })
 
   // THE FOUR PARTS, DECLARED ONCE. THE NAMES ARE SIMONE'S, ON THE FOURTH
   // ATTEMPT, AND THEY ARE BETTER THAN ANY OF MINE.
@@ -5252,6 +5495,30 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       // all, and the only place on the site where the reader answers back.
       blurb:<>Why this was built, in full, and the one place here where
         you <b style={{ color:sageT, fontWeight:800 }}>get to answer back</b>.</> },
+  ]
+  // ── WHERE THE FOUR DOORS GO, NOW THAT THE PARTS LIVE IN TWO PLACES ────────
+  // On the front page the four doors used to scroll down the same page. Three
+  // of the four parts have moved into the training ground, so three of the
+  // doors now lead there, each to the place its own words name, and the
+  // fourth still scrolls, because the kaus of Kaus is the front page's own
+  // last section.
+  const onLandingDoor = id => {
+    if (id === "you")   { openSkills && openSkills("shape"); return }
+    if (id === "gym")   { onEnterTraining && onEnterTraining("gym"); return }
+    if (id === "cross") { onEnterTraining && onEnterTraining("cross"); return }
+    document.getElementById(id)?.scrollIntoView({ behavior: glide() })
+  }
+  // ── AND WHAT THE TRAINING GROUND'S OWN BAR CARRIES ─────────────────────
+  // Three places on the page and one off it. The day's work at the top, the
+  // chapters, the match; and the skills page, which is the reader's record
+  // and the one other place a reader in here goes. Short names, because the
+  // strip on a phone has 358 pixels for all four.
+  const TRAIN_PARTS = [
+    { id:"you",    short:"Today",       name:"Today's work",        col:sage, colT:sageT },
+    { id:"gym",    short:"Chapters",    name:"The twenty-two chapters", col:warm, colT:warmT },
+    { id:"cross",  short:"The match",   name:"The real match",      col:sand, colT:sandT },
+    { id:"skills", short:"Your skills", name:"Your skills",         col:sage, colT:sageT,
+      onClick: () => openSkills && openSkills("map") },
   ]
   // The chapters currently in the mix, as a list rather than only a number:
   // the deck under the terrain picker draws them, and the button counts
@@ -5360,7 +5627,126 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   return (
     <div className="kaus-home-col" style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(16px,3vw,2rem) 6rem" }}>
 
-      {/* Top bar: the streak, and nothing else. */}
+      {train && (
+        <TrainHead ink={ink} ink2={ink2} bdr={bdr} card={card} warmT={warmT} sageT={sageT}
+          darkMode={darkMode} known={knowsYou} hasSheet={!!sheet}
+          onLanding={onOpenLanding} onSkills={() => openSkills && openSkills("map")}/>
+      )}
+      {train && (
+        <div style={{ marginBottom:"2.6rem" }}>
+          <PartMark id="you"/>
+          {/* THE DAY'S WORK, FIRST THING IN THE PLACE YOU CAME TO WORK.
+              These cards used to live in the second column of the front
+              page's opening, beside the argument for the place, which on a
+              phone meant the session for today came after the manifesto. In
+              the training ground they are the opening: the plan for today,
+              or the three questions that make one, and the record they are
+              building. */}
+          <div className="kaus-train-work">
+            <style>{`
+              .kaus-train-work { display: grid; gap: 1.2rem; align-items: start;
+                grid-template-columns: minmax(0, 1fr); }
+              @media (min-width: 900px) {
+                .kaus-train-work { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+              }
+              .kaus-train-work > .ktw-side { display: flex; flex-direction: column; gap: 1.2rem; }
+            `}</style>
+            <div style={{ minWidth:0 }}>
+              {/* The slot the day's sheet would have filled. One of the two
+                  is always here, never both: either the site knows enough to
+                  name today's work, or it asks the three questions that let
+                  it. In the training ground that second case is the reader
+                  who walked past the questions on the way in, so the offer
+                  is the first thing they meet, and it can be sent away. */}
+              {!sheet && (
+                <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+                  darkMode={darkMode} onOpen={openOnboarding}/>
+              )}
+
+              {/* ── THE SESSION FOR TODAY ───────────────────────────────────
+                  It used to be the lower half of a card whose upper half was
+                  the season, with a head over both of them naming the day and
+                  explaining what the two parts were. With the season gone
+                  that head was a third voice saying "Today" over a card that
+                  already says it, so the card is the card: Today draws its own
+                  frame and carries the day in its own header.
+                  It renders nothing for a reader with no record, so a first
+                  visit is untouched. */}
+              {sheet && (
+                <Today sheet={sheet} dark={darkMode} week={week} day={todayWords}
+                  onFresh={() => { try { newSheet(profile) } catch {} ; setSheetBump(b => b + 1) }}
+                  onGo={go => {
+                    if (!go) return
+                    if (go.to === "repair") { onOpenRepair && onOpenRepair(go.id || null); return }
+                    // EVERY DOOR LANDS WHERE ITS LABEL SAYS. "Put me on" opens
+                    // the fixture, "Train Functions" opens the run, "Back into
+                    // Functions" opens the slide they stopped on. All three
+                    // used to call openModule(n) and drop the reader on the
+                    // chapter door, one or two taps short of the thing they
+                    // had just pressed a button for.
+                    if (go.to === "chapter" || go.to === "fixture") {
+                      openModule(go.n, { mode: go.mode, at: go.at })
+                      return
+                    }
+                  }}/>
+              )}
+            {/* A CARD WITH NOTHING ON IT IS NOT AN INTRODUCTION.
+                This card is a readout, and for somebody who has never
+                answered anything it reads "Not rated yet" under a rank
+                they have not earned, four screens into their first
+                visit, two thousand pixels above the section that says
+                what a rank even is. It was the first empty widget on
+                the page and it was in the hero.
+                It is worth keeping for everybody who has a record: it
+                is their own number in the first screen. So it waits for
+                one. The moment a chapter has been opened it is back. */}
+            </div>
+            {/* THE RECORD BESIDE THE WORK. On a wide screen the card and the
+                one-row reminder under it stand in a column of their own to
+                the right of the day's sheet, which is where a scoreboard
+                sits beside a training plan; on a phone they follow it. */}
+            {(visited > 0 || !narrowHome) && (
+            <div className="ktw-side">
+            {/* AND BEFORE THERE IS A RECORD, THE SIX WAYS IN. A new reader on
+                a wide screen had the day's card on the left and an empty
+                column beside it; the discipline index is exactly what that
+                reader needs next, and on a phone it already stands above the
+                catalogue (see DisciplineIndex), so a desktop puts it here. */}
+            {visited === 0 && !narrowHome && (
+              <DisciplineIndex ink={ink} ink2={ink2} bdr={bdr} card={card}
+                warmT={warmT} darkMode={darkMode}/>
+            )}
+            {visited > 0 && (
+              <TrainingSnapshot ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+                sand={sand} darkMode={darkMode}/>
+            )}
+            {/* And under the card, only when there is something to say: one
+                row for the reader who came back today. It renders nothing
+                at all when the diary is empty, and nothing at all before
+                the first chapter has been opened, so the first screen a new
+                visitor sees is exactly the one Simone built. */}
+            {/* BACK TODAY IS THE SHEET'S FIRST ROW, SAID TWICE. This card
+                reads "1 thing worth meeting again, one skill going quiet"
+                over a SIX QUESTIONS button; the sheet directly above it
+                reads "Arithmetic Sequence has gone quiet, 3 of them" over
+                a door into that chapter. Two cards, one fact, one of them
+                with a button that does something slightly different, which
+                is the worst way for a page to repeat itself. It stays for
+                the reader the sheet cannot serve, and stands down when the
+                sheet is on the page. */}
+            {visited > 0 && !(sheet && sheet.items && sheet.items.length) && (
+              <DueToday onStart={startDue} busy={poolLoading}
+                ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} darkMode={darkMode}/>
+            )}
+
+            </div>
+            )}
+          </div>
+          <PartRail parts={TRAIN_PARTS} doors={false} nav ink={ink} bdr={bdr} card={card}
+            warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
+        </div>
+      )}
+      {landing && (
       <div style={{ display:"flex", justifyContent:"flex-end", alignItems:"center", marginBottom:"2rem" }}>
         <div style={{ display:"flex", gap:"1rem", alignItems:"center" }}>
           {/* THE STREAK WAS PRINTED TWICE, TWO HUNDRED PIXELS APART: here,
@@ -5376,6 +5762,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               context. */}
         </div>
       </div>
+      )}
 
       {/* Hero: text on the left, a compact training card on the right, so
           the training-as-sport idea shows up in the STRUCTURE of the very
@@ -5388,6 +5775,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           scrolling ancestor and this box does not scroll. The glows are
           now clipped by a layer of their own, which is all the clipping
           was ever for, and the card column can follow the argument down. */}
+      {landing && (
       <div style={{ position:"relative", marginBottom:"2.8rem" }}>
         {/* Soft glow blobs, decorative and aria-hidden, the same device
             other cards on this page use. The name mounts straight
@@ -5434,7 +5822,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             .kaus-hero-card { position: sticky; top: 1.5rem; }
           }
         `}</style>
-        <div className={heroHasRecord ? "kaus-hero kaus-hero-known" : "kaus-hero"}
+        <div className="kaus-hero"
           style={{ position:"relative", display:"flex", gap:"2.6rem", flexWrap:"wrap",
                       alignItems:"flex-start" }}>
           <motion.div initial={{ opacity:0, y:24 }} animate={{ opacity:1, y:0 }}
@@ -5523,11 +5911,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 A reader who already has a record here never sees it: the
                 other column is carrying their day's work by then. See
                 WhatThisIs. */}
-            {!knowsYou && (
-              <WhatThisIs onChapters={goToChapters} onQuestions={openOnboarding}
-                ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage}
-                darkMode={darkMode}/>
-            )}
+            <WhatThisIs known={knowsYou || visited > 0}
+              asks={!(profile && profile.level) && visited === 0 &&
+                    (() => { try { return onboardingInviteDue() } catch { return false } })()}
+              onEnter={() => onEnterTraining && onEnterTraining()}
+              ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage}
+              darkMode={darkMode}/>
             {/* ── THE CASE, BEHIND ONE PRESS, ON A PHONE ────────────────
                 A first-time visitor does not see this page at all now: the
                 four intro cards are the front door, and they say what this
@@ -5834,89 +6223,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   The hurdle track opens the column for everybody now, and
                   what follows it is the one card on this page with buttons
                   that start something. */}
-            <HurdleTrack ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand} darkMode={darkMode}/>
-
-              {/* The slot the day's sheet would have filled. One of the two
-                  is always here, never both: either the site knows enough to
-                  name today's work, or it asks the three questions that let
-                  it.
-                  AND NOT WHEN THE HERO IS ALREADY ASKING. A visitor with no
-                  record now meets "Point me at one" in the first screen,
-                  inside the card that says what this place is, and this card
-                  asks the same thing again two hundred pixels further down.
-                  Two doors to one room is furniture, which is the ground an
-                  earlier round took a second button off this screen on. So
-                  the offer stays for the reader the hero no longer speaks
-                  to: somebody who has worked here, and whose record cannot
-                  name a day because they never answered the questions. */}
-              {!sheet && knowsYou && (
-                <OnboardingOffer ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
-                  darkMode={darkMode} onOpen={openOnboarding}/>
-              )}
-
-              {/* ── THE SESSION FOR TODAY ───────────────────────────────────
-                  It used to be the lower half of a card whose upper half was
-                  the season, with a head over both of them naming the day and
-                  explaining what the two parts were. With the season gone
-                  that head was a third voice saying "Today" over a card that
-                  already says it, so the card is the card: Today draws its own
-                  frame and carries the day in its own header.
-                  It renders nothing for a reader with no record, so a first
-                  visit is untouched. */}
-              {sheet && (
-                <Today sheet={sheet} dark={darkMode} week={week} day={todayWords}
-                  onFresh={() => { try { newSheet(profile) } catch {} ; setSheetBump(b => b + 1) }}
-                  onGo={go => {
-                    if (!go) return
-                    if (go.to === "repair") { onOpenRepair && onOpenRepair(go.id || null); return }
-                    // EVERY DOOR LANDS WHERE ITS LABEL SAYS. "Put me on" opens
-                    // the fixture, "Train Functions" opens the run, "Back into
-                    // Functions" opens the slide they stopped on. All three
-                    // used to call openModule(n) and drop the reader on the
-                    // chapter door, one or two taps short of the thing they
-                    // had just pressed a button for.
-                    if (go.to === "chapter" || go.to === "fixture") {
-                      openModule(go.n, { mode: go.mode, at: go.at })
-                      return
-                    }
-                  }}/>
-              )}
-            {/* A CARD WITH NOTHING ON IT IS NOT AN INTRODUCTION.
-                This card is a readout, and for somebody who has never
-                answered anything it reads "Not rated yet" under a rank
-                they have not earned, four screens into their first
-                visit, two thousand pixels above the section that says
-                what a rank even is. It was the first empty widget on
-                the page and it was in the hero.
-                It is worth keeping for everybody who has a record: it
-                is their own number in the first screen. So it waits for
-                one. The moment a chapter has been opened it is back. */}
-            {visited > 0 && (
-              <TrainingSnapshot ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
-                sand={sand} darkMode={darkMode}/>
+            {!narrowHome && (
+              <HurdleTrack ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand} darkMode={darkMode}/>
             )}
-            {/* And under the card, only when there is something to say: one
-                row for the reader who came back today. It renders nothing
-                at all when the diary is empty, and nothing at all before
-                the first chapter has been opened, so the first screen a new
-                visitor sees is exactly the one Simone built. */}
-            {/* BACK TODAY IS THE SHEET'S FIRST ROW, SAID TWICE. This card
-                reads "1 thing worth meeting again, one skill going quiet"
-                over a SIX QUESTIONS button; the sheet directly above it
-                reads "Arithmetic Sequence has gone quiet, 3 of them" over
-                a door into that chapter. Two cards, one fact, one of them
-                with a button that does something slightly different, which
-                is the worst way for a page to repeat itself. It stays for
-                the reader the sheet cannot serve, and stands down when the
-                sheet is on the page. */}
-            {visited > 0 && !(sheet && sheet.items && sheet.items.length) && (
-              <DueToday onStart={startDue} busy={poolLoading}
-                ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} darkMode={darkMode}/>
-            )}
+
 
           </div>
         </div>
       </div>
+      )}
 
       {/* THE FIVE SENTENCES ARE GONE FROM THE PAGE.
           They were a card with five beliefs to tick and a written answer
@@ -5940,20 +6255,40 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           CoachOverlay off while this screen is up, so there is never two of
           him. */}
       <PiArrival lines={piScript} dark={darkMode}/>
+      {landing && (
+        <LandingBar ink={ink} bdr={bdr} warmT={warmT} sageT={sageT} darkMode={darkMode}
+          known={knowsYou || visited > 0}
+          onEnter={() => onEnterTraining && onEnterTraining()}/>
+      )}
 
       {/* The spine. The four parts explained once, here, and from the
           moment this scrolls past, a slim rail down the left edge of the
           window: the only door to Cross-Training that is not nine thousand
           pixels down. */}
+      {/* The picture of the thesis, on a phone, at the head of the half of
+          the page that argues for it. `hs-explain` is the class index.css
+          sorts after the chapters, so it lands here without being moved by
+          hand. */}
+      {landing && narrowHome && (
+        <div className="hs-explain" style={{ marginBottom:"2.4rem" }}>
+          <HurdleTrack ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
+            sage={sage} sand={sand} darkMode={darkMode}/>
+        </div>
+      )}
+
+      {/* The four doors, on the front page only, and they lead OUT of it now:
+          see onLandingDoor. No rail or strip here: those were this page's way
+          round itself, and the front page is read top to bottom. */}
+      {landing && (
       <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
         more="All four of them" height={260}>
-        <PartRail parts={PARTS} ink={ink} bdr={bdr} card={card}
+        <PartRail parts={PARTS} nav={false} onPart={onLandingDoor} ink={ink} bdr={bdr} card={card}
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
       </FoldOnPhone>
+      )}
 
 
 
-      <PartMark id="you"/>
 
       {/* HOW THE PLACE WORKS, DIRECTLY UNDER THE OPENING, AND NOT AT THE END.
           This has now been in three places. It began here, was moved to the
@@ -5973,9 +6308,11 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           chapter card is now about two screens further down than it was.
           The button on the record card in the hero jumps straight to the
           grid for anybody who does not want the tour. */}
+      {landing && (
       <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things">
         <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
       </FoldOnPhone>
+      )}
 
       {/* The reader's own shape, live. */}
       {/* The thing itself rather than an explanation of it: the shape,
@@ -5983,17 +6320,30 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           thinnest measured chapter named underneath and one way in. Nothing
           on this card is a number anybody has to be told how to read, so
           there is no scoreboard, no tier ladder and no explainer panel. */}
+      {/* THE SHAPE, FOLDED ON A PHONE. Measured in the training ground at
+          390 for a reader with three rated skills: this card is 1191 pixels,
+          and with the day's work and the record above it the first chapter
+          card arrived at three thousand. The headline, the rating and the
+          one sentence that reads the shape are its first screenful and stay;
+          the arms are one press away, and all of it is on the skills page.
+          Only wrapped when there is a shape: a fold around a card that
+          renders nothing is a button that opens nothing. */}
+      {train && (() => { try { return Object.keys(getAllSkills()).length > 0 } catch { return false } })() && (
+      <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+        more="The whole shape" height={560}>
       <MindCard openSkills={openSkills} ink={ink} ink2={ink2} bdr={bdr} card={card}
         warm={warm} sage={sage} sand={sand} darkMode={darkMode}/>
+      </FoldOnPhone>
+      )}
 
       {/* The shape above says how far each chapter has come. This says the
           one thing a shape cannot: a sentence, in the reader's own voice,
           that they can disagree with. */}
-      <BeliefCard onPutToWork={onPutToWork} openSkills={openSkills} onStartCase={startCase} poolBusy={poolLoading} poolFailed={poolFailed === "case"}
+      {train && <BeliefCard onPutToWork={onPutToWork} openSkills={openSkills} onStartCase={startCase} poolBusy={poolLoading} poolFailed={poolFailed === "case"}
         onOpenRepair={onOpenRepair}
         rustyCount={(() => { try { return rustySkills().length } catch { return 0 } })()}
         ink={ink} ink2={ink2}
-        bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
+        bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>}
 
       {/* "A WRONG IDEA ON ITS WAY OUT" STOOD HERE AND IT IS GONE.
           It was the panel that said which belief was nearest to closing
@@ -6060,7 +6410,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           line it carried cold, that there is no first chapter, is said
           where it can be acted on: on the plaque directly over the
           twenty-two doors. */}
-      {visited > 0 && (<>
+      {train && visited > 0 && (<>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
                     textTransform:"uppercase", color:sandT, marginBottom:"0.5rem", fontWeight:800 }}>
         Your way through the chapters
@@ -6098,8 +6448,23 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           })
           const done = states.filter(x => x === "done").length
           return (
-            <div key={cat} style={{ position:"relative", overflow:"hidden", borderRadius:16,
-                     padding:"0.85rem 1rem 0.95rem",
+            // AND IT TAKES THE TAP NOW. Six panels naming a discipline, how
+            // many of it are behind you and which bars are still dashed,
+            // and then no way to act on any of it: the chapters they
+            // describe are a thousand pixels below on a phone and four
+            // thousand on a desktop, and the reader who has just found
+            // their gap had to go and look for it by hand. The panel is the
+            // map and the way in at once, which is one control instead of
+            // two. (The six DISCIPLINE CARDS that were deleted are a
+            // different thing: those carried no record and sat forty pixels
+            // above the banner they scrolled to.)
+            <button key={cat} type="button"
+                     onClick={() => { try { document.getElementById(`cat-${cat}`)
+                       ?.scrollIntoView({ behavior: glide(), block: "start" }) } catch {} }}
+                     aria-label={`Jump to ${cat}, ${done} of ${mods.length} finished`}
+                     style={{ position:"relative", overflow:"hidden", borderRadius:16,
+                     padding:"0.85rem 1rem 0.95rem", font:"inherit", textAlign:"left",
+                     display:"block", width:"100%", cursor:"pointer",
                      border:`1.5px solid ${col}${done ? "66" : "33"}`,
                      background:`linear-gradient(155deg, ${col}${darkMode ? "1c" : "14"}, ${card} 78%)` }}>
               <div style={{ display:"flex", alignItems:"center", gap:"0.5rem",
@@ -6124,6 +6489,14 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                       {"\u2713"}
                     </span>
                   )}
+                  {/* AND A MARK THAT SAYS IT GOES SOMEWHERE. The panel is a
+                      button now and a phone has no hover to discover that
+                      with, so the one cue a reader gets has to be drawn.
+                      Twelve pixels at the end of the line it already
+                      reads. */}
+                  <span aria-hidden="true" style={{ color:colT, opacity:0.7,
+                    fontWeight:700, fontSize:"max(12.4px, 0.95rem)", marginLeft:"0.15rem",
+                    lineHeight:1 }}>&rarr;</span>
                 </span>
               </div>
               {/* One bar per chapter, in the order the grid lists them, so a
@@ -6159,7 +6532,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   </span>
                 ))}
               </div>
-            </div>
+            </button>
           )
         })}
       </div>
@@ -6197,7 +6570,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       </div>
       </>)}
 
-      <PartMark id="gym"/>
+      {train && <PartMark id="gym"/>}
 
       {/* THE EYEBROW IS GONE AND THE CARDS ARE SHORT.
           "22 chapters, six disciplines" sat above this heading and belongs
@@ -6229,6 +6602,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           are not prose. The paragraph keeps its own 660 so the reading
           measure is unchanged; only the pair of cards uses the extra
           room. */}
+      {landing && (
       <div className="hs-explain" style={{ maxWidth:1040, marginBottom:"2.6rem" }}>
         {/* FOLDED ON A PHONE, LIKE EVERY OTHER EXPLANATION ON THIS PAGE.
             Measured at 390: the eyebrow, the heading, the claim and the two
@@ -6298,10 +6672,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                  padding:"1.5rem 1.5rem 1.4rem",
                  borderWidth:2, borderStyle:"solid", borderColor:warm,
                  background:card }}>
-          <span aria-hidden="true" style={{ fontSize:"1.85rem", lineHeight:1,
-            color:warmT, fontFamily:"'Fraunces',serif", fontWeight:600,
-            marginBottom:"0.6rem" }}>
-            &#128214;
+          {/* DRAWN, LIKE THE DOOR IT EXPLAINS. This was the open-book
+              emoji, which is a colour cartoon from the operating system
+              sitting at the top of a card set in Fraunces: on Windows it is
+              a different drawing from the one on a phone, and on neither is
+              it this project's hand. The chapter tabs and both chapter
+              doors already wear the drawn pair, so the card that explains
+              them wears the same two marks. */}
+          <span aria-hidden="true" style={{ lineHeight:0, marginBottom:"0.6rem" }}>
+            <Glyph id="learn" col={warmT} size={34}/>
           </span>
           <div style={{ fontFamily:"'Fraunces',serif",
                         fontSize:"clamp(2rem, 7vw, 2.5rem)", fontWeight:800,
@@ -6326,17 +6705,15 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                  padding:"1.5rem 1.5rem 1.4rem",
                  borderWidth:2, borderStyle:"solid", borderColor:sage,
                  background:card }}>
-          {/* THE PENCIL, BECAUSE THAT IS WHAT PRACTICE WEARS EVERYWHERE
-              ELSE. This card explains the half of a chapter that the tab bar
-              calls "✏️ PRACTICE" and that every chapter door now opens with
-              the same pencil. It was a lightning bolt, which in this app is
-              chapter one's own mark, the Algebra category's mark in the
-              onboarding and the combo badge in a run: one glyph doing four
-              jobs, and the one job it was not doing was this. */}
-          <span aria-hidden="true" style={{ fontSize:"1.85rem", lineHeight:1,
-            color:sageT, fontFamily:"'Fraunces',serif", fontWeight:600,
-            marginBottom:"0.6rem" }}>
-            &#9999;&#65039;
+          {/* THE HURDLE, BECAUSE THAT IS WHAT PRACTICE WEARS EVERYWHERE
+              ELSE. It was a lightning bolt, which in this app is chapter
+              one's own mark, Algebra's mark in the onboarding and the combo
+              badge in a run; then a pencil emoji, for as long as the tab bar
+              had one. The tab bar and both chapter doors draw the hurdle
+              now, so this card draws it too, and the pair above and below
+              are the same pair the reader meets inside. */}
+          <span aria-hidden="true" style={{ lineHeight:0, marginBottom:"0.6rem" }}>
+            <Glyph id="practice" col={sageT} size={34}/>
           </span>
           <div style={{ fontFamily:"'Fraunces',serif",
                         fontSize:"clamp(1.75rem, 6vw, 2.1rem)", fontWeight:800,
@@ -6361,43 +6738,88 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
 
                 </FoldOnPhone>
 
+      </div>
+      )}
+      {/* THE WAY IN LANDS ON THE INVITATION, AND CLEAR OF THE STRIP.
+          "Pick a chapter" in the hero scrolls to this anchor, and it had
+          two things wrong with it. It sat UNDER the verdict and the
+          discipline tiles, so the one button on the first screen that
+          promises a choice skipped the part of the page that offers one
+          and dropped the reader on the first card of the first discipline.
+          And a scroll margin of 1rem put whatever it landed on sixteen
+          pixels from the top of the window, while the docked rail of parts
+          is sixty pixels tall at every width: measured, the Algebra banner
+          landed behind it. Seventy-six is the strip and a breath.
+          Above the verdict now, so a reader who asked to pick a chapter
+          gets the sentence that says there is no first one, the six ways
+          in, and the cards beginning underneath. */}
+      {/* ── THE CHAPTERS AND THE MATCH: THE TRAINING GROUND ONLY ───────── */}
+      {train && (<>
+      <div id="chapters" style={{ scrollMarginTop:76 }}/>
+      {/* A LABEL SAYING "THE TRAINING GROUND" STOOD HERE FOR ONE PASS AND
+          WAS WRONG TWICE. The rail at the top of the page is drawn on a
+          phone too, and the pill reading Training is lit the whole time
+          this part is on screen, so the label said what the rail was
+          already saying. And the rail is sticky: at 115px tall it covered
+          the label on arrival anyway, so the first thing a reader actually
+          met was the verdict below, which is the right thing to meet. */}
 {/* IT SAID THE WRONG THING, AND IT SAID IT TOO QUIETLY.
-            "Open whichever name you have been avoiding" aimed a reader at
-            dread, and Simone: that is wrong for the philosophy of the
-            project, it has to be the one you are most curious about. He is
-            right, and it is not a small difference: avoidance is the thing
-            this place is built to make unnecessary, so inviting it back in
-            at the last line of the catalogue undoes the invitation. The
-            line was also set in italic at weight five hundred, which on a
-            serif at display size is the lightest thing on the block. It is
-            upright, at eight hundred, in full colour, on its own plaque. */}
-        {/* AND NOW IT IS SET AS THE SENTENCE IT IS.
-            It was true, well placed and wearing a plaque: a bordered pill
-            with a wash behind it, which is the costume of a label, and a
-            label is read as furniture and skipped. Simone: make this line
-            more important, like a verdict, give it a better colour and
-            more weight.
-            A verdict is not boxed. It is given room, a rule to sit under,
-            and the two halves set apart, because they are doing two
-            different jobs: the first is the fact that there is no first
-            chapter, the second is what to do about it. The fact stays in
-            full ink and upright; the invitation takes the sage and the
-            italic, which is the voice this project uses for the line it
-            wants somebody to act on, and it is the colour the twenty-two
-            orange cards underneath are not. */}
-        <div style={{ margin:"2.1rem 0 0.6rem", maxWidth:720 }}>
-          <p style={{ margin:0, fontFamily:"'Fraunces',serif",
-                      fontSize:"clamp(1.5rem, 5.2vw, 2.05rem)", fontWeight:700,
-                      lineHeight:1.24, letterSpacing:"-0.022em", color:ink }}>
-            None of them is chapter one.<br/>
-            <span style={{ color:sageT, fontStyle:"italic" }}>
-              Open the one you are most curious about.
-            </span>
-          </p>
-        </div>
+          "Open whichever name you have been avoiding" aimed a reader at
+          dread, and Simone: that is wrong for the philosophy of the
+          project, it has to be the one you are most curious about. He is
+          right, and it is not a small difference: avoidance is the thing
+          this place is built to make unnecessary, so inviting it back in
+          at the last line of the catalogue undoes the invitation. The
+          line was also set in italic at weight five hundred, which on a
+          serif at display size is the lightest thing on the block. It is
+          upright, at eight hundred, in full colour, on its own plaque. */}
+      {/* AND NOW IT IS SET AS THE SENTENCE IT IS.
+          It was true, well placed and wearing a plaque: a bordered pill
+          with a wash behind it, which is the costume of a label, and a
+          label is read as furniture and skipped. Simone: make this line
+          more important, like a verdict, give it a better colour and
+          more weight.
+          A verdict is not boxed. It is given room, a rule to sit under,
+          and the two halves set apart, because they are doing two
+          different jobs: the first is the fact that there is no first
+          chapter, the second is what to do about it. The fact stays in
+          full ink and upright; the invitation takes the sage and the
+          italic, which is the voice this project uses for the line it
+          wants somebody to act on, and it is the colour the twenty-two
+          orange cards underneath are not. */}
+      <div style={{ margin:"2.1rem 0 0.6rem", maxWidth:720 }}>
+        <p style={{ margin:0, fontFamily:"'Fraunces',serif",
+                    fontSize:"clamp(1.5rem, 5.2vw, 2.05rem)", fontWeight:700,
+                    lineHeight:1.24, letterSpacing:"-0.022em", color:ink }}>
+          None of them is chapter one.<br/>
+          <span style={{ color:sageT, fontStyle:"italic" }}>
+            Open the one you are most curious about.
+          </span>
+        </p>
       </div>
 
-      <div id="chapters" style={{ scrollMarginTop:"1rem" }}/>
+      {/* THE INDEX A PHONE DID NOT HAVE.
+          On a phone the three explanations move below the catalogue (the
+          order rule in index.css), which is right: a reader on a phone
+          wants the doors, not the essay. Measured at 390 after that move,
+          the training ground began with the Algebra banner and nothing
+          else: no line saying where you had arrived, and five thousand
+          three hundred pixels of chapters in six sections with nothing to
+          jump with. A reader who wanted Geometry scrolled two and a half
+          thousand pixels past two disciplines to find out it was there.
+          Two hundred pixels bought with five thousand. A desktop has the
+          whole block in view and the rail beside it, so nothing changes
+          there. */}
+      {/* ONE SIX-DISCIPLINE CONTROL ON THE PAGE, NOT TWO. With a record in
+          the browser the progress map above is the same six names with the
+          same six counts and a bar per chapter besides, and it jumps to the
+          sections too, so a second rail under it would be the better one
+          repeated worse. This is the cold-start version of that map, for
+          the reader the map is deliberately not shown to. */}
+      {narrowHome && visited === 0 && (
+        <DisciplineIndex ink={ink} ink2={ink2} bdr={bdr} card={card}
+          warmT={warmT} darkMode={darkMode}/>
+      )}
       {/* THE SIX DISCIPLINES ARE A WAY IN, NOT A FILTER.
           They were a filter: pressing one showed its chapters and hid the
           other seventeen. It did cut four screens of scrolling, and it cost
@@ -6981,8 +7403,14 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           </div>
         </div>
       </motion.div>
+      </>)}
 
-      <PartMark id="about"/>
+      {/* ── THE CLOSING RUN BELONGS TO THE FRONT PAGE ────────────────────
+          The meaning of the name, why it was built, what people have said
+          and the one place to answer back: all of it is about the place,
+          which is what the front page is for. */}
+      {landing && (<>
+      <PartMark id="about" className="hs-tail"/>
 
       {/* Why this exists, then an honest ask for feedback, deliberately the
           last two things on the page and in that order: explain the why
@@ -7008,7 +7436,16 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           that produces its own contents, so the two read as one thing. */}
       <div className="hs-tail"><VoicesPanel ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} darkMode={darkMode}/></div>
 
-      <div className="hs-tail"><FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/></div>
+      {/* THE ANSWER BOX, OPENED ON A PRESS ON A PHONE. Measured on the front
+          page at 390 after the split: this card was 1274 of 4691 pixels, more
+          than a quarter of the page, for a form most readers will never fill
+          in. Its heading and the reason it exists stay in view; the form is
+          one press away, and on a wide screen nothing changes. */}
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
+        more="Write to me" height={330}>
+        <FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
+      </FoldOnPhone>
+      </>)}
 
       {/* THE RECORD GOES LAST, AND IT IS HOUSEKEEPING, NOT ARGUMENT.
           It used to sit in the middle of the closing run, between the letter
@@ -7023,10 +7460,17 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           A reader who is moving to another machine comes looking for exactly
           this, and the end of the page is where anybody looks for the
           practical notes. */}
+      {/* THE TWO SETTINGS LIVE WHERE THE READER WORKS. Which voice Pi
+          speaks in and how to carry the record to another machine are both
+          things a reader reaches for in the middle of training, never while
+          being told what the place is, so they close the training ground
+          and not the front page. */}
+      {train && (<>
       <div className="hs-tail"><VoiceSection ink={ink} ink2={ink2} bdr={bdr} card={card} sand={sand} darkMode={darkMode}/></div>
 
       <div className="hs-tail"><RecordSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm}
         sand={sand} sage={sage} darkMode={darkMode}/></div>
+      </>)}
 
       <div className="hs-tail"><PageFooter ink2={ink2} bdr={bdr} warm={warm} darkMode={darkMode}/></div>
     </div>

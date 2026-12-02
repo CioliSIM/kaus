@@ -1,5 +1,6 @@
 import { useEffect, useRef, useId } from "react"
 import { textSafe } from "./PlayCard"
+import { whiteOn } from "./textSafe"
 import { getMsg, pickFresh } from "./Coach"
 import { createPortal } from "react-dom"
 import { motion } from "framer-motion"
@@ -675,34 +676,71 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
               ]}
               bubbleWidth={640} autoSpeak={true} showBubble={true}/>
           </div>
-          {ratingEvent && (
-            <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
-                          // Measured on the wrong-answer path: raw warm on a
-                          // warm 8% tint is 3.63:1 and this is 12.8px, so it
-                          // needs 4.5. textSafe leaves sage alone, which
-                          // already clears, and deepens warm until it does.
-                          color: textSafe(ratingEvent.delta >= 0 ? sage : warm, dark),
-                          border:`1.5px solid ${(ratingEvent.delta >= 0 ? sage : warm)}55`,
-                          background: `${(ratingEvent.delta >= 0 ? sage : warm)}14`,
-                          padding:"0.28rem 0.68rem", borderRadius:999, flexShrink:0,
-                          marginTop:"0.3rem" }}>
-              {/* WHICH RATING. This is the rating for the ONE SKILL the
-                  question tested, and it moves in twenties. The summary at
-                  the end of the run shows the overall rating, which moves
-                  in ones. Printing both as "rating" meant a reader was told
-                  "−25 rating" three times and then "RATING 997 · −3", and
-                  the only way to read that is as the screen contradicting
-                  itself. The skill's name is what separates them, and it is
-                  the more useful thing to say anyway: it names what moved. */}
-              {skillLabel(ratingEvent.skill) ? `${skillLabel(ratingEvent.skill)} ` : ""}
-              {/* A real minus, not a hyphen. Every other number in this
-                  project that goes below zero is set with U+2212, and a
-                  JavaScript number prints a hyphen, so the sign is written
-                  rather than inherited. */}
-              {ratingEvent.delta >= 0 ? "+" : "−"}{Math.abs(ratingEvent.delta)}
-              {ratingEvent.isPersonalBest ? " · PB" : ""}
-            </div>
-          )}
+          {/* ── THE ONE REWARD ON THIS SCREEN, DRESSED LIKE ONE ──────────
+              Simone, on the whole app: do the readers enjoy it, are they
+              excited, are they glued to it the way Brilliant's are. This is
+              where that question is decided, because it is the only place a
+              right answer pays, and it was paying in a 12.8px grey-green
+              pill reading "Factoring +23 · PB". The number is the reward, so
+              it is set at reading size and it arrives on a spring; "PB" is
+              the single most rewarding fact this app ever has to report, so
+              it is said in words on a filled badge rather than abbreviated
+              into two letters nobody has been taught.
+              A loss gets the same furniture and none of the celebration: it
+              fades in, it does not bounce, and it says what it says. The
+              screen is not allowed to be pleased about it. */}
+          {ratingEvent && (() => {
+            const up  = ratingEvent.delta >= 0
+            const hue = up ? sage : warm
+            const best = up && ratingEvent.isPersonalBest
+            const ink = textSafe(hue, dark)
+            return (
+              <motion.div
+                initial={up ? { opacity:0, scale:0.84, y:6 } : { opacity:0 }}
+                animate={{ opacity:1, scale:1, y:0 }}
+                transition={up ? { type:"spring", stiffness:430, damping:17, delay:0.14 }
+                               : { duration:0.3, delay:0.1 }}
+                style={{ display:"inline-flex", alignItems:"center", gap:"0.5rem",
+                         flexShrink:0, marginTop:"0.3rem",
+                         padding:"0.3rem 0.4rem 0.3rem 0.72rem", borderRadius:999,
+                         border:`1.5px solid ${hue}${best ? "aa" : "55"}`,
+                         background:`${hue}${best ? "1f" : "14"}` }}>
+                {/* WHICH RATING. This is the rating for the ONE SKILL the
+                    question tested, and it moves in twenties. The summary at
+                    the end of the run shows the overall rating, which moves
+                    in ones. Printing both as "rating" meant a reader was told
+                    "−25 rating" three times and then "RATING 997 · −3", and
+                    the only way to read that is as the screen contradicting
+                    itself. The skill's name is what separates them, and it is
+                    the more useful thing to say anyway: it names what moved. */}
+                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
+                               fontWeight:800, color:ink, letterSpacing:"0.03em" }}>
+                  {skillLabel(ratingEvent.skill) || "rating"}
+                </span>
+                {/* A real minus, not a hyphen. Every other number in this
+                    project that goes below zero is set with U+2212, and a
+                    JavaScript number prints a hyphen, so the sign is written
+                    rather than inherited. */}
+                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.08rem",
+                               fontWeight:800, color:ink, lineHeight:1,
+                               letterSpacing:"-0.01em" }}>
+                  {up ? "+" : "\u2212"}{Math.abs(ratingEvent.delta)}
+                </span>
+                {best && (
+                  <motion.span
+                    initial={{ opacity:0, scale:0.7 }} animate={{ opacity:1, scale:1 }}
+                    transition={{ type:"spring", stiffness:420, damping:16, delay:0.42 }}
+                    style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.72rem)",
+                             fontWeight:800, letterSpacing:"0.11em", textTransform:"uppercase",
+                             color:"#fffdf8", background:whiteOn(hue), borderRadius:999,
+                             padding:"0.22rem 0.56rem", whiteSpace:"nowrap" }}>
+                    best yet
+                  </motion.span>
+                )}
+                {!best && <span style={{ width:"0.22rem" }} aria-hidden="true" />}
+              </motion.div>
+            )
+          })()}
         </div>
 
         {/* THE ONE THING A MIXED RUN CAN GIVE BACK THAT A CHAPTER CANNOT.

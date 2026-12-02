@@ -162,8 +162,19 @@ export function Card({ children, hue, flat, pad = "1rem", style, ...rest }) {
   const h = hue || PAL.line
   return (
     <div {...rest} style={{
-      background: hue ? `linear-gradient(158deg, ${hue}14, ${PAL.card} 62%)`
-                      : `linear-gradient(158deg, #ffffff, ${PAL.card} 70%)`,
+      // A CARD IS NOT A HOLE. `${hue}14` is the hue at eight per cent, so a
+      // hued card's gradient STARTED almost completely transparent and only
+      // reached an opaque card colour at 62%. Over the paper that reads as
+      // the wash it was meant to be, and the fault is invisible. Over
+      // anything else it is not: the chapter panel on Your mind is this card
+      // laid over the radar on a phone, and measured at 390 the figure, its
+      // labels and the heading above all read straight through the panel, so
+      // the selected chapter arrived superimposed on the drawing of it.
+      // The wash now sits ON the card colour instead of instead of it. The
+      // paper is #faf7f2 and the card #fffdf9, five points apart, so nothing
+      // standing on the paper changes in any way a reader could see.
+      background: hue ? `linear-gradient(158deg, ${hue}14, ${PAL.card} 62%), ${PAL.card}`
+                      : `linear-gradient(158deg, #ffffff, ${PAL.card} 70%), ${PAL.card}`,
       border: `1px solid ${hue ? h + "3d" : PAL.line}`, borderRadius: 16, padding: pad,
       boxShadow: flat ? "none" : `0 10px 30px ${hue ? h + "1a" : "#1a181410"}`,
       ...style }}>{children}</div>

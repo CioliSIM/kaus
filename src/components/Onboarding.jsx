@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import Coach from "./Coach"
+import Coach, { PiSays, SpeakThis } from "./Coach"
 import { saveProfile } from "./useProgress"
 import { CHAPTERS, CAT_COLOR, CHAPTER_SIZE } from "./skillChapters"
 import { textSafe } from "./PlayCard"
@@ -36,10 +36,10 @@ const P = (dark) => ({
 // over-place themselves and the anxious under-place themselves, and both
 // answers arrive looking identical.
 //
-// A coach never asks. They watch you play once. So: nine lines of real
+// A coach never asks. They watch you play once. So: six lines of real
 // mathematics in ascending order, and one instruction, point at the first one
 // you could not do today. It is a single tap, it is about the mathematics
-// rather than about the person, and it resolves four bands out of nine rungs
+// rather than about the person, and it resolves four bands out of six rungs
 // instead of asking somebody to pick their own band.
 //
 // Each rung carries the discipline it belongs to, in that discipline's colour,
@@ -58,16 +58,25 @@ const P = (dark) => ({
 // reader placed one level too low meets a chapter they find easy and skips
 // it, and a reader placed one level too high spends a week quietly lost and
 // concludes, again, that the subject is not for them.
+// ── THE LADDER ──────────────────────────────────────────────────────────────
+// SIX RUNGS, AND IT WAS NINE. Simone, looking at the first question on his
+// phone: nine are too many, bring it down. He is right twice over. A reader
+// is being asked ONE thing, where it stops being easy, and nine rows is a
+// page to read before a single tap; and the nine were not nine answers
+// either, they were nine techniques mapping onto five levels, so three of
+// them changed nothing at all about what the season comes out as. What is
+// left is one rung per level, each the most recognisable question at its
+// height: a linear equation, a factorisation, the three values everybody is
+// made to memorise, a logarithm, a derivative, and a proof.
+// Gone, and why: "40% of 85", which placed the same as the linear equation;
+// the limit, which placed with the derivative and is the same chapter; and
+// the integral, because a reader who cannot integrate by parts and can
+// differentiate a product stops at the derivative anyway.
 const LADDER = [
   { ask: "solve for x", expr: "3x − 7 = 11", cat: "Algebra", name: "the linear equation",
     steps: [{ do: "Add 7 to both sides", get: "3x = 18" },
             { do: "Divide both sides by 3", get: "x = 6" }],
     idea: "An equation is a balance. Anything you do to one side you do to the other, and that single rule is the whole of it." },
-
-  { ask: "work out, in your head", expr: "40% of 85", cat: "Applied", name: "the percentage",
-    steps: [{ do: "Take a tenth of 85", get: "8.5" },
-            { do: "Take four of those", get: "34" }],
-    idea: "Percentages commute: 40% of 85 and 85% of 40 are the same number. Turn the one you are given into whichever is easier to hold." },
 
   { ask: "factorise", expr: "x² − 5x + 6", cat: "Algebra", name: "the factorisation",
     steps: [{ do: "Find two numbers that multiply to 6 and add to −5", get: "−2 and −3" },
@@ -89,24 +98,11 @@ const LADDER = [
             { do: "Solve, and keep only the root a logarithm accepts", get: "x = 4" }],
     idea: "The quadratic also offers x = −2, and a logarithm has nothing to say about a negative number, so that root is not a solution of this." },
 
-  { ask: "find the limit, as x → 1", expr: "(x² − 1)/(x − 1)", cat: "Analysis",
-    name: "the limit",
-    steps: [{ do: "Factor the top", get: "(x − 1)(x + 1)/(x − 1)" },
-            { do: "Cancel the factor that was causing the trouble", get: "x + 1" },
-            { do: "Now put x = 1 into what is left", get: "2" }],
-    idea: "The function genuinely does not exist at x = 1. A limit never asks what happens there, only what happens arbitrarily close to it." },
-
   { ask: "find the derivative of", expr: "x · sin x", cat: "Analysis", name: "the derivative",
     steps: [{ do: "Differentiate the first, keep the second", get: "1 · sin x" },
             { do: "Keep the first, differentiate the second", get: "x · cos x" },
             { do: "Add the two", get: "sin x + x cos x" }],
     idea: "Two things are changing at once, so the answer has to be two terms. The product rule is that sentence written in symbols." },
-
-  { ask: "work out the integral", expr: "∫ x eˣ dx", cat: "Analysis", name: "the integral",
-    steps: [{ do: "By parts: differentiate the x, integrate the eˣ",
-              get: "x eˣ − ∫ eˣ dx" },
-            { do: "The integral left over is one you know", get: "x eˣ − eˣ + C" }],
-    idea: "Integration by parts is the product rule run backwards. You choose which factor to simplify by differentiating it." },
 
   { ask: "prove it, for every whole n", expr: "n³ − n is a multiple of 6",
     cat: "Foundations", name: "the proof",
@@ -119,8 +115,10 @@ const LADDER = [
 ]
 
 // index = the first rung the reader could NOT do. "all" = they cleared it.
-const RUNG_LEVEL = ["arithmetic", "arithmetic", "arithmetic", "algebra",
-                    "algebra", "precalculus", "precalculus", "calculus", "calculus"]
+// One per rung, and the levels the season is actually built from are these
+// four: a rung that places nowhere new has no business being on the ladder.
+const RUNG_LEVEL = ["arithmetic", "algebra", "algebra", "precalculus",
+                    "calculus", "calculus"]
 
 const RUNG_SAY = {
   arithmetic: "Good, and I mean that. Everything above the line you pointed at is now something you get to build, instead of something you were supposed to have absorbed.",
@@ -197,7 +195,7 @@ const GOAL_SAY = {
 
 // WHAT THE READER WHO CLEARED THE LADDER GETS.
 // Everybody who stops somewhere is handed the line they stopped on, worked.
-// Somebody who clears all nine was handed nothing at all, which made the one
+// Somebody who clears every rung was handed nothing at all, which made the one
 // honest answer on the screen the only one with no reward attached to it. So
 // they get the opposite of a solution: a statement that is easy to read, hard
 // to prove, and sitting in a chapter of theirs. It is not explained on
@@ -221,6 +219,18 @@ const GOAL_CLAUSE = {
   curious:    "you are simply here to look",
 }
 
+// ── THE THREE QUESTIONS ─────────────────────────────────────────────────────
+// HE READS THE QUESTION FIRST, AND THAT IS NOT A LONGER SENTENCE.
+// Simone, listening to these on his phone: the coach does not read the title,
+// which holds the question, which is the most important thing on the screen.
+// He is right, and it is worse than an omission: a reader who is listening
+// rather than reading heard a remark about an unnamed question.
+// The fix is PiSays with `then`, which speaks two sentences as two: the title
+// and then the note, each looked up on its own, so each keeps its own
+// recording. Joining them into one string would have been the obvious thing
+// and is the one thing that cannot work here, because a file name is derived
+// from the words: "A B" has no recording even when A and B both do. The
+// comment above PiSays in Coach.jsx has the measurement that proved it.
 const QUESTIONS = [
   { kicker: "Where it stops",
     title: "Where does it stop being easy?",
@@ -433,7 +443,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         @media (min-width: 620px) { .onb-state { display: flex } }
         .onb-wrap { padding: 2.2rem 1.5rem 4.5rem }
         .onb-prog { margin-bottom: 2.4rem }
-        .onb-head { margin-bottom: 1.6rem }
+        .onb-head { margin-bottom: 0 }
         .onb-kicker { display: flex }
         .onb-rung { min-height: 86px }
         .onb-rung-body { padding: 1rem 0 }
@@ -443,7 +453,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
         @media (max-width: 700px) {
           .onb-wrap { padding: 1.3rem 1rem 3rem }
           .onb-prog { margin-bottom: 1.2rem }
-          .onb-head { margin-bottom: 1rem }
+          .onb-head { margin-bottom: 0 }
           .onb-kicker { display: none }
           .onb-rung { min-height: 64px }
           .onb-rung-body { padding: 0.5rem 0 }
@@ -477,16 +487,14 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
 
         {!react && step === 0 && (
           <motion.div key="ladder" {...slide}>
-            <Head q={q} i={0} T={T} />
-            <PiAside T={T} mood="thinking" text={q.pi} />
+            <Head q={{ ...q, mood: "thinking" }} i={0} T={T} />
             <Ladder T={T} hover={hover} setHover={setHover} onPick={v => answer(0, v)} />
           </motion.div>
         )}
 
         {!react && step === 1 && (
           <motion.div key="field" {...slide}>
-            <Head q={q} i={1} T={T} />
-            <PiAside T={T} mood="exploring" text={q.pi} />
+            <Head q={{ ...q, mood: "exploring" }} i={1} T={T} />
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
                           marginTop: "1.7rem" }}>
               {FIELDS.map((f, i) => (
@@ -501,8 +509,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
 
         {!react && step === 2 && (
           <motion.div key="goal" {...slide}>
-            <Head q={q} i={2} T={T} />
-            <PiAside T={T} mood="challenge" text={q.pi} />
+            <Head q={{ ...q, mood: "challenge" }} i={2} T={T} />
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
                           marginTop: "1.7rem" }}>
               {/* ONE COLOUR HERE, NOT FOUR. The six disciplines own the six
@@ -621,32 +628,33 @@ function Btn({ T, tone = "warm", onClick, children, wide }) {
 // column, which turns five lines into two. No panel, no gradient, no bar:
 // a rule above it, the way a footnote is marked, and the quieter ink.
 // He still says it out loud, from the same element, with the same gate.
-function PiAside({ T, mood, text, wait }) {
-  const { pal, warmT, dark } = T
-  if (!text) return null
-  return (
-    <div style={{ marginTop: "1.15rem", paddingTop: "0.9rem",
-                  borderTop: `1px solid ${pal.bdr}` }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem",
-                    marginBottom: "0.35rem" }}>
-        <Coach mood={mood} size={22} showBubble={false} message={text}
-               autoSpeak speakOnVisible={!!wait} dark={dark} />
-        <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.78rem)",
-                       letterSpacing: "0.16em", textTransform: "uppercase",
-                       color: warmT, fontWeight: 700 }}>
-          Pi
-        </span>
-      </div>
-      <p style={{ margin: 0, fontSize: "max(13px, 1rem)", lineHeight: 1.55,
-                  color: pal.ink2 }}>
-        {text}
-      </p>
-    </div>
-  )
+// A PHONE HAS NO ROOM FOR HIM TO STAND BESIDE WHAT HE SAYS.
+// Measured on the reaction after the ladder at 390: the figure at 70px takes
+// 79 pixels of the left edge, the sheet beside it gets 279, and his longest
+// line, the one about never having been asked to argue, came out as nine
+// lines of about 24 characters. Simone: non mi piace come e presentato cosi
+// del coach. The companion inside a chapter met this exact problem and
+// answered it by putting him INSIDE the sheet, small, on the row that already
+// says who is talking, with the sentence taking the whole width. Same answer
+// here. Above 560px he stands beside it as before, where there is room.
+function usePhonePanel() {
+  const [narrow, setNarrow] = useState(() => {
+    try { return window.matchMedia("(max-width: 560px)").matches } catch { return false }
+  })
+  useEffect(() => {
+    let mq
+    try { mq = window.matchMedia("(max-width: 560px)") } catch { return }
+    const f = e => setNarrow(e.matches)
+    setNarrow(mq.matches)
+    try { mq.addEventListener("change", f) } catch { mq.addListener(f) }
+    return () => { try { mq.removeEventListener("change", f) } catch { mq.removeListener(f) } }
+  }, [])
+  return narrow
 }
 
 function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }) {
   const { pal, warmT, dark } = T
+  const narrow = usePhonePanel()
   if (!text && !children) return null
   // SPEAKING AND BEING ON SCREEN ARE NOT THE SAME GATE, AND USING ONE FOR
   // BOTH PUT PI A SENTENCE BEHIND HIMSELF.
@@ -658,36 +666,59 @@ function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }
   // looking at the reply to it. Every panel in the question flow speaks at
   // once and takes priority; the one at the foot of the season, which can
   // sit unseen for a while, still waits.
+  const figure = (
+    <Coach mood={mood} size={narrow ? 26 : size} showBubble={false} message={text}
+           autoSpeak speakOnVisible={!!wait} dark={dark} />
+  )
+  // AND A WAY TO HEAR IT AGAIN. Simone, on the line this panel carries after
+  // the ladder: non mi piace come e presentato cosi del coach, e manco viene
+  // letto. Whether a line was read or not, a reader who did not hear it had
+  // nothing to press: this panel was the one place in the project where Pi
+  // speaks and there is no speaker beside him. SpeakThis is the same control
+  // every slide in every chapter already carries.
+  const name = (
+    <div className="onb-pi-label"
+         style={{ display: "flex", alignItems: "center", gap: "0.4rem",
+                  fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.17em",
+                  textTransform: "uppercase", color: warmT, fontWeight: 700 }}>
+      <span>{label}</span>
+      <span style={{ marginLeft: "auto" }}>
+        <SpeakThis text={text} mood={mood} dark={dark} col={warmT} size={17}/>
+      </span>
+    </div>
+  )
+  const body = (
+    <div style={{ flex: 1, minWidth: 0, borderRadius: narrow ? "0 16px 16px 0" : "0 16px 16px 0",
+                  borderStyle: "solid",
+                  borderTopWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
+                  borderTopColor: `${pal.warm}2b`, borderRightColor: `${pal.warm}2b`,
+                  borderBottomColor: `${pal.warm}2b`,
+                  borderLeftWidth: 3, borderLeftColor: warmT,
+                  background: `linear-gradient(100deg, ${pal.warm}1f 0%, ${pal.warm}0d 48%, ${pal.warm}00 100%)`,
+                  padding: big ? "1.15rem 1.4rem 1.25rem" : "0.95rem 1.25rem 1rem" }}>
+      {/* 0.63rem was ten pixels: the one line that says who is talking,
+          set smaller than everything he says. */}
+      {narrow
+        ? <div style={{ display: "flex", alignItems: "center", gap: "0.5rem",
+                        marginBottom: "0.4rem" }}>
+            {figure}{name}
+          </div>
+        : name}
+      {text && (
+        <p className="onb-pi-text"
+           style={{ margin: 0, fontSize: big ? "clamp(1.1rem,3.7vw,1.22rem)" : "1.05rem",
+                    color: pal.ink }}>
+          {text}
+        </p>
+      )}
+      {children}
+    </div>
+  )
+  if (narrow) return <div style={{ display: "flex" }}>{body}</div>
   return (
     <div style={{ display: "flex", gap: "0.9rem", alignItems: "flex-start" }}>
-      <div style={{ flexShrink: 0, marginTop: "0.1rem" }}>
-        <Coach mood={mood} size={size} showBubble={false} message={text}
-               autoSpeak speakOnVisible={!!wait} dark={dark} />
-      </div>
-      <div style={{ flex: 1, minWidth: 0, borderRadius: "0 16px 16px 0",
-                    borderStyle: "solid",
-                    borderTopWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
-                    borderTopColor: `${pal.warm}2b`, borderRightColor: `${pal.warm}2b`,
-                    borderBottomColor: `${pal.warm}2b`,
-                    borderLeftWidth: 3, borderLeftColor: warmT,
-                    background: `linear-gradient(100deg, ${pal.warm}1f 0%, ${pal.warm}0d 48%, ${pal.warm}00 100%)`,
-                    padding: big ? "1.15rem 1.4rem 1.25rem" : "0.95rem 1.25rem 1rem" }}>
-        {/* 0.63rem was ten pixels: the one line that says who is talking,
-            set smaller than everything he says. */}
-        <div className="onb-pi-label"
-             style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.17em",
-                      textTransform: "uppercase", color: warmT, fontWeight: 700 }}>
-          {label}
-        </div>
-        {text && (
-          <p className="onb-pi-text"
-             style={{ margin: 0, fontSize: big ? "clamp(1.1rem,3.7vw,1.22rem)" : "1.05rem",
-                      color: pal.ink }}>
-            {text}
-          </p>
-        )}
-        {children}
-      </div>
+      <div style={{ flexShrink: 0, marginTop: "0.1rem" }}>{figure}</div>
+      {body}
     </div>
   )
 }
@@ -704,50 +735,93 @@ function Progress({ step, T }) {
       ))}
       <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", color: pal.ink2,
                      marginLeft: "0.4rem", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>
-        {/* HOW LONG THIS TAKES, SAID ONCE, WHERE IT IS BEING DECIDED.
-            The card on the home page promises "a minute"; somebody arriving
-            from the hero's second button never read that card and is simply
-            dropped in front of a question with a nine-rung ladder under it.
-            The first thing a reader wants to know before answering anything
-            is how much of this there is, and three bars with a 1 / 3 beside
-            them do not say whether a step is a tap or a paragraph. It shows
-            on the first step only: by the second the reader has answered one
-            and knows exactly how fast it goes. */}
-        {step === 0 ? "3 taps · under a minute" : `${Math.min(step + 1, 3)} / 3`}
+        {/* HOW LONG IT TAKES IS NOT MINE TO PROMISE. The first step used to
+            read "3 taps · under a minute", and the card on the home page said
+            the same thing. Simone, on both: I do not like it specifying the
+            time. He is right that it is the wrong kind of claim for this
+            place. Reading a worked solution properly takes as long as it
+            takes, and a stopwatch at the top of the screen turns three
+            questions about the reader into a task to get through. The bars
+            say how many there are, which is the part that is true. */}
+        {`${Math.min(step + 1, 3)} / 3`}
       </span>
     </div>
   )
 }
 
-// ── a question's heading ────────────────────────────────────────────────────
+// ── a question, as one object on the screen ─────────────────────────────────
+// IT WAS FOUR FRAGMENTS FLOATING ON PAPER. Measured on the first question at
+// 390: a hairline progress bar, a serif title, a grey instruction, a hairline
+// rule, a 22px figure with a label beside it, and a grey paragraph, and then
+// the ladder. Six objects, none of them framed, nothing carrying any colour,
+// and Simone on all three of these screens: esteticamente fa schifo, the
+// coach's line is tiny and ugly and I do not know why you put it like that.
+//
+// One card instead. The question lives in a tinted band at the top of it, the
+// coach speaks underneath that band behind a hairline, and the options are
+// the second object on the screen rather than the seventh. The figure is
+// small and sits ON the row that says who is talking, which is what the
+// companion inside a chapter does on a phone, and the line he says gets the
+// full width at reading size in full ink. A coach whose words are set in grey
+// at thirteen pixels is furniture.
 function Head({ q, i, T }) {
-  const { pal, sandT } = T
+  const { pal, dark, warmT, sandT } = T
   return (
-    <div className="onb-head">
-      <div className="onb-kicker" style={{ alignItems: "center", gap: "0.7rem",
-                    marginBottom: "1rem" }}>
-        <span style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
-                       color: sandT, fontWeight: 600 }}>
-          {String(i + 1).padStart(2, "0")}
-        </span>
-        <span aria-hidden="true"
-              style={{ height: 2, width: "1.8rem", background: sandT, opacity: 0.6,
-                       borderRadius: 2 }} />
-        <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.17em",
-                       textTransform: "uppercase", color: sandT, fontWeight: 600 }}>
-          {q.kicker}
-        </span>
+    <div className="onb-head"
+         style={{ borderRadius: 20, overflow: "hidden", background: pal.card,
+                  borderStyle: "solid", borderWidth: 1.5, borderColor: `${pal.sand}47`,
+                  boxShadow: `0 10px 30px ${pal.ink}0a` }}>
+      <div style={{ padding: "1.15rem 1.25rem 1.2rem",
+                    background: `linear-gradient(135deg, ${pal.sand}26 0%, ${pal.sand}10 55%, ${pal.sand}05 100%)` }}>
+        <div className="onb-kicker" style={{ alignItems: "center", gap: "0.7rem",
+                      marginBottom: "0.9rem" }}>
+          <span style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
+                         color: sandT, fontWeight: 600 }}>
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span aria-hidden="true"
+                style={{ height: 2, width: "1.8rem", background: sandT, opacity: 0.6,
+                         borderRadius: 2 }} />
+          <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.17em",
+                         textTransform: "uppercase", color: sandT, fontWeight: 600 }}>
+            {q.kicker}
+          </span>
+        </div>
+        <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.72rem,5.8vw,2.3rem)",
+                     fontWeight: 400, color: pal.ink, lineHeight: 1.16,
+                     letterSpacing: "-0.03em", margin: "0 0 0.6rem",
+                     textWrap: "balance" }}>
+          {q.title}
+        </h2>
+        <p style={{ fontSize: "clamp(1.02rem,3.4vw,1.12rem)", color: pal.ink2,
+                    lineHeight: 1.6, margin: 0, maxWidth: "34rem" }}>
+          {q.sub}
+        </p>
       </div>
-      <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.82rem,6.2vw,2.45rem)",
-                   fontWeight: 400, color: pal.ink, lineHeight: 1.16,
-                   letterSpacing: "-0.03em", margin: "0 0 0.75rem",
-                   textWrap: "balance" }}>
-        {q.title}
-      </h2>
-      <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
-                  lineHeight: 1.7, margin: 0, maxWidth: "36rem" }}>
-        {q.sub}
-      </p>
+
+      {/* The same voice treatment a chapter gives him: his name small above,
+          the sentence at reading size under it, and a rule between him and
+          what he is talking about. `say` is spoken, `pi` is shown; the two
+          differ by the question itself, which he reads out first. */}
+      <div style={{ padding: "0.9rem 1.25rem 1.1rem",
+                    borderTopStyle: "solid", borderTopWidth: 1,
+                    borderTopColor: `${pal.sand}3d` }}>
+        {/* PiSays, not a hand-built row: it is this project's standard for a
+            line Pi says out loud, and it brings the two things this screen
+            was missing. The speaker beside his name, so a reader who heard
+            nothing can ask for the line again instead of concluding the
+            voice does not work, which is exactly what happened; and `then`,
+            which speaks the question and the note as two sentences so each
+            keeps its own recording. */}
+        <PiSays text={q.title} then={q.pi} mood={q.mood || "thinking"}
+                dark={dark} size={44}>
+          <p className="onb-pi-text"
+             style={{ margin: 0, fontSize: "clamp(1.02rem,3.4vw,1.1rem)",
+                      color: pal.ink }}>
+            {q.pi}
+          </p>
+        </PiSays>
+      </div>
     </div>
   )
 }
@@ -789,7 +863,7 @@ function Ladder({ T, hover, setHover, onPick }) {
                                : done ? `${pal.sage}0d` : "transparent",
                      transition: "background 0.14s" }}>
 
-            {/* THE RAIL. A list of nine boxes is a list; a line with nodes on
+            {/* THE RAIL. A list of boxes is a list; a line with nodes on
                 it is a climb, and the screen is asking the reader how far up
                 one they are. The two segments are flex children so the rail
                 joins cleanly however many lines an expression wraps to. */}
@@ -895,7 +969,7 @@ function Ladder({ T, hover, setHover, onPick }) {
         </span>
         <span style={{ fontFamily: SERIF, fontSize: "1.16rem", fontWeight: 600,
                        color: hover === "all" ? sageT : pal.ink }}>
-          I could do all nine
+          I could do all six
         </span>
       </button>
     </div>
@@ -903,8 +977,17 @@ function Ladder({ T, hover, setHover, onPick }) {
 }
 
 // ── one option ──────────────────────────────────────────────────────────────
+// THE MARK IS FILLED, LIKE EVERY OTHER DISCIPLINE MARK IN THE PROJECT.
+// Simone, on these six: graficamente fa schifo, non mi piace affatto. What
+// was on the screen was a column of almost-white cards whose only colour was
+// a rail down the left edge and a drawing sitting in a wash at eight per
+// cent, which at a glance is a grey square. The catalogue on the home page
+// has solved this already: the disc is FILLED with the discipline's colour
+// and the mark is drawn in the paper, which is why those six headers read
+// from across the room. The same treatment here, plus the one thing a row
+// that opens something should always have: an arrow saying so.
 function Choice({ i, T, col, label, note, onClick, icon, glyph, mono }) {
-  const { pal } = T
+  const { pal, dark } = T
   const [on, setOn] = useState(false)
   return (
     <motion.button
@@ -917,40 +1000,54 @@ function Choice({ i, T, col, label, note, onClick, icon, glyph, mono }) {
       style={{ background: on ? `${col}14` : pal.card,
                borderStyle: "solid",
                borderTopWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
-               borderTopColor: on ? col : pal.bdr,
-               borderRightColor: on ? col : pal.bdr,
-               borderBottomColor: on ? col : pal.bdr,
-               borderLeftWidth: 5, borderLeftColor: col,
-               borderRadius: 16, padding: "1.15rem 1.3rem",
+               borderTopColor: on ? col : `${col}3d`,
+               borderRightColor: on ? col : `${col}3d`,
+               borderBottomColor: on ? col : `${col}3d`,
+               borderLeftWidth: 4, borderLeftColor: col,
+               borderRadius: 16, padding: "1.05rem 1.1rem 1.05rem 1.15rem",
                textAlign: "left", cursor: "pointer", minHeight: 76, width: "100%",
-               display: "flex", alignItems: "flex-start", gap: "1.05rem",
+               display: "flex", alignItems: "center", gap: "0.95rem",
+               boxShadow: on ? `0 8px 22px ${col}24` : `0 4px 14px ${pal.ink}0a`,
                transform: on ? "translateX(4px)" : "none",
-               transition: "background 0.15s, border-color 0.15s, transform 0.15s" }}>
+               transition: "background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s" }}>
       {(glyph || icon) && (
         <span aria-hidden="true"
-              style={{ fontSize: "1.45rem", flexShrink: 0, width: "3rem", height: "3rem",
-                       borderRadius: 13, background: `${col}14`,
-                       borderStyle: "solid", borderWidth: glyph ? 1 : 0,
-                       borderColor: `${col}33`,
-                       display: "grid", placeItems: "center",
-                       marginTop: "0.05rem" }}>
-          {glyph ? <Glyph id={glyph} col={col} /> : icon}
+              style={{ fontSize: "1.4rem", flexShrink: 0, width: "2.9rem", height: "2.9rem",
+                       borderRadius: 14, background: col,
+                       boxShadow: `0 3px 10px ${col}45`,
+                       display: "grid", placeItems: "center" }}>
+          {glyph ? <Glyph id={glyph} col="#fffdf8" size={26} /> : icon}
         </span>
       )}
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "block", fontFamily: SERIF,
-                       fontSize: "clamp(1.12rem,3.8vw,1.26rem)", fontWeight: 600,
-                       color: pal.ink, lineHeight: 1.35, marginBottom: "0.35rem",
+                       fontSize: "clamp(1.14rem,3.9vw,1.28rem)", fontWeight: 600,
+                       color: pal.ink, lineHeight: 1.3, marginBottom: "0.3rem",
                        letterSpacing: "-0.015em" }}>
           {label}
         </span>
+        {/* THE MECHANISM IS NOT A HEADLINE. On the third question all four
+            of these notes are two or three lines long and all four were set
+            in the accent colour, so the screen came out as four orange
+            paragraphs under four orange discs. The arrow keeps the colour,
+            which is what ties the note to the card; the words it introduces
+            are a note, so they are set like one. */}
         <span style={{ display: "block",
                        fontFamily: mono ? MONO : "inherit",
-                       fontSize: mono ? "0.8rem" : "0.98rem",
+                       fontSize: mono ? "max(12.4px, 0.8rem)" : "0.98rem",
                        letterSpacing: mono ? "0.03em" : "0",
-                       color: mono ? col : pal.ink2, lineHeight: 1.6 }}>
-          {mono ? <>&rarr; {note}</> : note}
+                       color: pal.ink2, lineHeight: 1.52 }}>
+          {mono ? <><span style={{ color: col, fontWeight: 700 }}>&rarr;</span> {note}</> : note}
         </span>
+      </span>
+      {/* It is a door. Nothing on these cards said so, and the one on the
+          ladder before it did not need to because a rung is a rung. */}
+      <span aria-hidden="true"
+            style={{ flexShrink: 0, fontFamily: MONO, fontSize: "1.1rem", fontWeight: 700,
+                     color: col, opacity: on ? 1 : 0.55,
+                     transform: on ? "translateX(2px)" : "none",
+                     transition: "opacity 0.15s, transform 0.15s" }}>
+        &rarr;
       </span>
     </motion.button>
   )
@@ -1006,17 +1103,33 @@ function Reaction({ T, react, step, onGo }) {
                         background: `linear-gradient(135deg, ${cat}1f 0%, ${cat}0d 55%, ${cat}05 100%)`,
                         borderBottomStyle: "solid", borderBottomWidth: 1,
                         borderBottomColor: `${cat}2e` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
-                          flexWrap: "wrap", marginBottom: "0.8rem" }}>
-              <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)", letterSpacing: "0.16em",
-                             textTransform: "uppercase", fontWeight: 600, color: cat }}>
-                {react.top ? "Nothing on that ladder stopped you" : "The one you pointed at"}
+            {/* THE MARK, FILLED, AS THE THING THE EYE LANDS ON. The card
+                opened with two lines of small brown capitals and a pale
+                outlined pill, which is three labels and no object. Simone:
+                esteticamente questa cosa e bruttissima, tutta bianca, non mi
+                ricade l'attenzione su nulla. The discipline's own drawn mark
+                on its own colour is what the catalogue and the six choices
+                two taps ago both use, so the reader already knows what a
+                filled disc in that hue means. */}
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem",
+                          marginBottom: "0.85rem" }}>
+              <span aria-hidden="true"
+                    style={{ width: "2.6rem", height: "2.6rem", borderRadius: 13, flexShrink: 0,
+                             background: cat, display: "grid", placeItems: "center",
+                             boxShadow: `0 3px 10px ${cat}45` }}>
+                <Glyph id={String(r.cat).toLowerCase()} col="#fffdf8" size={24} />
               </span>
-              <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.12em",
-                             textTransform: "uppercase", fontWeight: 600, color: cat,
-                             borderStyle: "solid", borderWidth: 1, borderColor: `${cat}55`,
-                             borderRadius: 999, padding: "0.24rem 0.62rem" }}>
-                {r.cat}
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)",
+                               letterSpacing: "0.16em", textTransform: "uppercase",
+                               fontWeight: 600, color: cat, lineHeight: 1.3 }}>
+                  {react.top ? "Nothing on that ladder stopped you" : "The one you pointed at"}
+                </span>
+                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)",
+                               letterSpacing: "0.12em", textTransform: "uppercase",
+                               fontWeight: 600, color: pal.ink2, marginTop: "0.15rem" }}>
+                  {r.cat}
+                </span>
               </span>
             </div>
             <div style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
@@ -1032,11 +1145,17 @@ function Reaction({ T, react, step, onGo }) {
 
           {react.top ? (
             <div style={{ padding: "1.35rem 1.45rem 1.5rem" }}>
-              <Lbl col={cat}>One nudge, and no more than one</Lbl>
-              <p style={{ margin: "0 0 1.2rem", fontSize: "1.08rem", color: pal.ink,
-                          lineHeight: 1.7 }}>
-                {r.nudge}
-              </p>
+              <div style={{ borderRadius: 14, padding: "0.85rem 1rem 0.9rem",
+                            marginBottom: "1rem",
+                            background: `${cat}0f`,
+                            borderStyle: "solid", borderWidth: 1, borderColor: `${cat}2e`,
+                            borderLeftWidth: 3, borderLeftColor: cat }}>
+                <Lbl col={cat}>One nudge, and no more than one</Lbl>
+                <p style={{ margin: 0, fontSize: "1.08rem", color: pal.ink,
+                            lineHeight: 1.65 }}>
+                  {r.nudge}
+                </p>
+              </div>
               <p style={{ margin: 0, fontSize: "1.04rem", color: pal.ink2,
                           lineHeight: 1.7 }}>
                 {r.home}
@@ -1091,11 +1210,18 @@ function Reaction({ T, react, step, onGo }) {
                                        fontSize: last ? "clamp(1.1rem,3.9vw,1.3rem)"
                                                       : "clamp(0.98rem,3.4vw,1.1rem)",
                                        color: pal.ink, lineHeight: 1.45,
-                                       background: last ? `${cat}1a` : `${pal.ink}08`,
-                                       borderStyle: "solid", borderWidth: last ? 1.5 : 0,
-                                       borderColor: `${cat}4d`,
+                                       // THE MATHEMATICS WEARS THE COLOUR.
+                                       // Every step but the last put what you
+                                       // are left with in a grey box, so the
+                                       // one part of this card that is
+                                       // actually mathematics was the one
+                                       // part with no colour in it at all.
+                                       background: last ? `${cat}1f` : `${cat}0f`,
+                                       borderStyle: "solid",
+                                       borderWidth: last ? 1.5 : 1,
+                                       borderColor: last ? `${cat}5c` : `${cat}30`,
                                        borderRadius: 11,
-                                       padding: last ? "0.6rem 0.95rem" : "0.38rem 0.7rem" }}>
+                                       padding: last ? "0.6rem 0.95rem" : "0.4rem 0.72rem" }}>
                           {st.get}
                         </span>
                       </span>
@@ -1104,11 +1230,22 @@ function Reaction({ T, react, step, onGo }) {
                 })}
               </div>
 
-              <Lbl col={cat}>Why it is that</Lbl>
-              <p style={{ margin: 0, fontSize: "1.04rem", color: pal.ink2,
-                          lineHeight: 1.7 }}>
-                {r.idea}
-              </p>
+              {/* AND THE REASON IS THE POINT OF THE WHOLE CARD, so it is
+                  not a grey paragraph under a label. It is the one thing
+                  here a reader could not have got from the answer, and this
+                  project's own voice for a line somebody should act on is a
+                  tinted block with a rail down its left edge. Full ink, at
+                  reading size. */}
+              <div style={{ borderRadius: 14, padding: "0.85rem 1rem 0.9rem",
+                            background: `${cat}0f`,
+                            borderStyle: "solid", borderWidth: 1, borderColor: `${cat}2e`,
+                            borderLeftWidth: 3, borderLeftColor: cat }}>
+                <Lbl col={cat}>Why it is that</Lbl>
+                <p style={{ margin: 0, fontSize: "1.06rem", color: pal.ink,
+                            lineHeight: 1.65 }}>
+                  {r.idea}
+                </p>
+              </div>
             </div>
           )}
         </motion.div>
