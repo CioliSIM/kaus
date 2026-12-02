@@ -77,8 +77,12 @@ let channelDead = false
 // The first request of a page pays for the connection as well as the file,
 // so it is given room. Once one has played the channel has proved itself
 // and the wait comes down to something a reader would not notice.
-const FIRST_WAIT_MS = 4200
-const WAIT_MS = 1800
+// MORE ROOM THAN IT HAD. 1.8 seconds was measured on a desktop line; on a
+// phone on a train the same small file can take longer, and a file that
+// came back late was counted as a line with no recording and shown in
+// silence. A sentence a second late is better than a sentence never heard.
+const FIRST_WAIT_MS = 7000
+const WAIT_MS = 4500
 let proved = false
 
 // iOS WILL NOT PLAY AUDIO EITHER until the page has been touched, and the
@@ -86,6 +90,11 @@ let proved = false
 // unlock that Coach.jsx performs inside the first gesture calls this too, so
 // one tap clears both channels at once.
 let unlocked = false
+// After a refusal the unlock has to be allowed to run again on the next
+// real press: the first attempt may have been spent on a touch that did
+// not count.
+export function unlockAudioFilesAgain() { unlocked = false }
+
 export function unlockAudioFiles() {
   if (unlocked || typeof window === "undefined") return
   unlocked = true
@@ -258,7 +267,10 @@ export function playRecorded(spokenText, { onStart, isStale, volume = 0.92 } = {
       const pl = a.play()
       // A refusal here is the autoplay gate rather than a bad file, so the
       // line goes to the engine and the recording is not blamed for it.
-      if (pl && pl.catch) pl.catch(() => done(false))
+      // NotAllowedError is the autoplay gate, not a missing file: said as
+      // "blocked" so the caller can keep the line for the first tap instead
+      // of treating it as a line with no recording.
+      if (pl && pl.catch) pl.catch(e => done(e && e.name === "NotAllowedError" ? "blocked" : false))
     }
 
     // Already in hand from an earlier time this line was said.

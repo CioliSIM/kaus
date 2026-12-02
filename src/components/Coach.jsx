@@ -4,7 +4,7 @@ import { litText } from "./textSafe"
 import { runningAudioCtx } from "./audio"
 import { voiceOn, writeVoicePref } from "./voicePref"
 import { speakable } from "./speakable"
-import { playRecorded, stopRecorded, unlockAudioFiles, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
+import { playRecorded, stopRecorded, unlockAudioFiles, unlockAudioFilesAgain, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
 import { sfxTap } from "./sfx"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -40,6 +40,7 @@ const IS_IOS = typeof navigator !== "undefined" &&
    (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1))
 
 let _userGestured = false
+let _heldLine = null
 // A LINE IS WAITING FOR THE FIRST TOUCH. Chrome refuses speechSynthesis
 // before the page has been interacted with, and refuses it silently, so
 // without something on screen the reader simply concludes the voice is
@@ -110,8 +111,29 @@ function unlockSpeech() {
   try { unlockAudioFiles() } catch {}
 }
 
+// ── A TOUCH IS NOT ALWAYS A GESTURE ──────────────────────────────────────
+// Simone: sometimes the coach's messages are not heard. One reason was
+// here. The first finger on a phone screen is nearly always the start of a
+// SCROLL, and a scroll is not what a browser counts as a gesture: Chrome
+// and Safari only lift the autoplay gate on a tap, a click or a key. But
+// touchstart flipped this flag, so from the first swipe the app believed
+// it could speak, spent its one unlock attempt on a touch that did not
+// count, and every recording after it was refused by the browser and shown
+// in silence until the reader happened to tap something. Where the browser
+// can be asked (navigator.userActivation) it is asked; elsewhere only a
+// tap-shaped event counts. Nothing is marked, and nothing is spent, until
+// the gesture is real.
+function _realGesture(e) {
+  try {
+    const ua = navigator.userActivation
+    if (ua) return !!(ua.isActive || ua.hasBeenActive)
+  } catch {}
+  return !e || e.type !== "touchstart"
+}
+
 if (typeof window !== "undefined") {
-  const _markGesture = () => {
+  const _markGesture = (e) => {
+    if (!_realGesture(e)) return
     const first = !_userGestured
     _userGestured = true
     setAudioBlocked(false)
@@ -123,6 +145,22 @@ if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", _markGesture, { once: false, passive: true })
   window.addEventListener("keydown", _markGesture, { once: false, passive: true })
   window.addEventListener("touchstart", _markGesture, { once: false, passive: true })
+  // The events that do carry activation on a touch screen: the end of a
+  // tap, and the click it becomes.
+  window.addEventListener("touchend", _markGesture, { once: false, passive: true })
+  window.addEventListener("pointerup", _markGesture, { once: false, passive: true })
+  window.addEventListener("click", _markGesture, { once: false, passive: true })
+  // ONE LINE KEPT FOR THE FIRST PRESS. A line that arrived before the
+  // reader had touched anything, or that the browser refused, is not
+  // thrown away any more: the latest one waits, and if it is still the
+  // current line when the reader first taps, it is said then. Only one,
+  // so a tap never releases a pile of sentences at once.
+  window.addEventListener(GESTURE_EVT, () => {
+    const h = _heldLine
+    _heldLine = null
+    if (!h || h.gen !== _speechGen || Date.now() - h.at > 20000) return
+    setTimeout(() => { if (h.gen === _speechGen) piSpeak(h.text, h.mood) }, 250)
+  })
 }
 
 // ASKING THE BROWSER, INSTEAD OF FINDING OUT BY LOSING A SENTENCE.
@@ -721,6 +759,7 @@ async function _drainQueue() {
   // held: its words are on the screen, where they were always going to be,
   // and the reader has lost nothing they could have heard.
   if (!_userGestured) {
+    _heldLine = { text, mood, gen, at: Date.now() }
     release()
     if (gen !== _speechGen) return
     onEnd?.()
@@ -734,7 +773,23 @@ async function _drainQueue() {
   // plays and the engine below is never asked; when it is not, nothing is
   // lost and the browser speaks the line as it always did. A reader never
   // hears both and never hears neither.
-  if (await playRecorded(spoken, { onStart: announce, isStale: () => gen !== _speechGen })) {
+  const heard = await playRecorded(spoken, { onStart: announce, isStale: () => gen !== _speechGen })
+  // REFUSED BY THE BROWSER is not the same as NOT RECORDED. The file is
+  // there and the tab is not allowed to play it yet: the gate is closed
+  // after all, so it is marked closed again and the line waits for the
+  // first real press, exactly like a line that came before any gesture.
+  if (heard === "blocked") {
+    _userGestured = false
+    _engineUnlocked = false
+    try { unlockAudioFilesAgain() } catch {}
+    _heldLine = { text, mood, gen, at: Date.now() }
+    release()
+    if (gen !== _speechGen) return
+    onEnd?.()
+    setTimeout(_drainQueue, 60)
+    return
+  }
+  if (heard) {
     release()
     if (gen !== _speechGen) return
     onEnd?.()

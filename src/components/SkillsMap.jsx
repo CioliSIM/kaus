@@ -54,6 +54,7 @@ import { textSafe } from "./PlayCard"
 import { whiteOn } from "./textSafe"
 import { getProgress } from "./useProgress"
 import { getRecommendation } from "./recommend"
+import { startChapter } from "./startPick"
 import { isSample, sampleOffered, loadSample, clearSample } from "./sample"
 
 const WEEK  = 7 * 24 * 3600 * 1000
@@ -1473,6 +1474,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
         const m = (getRecommendation(pr) || {}).modules
         if (m && m.length && CHAPTERS[m[0]]) return m[0]
       }
+      const p = startChapter()
+      if (p && CHAPTERS[p.n]) return p.n
     } catch {}
     return 1
   })()
@@ -2331,8 +2334,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             doing, so that is what it says. */}
         {!d.weakest && !d.chapters[0] && !d.beliefs[0] && (
           <Action narrow={narrow} hue={PAL.warm} mark="→" label="start here"
-            note={firstCh === 1 ? `${CHAPTERS[1].name}, the chapter everything else leans on`
-                                : `${CHAPTERS[firstCh].name}, the first of your season`}
+            note={`${CHAPTERS[firstCh].name}, ${(() => { try { return getProgress().profile?.level } catch { return null } })()
+                    ? "the first of your season" : "a good way in"}`}
             onClick={() => openCh(firstCh)}/>
         )}
       </footer>

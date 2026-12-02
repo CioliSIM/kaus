@@ -27,10 +27,11 @@ const PracticeSession = lazyRetry(() => import("./PracticeSession"))
 import { ModuleCard, textSafe } from "./PlayCard"
 import { whiteOn } from "./textSafe"
 import { ctaStyle } from "./cta"
+import { startChapter } from "./startPick"
 import { skillLabel } from "./skillLabel"
 import { glide } from "./pageTop"
 import MindProfile from "./MindProfile"
-import { groupByChapter, CHAPTER_SIZE, CHAPTERS, chapterOf } from "./skillChapters"
+import { groupByChapter, CHAPTER_SIZE, CHAPTERS, chapterOf, CHAPTER_ORDER, chapterColor } from "./skillChapters"
 import { getLiveBeliefs, dueBeliefs } from "./useMisconceptions"
 // beliefSpine went with chaptersOpen, the retired count that walked the
 // spine on every render of this page. The import stayed behind it for one
@@ -216,6 +217,17 @@ function latestActivity(s) {
 // open chapter to honour a questionnaire would be the wrong kind of
 // obedient. It only decides WHERE TO BEGIN, which is exactly what the
 // invite promises and what, until now, nothing delivered.
+// What the suggestion says about itself, so a reader can tell WHY this
+// chapter: the one they left, the next of their season, more of the
+// discipline they keep coming back to, or one of the best ways in.
+function nextEyebrow(u, going) {
+  if (!u || u.kind === "mastered") return ""
+  if (u.kind === "continue") return going
+  if (u.fromProfile) return "Next in your season"
+  if (u.why === "more" && u.cat) return `More ${u.cat}, where you have been`
+  return "A good place to start"
+}
+
 function pickUpNext(modules, recommended = []) {
   let best = null, bestTime = null
   for (const m of modules) {
@@ -231,8 +243,10 @@ function pickUpNext(modules, recommended = []) {
     if (m && !getModuleStats(m.n).introSeen)
       return { mod: m, stats: getModuleStats(m.n), kind: "start", fromProfile: true }
   }
-  const next = modules.find(m => !getModuleStats(m.n).introSeen)
-  if (next) return { mod: next, stats: getModuleStats(next.n), kind: "start" }
+  // No plan yet: decided by the reader, not by catalogue order. See startPick.js.
+  const pick = startChapter()
+  const next = pick && modules.find(m => m.n === pick.n)
+  if (next) return { mod: next, stats: getModuleStats(next.n), kind: "start", why: pick.why, cat: pick.cat }
   return { kind: "mastered" }
 }
 
@@ -1267,6 +1281,16 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
           </svg>
         )}
         <span style={chip}>{known ? "Welcome back" : "New here"}</span>
+        {/* Which part of the subject the chapter below belongs to, in the
+            band's own corner, so the picture is labelled. */}
+        {m && m.cat && (
+          <span style={{ ...chip, top:"auto", left:"auto", right:14, bottom:12,
+                         display:"inline-flex", alignItems:"center", gap:"0.4rem",
+                         letterSpacing:"0.12em" }}>
+            <Glyph id={String(m.cat).toLowerCase()} col={darkMode ? "#fffdf8" : colT} size={14}/>
+            {m.cat}
+          </span>
+        )}
       </div>
 
       <div style={{ padding:"clamp(1.15rem, 3vw, 1.5rem) clamp(1.15rem, 3vw, 1.55rem) clamp(1.2rem, 3vw, 1.5rem)" }}>
@@ -1275,7 +1299,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
                           letterSpacing:"0.16em", textTransform:"uppercase", fontWeight:800,
                           color:colT, marginBottom:"0.45rem" }}>
-              {m ? (going ? "Where you left off" : "A good place to start") : "Every chapter walked through"}
+              {m ? nextEyebrow(upNext, "Where you left off") : "Every chapter walked through"}
             </div>
             <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.6rem, 5vw, 2.05rem)",
                           fontWeight:700, color:ink, lineHeight:1.1, letterSpacing:"-0.022em",
@@ -1286,23 +1310,47 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
               {m ? (HOOKS[m.n] || m.desc)
                  : "Questions from every chapter, with nothing on the screen saying which idea they want."}
             </div>
-            {facts.length > 0 && (
-              <div style={{ display:"grid", gridTemplateColumns:`repeat(${facts.length}, minmax(0, 1fr))`,
-                            marginTop:"1.1rem", borderTop:`1px solid ${bdr}`, borderBottom:`1px solid ${bdr}` }}>
-                {facts.map((f, i) => (
-                  <div key={i} style={{ padding:"0.7rem 0.2rem 0.65rem", textAlign:"center",
-                                        borderLeft: i ? `1px solid ${bdr}` : "none" }}>
-                    <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.55rem", fontWeight:700,
-                                  color:ink, lineHeight:1, letterSpacing:"-0.02em" }}>
-                      {f.n}{f.of && <span style={{ fontSize:"0.6em", color:ink2, fontWeight:600 }}> {f.of}</span>}
-                    </div>
-                    <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.74rem)",
-                                  letterSpacing:"0.07em", textTransform:"uppercase", color:ink2,
-                                  fontWeight:700, marginTop:"0.35rem", lineHeight:1.3 }}>
-                      {f.label}
-                    </div>
-                  </div>
-                ))}
+            {/* THE RECORD, DRAWN. It was a row of two or three numbers between
+                hairlines, which is a receipt. The twenty-two chapters are a
+                strip now, in catalogue order, each opened one filled in its
+                discipline's colour, so "2 of 22" is something you see rather
+                than read; the numbers sit under it as two quiet chips. */}
+            {known && (
+              <div style={{ marginTop:"1.15rem", padding:"0.85rem 0.9rem 0.8rem", borderRadius:14,
+                            background: darkMode ? "rgba(255,255,255,0.03)" : "#faf6ef",
+                            border:`1px solid ${bdr}` }}>
+                <div aria-hidden="true" style={{ display:"flex", gap:3, alignItems:"flex-end", height:22 }}>
+                  {CHAPTER_ORDER.map((n, i) => {
+                    let st = {}
+                    try { st = getModuleStats(n) || {} } catch {}
+                    const on = !!(st.introSeen || st.visited)
+                    const here = m && m.n === n
+                    const c = chapterColor(n)
+                    return (
+                      <span key={n} title={CHAPTERS[n] && CHAPTERS[n].name}
+                        style={{ flex:1, borderRadius:3,
+                                 height: here ? 22 : on ? (st.learnCompleted ? 18 : 14) : 8,
+                                 background: on ? c : here ? "transparent" : (darkMode ? "#3a342b" : "#e6ddcf"),
+                                 border: here ? `2px solid ${c}` : "none", boxSizing:"border-box",
+                                 transition:"height 0.3s" }}/>
+                    )
+                  })}
+                </div>
+                <div style={{ display:"flex", flexWrap:"wrap", alignItems:"baseline", gap:"0.35rem 0.9rem",
+                              marginTop:"0.65rem" }}>
+                  <span style={{ fontSize:"0.98rem", color:ink, lineHeight:1.35 }}>
+                    <strong style={{ fontFamily:"'Fraunces',serif", fontSize:"1.25rem" }}>{visited}</strong>
+                    <span style={{ color:ink2 }}> of 22 chapters opened</span>
+                  </span>
+                  {facts.filter(f => !f.of).map((f, i) => (
+                    <span key={i} style={{ marginLeft: i === 0 ? "auto" : 0, fontFamily:"'DM Mono',monospace",
+                                           fontSize:"max(12.4px, 0.78rem)", fontWeight:700, color:colT,
+                                           background:`${col}14`, border:`1px solid ${col}38`,
+                                           borderRadius:999, padding:"0.22rem 0.6rem", whiteSpace:"nowrap" }}>
+                      {f.n} {f.label}
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
           </>
@@ -1434,7 +1482,7 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen, onGone 
 }
 
 function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, darkMode, height = 300,
-                      className }) {
+                      className, sec }) {
   const [narrow, setNarrow] = useState(() => {
     try { return window.matchMedia("(max-width: 700px)").matches } catch { return false }
   })
@@ -1450,8 +1498,20 @@ function FoldOnPhone({ children, more = "Read the rest", ink, ink2, bdr, card, d
   // sections on a phone, and a section that is a fold has to carry the same
   // class whether it is currently folded or opened out, or it jumps in the
   // order the moment somebody presses "read the rest".
-  if (!narrow || open) {
-    return className ? <div className={className}>{children}</div> : children
+  // NO MORE FOLDS. Simone, reading the front page on his phone: rather than
+  // "read the whole thing" buttons to press, show everything on a phone too.
+  // A fold hides the writing a reader came for behind a control they have to
+  // notice, and on a page read top to bottom with a thumb it is one more
+  // thing to stop for. Every section is whole now on every width; what keeps
+  // a long page easy to move through is the section strip in the bar at the
+  // top (see LandingBar). The component stays as the one place to change
+  // this back, and everything below the return is kept for that.
+  const FOLDS = false
+  if (!FOLDS || !narrow || open) {
+    // `sec` names the section for the strip in the bar at the top.
+    return (className || sec)
+      ? <div className={className} data-sec={sec} style={sec ? { scrollMarginTop:132 } : undefined}>{children}</div>
+      : children
   }
   return (
     <div className={className}>
@@ -3678,7 +3738,7 @@ function NextStep({ upNext, onOpen, ink, ink2, bdr, card, warmT, darkMode }) {
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)",
                       letterSpacing:"0.16em", textTransform:"uppercase", fontWeight:800,
                       color:textSafe(col, darkMode), marginBottom:"0.4rem" }}>
-          {m ? (going ? "Pick up where you left off" : "A good place to start") : "Every chapter walked through"}
+          {m ? nextEyebrow(upNext, "Pick up where you left off") : "Every chapter walked through"}
         </div>
         <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.5rem, 4.6vw, 1.85rem)",
                       fontWeight:700, color:ink, lineHeight:1.12, letterSpacing:"-0.02em",
@@ -3727,6 +3787,46 @@ function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter, next }) 
   // bar. Written straight onto the element rather than through state, so
   // scrolling does not re-render anything.
   const lineRef = useRef(null)
+  // ── THE PAGE'S SECTIONS, IN THE BAR ──────────────────────────────────
+  // With every section whole on a phone the front page is a dozen screens,
+  // and a long page needs a way to see where you are in it and to jump.
+  // The sections are found on the page (data-sec), ordered by where they
+  // actually sit, since the phone layout reorders them, and the one under
+  // the bar is lit. The strip scrolls sideways and keeps the lit one in view.
+  const [secs, setSecs] = useState([])
+  const [cur, setCur] = useState(null)
+  const stripRef = useRef(null)
+  useEffect(() => {
+    if (!show) return
+    const read = () => {
+      const els = [...document.querySelectorAll("[data-sec]")]
+        .map(el => ({ name: el.getAttribute("data-sec"), el, top: el.getBoundingClientRect().top + window.scrollY }))
+        .filter(x => x.name && x.el.getBoundingClientRect().height > 0)
+        .sort((a, b) => a.top - b.top)
+      setSecs(v => (v.map(x => x.name).join("|") === els.map(x => x.name).join("|") ? v : els))
+      let on = null
+      for (const x of els) if (x.el.getBoundingClientRect().top < 150) on = x.name
+      setCur(on)
+    }
+    read()
+    window.addEventListener("scroll", read, { passive: true })
+    window.addEventListener("resize", read)
+    return () => { window.removeEventListener("scroll", read); window.removeEventListener("resize", read) }
+  }, [show])
+  useEffect(() => {
+    const strip = stripRef.current
+    if (!strip || !cur) return
+    const b = strip.querySelector(`[data-chip="${CSS.escape(cur)}"]`)
+    if (!b) return
+    const l = b.offsetLeft - 12, r = b.offsetLeft + b.offsetWidth + 12
+    if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth)
+      try { strip.scrollTo({ left: Math.max(0, l), behavior: glide() }) } catch { strip.scrollLeft = l }
+  }, [cur])
+  const jump = name => {
+    const x = secs.find(y => y.name === name)
+    if (!x) return
+    try { x.el.scrollIntoView({ behavior: glide(), block: "start" }) } catch { x.el.scrollIntoView() }
+  }
   useEffect(() => {
     if (!show) return
     let raf = 0
@@ -3761,14 +3861,16 @@ function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter, next }) 
           exit={{ opacity:0, y:-20, scale:0.98 }}
           transition={{ type:"spring", stiffness:420, damping:32, mass:0.7 }}
           style={{ position:"fixed", top:10, left:0, right:0, zIndex:60, margin:"0 auto",
-                   width:`min(${next ? 640 : 480}px, calc(100% - 20px))`, boxSizing:"border-box",
-                   display:"flex", alignItems:"center", justifyContent:"space-between",
-                   gap:"0.8rem", padding:"6px 6px 6px 18px", borderRadius:20, overflow:"hidden",
+                   width:`min(${secs.length ? 740 : next ? 640 : 480}px, calc(100% - 20px))`, boxSizing:"border-box",
+                   display:"flex", flexDirection:"column",
+                   padding:"6px 6px 6px", borderRadius:20, overflow:"hidden",
                    background: darkMode ? "rgba(28,25,20,0.92)" : "rgba(255,253,248,0.93)",
                    backdropFilter:"blur(14px) saturate(1.4)", WebkitBackdropFilter:"blur(14px) saturate(1.4)",
                    border:`1px solid ${darkMode ? "rgba(255,255,255,0.08)" : "rgba(40,30,20,0.09)"}`,
                    boxShadow: darkMode ? "0 12px 32px rgba(0,0,0,0.5)"
                                        : "0 12px 32px rgba(60,40,20,0.14), 0 2px 6px rgba(60,40,20,0.06)" }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
+                        gap:"0.8rem", paddingLeft:12 }}>
           <button type="button" aria-label="Back to the top of the page"
             onClick={() => { try { window.scrollTo({ top:0, behavior:glide() }) } catch { window.scrollTo(0, 0) } }}
             style={{ background:"none", border:"none", padding:0, minHeight:44, cursor:"pointer",
@@ -3803,6 +3905,30 @@ function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter, next }) 
                      whiteSpace:"nowrap" }}>
             {known ? "Back to training \u2192" : "Start training \u2192"}
           </motion.button>
+          </div>
+          {secs.length > 1 && (
+            <nav aria-label="Sections of this page" ref={stripRef}
+              style={{ display:"flex", gap:"0.35rem", overflowX:"auto", scrollbarWidth:"none",
+                       margin:"6px -6px -6px", padding:"6px 10px 9px",
+                       borderTop:`1px solid ${darkMode ? "rgba(255,255,255,0.07)" : "rgba(40,30,20,0.07)"}` }}>
+              {secs.map(x => {
+                const on = cur === x.name
+                return (
+                  <button key={x.name} type="button" data-chip={x.name} onClick={() => jump(x.name)}
+                    aria-current={on ? "true" : undefined}
+                    style={{ flex:"0 0 auto", minHeight:34, padding:"0 0.8rem", borderRadius:999,
+                             cursor:"pointer", whiteSpace:"nowrap",
+                             fontFamily:"'Fraunces',serif", fontSize:"0.92rem", fontWeight:on ? 700 : 600,
+                             color: on ? "#fffdf8" : ink,
+                             background: on ? sageT : "transparent",
+                             border:`1px solid ${on ? sageT : (darkMode ? "rgba(255,255,255,0.12)" : "rgba(40,30,20,0.12)")}`,
+                             transition:"background 0.2s, color 0.2s" }}>
+                    {x.name}
+                  </button>
+                )
+              })}
+            </nav>
+          )}
           <span aria-hidden="true" ref={lineRef}
             style={{ position:"absolute", left:0, right:0, bottom:0, height:3,
                      transformOrigin:"left center", transform:"scaleX(0)",
@@ -6422,7 +6548,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 the fade on what comes after it, which is what a fade is
                 for. */}
             <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-              more="The case for all this" height={300}>
+              more="The case for all this" sec="The case" height={300}>
             <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
               transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
               style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, marginBottom:"0.9rem" }}>
@@ -6747,7 +6873,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           round itself, and the front page is read top to bottom. */}
       {landing && (
       <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-        more="All four of them" height={400}>
+        more="All four of them" sec="Four parts" height={400}>
         <PartRail parts={PARTS} nav={false} onPart={onLandingDoor} ink={ink} bdr={bdr} card={card}
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
       </FoldOnPhone>
@@ -6775,7 +6901,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           The button on the record card in the hero jumps straight to the
           grid for anybody who does not want the tour. */}
       {landing && (
-      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things" height={560}>
+      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things" sec="How it works" height={560}>
         <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
       </FoldOnPhone>
       )}
@@ -7586,10 +7712,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           three explanations, so a reader who came back to do some work
           meets the work first. On a desktop the class does nothing and the
           page reads in the order it is written. */}
-      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" height={240}>
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" sec="The word" height={240}>
         <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
-      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it">
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it" sec="Why I built it">
         <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
 
@@ -7605,7 +7731,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           in. Its heading and the reason it exists stay in view; the form is
           one press away, and on a wide screen nothing changes. */}
       <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-        more="Write to me" height={330}>
+        more="Write to me" sec="Write to me" height={330}>
         <FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
       </>)}
