@@ -5125,8 +5125,10 @@ function useStackedChart() {
     const mq = window.matchMedia(CHART_STACK_Q)
     const onChange = (e) => setOn(e.matches)
     setOn(mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
+    // Safari before 14 has only the older addListener, and an effect that
+    // throws here takes the whole chapter down on those phones.
+    if (mq.addEventListener) mq.addEventListener("change", onChange); else mq.addListener(onChange)
+    return () => { if (mq.removeEventListener) mq.removeEventListener("change", onChange); else mq.removeListener(onChange) }
   }, [])
   return on
 }

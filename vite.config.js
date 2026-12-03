@@ -212,8 +212,26 @@ function kausCounts() {
   }
 }
 
+// ── THE PHONES IT HAS TO RUN ON ──────────────────────────────────────────────
+// Left alone, Vite 8 writes code for the browsers of spring 2023 (Safari and
+// iOS 16.4, Chrome 111). Its output used `a ||= b`, `a &&= b` and class
+// fields, and a phone one or two system versions behind, which is most of the
+// phones a link sent to friends ends up on, does not read past the first
+// such line: the whole script is refused, nothing runs, and the page sits on
+// "Opening" for ever. Simone: I sent it to people to try and they said it
+// does not run on their phones. The syntax is lowered to what an iPhone on
+// iOS 13 and a four-year-old Android browser read; nothing in the source
+// changes and the files grow by a few hundred bytes. CSS gets the same
+// floor, so a colour or a layout rule a phone does not know is written in a
+// form it does.
+const PHONES = ['es2020', 'safari13', 'ios13', 'chrome80', 'edge88', 'firefox78']
+
 export default defineConfig({
   plugins: [react(), kausNames(), kausCounts(), kausSite()],
+  build: {
+    target: PHONES,
+    cssTarget: ['safari13', 'ios13', 'chrome80', 'edge88', 'firefox78'],
+  },
   server: {
     hmr: {
       overlay: true,

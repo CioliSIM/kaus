@@ -175,6 +175,56 @@
       <div>Opening</div>
     </div></div>
 
+    <!-- ── if it never opens ──────────────────────────────────────────────
+         Sent to friends to try, and the answer was "it does not run on my
+         phone", with nothing else to go on. A phone that cannot run the
+         application shows the three dots and the word Opening for ever, which
+         tells nobody anything. So this small script, written in the oldest
+         JavaScript there is so that the oldest phone can run it, watches. If
+         the page has not opened, it replaces the dots with a plain sentence,
+         the browser's own error if there was one, and the name of the browser
+         and system, so that a screenshot sent back says exactly what failed.
+         It does nothing at all on a phone where the site opens: React clears
+         #kaus-boot the moment it draws, and every check here starts by asking
+         whether #kaus-boot is still on the page. -->
+    <script nomodule>window.__kausOld = true</script>
+    <script>
+    (function () {
+      var errs = []
+      function note(m) { if (m && errs.length < 4) errs.push(String(m).slice(0, 240)) }
+      window.addEventListener('error', function (e) {
+        if (e && e.target && e.target !== window) { var u = e.target.src || ''; if (u.indexOf(location.host) > -1) note('Could not load ' + u) }
+        else note(e && (e.message || (e.error && e.error.message)))
+      }, true)
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason; note(r && (r.message || r))
+      })
+      function show(slow) {
+        var boot = document.getElementById('kaus-boot')
+        if (!boot) return
+        var inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|TikTok|musical_ly|Messenger/i.test(navigator.userAgent || '')
+        var p = 'margin:0 0 0.9rem;font:400 1rem/1.55 Georgia,serif;color:#4a4540;text-transform:none;letter-spacing:0'
+        var h = '<div style="max-width:34rem;margin:0 auto;padding:0 1.25rem;text-align:left">'
+          + '<p style="margin:0 0 0.6rem;font:700 1.5rem/1.2 Georgia,serif;color:#1a1814;text-transform:none;letter-spacing:0">'
+          + (slow ? 'Kaus is taking too long to open.' : 'Kaus could not open in this browser.') + '</p>'
+          + '<p style="' + p + '">' + (inApp
+              ? 'You seem to have opened the link inside an app. Open it in Safari or Chrome instead: tap the three dots or the share button and choose Open in browser.'
+              : slow ? 'The connection may be slow. Try reloading; if it happens again, a screenshot of this screen tells us what went wrong.'
+              : 'Updating the browser, or opening the link in Safari or Chrome, usually fixes it. A screenshot of this screen tells us exactly what went wrong.') + '</p>'
+          + '<button type="button" onclick="location.reload()" style="font:700 1rem Georgia,serif;color:#fffdf8;background:#b3541f;border:0;border-radius:14px;padding:0.8rem 1.3rem;cursor:pointer">Reload</button>'
+          + '<p style="margin:1.2rem 0 0;font:400 0.72rem/1.5 monospace;color:#837c75;word-break:break-word;text-transform:none;letter-spacing:0">'
+          + (errs.length ? errs.join('<br>').replace(/[<>&]/g, '') + '<br>' : '') + (window.__kausOld ? 'no module support<br>' : '')
+          + String(navigator.userAgent || '').replace(/[<>&]/g, '') + '</p></div>'
+        boot.removeAttribute('aria-live')
+        boot.innerHTML = h
+      }
+      // The old-browser case and the error case are shown quickly; the
+      // silent case waits long enough for a slow mobile connection.
+      setTimeout(function () { if (window.__kausOld || errs.length) show(false) }, 4000)
+      setTimeout(function () { show(!errs.length) }, 20000)
+    })()
+    </script>
+
     <!-- ── no script ───────────────────────────────────────────────────────
          Every chapter here is something the reader does rather than reads, so
          there is no static version of the page to fall back to. What a

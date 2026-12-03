@@ -386,8 +386,15 @@ export default function PiArrival({ lines = [], dark = false }) {
   // first line instead of stalling another fifteen seconds for a press that
   // the last forty-five seconds say is not coming.
   useEffect(() => {
+    // HE NO LONGER HIDES WHILE HE WAITS. Simone, on a phone: the coach is
+    // silent when you arrive, and anybody who does not know to tap him
+    // never hears him at all. Holding the whole entrance for a tap that a
+    // phone reader has no reason to give meant forty-five seconds of no Pi,
+    // and then a Pi who talked in silence. He comes in at once now, and his
+    // first line waits on screen with a clear "Tap to hear Pi" until the
+    // reader's first tap, anywhere, which is also what lets him be heard.
     if (!voice || !needsGesture || cameInUnheard) return
-    const t = setTimeout(() => setCameInUnheard(true), reduce ? 2000 : 45000)
+    const t = setTimeout(() => setCameInUnheard(true), 0)
     return () => clearTimeout(t)
   }, [voice, needsGesture, cameInUnheard, reduce])
 
@@ -396,6 +403,14 @@ export default function PiArrival({ lines = [], dark = false }) {
   // more thing moving rather than somebody coming in.
   useEffect(() => {
     if (!mounted || !lines.length) return
+    // ONCE. This effect decides how he comes in, and it re-runs whenever the
+    // browser's answer about audio changes. Measured on a phone-sized page:
+    // the reader's first tap flipped that answer, the effect ran again, found
+    // he had already greeted, and sent him straight to rest. So the one tap
+    // that was meant to let him be heard was the tap that silenced him, after
+    // his first sentence. Once he is anywhere but waiting in the wings, how
+    // he arrived is settled.
+    if (phase !== "wait") return
     // The hold above. Nothing is on screen yet, so there is nothing to
     // explain and nothing to apologise for: he simply has not come in.
     if (voice && needsGesture && !cameInUnheard) return
@@ -438,7 +453,9 @@ export default function PiArrival({ lines = [], dark = false }) {
       const onScroll = () => {
         if (window.scrollY > window.innerHeight * 0.4) go()
       }
-      const late = setTimeout(go, reduce ? 1200 : 40000)
+      // Six seconds, not forty: he now arrives with the invitation to tap
+      // him, and an invitation nobody sees for forty seconds is no use.
+      const late = setTimeout(go, reduce ? 1200 : 6000)
       const cleanup = () => {
         clearTimeout(late)
         window.removeEventListener("scroll", onScroll)
@@ -449,7 +466,7 @@ export default function PiArrival({ lines = [], dark = false }) {
     }
     const t = setTimeout(land, reduce ? 400 : 2200)
     return () => clearTimeout(t)
-  }, [mounted, lines.length, reduce, narrow, voice, needsGesture, cameInUnheard])
+  }, [mounted, lines.length, reduce, narrow, voice, needsGesture, cameInUnheard, phase])
 
   // He lands, and THEN he speaks. The gap is the difference between
   // somebody arriving and a dialogue box opening: you get to see him come
@@ -486,14 +503,17 @@ export default function PiArrival({ lines = [], dark = false }) {
   // real Windows machine: `hasBeenActive` is false in a tab nobody has
   // touched, and some builds then speak anyway, which is exactly why this
   // holds the pacing rather than holding the sentence.
-  const waiting = talking && voice && needsGesture && !waitedOut && !cameInUnheard
+  const waiting = talking && voice && needsGesture && !waitedOut
     && !startedOn(said)
 
   // The cap on the wait above. Armed only while he is actually waiting, so
   // a reader who presses at once never starts the clock.
   useEffect(() => {
     if (!waiting) return
-    const t = setTimeout(() => setWaitedOut(true), 15000)
+    // A minute, not fifteen seconds: while he waits the first line is on
+    // screen with the invitation beside it, which is worth more than the
+    // rest of the script read in silence.
+    const t = setTimeout(() => setWaitedOut(true), 60000)
     return () => clearTimeout(t)
   }, [waiting])
 
@@ -853,13 +873,20 @@ export default function PiArrival({ lines = [], dark = false }) {
                     line that is on screen. It disappears the moment
                     anything on the page is pressed, here or elsewhere. */}
                 {voice && (blocked || waiting) && (
-                  <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)",
-                                 letterSpacing:"0.06em", color: warm, fontWeight: 700,
-                                 background: `${warm}14`, border: `1px solid ${warm}33`,
-                                 borderRadius: 999, padding: "0.1rem 0.45rem",
-                                 whiteSpace:"nowrap" }}>
-                    press anywhere to hear him
-                  </span>
+                  <motion.span role="button" tabIndex={0}
+                    animate={{ boxShadow: [`0 0 0 0 ${warm}55`, `0 0 0 7px ${warm}00`] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeOut" }}
+                    style={{ display:"inline-flex", alignItems:"center", gap:"0.35rem", cursor:"pointer",
+                             fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)",
+                             letterSpacing:"0.05em", color:"#fffdf8", fontWeight: 800,
+                             background: warm, borderRadius: 999, padding: "0.3rem 0.7rem",
+                             whiteSpace:"nowrap" }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3.6 9.4h3.1L11.4 5.4a0.6 0.6 0 0 1 1 0.46v12.3a0.6 0.6 0 0 1-1 0.46L6.7 14.6H3.6a0.9 0.9 0 0 1-0.9-0.9v-3.4a0.9 0.9 0 0 1 0.9-0.9z" fill="#fffdf8"/>
+                      <path d="M15.6 9.3a3.9 3.9 0 0 1 0 5.4M18.4 6.9a7.6 7.6 0 0 1 0 10.2" stroke="#fffdf8" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
+                    </svg>
+                    Tap to hear Pi
+                  </motion.span>
                 )}
                 {/* The same mute switch as everywhere else in the app, in
                     the place a reader is most likely to want it: beside the
