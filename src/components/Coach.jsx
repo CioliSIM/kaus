@@ -1432,6 +1432,285 @@ export const CHAPTER_BREAKS = {
   ],
 }
 
+// ── PI'S POOLS IN ITALIAN ─────────────────────────────────────────────────
+// Line for line with MESSAGES and CHAPTER_BREAKS above, same keys, same
+// order. getMsg draws the English line exactly as before (so the memory of
+// what was said stays one memory) and hands back its Italian twin when the
+// reader has chosen Italian. A pool missing here simply stays English.
+const MESSAGES_IT = {
+  welcome: [
+    "Eccoti. Ero a metà di una cosa, e può aspettare.",
+    "Bene. Dove eravamo rimasti.",
+    "Di nuovo qui. Qualunque cosa tu abbia dimenticato dall'ultima volta, non hai dimenticato come si ragiona.",
+    "Sei tornato senza che nessuno te lo chiedesse. È questa la parte che conta.",
+    "Due volte questa settimana. Tengo il conto, è uno dei miei pochi hobby.",
+    "Bene. Siediti, qui dentro c'è una cosa che voglio farti vedere.",
+    "Prima di quanto pensassi. Nessuna lamentela.",
+    "Niente discorsi oggi. Dritti dentro, c'è una bella domanda che ci aspetta.",
+    "Stavo ripensando all'ultima domanda che hai preso. Al momento in cui l'hai presa.",
+    "Ancora tu. Mi piace questa cosa di te.",
+    "Riprendiamo da dove l'avevi lasciata. Ti ha aspettato.",
+    "Secondo giro. La versione di te che si è fermata ieri troverebbe oggi più facile di quanto si aspetta.",
+    "Bene, socio.",
+    "Nessuna ansia da serie, nessun promemoria, sei venuto e basta. È il tipo giusto.",
+    "Entra. Tutto questo è rimasto qui perfettamente fermo, ad aspettare che qualcuno lo guardasse.",
+  ],
+  correct: [
+    "Sì. Ed è stata la lettura a farlo, non l'aritmetica. Di solito è così.",
+    "Giusto, e per il motivo giusto, che è la più rara delle due cose.",
+    "Pulito. Neanche un passaggio sprecato.",
+    "Eccolo. Adesso è uno strumento e non un fatto. Puoi portarlo fuori da qui.",
+    "Sì. Leggi comunque il perché. La risposta è la metà piccola.",
+    "Presa, con un'idea sola invece di tre. È così che sembra il capire visto da fuori.",
+    "Giusto. Hai controllato qualcosa prima di rispondere. L'ho visto.",
+    "Sì. Quella ha fregato gente più brava di tutti e due noi.",
+    "Esatto. La prossima è la stessa idea con un cappello in testa.",
+    "Bene. La risposta attenta invece di quella veloce, e l'attenzione diventa velocità da sola.",
+    "Sì. Qualcuno ha lavorato per anni perché quel passaggio ti sembrasse normale proprio adesso.",
+    "Giusto. Guarda quanto poco ti serviva sapere davvero per arrivarci.",
+    "È la mossa che avrei fatto io.",
+    "Sì, e non hai abboccato.",
+    "Esatto. Tieniti come l'hai fatto, non solo cosa hai ottenuto.",
+    "Ecco. Quello che hai appena usato funziona allo stesso modo in ogni capitolo dopo questo.",
+    "Giusto. Quasi tutto quello che hai fatto lì senza pensarci è costato a qualcuno una vita per trovarlo.",
+    "Esatto. Niente da aggiungere, che detto da me è tutto il discorso.",
+  ],
+  wrong: [
+    "No, ed è il tipo di no che serve. Il motivo è una riga più sotto.",
+    "Non quella. Vedo esattamente da dove viene, e tra un attimo lo vedrai anche tu.",
+    "Mancata, e qui la mancano quasi tutti. C'è un motivo se è costruita così.",
+    "Non proprio. Un passaggio ha preso un'altra strada, e la spiegazione dice quale.",
+    "No. Stavi ragionando, non tirando a indovinare, e il ragionamento è la parte che vale la pena aggiustare.",
+    "Sbagliata, e sbagliata in modo utile. Sono quelle che cambiano qualcosa.",
+    "Non questa volta. L'idea che c'è sotto è lunga una riga.",
+    "No. A tua difesa, la trappola di quella è costruita benissimo.",
+    "Non è quella. Qualcosa di piccolo è andato storto, e piccolo è una buona notizia.",
+    "No. Guarda cosa afferma davvero la risposta che hai scelto, ad alta voce se puoi.",
+    "Mancata. Niente da sentire, qualcosa da leggere.",
+    "No. Quasi tutti arrivano esattamente lì la prima volta, compresi quelli che poi diventano bravi.",
+    "Sbagliata, e se ne vede la forma. Continua a leggere.",
+    "No. Una risposta sbagliata con una ragione sotto vale più di una giusta senza.",
+    "Non quella. Da qualche parte lì dentro c'è una regola che stai applicando benissimo alla cosa sbagliata.",
+  ],
+  correctStreak3: [
+    "Tre. Forse un ritmo.",
+    "Tre di fila. Non è più un caso.",
+    "Tre di seguito. Qualcosa è scattato, e resta scattato.",
+    "Tre. Sto guardando, e non dico niente.",
+  ],
+  correctStreak5: [
+    "Cinque. Non ti fermi neanche.",
+    "Cinque di fila. È così che sembra quando smette di essere fatica.",
+    "Cinque di seguito. Non farò scene.",
+    "Cinque. Ancora niente scene.",
+    "Cinque su cinque. Va bene. L'ho notato.",
+  ],
+  correctStreak8: [
+    "Otto. Non è più fortuna.",
+    "Otto di fila. Adesso potresti smontarla per qualcun altro, che è la vera prova.",
+    "Otto di seguito. Mi arrendo, faccio una scena.",
+    "Otto. Non ho niente da aggiungere, che è il mio complimento più alto.",
+    "Otto. Qualcuno si è allenato.",
+  ],
+  wrongLastLife: [
+    "Ultima vita. Nessuna fretta, e qui nessuna fretta non è una gentilezza, è il metodo.",
+    "Ne resta una. Prendi il respiro in più.",
+    "Ne resta una. Rallenta per questa, ne vale la pena.",
+    "L'ultima. Falla contare, e senza irrigidirti.",
+    "Una in piedi. Hai già tutto quello che serve a questa.",
+  ],
+  between: [
+    "La prossima non è più difficile. È la stessa idea vista da un angolo peggiore, ed è così che scopri che è tua.",
+    "Continua finché è ancora facile. È lì che si forma l'abitudine, non dopo.",
+    "Avanti. Quelle che prendi subito valgono quanto quelle che combatti.",
+    "Dritto avanti. Fermarsi ad ammirare una risposta giusta è il modo di dimenticare la prossima.",
+    "Ancora. La ripetizione sta facendo qualcosa anche quando non sembra.",
+    "Vai avanti. Niente in questa serie è un trucco, il che vuol dire che niente è al sicuro.",
+  ],
+  idle: [
+    "Prenditi il tuo tempo. Chiunque sia arrivato da qualche parte con questa roba si è seduto esattamente dove sei tu, senza sapere, più a lungo di quanto pensasse.",
+    "Nessun cronometro su questa, e non ci sarà mai. La velocità è un effetto del capire, mai una strada per arrivarci.",
+    "Ancora qui. Stare con una domanda che non sai ancora fare è quasi tutto il lavoro.",
+    "Meglio giusta che veloce. La velocità arriva da sola, dopo.",
+    "Ragionaci. La risposta a cui arrivi ragionando è quella che regge ancora la settimana prossima.",
+    "Restaci. La parte scomoda, quando quasi la vedi, è la parte che insegna.",
+  ],
+  reading: [
+    "Leggila due volte. Metà di quello che ti serve è già scritto, e nessuno ci crede finché non controlla.",
+    "Leggi fino in fondo prima di decidere che tipo di domanda è.",
+    "Lì dentro c'è qualcosa di nascosto. Trovalo.",
+    "Leggila come se ogni parola fosse stata scelta, perché lo è stata.",
+    "Non scorrere. Ogni parola lì dentro ha un compito.",
+    "L'impostazione è metà del problema. Leggila come se contasse.",
+  ],
+  exploring: [
+    "Dai, muovilo. Qui non c'è niente che puoi rompere.",
+    "Spingilo ai bordi. È ai bordi che una regola ti dice cosa dice davvero.",
+    "Prova qualcosa che sei sicuro sia sbagliato. Guarda cosa succede comunque.",
+    "Trascinalo in giro. Vedere una cosa muoversi vale tre paragrafi su di lei.",
+    "Muovilo e guarda cosa si rifiuta di cambiare. Di solito è la parte che vale la pena sapere.",
+    "Nessuno ha mai capito una di queste guardandola e basta.",
+    "Dai, stuzzicalo. È fatto per questo.",
+  ],
+  thinking_aloud: [
+    "Cosa sai di sicuro qui. Parti da lì.",
+    "Qual è il passo più piccolo che potresti fare adesso.",
+    "Spezzalo. Nessuno lo fa tutto in una volta, sembra solo che lo facciano.",
+    "Se dovessi tirare a indovinare, cosa diresti. Quell'intuizione sa qualcosa.",
+    "Hai il diritto di non saperlo ancora. Questa parte serve a quello.",
+    "Cosa è vero comunque vada. Parti da quello.",
+  ],
+  levelUp: [
+    "Fatto, ed è rimasto. Sento la differenza.",
+    "Un bel giro, e quelle che hai mancato sono quelle da rileggere due volte.",
+    "Superato. Torna domani, questo genere di cose si accumula.",
+    "Ci voleva vera attenzione. L'ho notato.",
+    "Bene. C'è altro che ti aspetta e sei pronto.",
+    "Forte. Il prossimo giro pesca sedici domande diverse dalla stessa riserva, quindi niente di tutto questo era memoria.",
+    "E chiudiamo. Vale la pena esserne contenti, in silenzio.",
+    "Finito, e non solo finito. Capito.",
+    "Quello era un giro vero. Quasi tutto ha retto, e quello che non ha retto è una lista corta.",
+  ],
+  challenge: [
+    "Questa è difficile. Di cosa sei certo. Parti da lì.",
+    "È qui che quasi tutti si fermano. Tu non sei obbligato.",
+    "Tosta, e hai già tutto quello che le serve.",
+    "Non avere fretta. Prima il passo vero più piccolo.",
+    "È il tipo che resta, una volta che ce l'hai.",
+    "Quelle difficili non sono più grandi. Sono della stessa misura, ma senza il cartello.",
+    "Più dura dell'ultima. Hai gestito di peggio.",
+    "Bene. Questa è quella vera.",
+    "È il problema che dopo fa sembrare facili quelle facili.",
+  ],
+  thinking: [
+    "La parte difficile raramente è il passaggio che non sai fare. È quello che non hai ancora scritto.",
+    "Rallenta. Qual è la prima cosa che puoi fissare.",
+    "Un passo alla volta. Qui niente richiede un salto.",
+    "Niente qui dentro sta aspettando che tu sia geniale.",
+  ],
+  celebrate: [
+    "Tutte. È quello che volevo vedere.",
+    "Un giro pulito, e non era fortuna.",
+    "Ognuna.",
+    "Non solo finito. Tenuto.",
+    "Percorso netto. Te lo sei guadagnato.",
+    "È il livello che speravo.",
+    "Non lo sminuirò. È stato bello.",
+  ],
+  breaks: [
+    "Tra noi, non pensavo che l'avresti presa.",
+    "Fuori onda per un secondo: quella era una buona abitudine, non un buon tiro a indovinare. La differenza si vede tre capitoli dopo.",
+    "Una parentesi. Una palla piena si può tagliare in cinque pezzi e rimettere insieme come due palle grandi quanto la prima. I pezzi vengono così frastagliati che per loro il volume smette di avere senso, ed è tutto il prezzo del trucco.",
+    "Non c'entra, ma un solo taglio dritto può dividere a metà un panino, il prosciutto e tutte e due le fette di pane insieme, comunque siano buttati sul piatto. Un taglio così esiste sempre, e la dimostrazione non ti dice dove sia.",
+    "Già che ci siamo: una cura può battere un'altra in ogni gruppo di pazienti su cui è stata provata e perdere contro di lei su tutti i gruppi messi insieme. Nessuno contesta l'aritmetica, solo cosa ti è permesso concluderne.",
+    "Una cosa a cui torno sempre: il teorema di Pitagora ha centinaia di dimostrazioni diverse, e una è stata trovata da un membro in carica del Congresso degli Stati Uniti, cinque anni prima che diventasse presidente.",
+    "Fuori copione. Misura una costa con un righello più corto e ottieni una costa più lunga, e continua a succedere più corto vai. La domanda quanto è lunga non ha una risposta che ti aspetta in fondo.",
+    "Una cosa che mi piace: si possono costruire due tamburi di forme diverse che suonano esattamente le stesse note. Non sempre si sente la forma di una cosa, e ci sono voluti decenni per scoprirlo.",
+    "Parentesi. Quasi tutti i numeri sono irrazionali, e quasi nessun numero che tu abbia mai scritto lo è. Le due cose sono vere insieme.",
+    "Già che sei qui: una figura può avere volume finito e superficie infinita. Potresti riempirla di vernice e non finire mai di verniciarla.",
+    "Non è un suggerimento, solo un fatto. La rotta più breve tra due città su un mappamondo sembra curva su ogni mappa piatta mai disegnata, ed è la mappa a sbagliare.",
+    "Fuori copione per un secondo. Nessuno ha mai trovato un numero perfetto dispari e nessuno ha dimostrato che non esiste. È una domanda aperta da duemila anni.",
+    "Una cosa che nessuno ha organizzato: il calore che si diffonde in una sbarra di metallo e una goccia d'inchiostro che si diffonde nell'acqua sono la stessa equazione, scritta una volta sola.",
+    "Parentesi. Ci sono più modi di ordinare venti libri su uno scaffale di quanti secondi siano passati dall'inizio dell'universo.",
+    "Già che ci siamo: il cerchio non è l'unica forma a larghezza costante. Ci sono curve che fanno rotolare un'asse perfettamente in piano e non sono affatto rotonde.",
+  ],
+}
+const CHAPTER_BREAKS_IT = {
+  1: [
+    "Una parentesi. Lancia qualsiasi cosa dove non c'è aria e la traiettoria è una parabola esatta, non quasi. L'aria è l'unico motivo per cui la tua esperienza dice altro.",
+    "Una cosa che mi piace di questo capitolo: un'antenna parabolica e una palla lanciata non hanno niente a che fare tra loro, e sono la stessa curva. Nessuno l'ha organizzato.",
+  ],
+  2: [
+    "Parentesi. Ogni limite di velocità, ogni dose su un'etichetta e ogni portata di un ascensore è una disequazione che qualcuno ha risolto e poi stampato come un solo numero.",
+    "Già che ci siamo: tutta la programmazione lineare, che sceglie le rotte degli aerei e riempie i container, è fatta di disequazioni e nient'altro.",
+  ],
+  3: [
+    "Non è un suggerimento, solo un fatto. Puoi sapere se un sistema ha una soluzione prima di andarla a cercare, il che è raro: quasi tutta la matematica te lo fa scoprire nel modo difficile.",
+    "Una cosa che vale la pena sapere: il metodo più antico che ci resta per risolvere un sistema per eliminazione sta in un testo cinese di circa duemila anni fa, ed è quello che hai appena usato.",
+  ],
+  4: [
+    "Una cosa che nessuno ha organizzato: sposta un coefficiente nelle cifre decimali più lontane e le radici possono muoversi a vista. Coefficienti e radici contengono la stessa informazione, e uno dei due è molto più fragile.",
+    "Parentesi. Un disco graffiato suona ancora. La musica è stata scritta come i valori di un polinomio in molti più punti di quelli che servono al polinomio, così quelli che sopravvivono lo indicano ancora esattamente.",
+  ],
+  5: [
+    "Una parentesi. La parola funzione ha circa trecentocinquant'anni, e i matematici hanno discusso per decenni se una curva disegnata a mano libera contasse come funzione.",
+    "Già che sei qui: Eulero scrisse f(x) per la prima volta nel 1734, e la notazione si rivelò così utile da sopravvivere a ogni discussione su cosa sia davvero una funzione.",
+  ],
+  6: [
+    "Tra noi, Ramanujan riempiva quaderni di risultati e quasi mai di dimostrazioni, e un secolo dopo si sta ancora capendo perché i risultati sono giusti.",
+    "Una cosa che dovrebbe inquietarti un po': somma infiniti numeri e puoi comunque arrivare a qualcosa di finito. Un mezzo, poi un quarto, poi un ottavo, per sempre, e arrivi a uno.",
+  ],
+  7: [
+    "Fuori copione. L'analisi ha funzionato per circa centocinquant'anni prima che qualcuno sapesse dire con precisione cosa fosse un limite. Prima sono arrivati i risultati, poi le fondamenta a rincorrerli.",
+    "Una cosa che vale la pena sapere: un limite non chiede mai cosa succede nel punto. Legge solo i vicini, ed è per questo che un buco nel grafico non gli costa niente.",
+  ],
+  8: [
+    "Una cosa che nessuno ha organizzato: la tua calcolatrice non cerca il seno in nessuna tabella. Somma qualche termine finché l'errore non cade fuori dal fondo dello schermo.",
+    "Una cosa che vale la pena sapere: i Greci costruirono questi rapporti per prevedere le eclissi, e gli stessi sei oggi portano la tua voce lungo una linea telefonica.",
+  ],
+  9: [
+    "Una parentesi. Cartesio pubblicò tutto questo nel 1637 come appendice a un libro su come pensare con chiarezza, quasi come un ripensamento.",
+    "Una cosa che mi piace: ogni forma che un computer abbia mai disegnato è numeri in una tabella. Non c'è nessun altro modo in cui una macchina possa tenere una forma.",
+  ],
+  10: [
+    "Fuori copione per un secondo. Nepero passò vent'anni a costruire tavole perché nessuno dovesse mai più fare una moltiplicazione lunga, e per tre secoli nessuno la fece.",
+    "Una cosa a cui torno sempre: nell'universo osservabile ci sono circa dieci alla ottanta atomi, e il logaritmo di quel numero è ottanta. Tutto quello che esiste, scritto in due cifre.",
+  ],
+  11: [
+    "Non è un suggerimento, solo un fatto. Un cubo di Rubik ha circa quarantatré miliardi di miliardi di posizioni, e ognuna è al massimo a venti mosse dalla soluzione. Ci sono voluti decenni per dimostrare che venti bastano.",
+    "Una cosa che non può fallire: prendi sei persone qualsiasi, e o tre di loro si conoscono tutte tra loro o tre sono perfetti sconosciuti. Non c'è disposizione che sfugga.",
+  ],
+  12: [
+    "Già che sei qui: ventitré persone bastano per un compleanno in comune perché non stai contando persone, stai contando coppie, e ventitré persone fanno duecentocinquantatré coppie.",
+    "Una cosa a cui torno sempre: ogni simbolo di questo capitolo esiste perché qualcuno è stato sorpreso male dal caso e si è rifiutato di lasciar perdere.",
+  ],
+  13: [
+    "Parentesi. Quello che li tenne in vita è che si cancellavano. Comparivano a metà di un calcolo su numeri del tutto normali, sparivano di nuovo prima della fine, e lasciavano una risposta giusta.",
+    "Una cosa che mi piace: Gauss propose di chiamarli numeri laterali invece che immaginari, e pensava che il brutto nome avesse rallentato la materia di un secolo. Probabilmente aveva ragione.",
+  ],
+  14: [
+    "Tra noi, Euclide arriva a ventotto proposizioni prima di usare il quinto postulato, e quelle ventotto valgono in ogni geometria che esista, piatta o curva. Sembra un uomo che evita qualcosa.",
+    "Una cosa che vale la pena sapere: Euclide non ha mai misurato niente. Non una lunghezza, non un angolo, in tutti gli Elementi.",
+  ],
+  15: [
+    "Già che ci siamo: i primi si diradano per sempre e non finiscono mai. Per quanto lontano tu cammini sulla retta dei numeri, ce n'è sempre un altro davanti a te.",
+    "Una cosa che nessuno ha organizzato: si è lavorato sui primi per duemila anni senza nessuno scopo in mente, e adesso ogni pagamento con carta che fai si appoggia su di loro.",
+  ],
+  16: [
+    "Fuori copione. Dividi settantadue per il tasso e hai il tempo di raddoppio. Quella regola è più antica dell'analisi e ancora abbastanza precisa per discutere con un banchiere.",
+    "Una cosa che vale la pena sapere: l'interesse composto era chiamato usura e vietato del tutto per gran parte della storia europea. L'argomento era che far pagare il tempo voleva dire far pagare qualcosa che appartiene a Dio.",
+  ],
+  17: [
+    "Una parentesi. Nel 1696 Bernoulli chiese quale fosse la discesa più veloce, come sfida pubblica alle menti migliori d'Europa. La risposta non è la linea retta.",
+    "Una cosa che mi piace: lo Spirografo disegna ipotrocoidi, e i denti degli ingranaggi ci sono per un solo motivo, tenere le due rotazioni in un rapporto fisso perché la curva si chiuda.",
+  ],
+  18: [
+    "Fuori copione per un secondo. Hamilton passò anni a cercare di moltiplicare terne di numeri senza riuscirci, poi una mattina su un ponte di Dublino capì che funziona in quattro. Incise la regola sulla pietra.",
+    "Già che sei qui: ogni sfumatura su ogni superficie di ogni videogioco a cui hai giocato è un prodotto scalare che qualcuno ha scritto una volta.",
+  ],
+  19: [
+    "Tra noi, il teorema dei quattro colori fu chiuso nel 1976 da un computer che controllò quasi duemila casi, e i matematici discussero per anni se contasse davvero come dimostrazione.",
+    "Una cosa che mi piace: questa è l'unica materia in cui una cosa può essere davvero finita. Ovunque altrove raccogli prove e aspetti.",
+  ],
+  20: [
+    "Non è un suggerimento, solo un fatto. Le Olimpiadi Internazionali di Matematica iniziarono nel 1959 con sette paesi, tutti dell'Europa dell'Est. Oggi sono più di cento, con gli stessi sei problemi in ogni lingua.",
+    "Una cosa che vale la pena sapere: la mossa non è mai calcolare di più. È trovare la cosa che non può cambiare, qualunque cosa tu faccia al resto.",
+  ],
+  21: [
+    "Parentesi. Newton scriveva una derivata con un punto sopra la lettera e Leibniz scriveva dy/dx. La disputa andò in un senso e la notazione nell'altro: ogni riga di questo capitolo è scritta alla maniera di Leibniz.",
+    "Una cosa a cui torno sempre: Fermat trovava i massimi ponendo una differenza uguale a zero decenni prima di Newton e Leibniz, e non riuscì mai davvero a dire cosa stesse facendo.",
+  ],
+  22: [
+    "Fuori copione. Archimede faceva questo quasi duemila anni prima che qualcuno avesse la notazione, e ne ricavò il volume della sfera.",
+    "Una cosa che mi piace: il segno di integrale è una S allungata, per summa. Leibniz lo disegnò così un pomeriggio del 1675 e nessuno l'ha più cambiato.",
+  ],
+}
+const IT_OF = new Map()
+for (const [k, pool] of Object.entries(MESSAGES)) (MESSAGES_IT[k] || []).forEach((t, i) => pool[i] && IT_OF.set(pool[i], t))
+for (const [k, pool] of Object.entries(CHAPTER_BREAKS)) (CHAPTER_BREAKS_IT[k] || []).forEach((t, i) => pool[i] && IT_OF.set(pool[i], t))
+// The Italian of any line from the pools above, or the line itself.
+export function inItalian(line) { return tr(line, IT_OF.get(line)) }
+
 // Set by whatever surface is running, so a break can come from the chapter
 // the reader is actually in. Null means the generic pool, which is correct
 // for mixed practice and for anywhere outside a chapter.
@@ -1620,7 +1899,7 @@ export function getMsg(type) {
   const p = useBreak
     ? (local && Math.random() < 0.6 ? local : MESSAGES.breaks)
     : (MESSAGES[type] || MESSAGES.idle)
-  if (p.length === 1) { _lastMsg = p[0]; return p[0] }
+  if (p.length === 1) { _lastMsg = p[0]; return inItalian(p[0]) }
   // Keyed on the pool that was actually drawn from, so a chapter's own
   // break lines and the general ones keep separate memories.
   const key = useBreak
@@ -1628,7 +1907,7 @@ export function getMsg(type) {
     : (MESSAGES[type] ? type : "idle")
   const msg = pickFresh(p, key)
   _lastMsg = msg
-  return msg
+  return inItalian(msg)
 }
 
 // ── PRESENCE SYSTEM ──────────────────────────────────────────────────────────
@@ -2476,6 +2755,7 @@ const MOOD_ICON  = { correct:"✓", wrong:"?", celebrate:"🎉", challenge:"π",
 // The other two labels say what KIND of moment it is rather than what the
 // score was, and this one does the same now.
 const MOOD_LABEL = { correct:"Right", wrong:"Worth a look", celebrate:"Good run" }
+const MOOD_LABEL_IT = { correct:"Giusto", wrong:"Da guardare", celebrate:"Bel giro" }
 
 const MOOD_COL = { correct:"#1A6830", wrong:"#C03208", celebrate:"#A87808",
                    challenge:"#7A3808", thinking:"#384878", idle:"#3A6018" }
@@ -2490,7 +2770,7 @@ function Bubble({ text, mood, dark, icon: iconProp, label: labelProp, maxWidth =
   // only blue in a warm palette stays out of the question card.
   const col = moodCol(mood, accent)
   const icon = iconProp || MOOD_ICON[mood] || MOOD_ICON.idle
-  const label = labelProp !== undefined ? labelProp : MOOD_LABEL[mood]
+  const label = labelProp !== undefined ? labelProp : tr(MOOD_LABEL[mood], MOOD_LABEL_IT[mood])
 
   // A cream speech balloon with a tail, a drop shadow and a spring entrance
   // is a comic-strip device: it announces itself before it is read, it

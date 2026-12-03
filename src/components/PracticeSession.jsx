@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback, Component } from "react"
+import { L, chName } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 import { useSounds } from "./useSounds"
 import { savePracticeResult, touchStreak } from "./useProgress"
@@ -18,7 +19,7 @@ import { carryOver } from "./kausStorage"
 import { hashFor } from "./routes"
 import Glyph from "./glyphs"
 import { scrollPageToTop } from "./pageTop"
-import { recordAnswer, checkAchievements, getOverallRating, rankForPoints, RANKS, matchupFor } from "./useSkillRating"
+import { recordAnswer, checkAchievements, getOverallRating, rankForPoints, RANKS, matchupFor, ACH_IT, RANK_BLURB_IT } from "./useSkillRating"
 // The stopwatch for one question, and the one place that decides whether a
 // reading counts as a time. See answerClock.js: it runs only while the page
 // is visible, so switching tabs mid-question costs nothing.
@@ -58,13 +59,13 @@ class PracticeErrorBoundary extends Component {
       return (
         <div style={{ textAlign:"center", padding:"4rem 2rem", maxWidth:480, margin:"0 auto" }}>
           <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.4rem", marginBottom:"1rem" }}>
-            Something went wrong displaying your results.
+            {L("Something went wrong displaying your results.", "Qualcosa è andato storto nel mostrare i risultati.")}
           </div>
           <button onClick={this.props.onRecover}
             style={{ background:"#c8602a", border:"none", borderRadius:10,
                      padding:"0.8rem 2rem", color:"#fff", fontSize:"1rem",
                      fontWeight:700, cursor:"pointer" }}>
-            Back to chapter
+            {L("Back to chapter", "Torna al capitolo")}
           </button>
         </div>
       )
@@ -163,10 +164,10 @@ function ComboLabel({ streak, dark }) {
   const pal = P(dark)
   if (streak < 2) return null
   const tier = streak >= 8
-    ? { label:"Unstoppable", icon:"⚡", col:pal.warm }
+    ? { label:L("Unstoppable", "Inarrestabile"), icon:"⚡", col:pal.warm }
     : streak >= 5
-    ? { label:"On fire",     icon:"🔥", col:pal.warm }
-    : { label:"In the zone", icon:"✨", col:pal.sand }
+    ? { label:L("On fire", "In fiamme"),     icon:"🔥", col:pal.warm }
+    : { label:L("In the zone", "Concentrato"), icon:"✨", col:pal.sand }
   return (
     <motion.div key={streak}
       initial={{ scale:0.5, opacity:0, y:6 }}
@@ -203,9 +204,9 @@ function DifficultyBadge({ difficulty, dark, skill }) {
   // accents' own contrast pass produced. They were sharing one value, so in
   // the dark theme the word EASY was printed in the bare sage and measured
   // 3.92 against the card.
-  const cfg = d >= 3 ? { label:"Hard", col:pal.warm, colT:pal.warmT }
-            : d === 2 ? { label:"Medium", col:pal.sand, colT:pal.sandT }
-            : { label:"Easy", col:pal.sage, colT:pal.sageT }
+  const cfg = d >= 3 ? { label:L("Hard", "Difficile"), col:pal.warm, colT:pal.warmT }
+            : d === 2 ? { label:L("Medium", "Media"), col:pal.sand, colT:pal.sandT }
+            : { label:L("Easy", "Facile"), col:pal.sage, colT:pal.sageT }
   // WHAT THE WORD COULD NOT SAY. "Medium" is a fact about the question and
   // about nobody in particular: the same question is a formality for one
   // reader and a reach for another, and the engine has always known which,
@@ -262,7 +263,7 @@ function PointPopup({ pop, dark }) {
         style={{ position:"absolute", right:6, bottom:0, whiteSpace:"nowrap",
                  fontFamily:"'DM Mono',monospace", fontWeight:700, fontSize:"max(12.4px, 0.8rem)",
                  color:pal.sageT, pointerEvents:"none" }}>
-        +{pop.amount} pts{pop.combo ? ` · combo` : ""}
+        +{pop.amount} {L("pts", "punti")}{pop.combo ? ` · combo` : ""}
       </motion.span>
     </span>
   )
@@ -277,7 +278,7 @@ function XPBar({ xp, maxXp, dark }) {
       {/* The label and the number are 0.78rem and 1.02rem. At 0.56rem, nine
           pixels, a monospaced digit is not reliably readable. */}
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", fontWeight:800,
-                    letterSpacing:"0.1em", color:pal.sandT }}>PTS</div>
+                    letterSpacing:"0.1em", color:pal.sandT }}>{L("PTS", "PUNTI")}</div>
       <div style={{ flex:1, height:11, background:pal.bdr, borderRadius:6, overflow:"hidden" }}>
         <motion.div animate={{ width:`${pct}%` }} transition={{ duration:0.5, ease:"easeOut" }}
           style={{ height:"100%", background:pal.sand, borderRadius:6 }}/>
@@ -404,6 +405,30 @@ const OPENERS = {
     "Go on then.",
   ],
 }
+// The same lines in Italian, index for index (lang.js, L).
+const OPENERS_IT = {
+  first: [
+    "Bene. Nessuno ti cronometra, e una risposta sbagliata qui viene letta, non segnata.",
+    "La prima di queste. Qui dentro puoi sbagliare ad alta voce.",
+    "Niente riscaldamento. La prima domanda è già una domanda vera.",
+  ],
+  beliefs: [
+    "Queste sono mirate su di te. Le ho scelte in base a dove hai sbagliato finora.",
+    "Sei, e ognuna punta a qualcosa che hai fatto davvero.",
+    "Questo giro non è un campione. È la tua lista, che ti torna indietro.",
+  ],
+  long: [
+    "Giro lungo. Prenditi il tuo ritmo e leggi la domanda due volte.",
+    "Mettiti comodo. Questo giro ha un po' di strada da fare.",
+    "Un giro lungo. È a metà che si smette di leggere con attenzione.",
+  ],
+  back: [
+    "Di nuovo qui. Mi sta bene.",
+    "Vediamo cosa è rimasto.",
+    "Stessa sedia, domande nuove.",
+    "Forza, allora.",
+  ],
+}
 
 const RUNS_KEY = carryOver("delta_practice_runs_v1", "kaus_practice_runs_v1")
 
@@ -456,11 +481,39 @@ const MIXED_OPEN = "These come from several chapters at once, which is the point
 // one way this screen could feel like a trick. So it is stated plainly, and
 // the last sentence is the important one: the whole review is still coming.
 const MATCH_OPEN = "Ten questions, no hints, no lives, and I will not tell you how you are doing until the end. Everything I would have said after each answer is still coming, all at once, when the ten are done."
+const CHAPTER_OPEN_IT = {
+  1:  "Qui tutto torna a due domande: dove la curva taglia l'asse, e da che parte si apre. Rispondi a queste due e a una parabola non resta niente da nascondere. Una domanda che sembra aritmetica di solito vuol dire che una delle due è stata saltata.",
+  2:  "Nessuna di queste è un calcolo. Ognuna chiede la stessa cosa con un vestito diverso: dove cade questa espressione dal lato che vuoi, e come lo sai prima di disegnare un solo punto.",
+  3:  "Due equazioni nella stessa stanza sanno già qualcosa che nessuna delle due sa da sola. Il lavoro qui sotto è capire su quale delle due conviene appoggiarsi.",
+  4:  "Una radice e un fattore sono lo stesso fatto scritto due volte, ed è lo scherzo silenzioso al centro di questo capitolo. Quasi tutto il lavoro è accorgersi quale dei due ti è stato dato.",
+  5:  "Leggere una funzione invece di calcolarla: cosa accetta, cosa restituisce, e cosa si rifiuta del tutto di fare.",
+  6:  "La posizione di un termine conta molto meno della regola che l'ha prodotto. Trova la regola e l'aritmetica si sistema da sola, fino al milionesimo termine.",
+  7:  "Un limite non è un valore che raggiungi, è il valore su cui tutto quello che sta vicino è d'accordo. Dietro questa frase ci sono duemila anni di discussioni, e quasi ogni errore qui nasce dal volerlo raggiungere.",
+  8:  "La circonferenza è tutta la materia. Quando un'identità sembra qualcosa da imparare a memoria, vai a cercare dove vive sulla circonferenza: c'è sempre, e una volta trovata non hai più bisogno di ricordarla.",
+  9:  "Ogni figura qui è un'equazione e ogni equazione è una figura, ed è una delle idee migliori che qualcuno abbia mai avuto. Il lavoro è scegliere con quale delle due è più facile ragionare.",
+  10: "Un logaritmo è una domanda, non un'operazione: a quale potenza. Leggile tutte così e le regole smettono di dover essere ricordate.",
+  11: "Contare sbaglia in due punti soltanto: qualcosa contato due volte, o qualcosa contato che non c'era. Ogni domanda qui sotto è una di queste due, travestita.",
+  12: "La parte difficile non è mai la frazione. È decidere qual è il tutto, quindi dillo ad alta voce prima di ogni altra cosa.",
+  13: "Un numero complesso è una rotazione e una lunghezza. Quando uno di questi sembra algebra, prova a leggerlo come un movimento e guarda la difficoltà sparire.",
+  14: "Qui non si misura niente. Ogni risposta deve venire da qualcosa già dimostrato, e questa regola ha duemilacinquecento anni.",
+  15: "Solo numeri interi, e proprio questa restrizione è lo strumento. Quello che un numero non può essere è di solito la via più rapida per capire cosa è.",
+  16: "Una sola domanda posta a velocità diverse: quanto vale oggi un euro che arriva domani. Ogni formula di questo capitolo è quella frase con le date inserite.",
+  17: "Qui una curva è un viaggio, non una forma. Quando sei bloccato, smetti di guardare il disegno e chiediti cosa sta facendo il punto in quel momento.",
+  18: "La direzione fa quasi tutto il lavoro. Prima di calcolare qualsiasi cosa, chiediti dove punta, e metà di queste si risolvono da sole.",
+  19: "Qui nessuna risposta vale qualcosa senza la sua ragione. La ragione è la risposta, ed è la regola più antica della materia.",
+  20: "Queste premiano chi nota, non chi macina conti. Se ti ritrovi a calcolare molto, c'è una scorciatoia che non hai ancora visto, e di solito è lunga una riga.",
+  21: "Una derivata è un tasso di variazione. Tutto quello che si muove lo fa in segreto, e le regole sono contabilità sopra quest'unica idea.",
+  22: "Sommare infinite cose infinitamente piccole, che non avrebbe alcun diritto di funzionare e invece funziona. Continua a chiederti cosa si sta accumulando e la tecnica viene da sé.",
+}
+const OPEN_IT = {
+  mixed: "Queste vengono da più capitoli insieme, ed è proprio questo il punto: il primo compito, su ogni domanda, è capire che tipo di domanda è.",
+  match: "Dieci domande, niente suggerimenti, niente vite, e non ti dirò come stai andando fino alla fine. Tutto quello che ti avrei detto dopo ogni risposta arriva comunque, tutto insieme, quando le dieci sono finite.",
+}
 function chapterOpenerFor(moduleN, kind) {
-  if (kind === "match") return MATCH_OPEN
+  if (kind === "match") return L(MATCH_OPEN, OPEN_IT.match)
   if (kind === "cross") return null
-  if (moduleN == null) return MIXED_OPEN
-  return CHAPTER_OPEN[moduleN] || null
+  if (moduleN == null) return L(MIXED_OPEN, OPEN_IT.mixed)
+  return CHAPTER_OPEN[moduleN] ? L(CHAPTER_OPEN[moduleN], CHAPTER_OPEN_IT[moduleN]) : null
 }
 
 
@@ -473,14 +526,18 @@ function openerFor(n, moduleN, kind) {
   // the rules of a match are always the same. MATCH_OPEN carries them, and
   // this is the line above it, so it is short on purpose.
   if (kind === "match") {
-    return MATCH_OPENERS[Math.floor(Math.random() * MATCH_OPENERS.length)]
+    const i = Math.floor(Math.random() * MATCH_OPENERS.length)
+    return L(MATCH_OPENERS[i], MATCH_OPENERS_IT[i])
   }
-  const pool = seen === 0 ? OPENERS.first
-    : kind === "cross" ? CROSS_OPENERS
-    : moduleN == null ? OPENERS.beliefs
-    : n >= 12 ? OPENERS.long
-    : OPENERS.back
-  return pool[Math.floor(Math.random() * pool.length)]
+  const key = seen === 0 ? "first"
+    : kind === "cross" ? "cross"
+    : moduleN == null ? "beliefs"
+    : n >= 12 ? "long"
+    : "back"
+  const pool = key === "cross" ? CROSS_OPENERS : OPENERS[key]
+  const poolIt = key === "cross" ? CROSS_OPENERS_IT : OPENERS_IT[key]
+  const i = Math.floor(Math.random() * pool.length)
+  return L(pool[i], poolIt[i])
 }
 
 // CROSS-TRAINING HAD NO LINES OF ITS OWN AND BORROWED THE BELIEF RUN'S.
@@ -509,6 +566,16 @@ const CROSS_OPENERS = [
   "Every one of these would be easy in the room it came from.",
   "In a chapter you are handed the method along with the question. Not in here.",
 ]
+const MATCH_OPENERS_IT = [
+  "Hai chiesto di scendere in campo. Eccoci.",
+  "Bene. Questa è quella che conta.",
+  "Ti sei allenato per questa, quindi vediamola.",
+]
+const CROSS_OPENERS_IT = [
+  "Qui niente ti dice da quale capitolo viene una domanda. È questo l'esercizio.",
+  "Ognuna di queste sarebbe facile nella stanza da cui viene.",
+  "In un capitolo ti danno il metodo insieme alla domanda. Qui no.",
+]
 
 // MIXED_ROUND IS DRAWN AT RANDOM ANYWHERE FROM 34% TO 69%, so a line in it
 // cannot name a ratio. "Half and half. The half you missed is the half with
@@ -526,15 +593,25 @@ const ROUGH_ROUND = [
   "Rough round, and none of it is lost: the misses are what the next one gets built out of.",
   "Not the run you wanted. Stay in this chapter a little longer, it is worth the time.",
 ]
+const MIXED_ROUND_IT = [
+  "Alcune sono andate, altre no. È così che sembra l'allenamento visto da dentro.",
+  "Ne sono andate abbastanza da mostrare che il metodo c'è, e gli errori mostrano dove ancora manca.",
+  "Un giro misto, ed è lì che c'è il lavoro. Uno perfetto non ti insegna niente che non avessi già.",
+]
+const ROUGH_ROUND_IT = [
+  "Questo ha morso. Le spiegazioni sono la parte che ripaga, e le hai lette tutte.",
+  "Giro duro, e non è perso niente: gli errori sono il materiale con cui si costruisce il prossimo.",
+  "Non il giro che volevi. Resta un po' di più in questo capitolo, ne vale la pena.",
+]
 let _lastPick = null
-function pick(pool) {
-  let v, n = 0
-  do { v = pool[Math.floor(Math.random() * pool.length)]; n++ } while (v === _lastPick && n < 6)
+function pick(pool, poolIt) {
+  let i, v, n = 0
+  do { i = Math.floor(Math.random() * pool.length); v = pool[i]; n++ } while (v === _lastPick && n < 6)
   _lastPick = v
-  return v
+  return L(v, poolIt && poolIt[i])
 }
 
-function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEvents = [], timeEvents = [], newAchievements = [], pointsEvent = null, doneLabel = "Back to the chapter", beliefEvents = [], earnedPoints = [], onKeepIdeas = null, stoppedEarly = false, ofTotal = 0, bestWin = null, boss = null, odds = null, matchResult = null, review = null }) {
+function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEvents = [], timeEvents = [], newAchievements = [], pointsEvent = null, doneLabel = L("Back to the chapter", "Torna al capitolo"), beliefEvents = [], earnedPoints = [], onKeepIdeas = null, stoppedEarly = false, ofTotal = 0, bestWin = null, boss = null, odds = null, matchResult = null, review = null }) {
   // The sentences outlive the session that produced them. Written once, on
   // the frame this screen first appears, so leaving by any route (the
   // button, the back arrow, closing the tab) still keeps them.
@@ -640,10 +717,14 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
       {storageTrouble() && (
         <div style={{ textAlign:"left", marginBottom:"1.6rem", borderLeft:`4px solid ${pal.warm}`,
                       paddingLeft:"1rem", fontSize:"1.08rem", color:pal.ink, lineHeight:1.65 }}>
-          <strong>This browser would not save it.</strong> The run was graded, but nothing from
+          {L(<><strong>This browser would not save it.</strong> The run was graded, but nothing from
           it was written down: this happens in a private window and when a browser is out of
           room. Your record is on the home page, under “Your record”, where you can take a
-          copy of whatever is still there.
+          copy of whatever is still there.</>,
+          <><strong>Questo browser non l'ha salvato.</strong> Il giro è stato valutato, ma niente
+          è stato scritto: succede in una finestra privata e quando il browser ha finito lo
+          spazio. Il tuo fascicolo è nella pagina principale, sotto “Il tuo fascicolo”, dove puoi
+          fare una copia di quello che c'è ancora.</>)}
         </div>
       )}
 
@@ -658,8 +739,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                dark={dark} size={110}
                message={pct === 100 ? getMsg("celebrate")
                       : pct >= 70  ? getMsg("levelUp")
-                      : pct >= 34  ? pick(MIXED_ROUND)
-                                   : pick(ROUGH_ROUND)}/>
+                      : pct >= 34  ? pick(MIXED_ROUND, MIXED_ROUND_IT)
+                                   : pick(ROUGH_ROUND, ROUGH_ROUND_IT)}/>
       </div>
       <h2 style={{ fontFamily:"'Fraunces',serif", fontSize:"2rem", fontWeight:400,
                    color:pal.ink, marginBottom:"0.5rem" }}>
@@ -670,7 +751,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             who decides what to make of it. sayHow is in matches.js with the
             four words it can say, and none of them is a pass or a fail. */}
         {matchResult ? sayHow(matchResult)
-          : pct===100 ? "Nothing got past you." : pct>=70 ? "That held up." : "This is the kind that teaches."}
+          : pct===100 ? L("Nothing got past you.", "Non ti è sfuggito niente.") : pct>=70 ? L("That held up.", "Ha tenuto.") : L("This is the kind that teaches.", "Questo è il tipo di giro che insegna.")}
       </h2>
       {/* ── THE SCORELINE ─────────────────────────────────────────────────
           Read as a scoreline, "7 of 10", and never as a percentage: seventy
@@ -709,7 +790,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div style={{ marginTop:"0.7rem" }}>
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"1rem",
                             fontWeight:700, color:pal.ink2 }}>
-                the odds gave you {matchResult.exp.toFixed(1)} of {matchResult.total}
+                {L(<>the odds gave you {matchResult.exp.toFixed(1)} of {matchResult.total}</>, <>le probabilità ti davano {matchResult.exp.toFixed(1)} su {matchResult.total}</>)}
               </div>
               <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.12rem",
                             color:pal.ink, marginTop:"0.2rem", lineHeight:1.4 }}>
@@ -720,12 +801,12 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           {matchResult.ms != null && (
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"1rem", fontWeight:700,
                           color:pal.ink2, marginTop:"0.5rem" }}>
-              {sayMs(matchResult.ms)} on the clock
+              {sayMs(matchResult.ms)} {L("on the clock", "di tempo")}
             </div>
           )}
           {matchResult.unsaved && (
             <div style={{ fontSize:"0.98rem", color:pal.ink2, marginTop:"0.5rem", lineHeight:1.5 }}>
-              This browser would not keep the result, so it is not in your record.
+              {L("This browser would not keep the result, so it is not in your record.", "Questo browser non ha tenuto il risultato, quindi non è nel tuo fascicolo.")}
             </div>
           )}
         </motion.div>
@@ -742,8 +823,10 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
       {stoppedEarly && ofTotal > total && (
         <div style={{ fontSize:"1.08rem", color:pal.ink2, lineHeight:1.6,
                       maxWidth:"34rem", margin:"0 auto 1.3rem" }}>
-          The three lives ran out at question {total} of {ofTotal}. The rest of the
-          set is still there, and the run below is what it found out in the meantime.
+          {L(<>The three lives ran out at question {total} of {ofTotal}. The rest of the
+          set is still there, and the run below is what it found out in the meantime.</>,
+          <>Le tre vite sono finite alla domanda {total} di {ofTotal}. Il resto della
+          serie è ancora lì, e qui sotto c'è quello che il giro ha scoperto nel frattempo.</>)}
         </div>
       )}
       {/* ── THE CAUSE COMES BEFORE THE SCORE ──────────────────────────────
@@ -778,8 +861,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                         letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2,
                         marginBottom:"0.6rem" }}>
-            {earnedPoints.length === 1 ? "The idea you got right"
-              : `The ${earnedPoints.length} ideas you got right`}
+            {earnedPoints.length === 1 ? L("The idea you got right", "L'idea che hai capito")
+              : L(`The ${earnedPoints.length} ideas you got right`, `Le ${earnedPoints.length} idee che hai capito`)}
           </div>
           {earnedPoints.map((e, i) => (
             <div key={i} style={{ display:"flex", gap:"0.6rem", alignItems:"flex-start",
@@ -827,7 +910,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                           letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2,
                           marginBottom:"0.6rem" }}>
-              What this session told Kaus
+              {L("What this session told Kaus", "Cosa ha detto a Kaus questo giro")}
             </div>
 
             {acted.map(id => {
@@ -853,8 +936,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <div style={{ fontSize:"0.92rem", color:pal.ink2, lineHeight:1.55,
                             marginTop: acted.length ? "0.6rem" : 0 }}>
                 {cleared.length === 1
-                  ? "One answer went clean past a trap you are still holding."
-                  : `${cleared.length} ${cleared.length === 1 ? "answer" : "answers"} went clean past traps you are still holding.`}
+                  ? L("One answer went clean past a trap you are still holding.", "Una risposta ha superato pulita una trappola in cui ancora credi.")
+                  : L(`${cleared.length} ${cleared.length === 1 ? "answer" : "answers"} went clean past traps you are still holding.`, `${cleared.length} risposte hanno superato pulite trappole in cui ancora credi.`)}
               </div>
             )}
 
@@ -879,7 +962,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                        background: dark ? "rgba(212,112,58,0.12)" : "rgba(200,96,42,0.08)",
                        color: pal.ink, fontFamily:"'Fraunces',serif", fontSize:"1.04rem",
                        fontWeight:700, letterSpacing:"-0.01em" }}>
-              {acted.length === 1 ? "Take this one apart" : "Take these apart"} <span aria-hidden="true">&rarr;</span>
+              {acted.length === 1 ? L("Take this one apart", "Smontala") : L("Take these apart", "Smontale")} <span aria-hidden="true">&rarr;</span>
             </motion.button>
             )}
             {/* And when the only news is a trap gone clean past, there is
@@ -887,7 +970,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             {acted.length === 0 && (
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:pal.ink2,
                             marginTop:"0.8rem", opacity:0.85 }}>
-                The whole map is on your skills page.
+                {L("The whole map is on your skills page.", "La mappa completa è nella pagina delle abilità.")}
               </div>
             )}
             {/* AND THIS SITS UNDER THE DOOR, NOT OVER IT. The rules for
@@ -908,10 +991,13 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                     clean answers are worth a whole one each, ordinary ones
                     less, and the last of them has to land at least three
                     days after the slip. */}
-                Closing one the ordinary way takes several clean answers, on different
+                {L(`Closing one the ordinary way takes several clean answers, on different
                 days, ending at least three days after the slip. If you read that back
                 and it is simply not what you think, the map lets you say so and settle
-                it in a single question.
+                it in a single question.`, `Chiuderne una nel modo normale richiede diverse risposte pulite, in giorni
+                diversi, l'ultima almeno tre giorni dopo l'errore. Se rileggendola ti accorgi
+                che semplicemente non è quello che pensi, la mappa ti permette di dirlo e di
+                chiudere la questione con una sola domanda.`)}
               </div>
             )}
 
@@ -947,7 +1033,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                         letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2,
                         marginBottom:"0.7rem" }}>
-            The {review.length}, one by one
+            {L(<>The {review.length}, one by one</>, <>Le {review.length}, una per una</>)}
           </div>
           {/* WHERE THE TIME WENT, said once, above the list. The whole run
               carries a duration on the scoreline and a reader cannot do
@@ -960,11 +1046,12 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           {longest && (
             <p style={{ fontSize:"0.98rem", color:pal.ink2, lineHeight:1.6,
                         margin:"-0.2rem 0 0.7rem" }}>
-              The longest of the {review.length} was {sayMs(longest.ms)}, and it came
-              out {longest.correct ? "right" : "wrong"}.{" "}
+              {L(<>The longest of the {review.length} was {sayMs(longest.ms)}, and it came
+              out {longest.correct ? "right" : "wrong"}.</>, <>La più lunga delle {review.length} è stata di {sayMs(longest.ms)}, ed è
+              venuta {longest.correct ? "giusta" : "sbagliata"}.</>)}{" "}
               {longest.correct
-                ? "Time spent on a question you then get right is the best-spent time in a run."
-                : "That is the one to look at again below, not because it was slow but because it was both."}
+                ? L("Time spent on a question you then get right is the best-spent time in a run.", "Il tempo speso su una domanda che poi azzecchi è il tempo speso meglio in un giro.")
+                : L("That is the one to look at again below, not because it was slow but because it was both.", "È quella da riguardare qui sotto, non perché sia stata lenta ma perché è stata entrambe le cose.")}
             </p>
           )}
           {review.map((r, i) => (
@@ -1007,8 +1094,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                         right one was. */}
                     <div style={{ fontSize:"0.95rem", color:pal.ink2, lineHeight:1.55,
                                   marginTop:"0.35rem" }}>
-                      {r.chose != null && <>You said <strong style={{ color:textSafe(pal.warm, dark) }}>{r.chose}</strong>. </>}
-                      {r.was != null && <>It was <strong style={{ color:textSafe(pal.sage, dark) }}>{r.was}</strong>.</>}
+                      {r.chose != null && <>{L("You said", "Hai detto")} <strong style={{ color:textSafe(pal.warm, dark) }}>{r.chose}</strong>. </>}
+                      {r.was != null && <>{L("It was", "Era")} <strong style={{ color:textSafe(pal.sage, dark) }}>{r.was}</strong>.</>}
                     </div>
                     {r.explanation && (
                       <div style={{ fontSize:"1rem", color:pal.ink, lineHeight:1.6,
@@ -1064,10 +1151,10 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           const delta = pointsEvent?.delta ?? 0
           const now = pointsEvent?.ratingAfter
           const sign = delta > 0 ? `+${delta}` : delta < 0 ? `\u2212${Math.abs(delta)}` : ""
-          const tiles = [{l:"Score",v:`${score}/${total}`},{l:"Accuracy",v:`${pct}%`}]
+          const tiles = [{l:L("Score", "Punteggio"),v:`${score}/${total}`},{l:L("Accuracy", "Precisione"),v:`${pct}%`}]
           tiles.push(Number.isFinite(now)
-            ? { l: sign ? `Rating ${sign}` : "Rating", v: `${now}` }
-            : { l: "Rating", v: `${delta > 0 ? "+" : ""}${delta}` })
+            ? { l: sign ? `${L("Rating", "Valutazione")} ${sign}` : L("Rating", "Valutazione"), v: `${now}` }
+            : { l: L("Rating", "Valutazione"), v: `${delta > 0 ? "+" : ""}${delta}` })
           return tiles
         })().map(({l,v},i,arr)=>(
           <div key={l} style={{ flex:1, padding:"1rem",
@@ -1102,9 +1189,9 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <span style={{ fontSize:"1.5rem" }}>{pointsEvent.rank.icon}</span>
               <div>
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1rem", color:pal.ink, fontWeight:600 }}>
-                  New rank: {pointsEvent.rankAfter}
+                  {L("New rank", "Nuovo grado")}: {pointsEvent.rankAfter}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{pointsEvent.rank.blurb}</div>
+                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{L(pointsEvent.rank.blurb, RANK_BLURB_IT[pointsEvent.rank.name])}</div>
               </div>
             </div>
           )}
@@ -1119,7 +1206,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
                   {skillLabel(e.skill)}: {e.tierBefore} → {e.tierAfter}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>Tier up: new ground.</div>
+                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{L("Tier up: new ground.", "Livello su: terreno nuovo.")}</div>
               </div>
             </div>
           ))}
@@ -1165,10 +1252,10 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <span style={{ fontSize:"1.3rem" }}>⏱️</span>
               <div>
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
-                  Quickest yet: {skillLabel(e.skill)}
+                  {L("Quickest yet", "La più rapida finora")}: {skillLabel(e.skill)}
                 </div>
                 <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
-                  {sayMs(e.ms)}{e.was ? <>, and your best on it was {sayMs(e.was)}.</> : "."}
+                  {sayMs(e.ms)}{e.was ? L(<>, and your best on it was {sayMs(e.was)}.</>, <>, e il tuo record lì era {sayMs(e.was)}.</>) : "."}
                 </div>
               </div>
             </div>
@@ -1188,16 +1275,19 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <span style={{ fontSize:"1.3rem" }}>🥊</span>
               <div>
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
-                  {boss.state === "won" ? "You took the last one"
-                    : boss.state === "beaten" ? "The last one took you"
-                    : "You never got to the last one"}
+                  {boss.state === "won" ? L("You took the last one", "Hai preso l'ultima")
+                    : boss.state === "beaten" ? L("The last one took you", "L'ultima ha preso te")
+                    : L("You never got to the last one", "Non sei arrivato all'ultima")}
                 </div>
                 <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
                   {boss.state === "won"
-                    ? <>{skillLabel(boss.skill)} was the weakest thing in this run, rated above you, and you took it anyway.</>
+                    ? L(<>{skillLabel(boss.skill)} was the weakest thing in this run, rated above you, and you took it anyway.</>,
+                        <>{skillLabel(boss.skill)} era il punto più debole di questo giro, valutato sopra di te, e l'hai presa lo stesso.</>)
                     : boss.state === "beaten"
-                    ? <>{skillLabel(boss.skill)}, rated above you. That is the one to come back for.</>
-                    : <>It was {skillLabel(boss.skill)}, your weakest here. The lives ran out first.</>}
+                    ? L(<>{skillLabel(boss.skill)}, rated above you. That is the one to come back for.</>,
+                        <>{skillLabel(boss.skill)}, valutata sopra di te. È quella per cui tornare.</>)
+                    : L(<>It was {skillLabel(boss.skill)}, your weakest here. The lives ran out first.</>,
+                        <>Era {skillLabel(boss.skill)}, il tuo punto più debole qui. Le vite sono finite prima.</>)}
                 </div>
               </div>
             </div>
@@ -1220,12 +1310,14 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <span style={{ fontSize:"1.3rem" }}>🎲</span>
               <div>
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
-                  {upset ? "Best win of the run" : "You were the underdog"}
+                  {upset ? L("Best win of the run", "La vittoria migliore del giro") : L("You were the underdog", "Partivi sfavorito")}
                 </div>
                 {upset && (
                   <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
-                    A question rated {upset.it} against your {upset.you}, about one in{" "}
-                    {Math.max(2, Math.round(1 / Math.max(0.01, upset.expected)))}.
+                    {L(<>A question rated {upset.it} against your {upset.you}, about one in{" "}
+                    {Math.max(2, Math.round(1 / Math.max(0.01, upset.expected)))}.</>,
+                    <>Una domanda valutata {upset.it} contro il tuo {upset.you}, circa una su{" "}
+                    {Math.max(2, Math.round(1 / Math.max(0.01, upset.expected)))}.</>)}
                   </div>
                 )}
                 {/* THE RECORD, WHICH IS THE PART THAT MAKES A SCORE A RESULT.
@@ -1234,10 +1326,10 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                     a reading of it. */}
                 {under && (
                   <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
-                    {under.under} questions in this run were rated above you.{" "}
-                    {under.underWon === 0 ? "You took none of them."
-                      : under.underWon === under.under ? "You took every one."
-                      : <>You took {under.underWon}.</>}
+                    {L(<>{under.under} questions in this run were rated above you.</>, <>{under.under} domande di questo giro erano valutate sopra di te.</>)}{" "}
+                    {under.underWon === 0 ? L("You took none of them.", "Non ne hai presa nessuna.")
+                      : under.underWon === under.under ? L("You took every one.", "Le hai prese tutte.")
+                      : L(<>You took {under.underWon}.</>, <>Ne hai prese {under.underWon}.</>)}
                   </div>
                 )}
               </div>
@@ -1259,9 +1351,9 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <span style={{ fontSize:"1.3rem" }}>{a.icon}</span>
               <div>
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
-                  Achievement unlocked: {a.name}
+                  {L("Achievement unlocked", "Traguardo sbloccato")}: {L(a.name, ACH_IT[a.id] && ACH_IT[a.id][0])}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{a.desc}</div>
+                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{L(a.desc, ACH_IT[a.id] && ACH_IT[a.id][1])}</div>
               </div>
             </div>
           ))}
@@ -1308,7 +1400,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                      padding:"0.9rem 2.2rem", color:"#fff", fontSize:"1rem",
                      fontWeight:700, cursor:"pointer",
                      boxShadow:"0 6px 20px rgba(200,96,42,0.3)" }}>
-            Another run at it
+            {L("Another run at it", "Un altro giro")}
           </motion.button>
         )}
         <motion.button whileHover={{ scale:1.04 }} whileTap={{ scale:0.96 }}
@@ -1330,7 +1422,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                      borderRadius:12, padding:"0.9rem 1.8rem",
                      color:textSafe(pal.warm, dark), fontSize:"1rem",
                      fontWeight:700, cursor:"pointer" }}>
-            Another run at it
+            {L("Another run at it", "Un altro giro")}
           </motion.button>
         )}
       </div>
@@ -2198,7 +2290,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                   msg: coach.text, sub: coach.sub, ratingEvent, championMove, belief,
                   // Only in a mixed run, and only once the pick is made.
                   fromChapter: (kind === "cross" && q?.mod)
-                    ? (chapterMeta(q.mod)?.name || null) : null })
+                    ? (chName(chapterMeta(q.mod), q.mod) || null) : null })
   }
 
   // MCQ
@@ -2475,7 +2567,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           <span style={{ textAlign:"center" }}>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                            fontSize:"max(12.4px, 0.72rem)", fontWeight:800, letterSpacing:"0.14em",
-                           textTransform:"uppercase", color:pal.ink2 }}>You</span>
+                           textTransform:"uppercase", color:pal.ink2 }}>{L("You", "Tu")}</span>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                            fontSize:"1.5rem", fontWeight:800, color:pal.ink,
                            lineHeight:1.1 }}>{facing.you}</span>
@@ -2486,7 +2578,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           <span style={{ textAlign:"center" }}>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                            fontSize:"max(12.4px, 0.72rem)", fontWeight:800, letterSpacing:"0.14em",
-                           textTransform:"uppercase", color:pal.ink2 }}>These ten</span>
+                           textTransform:"uppercase", color:pal.ink2 }}>{L("These ten", "Queste dieci")}</span>
             <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                            fontSize:"1.5rem", fontWeight:800, color:textSafe(pal.sand, dark),
                            lineHeight:1.1 }}>{facing.them}</span>
@@ -2494,10 +2586,10 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           <span style={{ flexBasis:"100%", textAlign:"center", fontSize:"0.96rem",
                          color:pal.ink2, lineHeight:1.5 }}>
             {facing.them > facing.you + 40
-              ? "They are rated above you. Nobody expects all ten."
+              ? L("They are rated above you. Nobody expects all ten.", "Sono valutate sopra di te. Nessuno si aspetta tutte e dieci.")
               : facing.them < facing.you - 40
-              ? "You are rated above them, which is its own kind of pressure."
-              : "An even ten."}
+              ? L("You are rated above them, which is its own kind of pressure.", "Sei valutato sopra di loro, che è una pressione tutta sua.")
+              : L("An even ten.", "Dieci alla pari.")}
           </span>
         </motion.div>
       )}
@@ -2625,7 +2717,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem",
                            fontWeight:800, letterSpacing:"0.12em",
                            textTransform:"uppercase", color:pal.sandT,
-                           whiteSpace:"nowrap" }}>Fixture</span>
+                           whiteSpace:"nowrap" }}>{L("Fixture", "Partita")}</span>
           ) : (
             <>
               <Lives lives={lives} shake={livesShake}
@@ -2664,7 +2756,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
             <span>{hintsLeft}</span>
             {/* The fade put this at 3.48:1. The smaller size and the lighter
                 weight already say it is the label and not the count. */}
-            <span style={{ fontSize:"max(12.4px, 0.84rem)", fontWeight:700, letterSpacing:"0.06em" }}>left</span>
+            <span style={{ fontSize:"max(12.4px, 0.84rem)", fontWeight:700, letterSpacing:"0.06em" }}>{L("left", "rimasti")}</span>
           </div>}
         </div>
 
@@ -2773,10 +2865,10 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)", fontWeight:800,
                                letterSpacing:"0.12em", textTransform:"uppercase",
                                color:pal.warmT }}>
-                  The last one
+                  {L("The last one", "L'ultima")}
                 </span>
                 <span style={{ fontSize:"0.95rem", color:pal.ink, lineHeight:1.5, minWidth:0 }}>
-                  {skillLabel(q.__bossSkill || q.skill)}, your weakest here, and rated above you.
+                  {skillLabel(q.__bossSkill || q.skill)}{L(", your weakest here, and rated above you.", ", il tuo punto più debole qui, e valutata sopra di te.")}
                 </span>
               </div>
             )}
@@ -2791,10 +2883,10 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", fontWeight:800,
                             letterSpacing:"0.13em", textTransform:"uppercase",
                             color:pal.sandT, whiteSpace:"nowrap" }}>
-                {q.type !== "mcq" ? "Type it"
-                  : !blind ? "Choose one"
-                  : feedback ? "You typed it"
-                  : "Options covered"}
+                {q.type !== "mcq" ? L("Type it", "Scrivila")
+                  : !blind ? L("Choose one", "Scegline una")
+                  : feedback ? L("You typed it", "L'hai scritta")
+                  : L("Options covered", "Opzioni coperte")}
               </div>
               <DifficultyBadge difficulty={q.difficulty} dark={dark} skill={q.skill}/>
             </div>
@@ -2855,7 +2947,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                            padding:"0.4rem 0.9rem", color:pal.sandT, fontSize:"0.98rem",
                            fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
                   <span aria-hidden="true">&#128161;</span>
-                  <span>Hint</span>
+                  <span>{L("Hint", "Suggerimento")}</span>
                   <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                                  background: dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
                                  padding:"0.12rem 0.4rem", borderRadius:6 }}>
@@ -2874,7 +2966,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                            padding:"0.4rem 0.9rem", color:pal.sageT || pal.sage,
                            fontWeight:700, fontSize:"0.98rem", cursor:"pointer",
                            fontFamily:"inherit" }}>
-                  Cover the options
+                  {L("Cover the options", "Copri le opzioni")}
                 </motion.button>
               )}
             </div>
@@ -2907,10 +2999,10 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                     a digit is typed. The box where the whole answer goes
                     says what it is either way. */}
                 <input ref={inputRef} value={blindVal}
-                  aria-label="Your answer, in figures"
+                  aria-label={L("Your answer, in figures", "La tua risposta, in cifre")}
                   onChange={e => setBlindVal(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleBlind()}
-                  placeholder={blindUnit(q) ? `Your answer, in figures (the ${blindUnit(q)} is optional)` : "Your answer, in figures"}
+                  placeholder={blindUnit(q) ? L(`Your answer, in figures (the ${blindUnit(q)} is optional)`, `La tua risposta, in cifre (${blindUnit(q)} facoltativo)`) : L("Your answer, in figures", "La tua risposta, in cifre")}
                   style={{ flex:"1 1 0",minWidth:0, padding:"0.85rem 1.2rem", borderRadius:12,
                            border:`1.5px solid ${pal.sage}`, background:pal.bg2,
                            color:pal.ink, fontSize:"1.05rem",
@@ -2920,14 +3012,14 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                   style={{ background:pal.sageF, border:"none", borderRadius:12,
                            padding:"0.85rem 1.6rem", color:"#fff", fontSize:"1rem",
                            fontWeight:700, cursor:"pointer" }}>
-                  Check
+                  {L("Check", "Verifica")}
                 </motion.button>
               </div>
               <button onClick={() => { setBlind(false); setBlindVal("") }}
                 style={{ background:"none", border:"none", padding:"0.55rem 0 0",
                          color:pal.ink2, fontSize:"0.98rem", cursor:"pointer",
                          fontFamily:"inherit" }}>
-                show me the options instead
+                {L("show me the options instead", "mostrami invece le opzioni")}
               </button>
             </div>
           )}
@@ -2963,7 +3055,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                        borderBottom:`1.5px solid ${pal.sand}3d`, borderLeft:`4px solid ${pal.sand}`,
                        borderRadius:16, padding:"0.75rem 0.9rem" }}>
               <span style={{ fontSize:"1.04rem", color:pal.ink2, minWidth:0 }}>
-                Answer in. You will see how it went at the end.
+                {L("Answer in. You will see how it went at the end.", "Risposta data. Vedrai com'è andata alla fine.")}
               </span>
               <motion.button whileHover={{ scale:1.03 }} whileTap={{ scale:0.97 }}
                 autoFocus onClick={continueNext}
@@ -2971,7 +3063,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                          padding:"0.8rem 1.4rem", color:"#fff", fontSize:"1rem",
                          fontWeight:700, cursor:"pointer", minHeight:44,
                          fontFamily:"inherit", whiteSpace:"nowrap" }}>
-                {askedQuestions.length >= questions.length ? "See the result →" : "Next →"}
+                {askedQuestions.length >= questions.length ? L("See the result →", "Vedi il risultato →") : L("Next →", "Avanti →")}
               </motion.button>
             </motion.div>
           )}
@@ -2979,11 +3071,11 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           {q.type === "num" && (
             <div style={{ display:"flex", gap:"0.7rem" }}>
               <input ref={inputRef} value={inputVal}
-                aria-label="Type your answer"
+                aria-label={L("Type your answer", "Scrivi la tua risposta")}
                 onChange={e => setInputVal(e.target.value)}
                 onKeyDown={e => e.key==="Enter" && !feedback && handleNum()}
                 disabled={!!feedback}
-                placeholder="Type your answer"
+                placeholder={L("Type your answer", "Scrivi la tua risposta")}
                 style={{ flex:"1 1 0",minWidth:0, padding:"0.85rem 1.2rem", borderRadius:12,
                          // THE BORDER WAS THE VERDICT. Sage for right, warm
                          // for wrong, on the box the reader had just typed
@@ -3000,7 +3092,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                   style={{ background:pal.warmF, border:"none", borderRadius:12,
                            padding:"0.85rem 1.6rem", color:"#fff", fontSize:"1rem",
                            fontWeight:700, cursor:"pointer" }}>
-                  Check
+                  {L("Check", "Verifica")}
                 </motion.button>
               )}
             </div>

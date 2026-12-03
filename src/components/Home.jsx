@@ -4,7 +4,7 @@ import { L, chName, catName, isIt, markItalian } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 import { getProgress, getPctForModule, getModuleStats, onboardingInviteDue, dismissOnboardingPrompt} from "./useProgress"
 import { getRecommendation } from "./recommend"
-import { getRankProgress, getOverallRating, rankForPoints, getAllSkills, RANKS, dueSkills } from "./useSkillRating"
+import { getRankProgress, getOverallRating, rankForPoints, getAllSkills, RANKS, dueSkills, RANK_BLURB_IT } from "./useSkillRating"
 import KausMark from "./KausMark"
 import Glyph from "./glyphs"
 // React.lazy with one retry and a last-resort reload. See lazyRetry.js.
@@ -219,19 +219,6 @@ const HOOKS_IT = {
 // legend above it. They were the same six system emoji the onboarding used
 // until the round that drew them properly, and leaving them on the home
 // page meant a stranger met the borrowed version first.
-// The ranks keep their English names, which are titles; what each one says
-// about you is translated.
-const RANK_BLURB_IT = {
-  "First Principles": "Tutti partono da qui.",
-  "Solver": "Gli strumenti iniziano a tornare.",
-  "Pattern Seeker": "Vedi la forma prima dell'algebra.",
-  "Proof Builder": "Argomenti, non solo risposte.",
-  "Theorem Hunter": "Vai a cercare il risultato, non il contrario.",
-  "Deep Thinker": "A tuo agio dove quasi tutti si arrendono.",
-  "Olympiad Mind": "Istinti da gara.",
-  "Kaus Scholar": "Fluente in tutto il programma.",
-  "Grandmaster": "Il titolo più raro nella stanza.",
-}
 
 const CATS = [
   { id:"algebra",     name:"Algebra" },

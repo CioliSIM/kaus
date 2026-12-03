@@ -445,7 +445,7 @@ export function Dial({ rating, band, delta, size = 76 }) {
 //   somebody starts on a Tuesday evening.
 export function LearnTerms({ col = PAL.warm, colT, dark = false, style }) {
   const c = colT || col
-  const terms = ["nothing is scored", "the problem before the formula", "stop and come back"]
+  const terms = [L("nothing is scored", "nessun punteggio"), L("the problem before the formula", "il problema prima della formula"), L("stop and come back", "fermati e torna quando vuoi")]
   return (
     <div style={{ display:"flex", flexWrap:"wrap", gap:"0.3rem", ...style }}>
       {terms.map(t => (

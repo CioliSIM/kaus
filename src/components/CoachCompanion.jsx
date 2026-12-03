@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react"
+import { L } from "./lang"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import Coach, { estimateSpeechMs, SpeakThis } from "./Coach"
@@ -183,7 +184,7 @@ export function CoachTakeover({
   // pill. See the F entries in P().
   const accentF = kind === "stuck" ? pal.warmF : kind === "challenge" ? pal.sandF : pal.sageF
   const accentT = kind === "stuck" ? pal.warmT : kind === "challenge" ? pal.sandT : pal.sageT
-  const eyebrow = kind === "stuck" ? "Need a hand?" : kind === "challenge" ? "Pi’s throwing down a challenge" : "Pi’s got a minute"
+  const eyebrow = kind === "stuck" ? L("Need a hand?", "Ti serve una mano?") : kind === "challenge" ? L("Pi’s throwing down a challenge", "Pi ti lancia una sfida") : L("Pi’s got a minute", "Pi ha un minuto")
   const sheetRef = useRef(null)
   useTapOutsideToDismiss(open, dismissible, sheetRef, onDismiss)
   // Claim the foot of the window for as long as this sheet is up.
@@ -236,7 +237,7 @@ export function CoachTakeover({
                 position: "relative",
               }}>
               {dismissible && (
-                <button onClick={onDismiss} aria-label="Close"
+                <button onClick={onDismiss} aria-label={L("Close", "Chiudi")}
                   style={{
                     position: "absolute", top: 14, right: 16, background: "none",
                     border: "none", cursor: "pointer", fontSize: "1.4rem",
@@ -1176,7 +1177,7 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
                     // on, so "continue" was telling a screen reader it
                     // navigates. It puts Pi away and leaves the reader on the
                     // slide, which is what the label now says.
-                    aria-label="Got it, close what Coach Pi said"
+                    aria-label={L("Got it, close what Coach Pi said", "Capito, chiudi quello che ha detto Pi")}
                     initial={{ opacity: 0, y: 4 }}
                     animate={ready
                       ? { opacity: 1, y: 0, scale: 1 }
@@ -1211,7 +1212,7 @@ export function CoachGuide({ open, dark, beats: rawBeats = [], onDone, onBeatCha
                       letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer",
                       boxShadow: `0 4px 14px ${pal.warm}59`, appearance: "none", WebkitAppearance: "none",
                       pointerEvents: ready ? "auto" : "none" }}>
-                    Got it{" "}
+                    {L("Got it", "Capito")}{" "}
                     <span aria-hidden="true" style={{ fontSize: "1em", opacity: 0.9 }}>→</span>
                     {ready && (
                       <motion.span aria-hidden="true"

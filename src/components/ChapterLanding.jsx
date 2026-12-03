@@ -1,4 +1,5 @@
 import { motion } from "framer-motion"
+import { L } from "./lang"
 import Glyph from "./glyphs"
 import { textSafe } from "./PlayCard"
 import { getModuleStats } from "./useProgress"
@@ -177,10 +178,10 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
   // that way is printed as before.
   const doors = [
     { key: "learn", icon: learnIcon || null, glyph: learnIcon ? null : "learn",
-      head: "Learn",
+      head: L("Learn", "Impara"),
       col: learnCol || pal.warm || HOUSE_WARM(dark),
-      desc: learnDesc, go: onLearn, tip: suggestLearn ? "start here" : null },
-    { key: "practice", icon: null, glyph: "practice", head: "Practice",
+      desc: learnDesc, go: onLearn, tip: suggestLearn ? L("start here", "parti da qui") : null },
+    { key: "practice", icon: null, glyph: "practice", head: L("Practice", "Pratica"),
       col: practiceCol || pal.sage || HOUSE_SAGE(dark),
       desc: practiceDesc, go: onPractice, tip: null },
   ]

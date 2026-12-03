@@ -24,6 +24,7 @@
 // but never ranked, a delta is only printed where there is history on both
 // sides of the cutoff, and a reader with fewer than two answers gets an
 // empty state that says so rather than a flat line.
+import { L } from "./lang"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { motion } from "framer-motion"
 // THE CURVE ON THIS SCREEN IS THE READER'S OWN RATING, not a skill's, so
@@ -261,7 +262,7 @@ function TheCurve({ series, overall, ink, ink2, bdr, dark, h = 200 }) {
   return (
     <div ref={wrapRef} style={{ width: "100%" }}>
       <svg viewBox={`0 0 ${W} ${h}`} role="img"
-        aria-label={`Overall rating across your last ${series.length} ${series.length === 1 ? "answer" : "answers"}, now ${overall}`}
+        aria-label={L(`Overall rating across your last ${series.length} ${series.length === 1 ? "answer" : "answers"}, now ${overall}`, `Rating complessivo sulle tue ultime ${series.length} risposte, ora ${overall}`)}
         style={{ width: "100%", height: "auto", display: "block", overflow: "visible" }}>
         <defs>
           {/* the fill under the line falls away, so the eye follows the edge
@@ -492,12 +493,11 @@ export default function MindProfile({ dark = false, compact = false, onGo = null
       <div style={{ border: `1.5px solid ${bdr}`, borderRadius: 18, padding: "1.2rem 1.3rem" }}>
         <div style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.15em",
                       textTransform: "uppercase", color: ink2, marginBottom: "0.55rem" }}>
-          nothing to plot yet
+          {L("nothing to plot yet", "ancora niente da disegnare")}
         </div>
         <div style={{ fontSize: "1.14rem", color: ink2, lineHeight: 1.62 }}>
-          This draws your overall rating across every answer you give, with the ranks
-          behind it, so a week of work is a shape and not a number you have to remember.
-          It starts at your second answer.
+          {L("This draws your overall rating across every answer you give, with the ranks behind it, so a week of work is a shape and not a number you have to remember. It starts at your second answer.",
+             "Qui si disegna il tuo rating complessivo a ogni risposta che dai, con i gradi dietro, così una settimana di lavoro è una forma e non un numero da ricordare. Comincia dalla tua seconda risposta.")}
         </div>
       </div>
     )
@@ -558,7 +558,7 @@ export default function MindProfile({ dark = false, compact = false, onGo = null
                          background: dark ? `${d7 > 0 ? "#2d7a4e" : "#b3541f"}1e`
                                           : `${d7 > 0 ? "#2d7a4e" : "#b3541f"}0f`,
                          padding: "0.26rem 0.75rem" }}>
-            {d7 > 0 ? "▲" : "▼"} {Math.abs(d7)} this week
+            {d7 > 0 ? "▲" : "▼"} {Math.abs(d7)} {L("this week", "questa settimana")}
           </span>
         )}
       </div>
@@ -573,7 +573,7 @@ export default function MindProfile({ dark = false, compact = false, onGo = null
               it is that distance drawn. */}
           <div style={{ marginBottom: "0.3rem" }}>
             <span style={{ ...MONO, fontSize: "0.95rem", color: ink2 }}>
-              <b style={{ color: textSafe(next.color, dark) }}>{Math.ceil(next.min - overall)}</b> to{" "}
+              <b style={{ color: textSafe(next.color, dark) }}>{Math.ceil(next.min - overall)}</b> {L("to", "a")}{" "}
               {next.name}
             </span>
           </div>

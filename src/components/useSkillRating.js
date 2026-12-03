@@ -2,6 +2,7 @@
 // weights the pool toward questions that carry a trap the reader currently
 // falls for. useMisconceptions imports nothing, so pulling it in here cannot
 // create an import cycle.
+import { L } from "./lang"
 import { questionBonus } from "./useMisconceptions"
 import { freshnessMap } from "./useQuestionMemory"
 import { noteWriteFailure, noteWriteSuccess } from "./storageHealth"
@@ -123,13 +124,15 @@ const TIMES_FOR_A_VERDICT = 4
 const OWNED_WITHIN = 1.4
 
 // Tier thresholds: the "belts" of the system.
+// The name is read in the reader's language at the moment it is shown.
+const tier = t => ({ ...t, get name() { return L(t.en, t.it) } })
 export const TIERS = [
-  { name: "Untrained", min: 0,    color: "#8a8478" },
-  { name: "Novice",    min: 900,  color: "#a8893e" },
-  { name: "Trained",   min: 1050, color: "#c8602a" },
-  { name: "Skilled",   min: 1200, color: "#2d5a4e" },
-  { name: "Advanced",  min: 1400, color: "#4a6fa5" },
-  { name: "Elite",     min: 1600, color: "#7a4ab5" },
+  tier({ en: "Untrained", it: "Non allenato", min: 0,    color: "#8a8478" }),
+  tier({ en: "Novice",    it: "Principiante", min: 900,  color: "#a8893e" }),
+  tier({ en: "Trained",   it: "Allenato",     min: 1050, color: "#c8602a" }),
+  tier({ en: "Skilled",   it: "Esperto",      min: 1200, color: "#2d5a4e" }),
+  tier({ en: "Advanced",  it: "Avanzato",     min: 1400, color: "#4a6fa5" }),
+  tier({ en: "Elite",     it: "Elite",        min: 1600, color: "#7a4ab5" }),
 ]
 
 export function tierForRating(rating) {
@@ -200,6 +203,19 @@ export const RANKS = [
   { name:"Grandmaster",      min:1750, icon:"👑", color:"#6f4a0e", blurb:"The rarest title in the room." },
 ]
 
+// The ranks keep their English names, which are titles; what each one says
+// about you is translated.
+export const RANK_BLURB_IT = {
+  "First Principles": "Tutti partono da qui.",
+  "Solver": "Gli strumenti iniziano a tornare.",
+  "Pattern Seeker": "Vedi la forma prima dell'algebra.",
+  "Proof Builder": "Argomenti, non solo risposte.",
+  "Theorem Hunter": "Vai a cercare il risultato, non il contrario.",
+  "Deep Thinker": "A tuo agio dove quasi tutti si arrendono.",
+  "Olympiad Mind": "Istinti da gara.",
+  "Kaus Scholar": "Fluente in tutto il programma.",
+  "Grandmaster": "Il titolo più raro nella stanza.",
+}
 export function rankForPoints(rating) {
   let rank = RANKS[0]
   for (const r of RANKS) { if (rating >= r.min) rank = r }
@@ -606,10 +622,10 @@ export function matchupFor(skillId, difficulty) {
   // honest number and a word is what anybody actually acts on. The bands are
   // deliberately wide, because a percentage point either side of 0.5 is not
   // a different situation.
-  const read = expected >= 0.68 ? "yours"
-             : expected >= 0.42 ? "even"
-             : expected >= 0.22 ? "uphill"
-             : "a reach"
+  const read = expected >= 0.68 ? L("yours", "tua")
+             : expected >= 0.42 ? L("even", "alla pari")
+             : expected >= 0.22 ? L("uphill", "in salita")
+             : L("a reach", "un azzardo")
   return { you, it: qRating, expected, read }
 }
 
@@ -843,6 +859,22 @@ export const ACHIEVEMENTS = [
   { id:"comeback",         name:"Comeback",          icon:"💪", desc:"Missed one, then took the next. That is the hard one." },
   { id:"mastery",          name:"Mastery",           icon:"⭐", desc:"One skill past 1500. You could take that one apart for somebody else now." },
 ]
+// Name and sentence in Italian, by id. The English stays the record's key.
+export const ACH_IT = {
+  "first-rep":       ["Prima ripetizione", "La tua prima risposta. Tutto il resto qui si misura da questa."],
+  "first-pb":        ["Primo record personale", "Hai battuto il tuo record su un'abilità, che è l'unico record qui che valga la pena battere."],
+  "five-skills":     ["Cinque discipline", "Cinque abilità diverse, ognuna con il suo numero."],
+  "ten-skills":      ["Decatleta", "Dieci abilità seguite. Quasi nessuno scopre di averne così tante."],
+  "trained-tier":    ["Allenato", "Allenato, nel complesso. La valutazione ha smesso di essere un caso."],
+  "skilled-tier":    ["Abile", "Abile, nel complesso. Sono moltissime domande lette come si deve."],
+  "advanced-tier":   ["Avanzato", "Avanzato, nel complesso. Quasi tutto quello che arriva adesso l'hai già incontrato."],
+  "elite-tier":      ["Élite", "Élite, nel complesso. Un livello sopra questo, e niente dopo."],
+  "perfect-session": ["Percorso netto", "Un giro intero e non ti è sfuggito niente."],
+  "streak-3":        ["Serie calda", "Tre di fila. Forse un ritmo."],
+  "streak-7":        ["In fiamme", "Sette di fila. Non è più fortuna."],
+  "comeback":        ["Rimonta", "Sbagliata una, presa la successiva. È quella difficile."],
+  "mastery":         ["Padronanza", "Un'abilità oltre 1500. Adesso potresti spiegarla a qualcun altro."],
+}
 
 
 function loadAchievements() {

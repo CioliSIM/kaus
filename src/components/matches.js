@@ -64,6 +64,7 @@
 // are what the reader was expected to take. It cannot be worked out again
 // afterwards, because the rating it was computed from has moved since: it is
 // a fact about a particular afternoon and it is stored with that afternoon.
+import { L } from "./lang"
 import { getAllSkills } from "./useSkillRating"
 import { CHAPTER_SIZE, chapterOf } from "./skillChapters"
 import { getModuleStats } from "./useProgress"
@@ -228,7 +229,7 @@ export function lastMatch() {
 // Seventy per cent is a mark on a test; seven of ten is a result.
 export function sayScore(m) {
   if (!m) return null
-  return `${m.score} of ${m.total}`
+  return L(`${m.score} of ${m.total}`, `${m.score} su ${m.total}`)
 }
 
 // ── THE RESULT AGAINST THE ODDS ─────────────────────────────────────────────
@@ -249,11 +250,11 @@ export const MARGIN_WIDE = 2.5    // past this, it is worth saying out loud
 export function sayMargin(m) {
   if (!m || typeof m.exp !== "number" || !m.total) return null
   const margin = m.score - m.exp
-  if (margin >= MARGIN_WIDE) return "Well above what the odds gave you."
-  if (margin >= MARGIN_CLEAR) return "More than the odds gave you."
-  if (margin > -MARGIN_CLEAR) return "About what the odds gave you."
-  if (margin > -MARGIN_WIDE) return "Under what the odds gave you."
-  return "Well under what the odds gave you."
+  if (margin >= MARGIN_WIDE) return L("Well above what the odds gave you.", "Molto sopra quello che ti davano le probabilità.")
+  if (margin >= MARGIN_CLEAR) return L("More than the odds gave you.", "Più di quello che ti davano le probabilità.")
+  if (margin > -MARGIN_CLEAR) return L("About what the odds gave you.", "Più o meno quello che ti davano le probabilità.")
+  if (margin > -MARGIN_WIDE) return L("Under what the odds gave you.", "Sotto quello che ti davano le probabilità.")
+  return L("Well under what the odds gave you.", "Molto sotto quello che ti davano le probabilità.")
 }
 
 // Four words for how a match went, and the one thing none of them does is
@@ -262,11 +263,11 @@ export function sayMargin(m) {
 export function sayHow(m) {
   if (!m || !m.total) return null
   const f = m.score / m.total
-  if (f === 1) return "Nothing got through"
-  if (f >= 0.8) return "A good day"
-  if (f >= 0.6) return "Held"
-  if (f >= 0.4) return "A hard one"
-  return "That one got away"
+  if (f === 1) return L("Nothing got through", "Non è passato niente")
+  if (f >= 0.8) return L("A good day", "Una buona giornata")
+  if (f >= 0.6) return L("Held", "Tenuto")
+  if (f >= 0.4) return L("A hard one", "Una dura")
+  return L("That one got away", "Questa è scappata")
 }
 
 // How long ago, in the words a person uses. Not a date: "14 November" makes
@@ -276,10 +277,10 @@ export function sayWhen(at) {
   const t = Date.parse(at)
   if (Number.isNaN(t)) return null
   const days = Math.floor((Date.now() - t) / 86400000)
-  if (days <= 0) return "today"
-  if (days === 1) return "yesterday"
-  if (days < 14) return `${days} days ago`
-  if (days < 60) return `${Math.round(days / 7)} weeks ago`
+  if (days <= 0) return L("today", "oggi")
+  if (days === 1) return L("yesterday", "ieri")
+  if (days < 14) return L(`${days} days ago`, `${days} giorni fa`)
+  if (days < 60) return L(`${Math.round(days / 7)} weeks ago`, `${Math.round(days / 7)} settimane fa`)
   const months = Math.round(days / 30)
-  return months < 24 ? `${months} months ago` : "a long time ago"
+  return months < 24 ? L(`${months} months ago`, `${months} mesi fa`) : L("a long time ago", "molto tempo fa")
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { L } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 
 // ── WayOut ───────────────────────────────────────────────────────────────────
@@ -196,7 +197,7 @@ export default function WayOut({ backLabel = null, onBack = null, dark = false }
                   {backLabel}
                 </motion.button>
               )}
-              <motion.button onClick={toTop} aria-label="Back to the top of the page"
+              <motion.button onClick={toTop} aria-label={L("Back to the top of the page", "Torna in cima alla pagina")}
                 whileTap={reduce ? {} : { scale: 0.94 }}
                 style={{ cursor: "pointer", minHeight: 48, width: solo ? 48 : 46,
                          display: "grid", placeItems: "center", background: "none",

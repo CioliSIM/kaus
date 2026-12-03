@@ -28,6 +28,7 @@
 // that matter most here: point at the mathematics rather than at the reader,
 // and earn the claim. Every fact below is checked, and the two commonly
 // overstated ones are written with their condition attached.
+import { L } from "./lang"
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
 import { PiSays } from "./Coach"
@@ -216,7 +217,7 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
           background: warmT, flexShrink: 0 }} />
         <span style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 800,
           letterSpacing: "0.17em", textTransform: "uppercase", color: warmT }}>
-          The last word
+          {L("The last word", "L'ultima parola")}
         </span>
       </motion.div>
 
@@ -270,7 +271,7 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
             transition: "transform 0.16s ease, box-shadow 0.16s ease" }}
           onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)" }}
           onMouseLeave={e => { e.currentTarget.style.transform = "none" }}>
-          Take it to the questions &rarr;
+          {L("Take it to the questions", "Portala alle domande")} &rarr;
         </button>
         <button type="button" onClick={onAgain}
           style={{ cursor: "pointer", background: "none",
@@ -280,7 +281,7 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
             transition: "border-color 0.18s ease" }}
           onMouseEnter={e => { e.currentTarget.style.borderColor = warmT }}
           onMouseLeave={e => { e.currentTarget.style.borderColor = bdr }}>
-          Back through the chapter
+          {L("Back through the chapter", "Ripercorri il capitolo")}
         </button>
         {onHome && (
           <button type="button" onClick={onHome}
@@ -288,7 +289,7 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
               padding: "0.5rem 0.4rem", minHeight: 44, ...MONO,
               fontSize: "0.9rem", fontWeight: 800, color: ink2,
               letterSpacing: "0.04em", marginLeft: "0.2rem" }}>
-            All chapters
+            {L("All chapters", "Tutti i capitoli")}
           </button>
         )}
       </motion.div>

@@ -31,6 +31,7 @@
 // Nothing here invents data: every number comes from the same store the old
 // page read, and a chapter nobody has answered anything in draws nothing
 // rather than a zero.
+import { L, chName, catName, isIt } from "./lang"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getAllSkills, getOverallRating, tierForRating, TIERS, overallFrom, speedOf } from "./useSkillRating"
@@ -364,7 +365,7 @@ function Shape({ data, sel, onSel, size = 430, inert = false }) {
         // to run out of it. Monospace, so the width is the character count:
         // "Derivatives" at the left point starts 69 units outside the frame
         // and arrives as "erivatives".
-        const estW = 0.62 * fName * String(CHAPTERS[c.n].short).length
+        const estW = 0.62 * fName * String(chName(CHAPTERS[c.n], c.n, true)).length
         const lxc = anchor === "end" ? Math.max(lx, -56 + estW)
                   : anchor === "start" ? Math.min(lx, size + 56 - estW)
                   : lx
@@ -385,7 +386,7 @@ function Shape({ data, sel, onSel, size = 430, inert = false }) {
         const live = typeof onSel === "function" && !inert
         const act = live ? {
           onClick: () => onSel(c.n), role: "button", tabIndex: 0,
-          "aria-label": `${CHAPTERS[c.n].short}, rating ${c.rating}`,
+          "aria-label": `${chName(CHAPTERS[c.n], c.n, true)}, rating ${c.rating}`,
           onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSel(c.n) } },
         } : {}
         return (
@@ -412,7 +413,7 @@ function Shape({ data, sel, onSel, size = 430, inert = false }) {
                     stroke="#fff" strokeWidth={on ? 3 : 1.8}/>
             <text x={lxc} y={ly} textAnchor={anchor} dominantBaseline="middle"
               style={MONO} fontSize={fName} fontWeight={on ? 700 : 500}
-              fill={on ? PAL.ink : PAL.ink2}>{CHAPTERS[c.n].short}</text>
+              fill={on ? PAL.ink : PAL.ink2}>{chName(CHAPTERS[c.n], c.n, true)}</text>
             <text x={lxc} y={ly + fName + 4} textAnchor={anchor} dominantBaseline="middle"
               style={MONO} fontSize={fNum} fontWeight={on ? 800 : 700}
               fill={col}>{c.rating}</text>
@@ -445,15 +446,19 @@ function mindReading(d) {
   const wide = cs.length >= 6
   // One sentence, one idea, and never a lecture.
   let line
-  if (cs.length === 1) line = `One arm so far. Open a second chapter and this becomes a shape.`
-  else if (spread < 60) line = `Unusually even: ${best.rating - worst.rating} points between your best arm and your thinnest. A balanced figure is rarer than a tall one.`
-  else if (spread > 220) line = `A long figure: ${CHAPTERS[best.n].short} is ${spread} points above ${CHAPTERS[worst.n].short}. Depth in one place, room in another.`
-  else line = `${CHAPTERS[best.n].short} carries the figure, ${CHAPTERS[worst.n].short} is the short arm, and ${spread} points separate them.`
+  const sh = n => chName(CHAPTERS[n], n, true) || CHAPTERS[n].short
+  if (cs.length === 1) line = L(`One arm so far. Open a second chapter and this becomes a shape.`, `Per ora un braccio solo. Apri un secondo capitolo e diventa una forma.`)
+  else if (spread < 60) line = L(`Unusually even: ${best.rating - worst.rating} points between your best arm and your thinnest. A balanced figure is rarer than a tall one.`,
+                                 `Insolitamente equilibrata: ${best.rating - worst.rating} punti fra il tuo braccio migliore e il più corto. Una figura bilanciata è più rara di una alta.`)
+  else if (spread > 220) line = L(`A long figure: ${CHAPTERS[best.n].short} is ${spread} points above ${CHAPTERS[worst.n].short}. Depth in one place, room in another.`,
+                                  `Una figura allungata: ${sh(best.n)} sta ${spread} punti sopra ${sh(worst.n)}. Profondità in un punto, spazio in un altro.`)
+  else line = L(`${CHAPTERS[best.n].short} carries the figure, ${CHAPTERS[worst.n].short} is the short arm, and ${spread} points separate them.`,
+                `${sh(best.n)} regge la figura, ${sh(worst.n)} è il braccio corto, e li separano ${spread} punti.`)
   const second = moving === 0
-    ? `Nothing moved this week.`
+    ? L(`Nothing moved this week.`, `Questa settimana non si è mosso niente.`)
     : moving === cs.length
-      ? `Every arm moved up this week.`
-      : `${moving} of ${cs.length} arm${cs.length === 1 ? "" : "s"} moved up this week.`
+      ? L(`Every arm moved up this week.`, `Questa settimana ogni braccio è salito.`)
+      : L(`${moving} of ${cs.length} arm${cs.length === 1 ? "" : "s"} moved up this week.`, `${moving} bracci su ${cs.length} sono saliti questa settimana.`)
   return { line, second, best, worst, spread, wide }
 }
 
@@ -465,7 +470,7 @@ function Mind({ d, sel, onSel, narrow }) {
                   minHeight: 0, gap: ".5rem" }}>
       <div style={{ flexShrink: 0 }}>
         <div style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".14em",
-          textTransform: "uppercase", color: PAL.sage, fontWeight: 800 }}>your mathematical mind</div>
+          textTransform: "uppercase", color: PAL.sage, fontWeight: 800 }}>{L("your mathematical mind", "la tua mente matematica")}</div>
         <div style={{ fontFamily: SERIF, fontSize: narrow ? "1.08rem" : "1.3rem",
           color: PAL.ink, lineHeight: 1.34, marginTop: ".25rem",
           maxWidth: "52ch" }}>{r?.line}</div>
@@ -532,9 +537,9 @@ function Mind({ d, sel, onSel, narrow }) {
                   a notch smaller: measured, the longest of them then takes
                   88px of a 96px cell and stays on one line. */}
               <span style={{ fontFamily: SERIF, minWidth: 0,
-                fontSize: String(CHAPTERS[c.n].short).length > 11 ? ".92rem" : ".98rem",
+                fontSize: String(chName(CHAPTERS[c.n], c.n, true)).length > 11 ? ".92rem" : ".98rem",
                 color: PAL.ink, lineHeight: 1.2, overflowWrap: "break-word" }}>
-                {CHAPTERS[c.n].short}
+                {chName(CHAPTERS[c.n], c.n, true)}
               </span>
               <Meter pct={bandOf(c.rating).pct} hue={col} h={4}/>
               <span style={{ ...MONO, fontSize: ".92rem", fontWeight: 800,
@@ -642,22 +647,22 @@ function SkillRow({ s, onOpen, compact }) {
                        flexWrap: "wrap", fontSize: ".9rem", color: PAL.ink2 }}>
           <span aria-hidden="true">⏱</span>
           <span style={{ ...MONO, fontWeight: 700, color: PAL.ink }}>{sayMs(s.speed.best)}</span>
-          <span>best</span>
+          <span>{L("best", "migliore")}</span>
           {s.speed.median != null && s.speed.median !== s.speed.best && (
             <>
               <span aria-hidden="true" style={{ opacity: .5 }}>·</span>
               <span style={{ ...MONO, fontWeight: 700 }}>{sayMs(s.speed.median)}</span>
-              <span>lately</span>
+              <span>{L("lately", "di recente")}</span>
             </>
           )}
           {s.speed.state === "owned" && (
             <span style={{ ...MONO, fontSize:"max(12.4px, .78rem)", fontWeight: 700,
                            textTransform: "uppercase", letterSpacing: ".07em",
-                           color: textSafe(PAL.sage), marginLeft: ".1rem" }}>at speed</span>
+                           color: textSafe(PAL.sage), marginLeft: ".1rem" }}>{L("at speed", "veloce")}</span>
           )}
           {s.speed.state === "uneven" && (
             <span style={{ fontSize:"max(12.4px, .88rem)" }}>
-              you have had it quicker than this
+              {L("you have had it quicker than this", "sei stato più veloce di così")}
             </span>
           )}
         </span>
@@ -721,7 +726,7 @@ function DoorSheet({ to, onLearn, onPractice, onClose }) {
                  background: "#1a181466", backdropFilter: "blur(2px)",
                  WebkitBackdropFilter: "blur(2px)" }}>
         <motion.div role="dialog" aria-modal="true" ref={ref} tabIndex={-1}
-          aria-label={`Open ${ch.name || "this chapter"}`}
+          aria-label={L(`Open ${ch.name || "this chapter"}`, `Apri ${chName(ch, to.n) || "questo capitolo"}`)}
           initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 10 }} transition={{ type: "spring", stiffness: 380, damping: 30 }}
           onClick={e => e.stopPropagation()}
@@ -736,12 +741,12 @@ function DoorSheet({ to, onLearn, onPractice, onClose }) {
                           color: textSafe(hue), marginBottom: ".45rem",
                           display: "flex", alignItems: "center", gap: ".45rem" }}>
               <span aria-hidden="true" style={{ fontSize: "1.1rem" }}>{ch.icon}</span>
-              {ch.name}
+              {chName(ch, to.n)}
             </div>
             <div style={{ fontFamily: SERIF, fontSize: "1.42rem", fontWeight: 700,
                           color: PAL.ink, lineHeight: 1.2, letterSpacing: "-0.018em",
                           marginBottom: to.world ? ".4rem" : ".9rem" }}>
-              {to.label || "Open this chapter"}
+              {to.label || L("Open this chapter", "Apri questo capitolo")}
             </div>
             {to.world && (
               <div style={{ fontSize: ".98rem", color: PAL.ink2, lineHeight: 1.45,
@@ -754,18 +759,18 @@ function DoorSheet({ to, onLearn, onPractice, onClose }) {
                 chapter yet has never seen those tabs. */}
             <div style={{ display: "grid", gap: ".5rem" }}>
               <Btn weight="solid" wide hue={PAL.warm} onClick={onLearn}>
-                Walk the chapter →
+                {L("Walk the chapter →", "Percorri il capitolo →")}
               </Btn>
               <Btn weight="soft" wide hue={PAL.sage} onClick={onPractice}>
-                Go straight to questions →
+                {L("Go straight to questions →", "Vai dritto alle domande →")}
               </Btn>
             </div>
             <div style={{ ...MONO, fontSize:"max(12.4px, .8rem)", color: PAL.ink2, lineHeight: 1.5,
                           margin: ".75rem 0 .85rem" }}>
-              the first builds the idea, the second asks for it back
+              {L("the first builds the idea, the second asks for it back", "il primo costruisce l'idea, il secondo te la richiede")}
             </div>
             <Btn weight="ghost" wide size="sm" mono onClick={onClose}>
-              Stay here
+              {L("Stay here", "Resta qui")}
             </Btn>
           </div>
         </motion.div>
@@ -854,7 +859,7 @@ function Tile({ n, c, on, onPick, narrow }) {
         // on one does not leave a hole above the footer. The footer is pushed
         // down by its own marginTop:auto, so tiles stay aligned either way.
         display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2,
-        overflowWrap: "anywhere" }}>{CHAPTERS[n].name}</span>
+        overflowWrap: "anywhere" }}>{chName(CHAPTERS[n], n)}</span>
       {c ? (
         <>
           <span style={{ display: "flex", alignItems: "baseline", gap: ".4rem", marginTop: "auto" }}>
@@ -928,13 +933,13 @@ function ChapterGrid({ d, sel, onSel, onOpen, narrow }) {
         flexWrap: "wrap" }}>
         <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800,
           letterSpacing: ".12em", textTransform: "uppercase", color: PAL.ink2 }}>
-          All chapters
+          {L("All chapters", "Tutti i capitoli")}
         </span>
         {/* ink3 measured 2.91:1 here, and this is a count the reader uses
             to decide where to go next, not a watermark. */}
         <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", color: PAL.ink2,
           marginLeft: "auto", whiteSpace: "nowrap" }}>
-          {rated} of {ns.length} rated
+          {L(`${rated} of ${ns.length} rated`, `${rated} su ${ns.length} valutati`)}
         </span>
       </div>
       {/* NOTHING SAID WHAT THE HATCHING MEANT. On a first visit all
@@ -955,8 +960,7 @@ function ChapterGrid({ d, sel, onSel, onOpen, narrow }) {
               disabled. The sentence explaining the hatching stayed, so the
               one line on this screen that tells a first visitor how to read
               it was describing a drawing that is not there. */}
-          A dashed tile has not been measured yet. Answer a few questions in a
-          chapter and its tile fills in with your rating.
+          {L("A dashed tile has not been measured yet. Answer a few questions in a chapter and its tile fills in with your rating.", "Una casella tratteggiata non è ancora stata misurata. Rispondi a qualche domanda in un capitolo e la sua casella si riempie con il tuo rating.")}
         </div>
       )}
       <div style={{ display: "grid",
@@ -1016,7 +1020,7 @@ function Curve({ d, narrow }) {
           two eyebrows in the belief card for the same reason: a label for a
           number nobody can read is not a label. */}
       <span style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".09em",
-        textTransform: "uppercase", color: PAL.ink3, whiteSpace: "nowrap" }}>8 weeks</span>
+        textTransform: "uppercase", color: PAL.ink3, whiteSpace: "nowrap" }}>{L("8 weeks", "8 settimane")}</span>
       {/* Decorative: the span beside it says the window and the numbers it
           traces are printed in the row below. */}
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"
@@ -1036,7 +1040,7 @@ function Curve({ d, narrow }) {
       <span style={{ ...MONO, fontSize:"max(12.4px, .88rem)", fontWeight: 700, color: col,
                      whiteSpace: "nowrap" }}>{pts[0]} → {pts[pts.length - 1]}</span>
       {!narrow && <span style={{ ...MONO, fontSize:"max(12.4px, .84rem)", color: PAL.ink3,
-        whiteSpace: "nowrap" }}>{d.answers} {d.answers === 1 ? "answer" : "answers"} · {d.chapters.length} of 22</span>}
+        whiteSpace: "nowrap" }}>{d.answers} {d.answers === 1 ? L("answer", "risposta") : L("answers", "risposte")} · {d.chapters.length} {L("of", "su")} 22</span>}
     </div>
   )
 }
@@ -1110,11 +1114,17 @@ const AREAS = [
   // this screen that is short of room, the list under them. One word each
   // fits at 320 with the mark above it carrying the colour, and the full
   // name is the first thing the view itself says.
-  { k: "map",     name: "The map",     short: "Map",      line: "all 22 chapters", hue: PAL.warm },
-  { k: "shape",   name: "Your mind",   short: "Mind",     line: "the figure you draw", hue: PAL.sage },
-  { k: "skills",  name: "The evidence", short: "Evidence", line: "every skill, ranked", hue: PAL.sand },
-  { k: "beliefs", name: "What you believe", short: "Beliefs", line: "sentences you act on", hue: PAL.clay },
-]
+  { k: "map",     name: "The map",     short: "Map",      line: "all 22 chapters", hue: PAL.warm,
+    it: ["La mappa", "Mappa", "tutti i 22 capitoli"] },
+  { k: "shape",   name: "Your mind",   short: "Mind",     line: "the figure you draw", hue: PAL.sage,
+    it: ["La tua mente", "Mente", "la figura che disegni"] },
+  { k: "skills",  name: "The evidence", short: "Evidence", line: "every skill, ranked", hue: PAL.sand,
+    it: ["Le prove", "Prove", "ogni abilità, in classifica"] },
+  { k: "beliefs", name: "What you believe", short: "Beliefs", line: "sentences you act on", hue: PAL.clay,
+    it: ["Quello che credi", "Convinzioni", "frasi su cui agisci"] },
+].map(a => ({ ...a, get name() { return L(a.name, a.it[0]) },
+              get short() { return L(a.short, a.it[1]) },
+              get line() { return L(a.line, a.it[2]) } }))
 
 function AreaRail({ v, set, counts, narrow }) {
   return (
@@ -1232,7 +1242,7 @@ function Empty({ title, line, onStart, hue = PAL.warm, preview, cta }) {
           card's own wash measured 3.67:1. The card's edge and its wash keep
           the raw hue. */}
       <div style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".14em",
-        textTransform: "uppercase", color: textSafe(hue), fontWeight: 800 }}>nothing measured yet</div>
+        textTransform: "uppercase", color: textSafe(hue), fontWeight: 800 }}>{L("nothing measured yet", "ancora niente di misurato")}</div>
       <div style={{ fontFamily: SERIF, fontSize: "1.5rem", color: PAL.ink,
                     margin: ".4rem 0 .5rem", lineHeight: 1.2 }}>{title}</div>
       <div style={{ fontSize: "1.02rem", color: PAL.ink2, lineHeight: 1.6,
@@ -1240,7 +1250,7 @@ function Empty({ title, line, onStart, hue = PAL.warm, preview, cta }) {
       {/* "Open your first chapter" was said to readers with chapters behind
           them: the beliefs view is empty for anybody whose mistakes have not
           repeated yet, however much they have trained. */}
-      <Btn weight="solid" hue={hue} onClick={onStart}>{cta || "Open your first chapter \u2192"}</Btn>
+      <Btn weight="solid" hue={hue} onClick={onStart}>{cta || L("Open your first chapter \u2192", "Apri il tuo primo capitolo \u2192")}</Btn>
       {preview && (
         <div aria-hidden="true" style={{ marginTop: "1.3rem", paddingTop: ".9rem",
           borderTop: `1px dashed ${PAL.line2}` }}>
@@ -1249,7 +1259,7 @@ function Empty({ title, line, onStart, hue = PAL.warm, preview, cta }) {
           <div style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".13em",
             textTransform: "uppercase", color: PAL.ink2, fontWeight: 800,
             marginBottom: ".6rem" }}>
-            made up, so you can see the shape of it
+            {L("made up, so you can see the shape of it", "inventato, così vedi che forma ha")}
           </div>
           <div style={{ opacity: .85 }}>{preview}</div>
         </div>
@@ -1289,12 +1299,12 @@ function beliefChapters(ids) {
     const r = (() => { try { return beliefSpine(id) } catch { return null } })()
     return r && r.mod
   }).filter(Boolean))]
-  const names = ns.map(n => (CHAPTERS[n] && CHAPTERS[n].name)).filter(Boolean)
+  const names = ns.map(n => (CHAPTERS[n] && chName(CHAPTERS[n], n))).filter(Boolean)
   if (!names.length) return ""
-  if (names.length === 1) return `All of them in ${names[0]}.`
-  if (names.length === 2) return `In ${names[0]} and ${names[1]}.`
-  if (names.length === 3) return `In ${names[0]}, ${names[1]} and ${names[2]}.`
-  return names.length === 1 ? `All of it in one chapter.` : `Across ${names.length} chapters.`
+  if (names.length === 1) return L(`All of them in ${names[0]}.`, `Tutte in ${names[0]}.`)
+  if (names.length === 2) return L(`In ${names[0]} and ${names[1]}.`, `In ${names[0]} e ${names[1]}.`)
+  if (names.length === 3) return L(`In ${names[0]}, ${names[1]} and ${names[2]}.`, `In ${names[0]}, ${names[1]} e ${names[2]}.`)
+  return names.length === 1 ? L(`All of it in one chapter.`, `Tutto in un capitolo.`) : L(`Across ${names.length} chapters.`, `Su ${names.length} capitoli.`)
 }
 
 function BeliefsOnTheWay({ count, failed, where }) {
@@ -1309,13 +1319,13 @@ function BeliefsOnTheWay({ count, failed, where }) {
       <div style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".14em",
         textTransform: "uppercase", color: PAL.clay, fontWeight: 800 }}
         role="status" aria-live="polite">
-        {failed ? "the wording did not arrive"
-          : slow ? "this is taking too long"
-          : "reading your file"}
+        {failed ? L("the wording did not arrive", "il testo non è arrivato")
+          : slow ? L("this is taking too long", "ci sta mettendo troppo")
+          : L("reading your file", "leggo il tuo fascicolo")}
       </div>
       <div style={{ fontFamily: SERIF, fontSize: "1.5rem", color: PAL.ink,
                     margin: ".4rem 0 .35rem", lineHeight: 1.2 }}>
-        {count === 1 ? "One cause is on file." : `${count} causes are on file.`}
+        {count === 1 ? L("One cause is on file.", "C'è una causa nel fascicolo.") : L(`${count} causes are on file.`, `Ci sono ${count} cause nel fascicolo.`)}
       </div>
       {/* On its own line and at reading size. Set inside the heading it made
           a three line serif block in which the count, which is the fact, and
@@ -1327,18 +1337,16 @@ function BeliefsOnTheWay({ count, failed, where }) {
       <div style={{ fontSize: "1.02rem", color: PAL.ink2, lineHeight: 1.6,
                     marginBottom: stuck ? "1rem" : 0 }}>
         {failed
-          ? `The record is here and safe. What did not come down is the wording that
-             goes with it, which is a separate file, and reloading the page is what
-             gets it.`
+          ? L(`The record is here and safe. What did not come down is the wording that goes with it, which is a separate file, and reloading the page is what gets it.`,
+              `Il registro è qui ed è al sicuro. Quello che non è arrivato è il testo che lo accompagna, che sta in un file a parte: ricaricare la pagina lo fa arrivare.`)
           : slow
-          ? `The record is here and safe. The wording that goes with it is a separate
-             file and it is still not here, which usually means a connection that
-             came and went. Reloading the page is the quickest way through it.`
-          : "The sentences that go with them are on their way."}
+          ? L(`The record is here and safe. The wording that goes with it is a separate file and it is still not here, which usually means a connection that came and went. Reloading the page is the quickest way through it.`,
+              `Il registro è qui ed è al sicuro. Il testo che lo accompagna sta in un file a parte e non è ancora arrivato, di solito per una connessione andata e tornata. Ricaricare la pagina è la via più rapida.`)
+          : L("The sentences that go with them are on their way.", "Le frasi che le accompagnano stanno arrivando.")}
       </div>
       {stuck && (
         <Btn weight="solid" hue={PAL.clay} onClick={() => window.location.reload()}>
-          Reload the page
+          {L("Reload the page", "Ricarica la pagina")}
         </Btn>
       )}
     </Card>
@@ -1357,9 +1365,9 @@ const SAMPLE = {
   overall: 1153,
 }
 const SAMPLE_SKILLS = [
-  { n: 8,  name: "Reading a unit circle", rating: 1330 },
-  { n: 1,  name: "Factorising a quadratic", rating: 1240 },
-  { n: 12, name: "Conditional probability", rating: 980 },
+  { n: 8,  name: "Reading a unit circle", it: "Leggere la circonferenza goniometrica", rating: 1330 },
+  { n: 1,  name: "Factorising a quadratic", it: "Scomporre un trinomio", rating: 1240 },
+  { n: 12, name: "Conditional probability", it: "Probabilità condizionata", rating: 980 },
 ]
 
 function SampleShape() {
@@ -1385,7 +1393,7 @@ function SampleSkills() {
             gridTemplateColumns: "18px 1fr 54px auto" }}>
             <span style={{ fontSize:"max(12.4px, .85rem)" }}>{CHAPTERS[s.n].icon}</span>
             <span style={{ fontFamily: SERIF, fontSize: "1rem", color: PAL.ink,
-              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.name}</span>
+              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{L(s.name, s.it)}</span>
             <Meter pct={bandOf(s.rating).pct} hue={col} h={5}/>
             <span style={{ ...MONO, fontSize: ".9rem", fontWeight: 700, color: col }}>{s.rating}</span>
           </div>
@@ -1409,14 +1417,14 @@ function SampleBelief() {
           fontWeight: 800, color: PAL.clay, background: `${PAL.clay}18`,
           border: `1px solid ${PAL.clay}3d` }}>01</span>
         <span style={{ ...MONO, fontSize:"max(12.4px, .82rem)", letterSpacing: ".09em",
-          textTransform: "uppercase", color: PAL.ink2, fontWeight: 700 }}>squaring</span>
-        <span style={{ marginLeft: "auto" }}><Chip hue={PAL.clay}>twice</Chip></span>
+          textTransform: "uppercase", color: PAL.ink2, fontWeight: 700 }}>{L("squaring", "quadrato")}</span>
+        <span style={{ marginLeft: "auto" }}><Chip hue={PAL.clay}>{L("twice", "due volte")}</Chip></span>
       </span>
       <span style={{ fontFamily: SERIF, fontSize: "1.08rem", color: PAL.ink, lineHeight: 1.32 }}>
-        “(a + b)² is a² + b².”
+        {L("“(a + b)² is a² + b².”", "“(a + b)² fa a² + b².”")}
       </span>
       <span style={{ fontSize: ".95rem", color: PAL.ink2, lineHeight: 1.5 }}>
-        Put a = 3 and b = 4 in: 49, not 25. The two strips of 2ab are the part that goes missing.
+        {L("Put a = 3 and b = 4 in: 49, not 25. The two strips of 2ab are the part that goes missing.", "Metti a = 3 e b = 4: 49, non 25. Le due strisce da 2ab sono la parte che sparisce.")}
       </span>
     </div>
   )
@@ -1596,12 +1604,12 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
         <h1 style={{ position: "absolute", width: 1, height: 1, margin: -1, padding: 0,
           overflow: "hidden", clip: "rect(0 0 0 0)", clipPath: "inset(50%)",
           whiteSpace: "nowrap", border: 0 }}>
-          Your skills
+          {L("Your skills", "Le tue abilità")}
         </h1>
         {/* it says where it goes. It used to say "chapters" and land on the home.
             The home is two places now, and this goes back to the one where
             the work is: the training ground. */}
-        <Back onClick={back}>Training</Back>
+        <Back onClick={back}>{L("Training", "Allenamento")}</Back>
 
         <Dial rating={d.overall} band={band} delta={d.delta} size={narrow ? 58 : 72}/>
 
@@ -1612,7 +1620,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
               color: PAL.ink, lineHeight: 1.1 }}>{band.t.name}</span>
             {band.next && (
               <span style={{ ...MONO, fontSize:"max(12.4px, .82rem)", color: PAL.ink2 }}>
-                {band.next.min - d.overall} to {band.next.name}
+                {band.next.min - d.overall} {L("to", "a")} {band.next.name}
               </span>
             )}
           </div>
@@ -1643,8 +1651,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             {/* On a phone the second sentence costs a whole line of a
                 screen that is not allowed to grow, and the first one says
                 the thing that matters. */}
-            <span><strong>A sample record, not yours.</strong>
-              {!narrow && <> Somebody else{"\u2019"}s training, so there is something here to look at.</>}</span>
+            <span><strong>{L("A sample record, not yours.", "Un registro di esempio, non tuo.")}</strong>
+              {!narrow && <> {L("Somebody else\u2019s training, so there is something here to look at.", "L'allenamento di qualcun altro, così c'è qualcosa da guardare.")}</>}</span>
             <button type="button" onClick={() => { clearSample(); window.location.reload() }}
               style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, letterSpacing: ".04em",
                        textTransform: "uppercase", cursor: "pointer", minHeight: 44,
@@ -1652,14 +1660,14 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                        border: `1.5px solid ${PAL.line}`, background: "transparent" }}>
               {/* At 320 the strip is two rows if the label is two words, and
                   two rows of a 568px screen is a chapter row gone. */}
-              {narrow ? "Clear" : "Clear it"}
+              {narrow ? L("Clear", "Togli") : L("Clear it", "Toglilo")}
             </button>
           </>) : (<>
             {/* 75px of a 568px screen when both halves are long. The short
                 pair fits on one row at 320 and says the same thing. */}
-            <span>{tiny ? "Nothing here yet."
-                 : narrow ? "Nothing of yours here yet."
-                 : "Nothing of yours is on this screen yet."}</span>
+            <span>{tiny ? L("Nothing here yet.", "Ancora niente qui.")
+                 : narrow ? L("Nothing of yours here yet.", "Ancora niente di tuo qui.")
+                 : L("Nothing of yours is on this screen yet.", "Su questa schermata non c'è ancora niente di tuo.")}</span>
             <button type="button" disabled={loadingSample}
               onClick={async () => {
                 setLoadingSample(true)
@@ -1672,7 +1680,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                        minHeight: 44, padding: ".3rem .7rem", borderRadius: 8,
                        color: PAL.ink, border: `1.5px solid ${PAL.sand}`,
                        background: `${PAL.sand}1f` }}>
-              {loadingSample ? "Loading\u2026" : narrow ? "Show a sample" : "Fill it with a sample"}
+              {loadingSample ? L("Loading\u2026", "Carico\u2026") : narrow ? L("Show a sample", "Mostra un esempio") : L("Fill it with a sample", "Riempila con un esempio")}
             </button>
           </>)}
         </div>
@@ -1688,14 +1696,14 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                      padding: narrow ? ".55rem .7rem" : ".9rem 1.1rem" }}>
 
         <AreaRail v={view} set={setView} narrow={narrow} counts={{
-          map: `${d.chapters.length} rated`,
+          map: L(`${d.chapters.length} rated`, `${d.chapters.length} valutati`),
           shape: d.chapters.length
-            ? `${d.chapters.length} arm${d.chapters.length === 1 ? "" : "s"}` : "",
+            ? L(`${d.chapters.length} arm${d.chapters.length === 1 ? "" : "s"}`, `${d.chapters.length} bracc${d.chapters.length === 1 ? "io" : "i"}`) : "",
           skills: d.all.length ? `${d.all.length}` : "",
           // The count a reader HAS, not the count this tab can quote yet:
           // a badge that climbs as files land would be reporting the
           // network rather than the record.
-          beliefs: d.beliefsOnFile ? `${d.beliefsOnFile} open` : "",
+          beliefs: d.beliefsOnFile ? L(`${d.beliefsOnFile} open`, `${d.beliefsOnFile} aperte`) : "",
         }}/>
 
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "grid", position: "relative",
@@ -1710,8 +1718,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                        alignItems: "stretch", justifyContent: "center" }}>
               {view === "shape"
                 ? (d.chapters.length === 0
-                    ? <Empty title="The shape comes from your answers."
-                        line="Every chapter you train becomes an arm of this figure, and the figure is the quickest way to see where you are strong and where you are not."
+                    ? <Empty title={L("The shape comes from your answers.", "La forma viene dalle tue risposte.")}
+                        line={L("Every chapter you train becomes an arm of this figure, and the figure is the quickest way to see where you are strong and where you are not.", "Ogni capitolo che alleni diventa un braccio di questa figura, e la figura è il modo più veloce per vedere dove sei forte e dove no.")}
                         preview={<SampleShape/>}
                         onStart={() => openCh(firstCh)}/>
                     : <Mind d={d} sel={sel} onSel={pick} narrow={narrow}/>)
@@ -1743,7 +1751,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
               : { minHeight: 0, display: "flex", flexDirection: "column", gap: ".6rem" }}>
               {narrow && sheet && (
                 <Btn weight="ghost" size="sm" mono onClick={() => setSheet(false)}
-                     style={{ alignSelf: "flex-start" }}>← map</Btn>
+                     style={{ alignSelf: "flex-start" }}>{L("← map", "← mappa")}</Btn>
               )}
               {/* AND IT IS AS TALL AS WHAT IS IN IT. On a desktop this card
                   fills its column, which is right: the column is there and
@@ -1772,11 +1780,11 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       </span>
                       <span style={{ minWidth: 0, flex: 1 }}>
                         <span style={{ display: "block", fontFamily: SERIF, fontSize: "1.45rem",
-                          color: PAL.ink, lineHeight: 1.1 }}>{CHAPTERS[selC.n].name}</span>
+                          color: PAL.ink, lineHeight: 1.1 }}>{chName(CHAPTERS[selC.n], selC.n)}</span>
                         <span style={{ display: "block", ...MONO, fontSize:"max(12.4px, .86rem)",
                           letterSpacing: ".1em", textTransform: "uppercase", marginTop: ".2rem",
                           color: textSafe(tierForRating(selC.rating).color), fontWeight: 800 }}>
-                          {bandOf(selC.rating).t.name} · {selC.attempts} {selC.attempts === 1 ? "answer" : "answers"}
+                          {bandOf(selC.rating).t.name} · {selC.attempts} {selC.attempts === 1 ? L("answer", "risposta") : L("answers", "risposte")}
                         </span>
                       </span>
                     </div>
@@ -1786,14 +1794,14 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         color: textSafe(tierForRating(selC.rating).color), lineHeight: 1 }}>{selC.rating}</span>
                       <Delta v={selC.delta} size="max(12.4px, .82rem)"/>
                       <Chip hue={selC.rating >= d.overall ? PAL.sage : PAL.clay}>
-                        {selC.rating >= d.overall ? "above" : "below"} your {d.overall}
+                        {selC.rating >= d.overall ? L("above", "sopra il") : L("below", "sotto il")} {L("your", "tuo")} {d.overall}
                       </Chip>
                       {/* The second axis, at chapter scale. Only shown once
                           something in here has actually been timed: a chip
                           reading "0 of 0 at speed" is a chip about nothing. */}
                       {selC.timed > 0 && (
                         <Chip hue={PAL.sand}>
-                          {selC.atSpeed} of {selC.timed} at speed
+                          {selC.atSpeed} {L("of", "su")} {selC.timed} {L("at speed", "veloci")}
                         </Chip>
                       )}
                     </div>
@@ -1803,13 +1811,13 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         onOpen={x => askFor(selC.n, x)}/>)}
                       <div style={{ paddingTop: ".5rem", flexShrink: 0 }}>
                         <span style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".11em",
-                          textTransform: "uppercase", color: PAL.ink2 }}>this chapter, 8 weeks</span>
+                          textTransform: "uppercase", color: PAL.ink2 }}>{L("this chapter, 8 weeks", "questo capitolo, 8 settimane")}</span>
                         <Spark pts={selC.curve} col={tierForRating(selC.rating).color} h={40}/>
                       </div>
                     </div>
                     <Btn weight="solid" wide size="lg" onClick={() => openCh(selC.n)}
                          style={{ marginTop: ".2rem" }}>
-                      Train {CHAPTERS[selC.n].name} →
+                      {L("Train", "Allena")} {chName(CHAPTERS[selC.n], selC.n)} →
                     </Btn>
                     {selC.skills.length > 1 && (
                       <Btn weight="ghost" wide mono size="sm"
@@ -1821,7 +1829,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                             It wraps now and the button grows with it. */}
                         <span style={{ display: "block", whiteSpace: "normal",
                                        lineHeight: 1.35, textAlign: "left" }}>
-                          weakest here: <span style={{ color: textSafe(PAL.warm), fontWeight: 800 }}>
+                          {L("weakest here:", "la più debole qui:")} <span style={{ color: textSafe(PAL.warm), fontWeight: 800 }}>
                             {selC.skills[selC.skills.length - 1].label}</span> →
                         </span>
                       </Btn>
@@ -1841,11 +1849,11 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                     <div style={{ ...MONO, fontSize: "max(12.4px, .8rem)", fontWeight: 800,
                                   letterSpacing: ".14em", textTransform: "uppercase",
                                   color: textSafe(PAL.warm) }}>
-                      Before the first answer
+                      {L("Before the first answer", "Prima della prima risposta")}
                     </div>
                     <div style={{ fontFamily: SERIF, fontSize: "1.28rem", color: PAL.ink,
                                   lineHeight: 1.25, fontWeight: 600, letterSpacing: "-.01em" }}>
-                      Twenty-two chapters, and no answers in any of them yet.
+                      {L("Twenty-two chapters, and no answers in any of them yet.", "Ventidue capitoli, e ancora nessuna risposta in nessuno di loro.")}
                     </div>
                     <div aria-hidden="true" style={{ position: "relative", borderRadius: 16,
                          padding: ".7rem .55rem .6rem",
@@ -1866,7 +1874,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                               <span style={{ ...MONO, fontSize: "max(12.4px, .76rem)", letterSpacing: ".08em",
                                              textTransform: "uppercase", color: PAL.ink2, textAlign: "center",
                                              fontWeight: 700 }}>
-                                {c ? "after a few" : "now"}
+                                {c ? L("after a few", "dopo qualche risposta") : L("now", "adesso")}
                               </span>
                             </div>
                           </Fragment>
@@ -1874,12 +1882,11 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       </div>
                     </div>
                     <div style={{ fontSize: ".98rem", color: PAL.ink2, lineHeight: 1.55 }}>
-                      Press any tile to open that chapter. Once it has answers in it, its
-                      rating, its skills and its eight weeks appear here.
+                      {L("Press any tile to open that chapter. Once it has answers in it, its rating, its skills and its eight weeks appear here.", "Tocca una casella per aprire quel capitolo. Quando avrà delle risposte, qui compariranno il suo rating, le sue abilità e le sue otto settimane.")}
                     </div>
                     <Btn weight="solid" wide onClick={() => openCh(firstCh)}
                          style={{ paddingInline: ".6rem", whiteSpace: "nowrap" }}>
-                      Answer your first question{"\u00a0"}→
+                      {L("Answer your first question", "Rispondi alla tua prima domanda")}{"\u00a0"}→
                     </Btn>
                   </div>
                 )}
@@ -1889,8 +1896,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
         )}
 
         {view === "skills" && d.all.length === 0 && (
-          <Empty title="No skill has been asked anything yet."
-            line="Every chapter rates the handful of skills it teaches. Answer a few and they are listed here, ranked, with how far each one has come."
+          <Empty title={L("No skill has been asked anything yet.", "A nessuna abilità è stato ancora chiesto niente.")}
+            line={L("Every chapter rates the handful of skills it teaches. Answer a few and they are listed here, ranked, with how far each one has come.", "Ogni capitolo valuta le poche abilità che insegna. Rispondi a qualche domanda e compaiono qui, in classifica, con quanta strada ha fatto ognuna.")}
             preview={<SampleSkills/>}
             onStart={() => openCh(firstCh)}/>
         )}
@@ -1904,10 +1911,10 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             <div style={{ display: "flex", alignItems: "baseline", gap: ".6rem",
                           flexWrap: "wrap", flexShrink: 0 }}>
               <span style={{ fontFamily: SERIF, fontSize: "1.25rem", color: PAL.ink }}>
-                Every skill you have been asked
+                {L("Every skill you have been asked", "Ogni abilità su cui ti è stata fatta una domanda")}
               </span>
               <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", color: PAL.ink2 }}>
-                {d.measured} of {d.all.length} have enough answers to be believed
+                {L(`${d.measured} of ${d.all.length} have enough answers to be believed`, `${d.measured} su ${d.all.length} hanno abbastanza risposte per essere credibili`)}
               </span>
               {/* AND HOW MANY CHAPTERS HAVE BEEN PLAYED, which is a
                   different fact from how many have been measured and the
@@ -1940,7 +1947,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                     {CHAPTERS[c.n].icon}</span>
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={{ display: "block", fontFamily: SERIF, fontSize: "1.08rem",
-                      color: PAL.ink, lineHeight: 1.1 }}>{CHAPTERS[c.n].name}</span>
+                      color: PAL.ink, lineHeight: 1.1 }}>{chName(CHAPTERS[c.n], c.n)}</span>
                     <span style={{ display: "block", ...MONO, fontSize:"max(12.4px, .8rem)",
                       letterSpacing: ".1em", textTransform: "uppercase", marginTop: ".15rem",
                       // THE TIER IN ITS OWN HUE, ON A WASH OF THAT HUE.
@@ -1980,7 +1987,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       <span style={{ ...MONO, fontSize:"max(12.4px, .74rem)", fontWeight: 800,
                                      letterSpacing: ".12em", textTransform: "uppercase",
                                      color: textSafe(PAL.sand) }}>
-                        {c.fixtures.length === 1 ? "Fixture" : `${c.fixtures.length} fixtures`}
+                        {c.fixtures.length === 1 ? L("Fixture", "Partita") : L(`${c.fixtures.length} fixtures`, `${c.fixtures.length} partite`)}
                       </span>
                       <span style={{ ...MONO, fontSize: ".92rem", fontWeight: 800, color: PAL.ink }}>
                         {sayScore(best)}
@@ -1988,7 +1995,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       <span style={{ fontSize: ".9rem", color: PAL.ink2 }}>
                         {same
                           ? <>{sayWhen(best.at)}{best.ms != null && <>, {sayMs(best.ms)}</>}</>
-                          : <>best · last {sayScore(last)} {sayWhen(last.at)}</>}
+                          : <>{L("best · last", "migliore · ultima")} {sayScore(last)} {sayWhen(last.at)}</>}
                       </span>
                       {/* THE FORM GUIDE. Three results in a row, oldest on
                           the left, which is how every sport prints form and
@@ -2022,15 +2029,24 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
           </div>
         )}
 
+        {/* In Italian the screen is translated and the sentences on file are
+            not yet: they are the beliefs, which arrive with the chapters. */}
+        {view === "beliefs" && isIt() && d.beliefs.length > 0 && (
+          <div role="note" style={{ gridColumn: "1 / -1", fontSize: ".95rem", color: PAL.ink2,
+                                    lineHeight: 1.45, padding: ".45rem .7rem", borderRadius: 10,
+                                    background: `${PAL.clay}0d`, border: `1px solid ${PAL.clay}2e` }}>
+            Le frasi delle convinzioni sono ancora in inglese: arrivano tradotte insieme ai capitoli.
+          </div>
+        )}
         {view === "beliefs" && (
           d.beliefsOnFile > 0 && d.beliefs.length === 0
             ? <BeliefsOnTheWay count={d.beliefsOnFile} failed={beliefWordingFailed}
                 where={beliefChapters(myBeliefIds)}/>
           : d.beliefs.length === 0
-            ? <Empty hue={PAL.clay} title="Nothing of yours is on file."
-                line="A wrong answer here is not a mark, it is evidence of a particular idea. When one of those ideas turns up twice, the sentence you are acting on appears here with the line that breaks it."
+            ? <Empty hue={PAL.clay} title={L("Nothing of yours is on file.", "Nel fascicolo non c'è niente di tuo.")}
+                line={L("A wrong answer here is not a mark, it is evidence of a particular idea. When one of those ideas turns up twice, the sentence you are acting on appears here with the line that breaks it.", "Qui una risposta sbagliata non è un voto, è la prova di un'idea precisa. Quando una di queste idee si presenta due volte, la frase su cui stai agendo compare qui insieme alla riga che la smonta.")}
                 preview={<SampleBelief/>}
-                cta={d.chapters.length ? `Keep training in ${CHAPTERS[firstCh].short || CHAPTERS[firstCh].name} \u2192` : undefined}
+                cta={d.chapters.length ? L(`Keep training in ${CHAPTERS[firstCh].short || CHAPTERS[firstCh].name} \u2192`, `Continua ad allenarti in ${chName(CHAPTERS[firstCh], firstCh, true)} \u2192`) : undefined}
                 onStart={() => openCh(firstCh)}/>
             // THE LAST CONTROL IN HERE HAS TO BE ABLE TO CLEAR THE EDGE.
             // On a phone this column scrolls and the panel ends with "open
@@ -2147,8 +2163,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                           </span>
                           <span style={{ marginLeft: "auto" }}>
                             <Chip hue={on ? PAL.clay : PAL.ink3}>
-                              {(b.hits || 1) === 1 ? "once" : (b.hits || 1) === 2 ? "twice"
-                                : `${b.hits} times`}
+                              {(b.hits || 1) === 1 ? L("once", "una volta") : (b.hits || 1) === 2 ? L("twice", "due volte")
+                                : L(`${b.hits} times`, `${b.hits} volte`)}
                             </Chip>
                           </span>
                         </span>
@@ -2197,7 +2213,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       <span style={{ ...MONO, fontSize:"max(12.4px, .88rem)", letterSpacing: ".12em",
                         textTransform: "uppercase", color: PAL.clay, fontWeight: 800,
                         borderTop: `1px solid ${PAL.clay}2e`, paddingTop: ".7rem" }}>
-                        what breaks it</span>
+                        {L("what breaks it", "cosa la smonta")}</span>
                       {/* top-aligned: centring it left a hand's width of
                           nothing above the sentence and the same below, and
                           the reader's eye starts at the top of a panel */}
@@ -2227,7 +2243,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                             borderTop: `1px dashed ${PAL.line2}` }}>
                             <div style={{ ...MONO, fontSize:"max(12.4px, .88rem)", letterSpacing: ".12em",
                               textTransform: "uppercase", color: PAL.sage, fontWeight: 800,
-                              marginBottom: ".45rem" }}>where it costs you</div>
+                              marginBottom: ".45rem" }}>{L("where it costs you", "dove ti costa")}</div>
                             <div style={{ fontSize: "1.2rem", lineHeight: 1.55,
                               color: PAL.ink2, maxWidth: "46ch" }}>{worldFor(b.id)}</div>
                           </div>
@@ -2251,7 +2267,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                                       flexWrap: "wrap" }}>
                           <span style={{ ...MONO, fontSize:"max(12.4px, .8rem)", letterSpacing: ".12em",
                             textTransform: "uppercase", color: PAL.ink2, fontWeight: 800 }}>
-                            it corrupts
+                            {L("it corrupts", "che rovina")}
                           </span>
                           <span style={{ fontFamily: SERIF, fontSize: "1.06rem", fontWeight: 700,
                                          color: PAL.ink, minWidth: 0 }}>
@@ -2272,7 +2288,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         onClick={() => onOpenRepair
                           ? onOpenRepair(b.id)
                           : openCh(b.m.fix?.mod, b.m.fix?.slide)}>
-                        open the repair →
+                        {L("open the repair →", "apri la riparazione →")}
                       </Btn>
                       {/* Only six beliefs have a trial written for them. The
                           button appears for those six and nowhere else, so it
@@ -2280,7 +2296,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       {onPutToWork && CLAIM_IDS.includes(b.id) && (
                         <Btn weight="soft" hue={PAL.sage} wide mono size="sm"
                           onClick={() => onPutToWork(b.id)}>
-                          put it on trial →
+                          {L("put it on trial →", "mettila sotto processo →")}
                         </Btn>
                       )}
                     </Card>
@@ -2303,7 +2319,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                        borderTop: `1px solid ${PAL.line}`,
                        background: `linear-gradient(0deg, #ffffff, ${PAL.card})`,
                        boxShadow: "0 -6px 18px #1a18140a", flexShrink: 0 }}>
-        {d.weakest && <Action narrow={narrow} hue={PAL.warm} mark="↑" label="cheapest hour"
+        {d.weakest && <Action narrow={narrow} hue={PAL.warm} mark="↑" label={L("cheapest hour", "l'ora più conveniente")}
           note={d.weakest.label}
           onClick={() => askFor(d.weakest.chapter, d.weakest)}/>}
         {/* A NOTE THAT CLAMPS AFTER TWELVE CHARACTERS IS NOT A NOTE. Three
@@ -2312,8 +2328,8 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             "Analytic Geo..." and the rating, which is the point of the cell,
             never arrived. The short chapter name and the number fit. The
             full name stays where there is room for it. */}
-        {d.chapters[0] && <Action narrow={narrow} hue={PAL.sage} mark="★" label="your best"
-          note={`${CHAPTERS[d.chapters[0].n][narrow ? "short" : "name"]} ${d.chapters[0].rating}`}
+        {d.chapters[0] && <Action narrow={narrow} hue={PAL.sage} mark="★" label={L("your best", "il tuo migliore")}
+          note={`${chName(CHAPTERS[d.chapters[0].n], d.chapters[0].n, narrow)} ${d.chapters[0].rating}`}
           onClick={() => { setSel(d.chapters[0].n); setView("shape") }}/>}
         {/* Not when it points at what is already open. On the beliefs tab
             with the first one selected, this cell quoted the sentence a
@@ -2321,7 +2337,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             of a dead control. On any other tab, or with another belief
             selected, it is a real shortcut and stays. */}
         {d.beliefs[0] && !(view === "beliefs" && (belief ?? 0) === 0) && (
-          <Action narrow={narrow} hue={PAL.clay} mark="!" label="one to close"
+          <Action narrow={narrow} hue={PAL.clay} mark="!" label={L("one to close", "una da chiudere")}
             /* Same reason: a belief is a whole sentence, and on a phone the
                cell showed "A discrimina..." which names nothing. The skill
                it corrupts is what identifies it at that size, and the
@@ -2333,9 +2349,9 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
             anything. Before the first answer there is exactly one thing worth
             doing, so that is what it says. */}
         {!d.weakest && !d.chapters[0] && !d.beliefs[0] && (
-          <Action narrow={narrow} hue={PAL.warm} mark="→" label="start here"
-            note={`${CHAPTERS[firstCh].name}, ${(() => { try { return getProgress().profile?.level } catch { return null } })()
-                    ? "the first of your season" : "a good way in"}`}
+          <Action narrow={narrow} hue={PAL.warm} mark="→" label={L("start here", "parti da qui")}
+            note={`${chName(CHAPTERS[firstCh], firstCh)}, ${(() => { try { return getProgress().profile?.level } catch { return null } })()
+                    ? L("the first of your season", "il primo della tua stagione") : L("a good way in", "un buon punto d'ingresso")}`}
             onClick={() => openCh(firstCh)}/>
         )}
       </footer>

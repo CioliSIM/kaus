@@ -10,6 +10,7 @@
 // chapter can adopt with one import. Every shape in here earns its place for
 // a reason that is about reading, not decoration, and one of them was
 // removed for failing that test: see the note above Upshot.
+import { L } from "./lang"
 import { useRef, useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { litText, whiteOn } from "./textSafe"
@@ -270,12 +271,13 @@ export function FormulaCard({ formula, says, reach, accent, dark, ink, style }) 
 // the band becomes a milestone: a filled check, the name of the part that is
 // now behind them, and a thread running on down the page, so a long slide
 // reads as a route with marked stages rather than as one undivided scroll.
-export function Seam({ dark, accent, label, kicker = "Next up", done, onClick,
+export function Seam({ dark, accent, label, kicker, done, onClick,
                        step, of, style }) {
   const col = accent || "#c8602a"
   const ink = dark ? "#e8e0d4" : "#1a1814"
   const ink2 = dark ? "#9e9080" : "#4a4540"
   const ref = useRef(null)
+  if (kicker == null) kicker = L("Next up", "Poi")
 
   if (done) return (
     <div ref={ref} data-seam="done" style={{ display:"flex", alignItems:"center", gap:"0.7rem",
@@ -337,7 +339,7 @@ export function Seam({ dark, accent, label, kicker = "Next up", done, onClick,
           fontSize:"max(12.4px, 0.84rem)", fontWeight:800, letterSpacing:"0.14em",
           textTransform:"uppercase", color:TXT(col, dark),
           marginBottom:"0.22rem" }}>
-          {kicker}{step && of ? ` · ${step} of ${of}` : ""}
+          {kicker}{step && of ? ` · ${step} ${L("of", "di")} ${of}` : ""}
         </span>
         <span style={{ display:"block", fontFamily:"'Fraunces',serif",
           fontSize:"1.38rem", fontWeight:800, color:ink, lineHeight:1.3,

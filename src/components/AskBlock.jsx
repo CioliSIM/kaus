@@ -1,3 +1,4 @@
+import { L } from "./lang"
 import { Fragment, isValidElement, cloneElement } from "react"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -474,7 +475,8 @@ export function splitAsk(node, col) {
   return { setup: null, ask: rebuild(items, 0, text.length, col, "a") }
 }
 
-export default function AskBlock({ node, col, dark, ink, ink2, given, lead, label = "The question" }) {
+export default function AskBlock({ node, col, dark, ink, ink2, given, lead, label }) {
+  if (label == null) label = L("The question", "La domanda")
   const INK = ink || (dark ? "#e8e0d4" : "#1a1814")
 
   // Splitting the set-up off as its own captioned block is the wrong tool.

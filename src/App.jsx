@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, Suspense } from "react"
+import { L } from "./components/lang"
 import { motion, AnimatePresence, MotionConfig } from "framer-motion"
 // ── What the first load carries ─────────────────────────────────────────────
 // Home is the screen this app opens on, so it is imported for real. Every
@@ -171,6 +172,7 @@ function ScreenLoading({ dark }) {
 // pill on that chapter should say to get back to it.
 const FIX_FROM = { claim: "claim", repair: "repair", skills: "skills" }
 const BACK_LABEL = { repair: "The file", claim: "Back", skills: "Your skills" }
+const BACK_LABEL_IT = { repair: "Il fascicolo", claim: "Indietro", skills: "Le tue abilità" }
 
 export default function App() {
   // ── IS THIS SOMEBODY'S FIRST TIME HERE ───────────────────────────────
@@ -730,7 +732,7 @@ export default function App() {
           rest is arriving a stage at a time; a reader who reaches a screen
           that is still English is told so, once, at its top, with the
           switch beside it, instead of wondering whether the button broke. */}
-      {lang === "it" && ["module", "skills", "claim", "repair"].includes(screen) && (
+      {lang === "it" && ["module", "claim", "repair"].includes(screen) && (
         <NotYetItalian dark={darkMode} />
       )}
       <Suspense key={lang} fallback={<ScreenLoading dark={darkMode}/>}>
@@ -907,7 +909,7 @@ export default function App() {
             <MotionConfig reducedMotion="user">
             <Module n={currentModule} darkMode={darkMode} openAt={openAt} openMode={openMode}
               setDarkMode={setDarkMode}
-              homeLabel={BACK_LABEL[moduleFrom] || "Chapters"}
+              homeLabel={L(BACK_LABEL[moduleFrom] || "Chapters", BACK_LABEL_IT[moduleFrom] || "Capitoli")}
               goHome={() => { stopSpeaking(); setOpenAt(null)
                               if (moduleFrom === "train") setReturnFrom(currentModule)
                               setScreen(moduleFrom); setModuleFrom("train") }}/>

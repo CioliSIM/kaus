@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, Suspense, Component } from "react"
+import { L, chName } from "./lang"
 import { scrollPageToTop } from "./pageTop"
 import { motion, AnimatePresence } from "framer-motion"
 // React.lazy with one retry and a last-resort reload, so a chapter whose
@@ -24,7 +25,7 @@ import { whiteOn } from "./textSafe"
 // measured it against.
 import { textSafe } from "./PlayCard"
 import { getAllSkills } from "./useSkillRating"
-import { chapterOf } from "./skillChapters"
+import { chapterOf, CHAPTERS as CHAPTERS_META } from "./skillChapters"
 // The match. matches.js holds why it exists and what separates it from a
 // test; everything this file does is open the door and only when it is
 // earned, which is the rule the whole thing rests on.
@@ -161,16 +162,15 @@ function ChapterFailed({ darkMode, onRetry, onHome, kicker, lead, body, alt }) {
       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.78rem)",
         fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase",
         color: warm }}>
-        {kicker || "this chapter did not open"}
+        {kicker || L("this chapter did not open", "questo capitolo non si è aperto")}
       </div>
       <div style={{ fontFamily: "'Fraunces',serif", fontSize: "1.5rem",
         color: ink, lineHeight: 1.4, maxWidth: "26rem" }}>
-        {lead || "Something went wrong loading it, and nothing you did caused it."}
+        {lead || L("Something went wrong loading it, and nothing you did caused it.", "Qualcosa è andato storto nel caricarlo, e non l'hai causato tu.")}
       </div>
       <div style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.6, maxWidth: "26rem" }}>
-        {body || `Your progress is stored on this device and is untouched. Opening it again
-          usually works, and if the site was updated a moment ago, reloading the
-          page will certainly fix it.`}
+        {body || L(`Your progress is stored on this device and is untouched. Opening it again usually works, and if the site was updated a moment ago, reloading the page will certainly fix it.`,
+                   `I tuoi progressi sono salvati su questo dispositivo, intatti. Di solito riaprirlo funziona, e se il sito è stato aggiornato un momento fa, ricaricare la pagina lo risolve di sicuro.`)}
       </div>
       <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap",
         justifyContent: "center", marginTop: "0.3rem", borderTop: `1px solid ${bdr}`,
@@ -188,7 +188,7 @@ function ChapterFailed({ darkMode, onRetry, onHome, kicker, lead, body, alt }) {
             itself unless it did that recently. So a reader who is looking at
             this screen is past the automatic cures, which is exactly why the
             button here is a reload and not a retry. */}
-        <button type="button" onClick={onRetry} style={btn(true)}>Reload the page</button>
+        <button type="button" onClick={onRetry} style={btn(true)}>{L("Reload the page", "Ricarica la pagina")}</button>
         {/* THE SECOND BUTTON IS WHATEVER STILL WORKS. For a chapter that did
             not open, nothing in it does, so the way out is the chapter list.
             For a chapter whose questions did not arrive, the chapter itself
@@ -199,7 +199,7 @@ function ChapterFailed({ darkMode, onRetry, onHome, kicker, lead, body, alt }) {
             press, which is a claim where a button belongs. */}
         {alt
           ? <button type="button" onClick={alt.onClick} style={btn(false)}>{alt.label}</button>
-          : <button type="button" onClick={onHome} style={btn(false)}>Back to chapters</button>}
+          : <button type="button" onClick={onHome} style={btn(false)}>{L("Back to chapters", "Torna ai capitoli")}</button>}
       </div>
     </div>
   )
@@ -243,7 +243,7 @@ function ChapterLoading({ darkMode }) {
       </svg>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", color:ink2,
                     letterSpacing:"0.1em", textTransform:"uppercase", opacity:0.8 }}>
-        opening the chapter
+        {L("opening the chapter", "apro il capitolo")}
       </div>
     </div>
   )
@@ -496,8 +496,8 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
               a headline is about its size, not its tag. The intro screen
               has an h1 of its own, so there it stays a plain div. */}
           {mode === "intro"
-            ? <div style={CHAPTER_NAME_STYLE(ink)}>{MODULE_NAMES[n] || `Chapter ${n}`}</div>
-            : <h1 style={CHAPTER_NAME_STYLE(ink)}>{MODULE_NAMES[n] || `Chapter ${n}`}</h1>}
+            ? <div style={CHAPTER_NAME_STYLE(ink)}>{chName(CHAPTERS_META[n], n) || MODULE_NAMES[n] || `Chapter ${n}`}</div>
+            : <h1 style={CHAPTER_NAME_STYLE(ink)}>{chName(CHAPTERS_META[n], n) || MODULE_NAMES[n] || `Chapter ${n}`}</h1>}
         </div>
         {/* NOT DURING A MATCH. The segmented control has two positions and a
             match is neither of them, so during one it showed up with neither
@@ -576,7 +576,7 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                     <span style={{ position:"relative", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                       letterSpacing:"0.1em", textTransform:"uppercase",
                       color: on ? "#fff" : ink2 }}>
-                      {m === "learn" ? "Learn" : "Practice"}
+                      {m === "learn" ? L("Learn", "Impara") : L("Practice", "Pratica")}
                     </span>
                     {m === "practice" && practiceCompletedOnce && (
                       <span style={{ position:"relative", fontSize:"max(12.4px, 0.78rem)",
@@ -623,7 +623,7 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
           {mode === "intro" ? (
             <IntroScreen
               darkMode={darkMode}
-              moduleName={MODULE_NAMES[n] || `Chapter ${n}`}
+              moduleName={chName(CHAPTERS_META[n], n) || MODULE_NAMES[n] || `Chapter ${n}`}
               onStartLearn={() => leaveIntro("learn")}
               onStartPractice={() => leaveIntro("practice")}
             />
@@ -637,13 +637,12 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
             matchFailed ? (
               <ChapterFailed
                 darkMode={darkMode}
-                kicker="the fixture did not arrive"
-                lead="The chapter is here. The ten questions its fixture wanted are not."
-                body={`Nothing you did caused it, and everything you have answered so far is
-                  stored on this device and untouched. Reloading the page is what gets them.`}
+                kicker={L("the fixture did not arrive", "la partita non è arrivata")}
+                lead={L("The chapter is here. The ten questions its fixture wanted are not.", "Il capitolo c'è. Le dieci domande della sua partita no.")}
+                body={L("Nothing you did caused it, and everything you have answered so far is stored on this device and untouched. Reloading the page is what gets them.", "Non l'hai causato tu, e tutto quello a cui hai risposto finora è salvato su questo dispositivo, intatto. Ricaricare la pagina li fa arrivare.")}
                 onRetry={() => window.location.reload()}
                 onHome={goHome}
-                alt={{ label: "Train instead", onClick: () => setMode("practice") }}
+                alt={{ label: L("Train instead", "Allenati invece"), onClick: () => setMode("practice") }}
               />
             ) : !matchQs ? (
               <ChapterLoading darkMode={darkMode} />
@@ -653,9 +652,9 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                  wrong answer if it ever does. */
               <ChapterFailed
                 darkMode={darkMode}
-                kicker="no fixture here yet"
-                lead="There is not enough in this chapter for a fixture."
-                body="Training works exactly as it always has, and the chapter is unaffected."
+                kicker={L("no fixture here yet", "ancora nessuna partita qui")}
+                lead={L("There is not enough in this chapter for a fixture.", "In questo capitolo non c'è abbastanza per una partita.")}
+                body={L("Training works exactly as it always has, and the chapter is unaffected.", "L'allenamento funziona come sempre, e il capitolo non ne risente.")}
                 onRetry={() => setMode("practice")}
                 onHome={goHome}
               />
@@ -669,7 +668,7 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                   moduleN={n}
                   kind="match"
                   dark={darkMode}
-                  doneLabel="Back to training"
+                  doneLabel={L("Back to training", "Torna ad allenarti")}
                   onDone={() => { setMpack(null); setForceRetry(false); setMode("practice") }}
                 />
               </Suspense>
@@ -718,17 +717,16 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                  is the second place it is true. */
               <ChapterFailed
                 darkMode={darkMode}
-                kicker="the questions did not arrive"
-                lead="The chapter is here. Its questions are not."
+                kicker={L("the questions did not arrive", "le domande non sono arrivate")}
+                lead={L("The chapter is here. Its questions are not.", "Il capitolo c'è. Le sue domande no.")}
                 /* The reason the browser will not fetch it again is real and
                    it is in the notes above. It is not on the page: a reader
                    who came to practise quadratics is owed what happened,
                    what they can do, and nothing about module maps. */
-                body={`Nothing you did caused it, and everything you have answered so far is
-                  stored on this device and untouched. Reloading the page is what gets them.`}
+                body={L("Nothing you did caused it, and everything you have answered so far is stored on this device and untouched. Reloading the page is what gets them.", "Non l'hai causato tu, e tutto quello a cui hai risposto finora è salvato su questo dispositivo, intatto. Ricaricare la pagina li fa arrivare.")}
                 onRetry={() => window.location.reload()}
                 onHome={goHome}
-                alt={{ label: "Read the chapter instead", onClick: () => setMode("learn") }}
+                alt={{ label: L("Read the chapter instead", "Leggi il capitolo invece"), onClick: () => setMode("learn") }}
               />
             ) : !questions ? (
               <ChapterLoading darkMode={darkMode} />
@@ -843,7 +841,7 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
     <div style={{ maxWidth:680, margin:"2rem auto", textAlign:"center" }}>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:warm,
                     letterSpacing:"0.16em", textTransform:"uppercase", marginBottom:"0.8rem" }}>
-        New chapter
+        {L("New chapter", "Nuovo capitolo")}
       </div>
       <h1 style={{ fontFamily:"'Fraunces',serif", fontSize:"2.2rem", fontWeight:400,
                    color:ink, marginBottom:"0.8rem" }}>
@@ -851,8 +849,7 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
       </h1>
       <p style={{ fontSize:"1rem", color:ink2, lineHeight:1.7, marginBottom:"2.2rem",
                   maxWidth:500, marginLeft:"auto", marginRight:"auto" }}>
-        Choose where to start. Most people start with Learn, but if you already
-        know this topic, jump straight into Practice.
+        {L("Choose where to start. Most people start with Learn, but if you already know this topic, jump straight into Practice.", "Scegli da dove partire. Quasi tutti partono da Impara, ma se l'argomento lo conosci già, salta dritto alla Pratica.")}
       </p>
 
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.2rem" }}>
@@ -867,15 +864,14 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
             <Glyph id="learn" col={warm} size={34}/>
           </div>
           <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.36rem", color:ink, marginBottom:"0.6rem" }}>
-            Learn
+            {L("Learn", "Impara")}
           </div>
           <div style={{ fontSize:"0.96rem", color:ink2, lineHeight:1.7, marginBottom:"1.2rem" }}>
-            The drill. Step-by-step explanations, worked examples, and quick checks
-            along the way. This is where intuition gets built: slowly, deliberately.
+            {L("The drill. Step-by-step explanations, worked examples, and quick checks along the way. This is where intuition gets built: slowly, deliberately.", "L'esercizio. Spiegazioni passo per passo, esempi svolti e piccole verifiche lungo la strada. È qui che si costruisce l'intuizione: piano, con metodo.")}
           </div>
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:warm,
                         letterSpacing:"0.08em", textTransform:"uppercase", fontWeight:700 }}>
-            Start Learning →
+            {L("Start Learning →", "Inizia a imparare →")}
           </div>
         </motion.button>
 
@@ -890,15 +886,14 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
             <Glyph id="practice" col={sage} size={34}/>
           </div>
           <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.36rem", color:ink, marginBottom:"0.6rem" }}>
-            Practice
+            {L("Practice", "Pratica")}
           </div>
           <div style={{ fontSize:"0.96rem", color:ink2, lineHeight:1.7, marginBottom:"1.2rem" }}>
-            The match. No hints, no theory recap: just problems, one at a time,
-            with lives on the line. This is where you find out what actually stuck.
+            {L("The match. No hints, no theory recap: just problems, one at a time, with lives on the line. This is where you find out what actually stuck.", "La partita. Niente indizi, niente ripasso: solo problemi, uno alla volta, con delle vite in gioco. È qui che scopri cosa ti è rimasto davvero.")}
           </div>
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:sage,
                         letterSpacing:"0.08em", textTransform:"uppercase", fontWeight:700 }}>
-            Start Practice →
+            {L("Start Practice →", "Inizia la pratica →")}
           </div>
         </motion.button>
       </div>
@@ -936,15 +931,21 @@ function PracticeAlreadyDone({ darkMode, pct, attempts, endsOnWeakest = false, o
       <div style={{ fontSize:"2.4rem", marginBottom:"1rem" }}>✓</div>
       <h2 style={{ fontFamily:"'Fraunces',serif", fontSize:"1.7rem", fontWeight:500,
                    color:ink, marginBottom:"0.7rem", letterSpacing:"-0.02em" }}>
-        You have cleared this one
+        {L("You have cleared this one", "Questo l'hai superato")}
       </h2>
       <p style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.6, marginBottom:"1.7rem" }}>
-        Best score <strong style={{ color:sage }}>{pct}%</strong>, across {attempts}{" "}
+        {L(<>Best score <strong style={{ color:sage }}>{pct}%</strong>, across {attempts}{" "}
         {attempts === 1 ? "attempt" : "attempts"}. Another run deals a different sixteen
         out of this chapter{"\u2019"}s bank
         {endsOnWeakest
           ? <>, and it ends on whatever you are weakest at in here.</>
-          : <>, weighted towards whatever has been going wrong.</>}
+          : <>, weighted towards whatever has been going wrong.</>}</>,
+           <>Miglior punteggio <strong style={{ color:sage }}>{pct}%</strong>, su {attempts}{" "}
+        {attempts === 1 ? "tentativo" : "tentativi"}. Una nuova serie pesca altre sedici domande
+        dalla banca di questo capitolo
+        {endsOnWeakest
+          ? <>, e finisce su quello in cui qui sei più debole.</>
+          : <>, con più peso su quello che sta andando storto.</>}</>)}
       </p>
       {/* ── AND WHETHER THEY CAN BE PUT ON ───────────────────────────────
           This is the screen a reader sees once they have trained in a
@@ -965,19 +966,19 @@ function PracticeAlreadyDone({ darkMode, pct, attempts, endsOnWeakest = false, o
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                         letterSpacing:"0.14em", textTransform:"uppercase", color:sandT,
                         marginBottom:"0.4rem" }}>
-            You can be put on
+            {L("You can be put on", "Puoi scendere in campo")}
           </div>
           <p style={{ fontSize:"1.04rem", color:ink2, lineHeight:1.6, margin:"0 0 0.8rem" }}>
-            Ten questions across this chapter, no hints and no lives, and nothing is
-            marked until the end. You get the whole review then, in one go.
-            {lastMatch && <> Your last one here was <strong style={{ color:ink }}>{sayScore(lastMatch)}</strong>, {sayWhen(lastMatch.at)}
-              {lastMatch.ms != null && <> in {sayMs(lastMatch.ms)}</>}.
+            {L("Ten questions across this chapter, no hints and no lives, and nothing is marked until the end. You get the whole review then, in one go.",
+               "Dieci domande da tutto il capitolo, niente indizi e niente vite, e niente viene corretto fino alla fine. Allora ricevi tutta la revisione, in una volta.")}
+            {lastMatch && <> {L("Your last one here was", "L'ultima qui è stata")} <strong style={{ color:ink }}>{sayScore(lastMatch)}</strong>, {sayWhen(lastMatch.at)}
+              {lastMatch.ms != null && <> {L("in", "in")} {sayMs(lastMatch.ms)}</>}.
               {/* THE RESULT AND NOT ONLY THE SCORELINE. Seven of ten means
                   nothing without what the ten were worth, and the reader is
                   about to decide whether to play again. */}
               {sayMargin(lastMatch) && <> {sayMargin(lastMatch)}</>}</>}
             {bestMatch && lastMatch && bestMatch.at !== lastMatch.at &&
-              <> Your best is {sayScore(bestMatch)}.</>}
+              <> {L("Your best is", "La tua migliore è")} {sayScore(bestMatch)}.</>}
           </p>
           <button onClick={onMatch}
             style={{ background:"none", border:`2px solid ${sand}`, borderRadius:12,
@@ -988,7 +989,7 @@ function PracticeAlreadyDone({ darkMode, pct, attempts, endsOnWeakest = false, o
                 that is what this is: the chapter is the opponent and the
                 reader has already played it once. "Play another" describes
                 the press; "the return fixture" describes what happens. */}
-            {lastMatch ? "The return fixture →" : "Put me on →"}
+            {lastMatch ? L("The return fixture →", "La partita di ritorno →") : L("Put me on →", "Mettimi in campo →")}
           </button>
         </div>
       ) : readiness && !readiness.ready ? (
@@ -999,11 +1000,12 @@ function PracticeAlreadyDone({ darkMode, pct, attempts, endsOnWeakest = false, o
               not answered much of it is told what is still thin, and one
               who has never finished a run is told that first, because it is
               the condition they are actually missing. */}
-          There is a fixture in this chapter, ten questions with no help in them, and it
-          opens once you have trained here.{" "}
+          {L(<>There is a fixture in this chapter, ten questions with no help in them, and it
+          opens once you have trained here.{" "}</>, <>In questo capitolo c'è una partita, dieci domande senza nessun aiuto,
+          e si apre quando ti sei allenato qui.{" "}</>)}
           {!readiness.ranOne
-            ? <>Finish a run first.</>
-            : <>You are {Math.max(0, readiness.need - readiness.answers)} answers off.</>}
+            ? <>{L("Finish a run first.", "Prima finisci una serie.")}</>
+            : <>{L(`You are ${Math.max(0, readiness.need - readiness.answers)} answers off.`, `Ti mancano ${Math.max(0, readiness.need - readiness.answers)} risposte.`)}</>}
         </p>
       ) : null}
       {/* The thing they came here to do, first and in colour. The way back
@@ -1015,13 +1017,13 @@ function PracticeAlreadyDone({ darkMode, pct, attempts, endsOnWeakest = false, o
           style={{ background:whiteOn(warm), border:"none", borderRadius:12,
                    padding:"0.85rem 1.7rem", color:"#fff", fontSize:"1.02rem",
                    fontWeight:700, cursor:"pointer", minHeight:48 }}>
-          Another run →
+          {L("Another run →", "Un'altra serie →")}
         </button>
         <button onClick={onBackToLearn}
           style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:12,
                    padding:"0.85rem 1.7rem", color:ink2, fontSize:"1.02rem",
                    fontFamily:"'DM Mono',monospace", cursor:"pointer", minHeight:48 }}>
-          ← Back to Learn
+          {L("← Back to Learn", "← Torna a Impara")}
         </button>
       </div>
     </div>
@@ -1730,7 +1732,7 @@ function ResumeBar({ darkMode, slide, onResume, onRestart }) {
           it says only what it knows. The live count is on the counter. */}
       <span style={{ flex:"1 1 220px", minWidth:0, fontSize:"1.02rem",
                      color:ink, lineHeight:1.5 }}>
-        You stopped partway through, at slide{" "}
+        {L("You stopped partway through, at slide", "Ti eri fermato a metà, alla slide")}{" "}
         <strong style={{ color:warm }}>{slide + 1}</strong>.
       </span>
       <span style={{ display:"flex", gap:"0.5rem", flexShrink:0 }}>
@@ -1738,13 +1740,13 @@ function ResumeBar({ darkMode, slide, onResume, onRestart }) {
           style={{ background:"none", border:`1px solid ${bdr}`, borderRadius:9,
                    padding:"0.48rem 0.9rem", color:ink2, fontSize:"0.9rem",
                    fontFamily:"'DM Mono',monospace", cursor:"pointer" }}>
-          From the start
+          {L("From the start", "Dall'inizio")}
         </button>
         <button type="button" onClick={onResume}
           style={{ background:whiteOn(warm), border:"none", borderRadius:9,
                    padding:"0.48rem 0.95rem", color:"#fff", fontSize:"0.9rem",
                    fontWeight:700, fontFamily:"'DM Mono',monospace", cursor:"pointer" }}>
-          Pick up there →
+          {L("Pick up there →", "Riprendi da lì →")}
         </button>
       </span>
     </motion.div>
@@ -1764,7 +1766,7 @@ function ComingSoon({ n, darkMode }) {
         Chapter {String(n).padStart(2,"0")}
       </div>
       <div style={{ fontSize:"0.9rem", color:ink2 }}>
-        Coming soon.
+        {L("Coming soon.", "In arrivo.")}
       </div>
     </div>
   )

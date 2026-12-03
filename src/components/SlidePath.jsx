@@ -20,6 +20,7 @@
 // nothing appears anywhere except in the one place you are looking.
 //
 // The control reads → and not ↓, because nothing is about to appear below.
+import { L } from "./lang"
 import { useState, useRef, useEffect, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { whiteOn, litText } from "./textSafe"
@@ -353,7 +354,7 @@ export default function Path({ dark, col, beats, onDone, stack }) {
             fontFamily: "'Fraunces',serif", fontSize: "1.2rem", fontWeight: 600,
             color: dark ? "#b9ada0" : "#6b6258", lineHeight: 1.5, textAlign: "center",
           }}>
-            {beat.holdNote || "Finish this one and the way on opens."}
+            {beat.holdNote || L("Finish this one and the way on opens.", "Finisci questa e la strada si apre.")}
           </div>
         : <PathNext dark={dark} col={col} label={beats[at + 1].cue} onClick={go}/>
       )}

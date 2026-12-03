@@ -22,6 +22,7 @@
 // nothing outside the app. This is drawn as a poster at 1080 by 1350, which
 // is the portrait shape every feed accepts, with the typography of the site
 // and nothing on it that is not the argument.
+import { L } from "./lang"
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getBeliefs } from "./useMisconceptions"
@@ -419,8 +420,8 @@ export default function BeliefShare({ narrow }) {
         <span style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .86rem)", letterSpacing: ".09em",
           textTransform: "uppercase", color: PAL.ink2, fontWeight: 700 }}>
           {totals.live > 0
-            ? `${totals.live} open${totals.shut ? `, ${totals.shut} closed` : ""}`
-            : `${totals.shut} closed`}
+            ? L(`${totals.live} open${totals.shut ? `, ${totals.shut} closed` : ""}`, `${totals.live} aperte${totals.shut ? `, ${totals.shut} chiuse` : ""}`)
+            : L(`${totals.shut} closed`, `${totals.shut} chiuse`)}
         </span>
         {/* ON A PHONE IT STOPPED TAKING A ROW OF ITS OWN. Full width under
             the count, the control and its line came to a hundred and sixty
@@ -448,21 +449,23 @@ export default function BeliefShare({ narrow }) {
               padding: ".5rem 1.15rem", fontFamily: `'${SERIF}',serif`, fontSize: "1.04rem",
               fontWeight: 800, letterSpacing: "-0.01em" }}>
             <KausMark color={textSafe(PAL.clay)} size={0.62} />
-            {narrow ? <>Make a card &rarr;</> : <>Make a card of these &rarr;</>}
+            {narrow ? <>{L("Make a card", "Fanne una scheda")} &rarr;</> : <>{L("Make a card of these", "Fanne una scheda")} &rarr;</>}
           </motion.button>
           {!narrow && (
             <span style={{ fontSize: ".92rem", color: PAL.ink2, lineHeight: 1.45,
                            textAlign: "right", maxWidth: "46ch" }}>
-              One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
-              on it, in your own words, to keep or to send.
+              {L(<>One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
+              on it, in your own words, to keep or to send.</>, <>Un'immagine con {totals.live + totals.shut === 1 ? "quella frase" : "queste frasi"},{" "}
+              con parole tue, da tenere o da mandare.</>)}
             </span>
           )}
         </div>
         {narrow && (
           <span style={{ flex: "1 1 100%", fontSize: ".92rem", color: PAL.ink2,
                          lineHeight: 1.45, marginTop: "-.15rem" }}>
-            One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
-            on it, in your own words, to keep or to send.
+            {L(<>One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
+            on it, in your own words, to keep or to send.</>, <>Un'immagine con {totals.live + totals.shut === 1 ? "quella frase" : "queste frasi"},{" "}
+            con parole tue, da tenere o da mandare.</>)}
           </span>
         )}
       </div>
@@ -547,7 +550,7 @@ function ShareSheet({ items, totals, onClose }) {
     try {
       await navigator.share({ files: [file], text: cardText(items, totals, link) })
     } catch (e) {
-      if (e && e.name !== "AbortError") say("That did not go through.")
+      if (e && e.name !== "AbortError") say(L("That did not go through.", "Non è andato a buon fine."))
     }
   }
   const doSave = () => {
@@ -555,11 +558,11 @@ function ShareSheet({ items, totals, onClose }) {
     const a = document.createElement("a")
     a.href = url; a.download = "kaus-the-file-on-me.png"
     document.body.appendChild(a); a.click(); a.remove()
-    say("Saved to your downloads.")
+    say(L("Saved to your downloads.", "Salvato nei download."))
   }
   const doCopy = async () => {
-    try { await navigator.clipboard.writeText(cardText(items, totals, link)); say("Copied.") }
-    catch { say("Your browser would not let me copy.") }
+    try { await navigator.clipboard.writeText(cardText(items, totals, link)); say(L("Copied.", "Copiato.")) }
+    catch { say(L("Your browser would not let me copy.", "Il browser non mi ha lasciato copiare.")) }
   }
 
   const btn = (kind) => ({
@@ -579,7 +582,7 @@ function ShareSheet({ items, totals, onClose }) {
         backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)",
         display: "grid", placeItems: "center",
         padding: "1rem", overflowY: "auto" }}>
-      <motion.div role="dialog" aria-modal="true" aria-label="Your card"
+      <motion.div role="dialog" aria-modal="true" aria-label={L("Your card", "La tua scheda")}
         ref={panel} tabIndex={-1}
         initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.99 }}
@@ -590,7 +593,7 @@ function ShareSheet({ items, totals, onClose }) {
           display: "flex", flexDirection: "column", gap: ".8rem" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: ".6rem" }}>
           <span style={{ fontFamily: `'${SERIF}',serif`, fontSize: "1.24rem", fontWeight: 700,
-            color: PAL.ink, letterSpacing: "-0.01em" }}>Your card</span>
+            color: PAL.ink, letterSpacing: "-0.01em" }}>{L("Your card", "La tua scheda")}</span>
           <button type="button" onClick={onClose} aria-label="Close"
             style={{ marginLeft: "auto", cursor: "pointer", border: "none", background: "none",
               color: PAL.ink3, fontFamily: `'${MONO}',monospace`, fontSize: ".9rem" }}>close</button>
@@ -602,24 +605,26 @@ function ShareSheet({ items, totals, onClose }) {
             ? <img src={url} alt="A card listing the ideas this app has caught you holding"
                 style={{ display: "block", width: "100%", height: "auto" }}/>
             : <span style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .8rem)",
-                color: PAL.ink3, padding: "3rem 0" }}>drawing it</span>}
+                color: PAL.ink3, padding: "3rem 0" }}>{L("drawing it", "la sto disegnando")}</span>}
         </div>
 
         <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
-          {canShare && <button type="button" style={btn("solid")} onClick={doShare}>share it</button>}
+          {canShare && <button type="button" style={btn("solid")} onClick={doShare}>{L("share it", "condividila")}</button>}
           <button type="button" style={btn(canShare ? "ghost" : "solid")} onClick={doSave}>
-            save the image
+            {L("save the image", "salva l'immagine")}
           </button>
-          <button type="button" style={btn("ghost")} onClick={doCopy}>copy the words</button>
+          <button type="button" style={btn("ghost")} onClick={doCopy}>{L("copy the words", "copia il testo")}</button>
         </div>
 
         <div style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .72rem)", color: PAL.ink3,
           lineHeight: 1.6 }}>
           {said
             ? <span style={{ color: PAL.sage, fontWeight: 700 }}>{said}</span>
-            : <>Drawn here, on this device. Nothing about you is uploaded anywhere, by this
+            : L(<>Drawn here, on this device. Nothing about you is uploaded anywhere, by this
                 button or by anything else on the site, and the card goes nowhere until you
-                send it.</>}
+                send it.</>, <>Disegnata qui, su questo dispositivo. Niente di te viene caricato da nessuna
+                parte, né da questo pulsante né da altro sul sito, e la scheda non va da nessuna parte
+                finché non la mandi tu.</>)}
         </div>
       </motion.div>
     </motion.div>

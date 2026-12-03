@@ -1,4 +1,6 @@
 import { useEffect, useRef, useId } from "react"
+import { L, isIt, markItalian } from "./lang"
+import { skillLabel as sharedSkillLabel } from "./skillLabel"
 import { textSafe } from "./PlayCard"
 import { whiteOn } from "./textSafe"
 import { getMsg, pickFresh } from "./Coach"
@@ -36,6 +38,7 @@ const SKILL_LABEL_OVERRIDES = {
 }
 function skillLabel(skill) {
   if (!skill) return null
+  if (isIt()) return sharedSkillLabel(skill)
   if (SKILL_LABEL_OVERRIDES[skill]) return SKILL_LABEL_OVERRIDES[skill]
   const words = skill.split("-")
   return words[0].charAt(0).toUpperCase() + words[0].slice(1) + (words.length > 1 ? " " + words.slice(1).join(" ") : "")
@@ -88,11 +91,38 @@ const WRONG_TOPIC_TAGS = [
 // blocked. pickFresh keeps a memory of all but two of the pool, so a tag
 // cannot return until three others have been spent and two choices are always
 // still free. Same five lines, same wording.
+// The same tags in Italian, index for index.
+const CORRECT_TOPIC_TAGS_IT = [
+  (t) => `${t}. Questa adesso è tua, e il capire è il tipo di cosa che resta.`,
+  (t) => `${t} sta attecchendo, ed è così che un metodo diventa piano piano un istinto.`,
+  (t) => `${t}: non ti ha neanche rallentato.`,
+  (t) => `${t}, che regge su domande diverse, l'unica prova che conta.`,
+  (t) => `${t}: frega quasi tutti una volta, e con te il suo turno l'ha avuto.`,
+]
+const WRONG_TOPIC_TAGS_IT = [
+  (t) => `${t}: si recupera rifacendone una, non rileggendone tre.`,
+  (t) => `${t}, che è un'abilità e non un fatto, quindi torna con l'uso.`,
+  (t) => `${t}: vale un secondo passaggio finché la versione sbagliata è ancora calda.`,
+  (t) => `${t} è dove chi legge con attenzione supera chi va veloce.`,
+  (t) => `${t}: l'errore che c'è dentro è più interessante della risposta.`,
+]
+// A tag is drawn in English, so the draw keeps one memory, and said in the
+// reader's language.
+function tagIn(pool, poolIt, fn, label) {
+  const i = pool.indexOf(fn)
+  return L(fn(label), i >= 0 && poolIt[i] ? poolIt[i](label) : null)
+}
+// The verdict and its tag are one sentence to Pi, so in Italian the whole of
+// it is marked as Italian, not only the half that came from a pool.
+function joined(text, tag) {
+  const t = `${text} ${tag}`
+  return isIt() ? markItalian(t) : t
+}
 function pickCorrectTag(label) {
-  return pickFresh(CORRECT_TOPIC_TAGS, "tag:correct")(label)
+  return tagIn(CORRECT_TOPIC_TAGS, CORRECT_TOPIC_TAGS_IT, pickFresh(CORRECT_TOPIC_TAGS, "tag:correct"), label)
 }
 function pickWrongTag(label) {
-  return pickFresh(WRONG_TOPIC_TAGS, "tag:wrong")(label)
+  return tagIn(WRONG_TOPIC_TAGS, WRONG_TOPIC_TAGS_IT, pickFresh(WRONG_TOPIC_TAGS, "tag:wrong"), label)
 }
 
 // streak: the streak count AFTER this correct answer (so callers pass the
@@ -103,7 +133,7 @@ export function getCorrectMsg(streak = 0, skill = null) {
   const pool = streak >= 8 ? "correctStreak8" : streak >= 5 ? "correctStreak5" : streak >= 3 ? "correctStreak3" : "correct"
   let text = getMsg(pool)
   const label = skillLabel(skill)
-  if (label) text = `${text} ${pickCorrectTag(label)}`
+  if (label) text = joined(text, pickCorrectTag(label))
   // THE LINE IS SAID ONCE, BY THE THING THAT SHOWS IT.
   //
   // This used to hand the line to coachSay as well as return it, and the
@@ -124,7 +154,7 @@ export function getWrongMsg(livesLeft = null, skill = null) {
   const pool = livesLeft === 1 ? "wrongLastLife" : "wrong"
   let text = getMsg(pool)
   const label = skillLabel(skill)
-  if (label) text = `${text} ${pickWrongTag(label)}`
+  if (label) text = joined(text, pickWrongTag(label))
   // Same as getCorrectMsg above: the reveal panel's Coach says this line
   // and plays the reaction, and this used to do both as well.
   return { text, sub: "" }
@@ -330,7 +360,7 @@ function ExNote({ label, text, accent, ink, ink2, dark }) {
                       textTransform:"uppercase", color:textSafe(accent, dark) }}>
           <span aria-hidden="true" style={{ width:22, height:3, borderRadius:2, flexShrink:0,
                                             background:textSafe(accent, dark) }}/>
-          <RichText>{label || "Watch out"}</RichText>
+          <RichText>{label || L("Watch out", "Attenzione")}</RichText>
         </div>
         <div style={{ fontSize:"1.2rem", color:ink2, lineHeight:1.62 }}>
           <RichText>{text}</RichText>
@@ -409,19 +439,19 @@ function HowBlock({ how, explanation, accent, ink, ink2, card, dark, read }) {
   for (const key of Object.keys(how)) {
     if (key === "facts" && how.facts?.length) {
       pieces.push(
-        <Beat key="f" label="What to notice" accent={blueHue} ink2={ink2} dark={dark}>
+        <Beat key="f" label={L("What to notice", "Cosa notare")} accent={blueHue} ink2={ink2} dark={dark}>
           <ExFacts facts={how.facts} accent={blueHue} ink={ink} ink2={ink2} card={card} dark={dark}/>
         </Beat>)
     } else if (key === "steps" && how.steps?.length) {
       pieces.push(
-        <Beat key="s" label="How it follows" accent={accent} ink2={ink2} dark={dark}>
+        <Beat key="s" label={L("How it follows", "Come ne segue")} accent={accent} ink2={ink2} dark={dark}>
           <ExSteps steps={how.steps} accent={accent} ink={ink} ink2={ink2} card={card} dark={dark}/>
         </Beat>)
     }
   }
   if (how.formula) {
     pieces.push(
-      <Beat key="m" icon="∴" label="What it all comes down to" accent={sandHue} ink2={ink2} dark={dark}>
+      <Beat key="m" icon="∴" label={L("What it all comes down to", "A cosa si riduce tutto")} accent={sandHue} ink2={ink2} dark={dark}>
         <ExFormula formula={how.formula} caption={how.caption} accent={sandHue}
                    ink={ink} ink2={ink2} dark={dark}/>
       </Beat>)
@@ -622,7 +652,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
         <h2 id={verdictId} style={{ position:"absolute", width:1, height:1, margin:-1,
           padding:0, overflow:"hidden", clip:"rect(0 0 0 0)", clipPath:"inset(50%)",
           whiteSpace:"nowrap", border:0 }}>
-          {correct ? "Correct." : "Not quite."}{msg ? ` ${msg}` : ""}
+          {correct ? L("Correct.", "Giusto.") : L("Not quite.", "Non proprio.")}{msg ? ` ${msg}` : ""}
         </h2>
 
         {/* The coach's reaction. The bubble carries its own label, so
@@ -671,7 +701,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                 // above says it belongs.
                 verdictOnly(msg),
                 ...(!correct && belief && belief.you
-                      ? ["What you were going on was this.", belief.you]
+                      ? [L("What you were going on was this.", "Ecco su cosa ti stavi basando."), belief.you]
                       : []),
               ]}
               bubbleWidth={640} autoSpeak={true} showBubble={true}/>
@@ -715,7 +745,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                     the more useful thing to say anyway: it names what moved. */}
                 <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
                                fontWeight:800, color:ink, letterSpacing:"0.03em" }}>
-                  {skillLabel(ratingEvent.skill) || "rating"}
+                  {skillLabel(ratingEvent.skill) || L("rating", "valutazione")}
                 </span>
                 {/* A real minus, not a hyphen. Every other number in this
                     project that goes below zero is set with U+2212, and a
@@ -734,7 +764,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                              fontWeight:800, letterSpacing:"0.11em", textTransform:"uppercase",
                              color:"#fffdf8", background:whiteOn(hue), borderRadius:999,
                              padding:"0.22rem 0.56rem", whiteSpace:"nowrap" }}>
-                    best yet
+                    {L("best yet", "record")}
                   </motion.span>
                 )}
                 {!best && <span style={{ width:"0.22rem" }} aria-hidden="true" />}
@@ -758,7 +788,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                            letterSpacing:"0.14em", textTransform:"uppercase",
                            color:textSafe(sand, dark) }}>
-              That one was {fromChapter}
+              {L("That one was", "Quella era")} {fromChapter}
             </span>
           </div>
         )}
@@ -770,7 +800,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                         borderTop:`1px solid ${bdr}`, borderBottom:`1px solid ${bdr}` }}>
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)", fontWeight:800,
                            letterSpacing:"0.14em", textTransform:"uppercase", color:ink2 }}>
-              The answer was
+              {L("The answer was", "La risposta era")}
             </span>
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.12rem", fontWeight:800,
                            color:textSafe(sage, dark), borderBottom:`2.5px solid ${sage}59`,
@@ -817,7 +847,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", fontWeight:800,
                           letterSpacing:"0.14em", textTransform:"uppercase",
                           color:textSafe(warm, dark), marginBottom:"0.45rem" }}>
-              What you were going on
+              {L("What you were going on", "Su cosa ti basavi")}
             </div>
             <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontWeight:500,
                           fontSize:"clamp(1.1rem,3.6vw,1.26rem)", color:ink, lineHeight:1.5,
@@ -867,7 +897,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
               <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                              letterSpacing:"0.17em", textTransform:"uppercase",
                              color:textSafe(sand, dark) }}>
-                What it comes down to
+                {L("What it comes down to", "A cosa si riduce")}
               </span>
             </div>
             <div style={{ ...READ, fontFamily:"'Fraunces',serif",
@@ -915,7 +945,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
               <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem", fontWeight:800,
                              letterSpacing:"0.15em", textTransform:"uppercase",
                              color:textSafe(plum, dark) }}>
-                Next time
+                {L("Next time", "La prossima volta")}
               </span>
             </div>
             <div style={{ ...READ, fontSize:"1.28rem", color:ink, lineHeight:1.72 }}>
@@ -946,7 +976,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                    padding:"0.9rem 1.8rem", color:"#fff", fontSize:"1.04rem",
                    fontWeight:800, cursor:"pointer", letterSpacing:"0.01em",
                    boxShadow:`0 6px 18px ${col}45` }}>
-          Continue →
+          {L("Continue →", "Continua →")}
         </motion.button>
         </div>
       </div>
