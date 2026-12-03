@@ -110,8 +110,18 @@ export function tViz(q) {
   const e = entry(q)
   if (!e || !e.marks || !q.viz) return q && q.viz
   const out = { ...q.viz }
+  const M = e.marks
   for (const [k, v] of Object.entries(q.viz)) {
-    if (Array.isArray(v)) out[k] = v.map(m => (m && typeof m === "object" && m.label && e.marks[m.label]) ? { ...m, label: e.marks[m.label] } : m)
+    if (Array.isArray(v)) out[k] = v.map(m => (m && typeof m === "object" && m.label && M[m.label]) ? { ...m, label: M[m.label] } : m)
+    // A picture's own words that are not in a list: a note under it, the two
+    // regions of an implication, the boxes of a contradiction, and a small
+    // table of side labels. `kind` and `dot` are switches, never words.
+    else if (typeof v === "string" && k !== "kind" && k !== "dot" && M[v]) out[k] = M[v]
+    else if (v && typeof v === "object") {
+      const o = { ...v }; let hit = false
+      for (const [kk, vv] of Object.entries(v)) if (typeof vv === "string" && M[vv]) { o[kk] = M[vv]; hit = true }
+      if (hit) out[k] = o
+    }
   }
   return out
 }

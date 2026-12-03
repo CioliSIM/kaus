@@ -207,3 +207,40 @@ export const IT = [
     championMove: "<strong>Incolla per insieme, e sottrai per separati.</strong> Il numero di disposizioni con i due separati è il totale meno il conteggio incollato, che è quasi sempre più facile che disporre direttamente la separazione.",
     how: { steps: ["Quattro elementi da disporre: <strong>4! = 24</strong>.", "La coppia si scambia dentro il blocco: <strong>× 2 = 48</strong>.", "Separati invece: 120 − 48 = 72."] } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Number of ways to choose 2 items from 5 ": {
+    "choose 2 of 5": "scegline 2 su 5"
+  },
+  "In a race with 8 sprinters, medals for 1": {
+    "3 medals from 8, in order": "3 medaglie su 8, in ordine"
+  },
+  "A committee of 4 people is chosen from 6": {
+    "5 women, 6 men, pick 4": "5 donne, 6 uomini, scegline 4"
+  },
+  "How many different groups of 10 can be c": {
+    "10 in, 2 left out": "10 dentro, 2 fuori"
+  },
+  "Seven identical sweets are shared among ": {
+    "9 places, 2 are dividers": "9 posti, 2 sono separatori"
+  },
+  "Four of 9 athletes are picked for a rela": {
+    "4 of 9, 24 orders each": "4 su 9, 24 ordini ciascuno"
+  },
+  "Ten people meet and everyone shakes hand": {
+    "two of ten, order ignored": "due su dieci, ordine ignorato"
+  },
+  "Six people sit round a circular table, a": {
+    "fix one seat, arrange five": "fissa un posto, disponi gli altri cinque"
+  },
+  "A city grid is 3 blocks east by 3 blocks": {
+    "three of six moves go east": "tre mosse su sei vanno a est"
+  },
+  "Five people stand in a row, and two part": {
+    "the pair, tied together": "la coppia, legata insieme"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

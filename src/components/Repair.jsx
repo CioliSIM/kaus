@@ -21,12 +21,14 @@
 //                      clean answer is evidence; a wrong tagged pick raises
 //                      the belief again, exactly as it would in practice.
 //                      Nothing about this page is a sandbox.
+import { L as tr, markItalian, isIt, chName as chNameOf } from "./lang"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getMisconception, beliefExists, beliefsFailed, beliefSpine, offeredBy, tagForOption } from "./misconceptions"
 import { getBeliefs, recordPick, settleDispute } from "./useMisconceptions"
 import { getTrapQuestions, hasTrapFor, ensureChaptersForBeliefs } from "./questionPool"
 import { getRepair } from "./repairs"
+import { tQ, tOpt, tField, tViz } from "./poolIt"
 import { useBeliefText } from "./useBeliefText"
 import { CHAPTERS, CAT_COLOR, chapterOf } from "./skillChapters"
 import PracticeVisual from "./PracticeVisual"
@@ -47,15 +49,17 @@ const SERIF = "'Fraunces',serif"
 // here once because the index card and the stepper inside both print them and
 // they must never drift apart.
 const ROOMS = ["the cause", "the machine", "prove it"]
+// The same, in Italian.
+const ROOMS_IT = [markItalian("la causa"), markItalian("la macchina"), markItalian("dimostralo")]
 
 function ago(iso) {
   if (!iso) return ""
   const d = Math.floor((Date.now() - new Date(iso)) / 86400000)
-  if (d <= 0) return "today"
-  if (d === 1) return "yesterday"
-  if (d < 30) return `${d} days ago`
-  if (d < 60) return "last month"
-  return `${Math.round(d / 30)} months ago`
+  if (d <= 0) return tr("today", "oggi")
+  if (d === 1) return tr("yesterday", "ieri")
+  if (d < 30) return tr(`${d} days ago`, `${d} giorni fa`)
+  if (d < 60) return tr("last month", "il mese scorso")
+  return tr(`${Math.round(d / 30)} months ago`, `${Math.round(d / 30)} mesi fa`)
 }
 
 // Questions this belief can be caught by. mcq only, because act three asks
@@ -181,8 +185,8 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
       // "Open causes" and "closed causes" are the filing cabinet's words.
       // These are the reader's: one group is still standing, the other is
       // already beaten.
-      { one: "still standing", many: "still standing", list: live, col: warm, closed: false },
-      { one: "already beaten", many: "already beaten", list: closed, col: sage, closed: true },
+      { one: tr("still standing", "ancora in piedi"), many: tr("still standing", "ancora in piedi"), list: live, col: warm, closed: false },
+      { one: tr("already beaten", "già battuta"), many: tr("already beaten", "già battute"), list: closed, col: sage, closed: true },
     ]
     return (
       <div>
@@ -219,9 +223,9 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
                            radial-gradient(820px 380px at 86% 4%, ${sand}1e, transparent 66%),
                            ${paper}` }}>
           <div style={{ maxWidth: 1060, margin: "0 auto", padding: "1.5rem 1.1rem 2.4rem" }}>
-            <BackPill onClick={goHome} hue={warm} dark={darkMode} style={{ minHeight: 44 }}>
+            <BackPill onClick={goHome} hue={warm} dark={darkMode} style={{ minHeight: 44 }}>{tr(<>
               Home
-            </BackPill>
+            </>, <>Home</>)}</BackPill>
 
             <div className="rf-head" style={{ marginTop: "1.5rem" }}>
               <div>
@@ -242,26 +246,26 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
                       failures. The facts here are the most encouraging ones
                       in the whole app, because an idea that is nearly right
                       is a thing you can finish, and the page should sound
-                      like that. */}
+                      like that. */}{tr(<>
                   what you are about to beat
-                </div>
+                </>, <>quello che stai per battere</>)}</div>
                 <h1 style={{ fontFamily: SERIF, fontSize: "clamp(2.1rem,6.4vw,3.05rem)",
                              fontWeight: 700, color: ink, margin: "0 0 0.9rem",
                              letterSpacing: "-0.028em", lineHeight: 1.06 }}>
-                  {live.length === 1 ? "One idea," : `${live.length || "No"} ideas,`}<br />
-                  <span style={{ color: warmT, fontStyle: "italic" }}>each one nearly right.</span>
+                  {live.length === 1 ? tr("One idea,", "Un'idea,") : tr(`${live.length || "No"} ideas,`, live.length ? `${live.length} idee,` : "Nessuna idea,")}{tr(<><br />
+                  <span style={{ color: warmT, fontStyle: "italic" }}>each one nearly right.</span></>, <><br /><span style={{ color: warmT, fontStyle: "italic" }}>ognuna quasi giusta.</span></>)}
                 </h1>
                 <div style={{ fontSize: "clamp(1.1rem,3.2vw,1.22rem)", color: ink2,
                               lineHeight: 1.65, maxWidth: 620 }}>
                   {/* The third sentence used to list the three rooms, which
                       every card below then printed as three chips of its
                       own. Said twice on one screen, once as prose and once
-                      as the thing itself. The prose goes. */}
+                      as the thing itself. The prose goes. */}{tr(<>
                   None of these is a question you got wrong. Each one is{" "}
                   <b style={{ color: ink }}>a rule you worked out yourself</b> that holds
                   almost everywhere, and <b style={{ color: ink }}>stops holding in exactly
                   one place</b>.
-                </div>
+                </>, <>Nessuna di queste è una domanda che hai sbagliato. Ognuna è <b style={{ color: ink }}>una regola che ti sei costruito da solo</b> che vale quasi ovunque, e <b style={{ color: ink }}>smette di valere in un punto preciso</b>.</>)}</div>
               </div>
 
               <FileTally open={live.length} closed={closed.length} caught={caught}
@@ -323,26 +327,26 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
   const col = entry.status === "retired" ? sage : warm
   const hits = Math.max(1, entry.hits || 0)
   const ch = mis.fix && mis.fix.mod
-  const chName = (CHAPTERS[ch] && CHAPTERS[ch].short) || ""
+  const chName = (CHAPTERS[ch] && chNameOf(CHAPTERS[ch], ch, true)) || ""
   const STEPS = acts === 3
-    ? [["the cause", 1], ["the machine", 2], ["prove it", 3]]
-    : [["the cause", 1], ["prove it", 3]]
+    ? [[tr("the cause", "la causa"), 1], [tr("the machine", "la macchina"), 2], [tr("prove it", "dimostralo"), 3]]
+    : [[tr("the cause", "la causa"), 1], [tr("prove it", "dimostralo"), 3]]
 
   return (
     <div style={{ maxWidth: 940, margin: "0 auto", padding: "1.5rem 1.1rem 4rem" }}>
       <BackPill onClick={() => { setSel(null); setAct(1) }} hue={warm} dark={darkMode}
-        style={{ minHeight: 44 }}>
+        style={{ minHeight: 44 }}>{tr(<>
         The file
-      </BackPill>
+      </>, <>Il fascicolo</>)}</BackPill>
 
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap",
                     margin: "1.3rem 0 0.7rem" }}>
         <span style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.13em",
                        textTransform: "uppercase", color: "#fff", background: whiteOn(col),
                        borderRadius: 999, padding: "0.26rem 0.75rem" }}>
-          {entry.status === "retired" ? `beaten ${ago(entry.retiredAt)}`
-            : `spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`
-              + ` · last ${ago(entry.lastHit)}`}
+          {entry.status === "retired" ? tr(`beaten ${ago(entry.retiredAt)}`, `battuta ${ago(entry.retiredAt)}`)
+            : tr(`spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`, `vista ${hits === 1 ? "una volta" : hits === 2 ? "due volte" : hits + " volte"}`)
+              + tr(` · last ${ago(entry.lastHit)}`, ` · ultima volta ${ago(entry.lastHit)}`)}
         </span>
         {chName && (
           <span style={{ ...MONO, fontSize: "0.95rem", color: ink2 }}>{chName}</span>
@@ -415,9 +419,9 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
           <button onClick={() => setAct(a => (a === 3 && acts === 2 ? 1 : a - 1))}
             style={{ background: "none", border: `1.5px solid ${bdr}`, borderRadius: 12,
                      padding: "0.7rem 1.15rem", color: ink2, fontWeight: 700, minHeight: 46,
-                     fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit" }}>
+                     fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit" }}>{tr(<>
             ← back a step
-          </button>
+          </>, <>← indietro di un passo</>)}</button>
         )}
         {act < 3 && (
           <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
@@ -436,7 +440,7 @@ export default function Repair({ darkMode = false, goHome, openId = null, onOpen
                      padding: "0.78rem 1.35rem", color: "#fff", fontWeight: 800, minHeight: 48,
                      fontSize: "1.1rem", cursor: "pointer", fontFamily: "inherit",
                      boxShadow: `0 5px 18px ${col}3a` }}>
-            {act === 1 && acts === 3 ? "Take it apart yourself →" : "Prove it →"}
+            {act === 1 && acts === 3 ? tr("Take it apart yourself →", "Smontala tu →") : tr("Prove it →", "Dimostralo →")}
           </motion.button>
         )}
       </div>
@@ -486,14 +490,14 @@ function FileTally({ open, closed, caught, card, bdr, ink, ink2, warmT, sageT, s
                   padding: "1.05rem 1.15rem 1.1rem",
                   boxShadow: dark ? "none" : "0 12px 32px rgba(26,24,20,0.07)" }}>
       <div style={{ ...MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800, letterSpacing: "0.16em",
-                    textTransform: "uppercase", color: ink2, marginBottom: "0.8rem" }}>
+                    textTransform: "uppercase", color: ink2, marginBottom: "0.8rem" }}>{tr(<>
         where you stand
-      </div>
+      </>, <>a che punto sei</>)}</div>
 
       <div style={{ display: "flex", alignItems: "flex-end",
                     justifyContent: "space-between", gap: "1rem", marginBottom: "0.7rem" }}>
-        {half(closed, "beaten", sageT, closed > 0)}
-        {half(open, open === 1 ? "still standing" : "still standing", warmT, open > 0)}
+        {half(closed, tr("beaten", closed === 1 ? "battuta" : "battute"), sageT, closed > 0)}
+        {half(open, open === 1 ? tr("still standing", "ancora in piedi") : tr("still standing", "ancora in piedi"), warmT, open > 0)}
       </div>
 
       {/* One bar, two ends, and the width is the fact. */}
@@ -510,9 +514,9 @@ function FileTally({ open, closed, caught, card, bdr, ink, ink2, warmT, sageT, s
       <div style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", color: ink2, lineHeight: 1.5,
                     marginTop: "0.65rem" }}>
         {caught === 0
-          ? "nothing has named one of these yet"
+          ? tr("nothing has named one of these yet", "finora nessuna risposta ne ha indicata una")
           : <><span style={{ color: sandT, fontWeight: 800 }}>{caught}</span>{" "}
-              {caught === 1 ? "answer of yours named one of them" : "answers of yours named one of them"}</>}
+              {caught === 1 ? tr("answer of yours named one of them", "risposta tua ne ha indicata una") : tr("answers of yours named one of them", "risposte tue ne hanno indicata una")}</>}
       </div>
     </div>
   )
@@ -596,8 +600,8 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
           ))}
           <span style={{ ...MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 700, color: ink2,
                          marginLeft: 4, whiteSpace: "nowrap" }}>
-            {closed ? `beaten ${ago(b.retiredAt)}`
-              : `spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`}
+            {closed ? tr(`beaten ${ago(b.retiredAt)}`, `battuta ${ago(b.retiredAt)}`)
+              : tr(`spotted ${hits === 1 ? "once" : hits === 2 ? "twice" : hits + " times"}`, `vista ${hits === 1 ? "una volta" : hits === 2 ? "due volte" : hits + " volte"}`)}
           </span>
         </span>
       </div>
@@ -618,7 +622,7 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
           what any cause claims. */}
       <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap",
                     marginTop: "auto", paddingTop: "0.3rem" }}>
-        {(acts === 3 ? ROOMS : ROOMS.filter(r => r !== "the machine"))
+        {(acts === 3 ? tr(ROOMS, ROOMS_IT) : tr(ROOMS, ROOMS_IT).filter(r => r !== "the machine"))
           .map((room, k) => (
           <span key={room} style={{ ...MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 700,
                                     color: ink2, background: "transparent",
@@ -640,7 +644,7 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
             label sat on both groups, so the page offered the identical
             move on a sentence that is still costing the reader something
             and on one they have already closed. */}
-        {closed ? <>Read it back &rarr;</> : <>Take it apart &rarr;</>}
+        {closed ? <>{tr(<>Read it back &rarr;</>, <>Rileggila →</>)}</> : <>{tr(<>Take it apart &rarr;</>, <>Smontala →</>)}</>}
       </div>
     </motion.button>
   )
@@ -667,12 +671,12 @@ function causeChapters(ids) {
     const r = (() => { try { return beliefSpine(id) } catch { return null } })()
     return r && r.mod
   }).filter(Boolean))]
-  const names = ns.map(n => (CHAPTERS[n] && CHAPTERS[n].name)).filter(Boolean)
+  const names = ns.map(n => (CHAPTERS[n] && chNameOf(CHAPTERS[n], n))).filter(Boolean)
   if (!names.length) return ""
-  if (names.length === 1) return `All of them in ${names[0]}.`
-  if (names.length === 2) return `In ${names[0]} and ${names[1]}.`
-  if (names.length === 3) return `In ${names[0]}, ${names[1]} and ${names[2]}.`
-  return names.length === 1 ? `All of it in one chapter.` : `Across ${names.length} chapters.`
+  if (names.length === 1) return tr(`All of them in ${names[0]}.`, `Tutte in ${names[0]}.`)
+  if (names.length === 2) return tr(`In ${names[0]} and ${names[1]}.`, `In ${names[0]} e ${names[1]}.`)
+  if (names.length === 3) return tr(`In ${names[0]}, ${names[1]} and ${names[2]}.`, `In ${names[0]}, ${names[1]} e ${names[2]}.`)
+  return names.length === 1 ? tr(`All of it in one chapter.`, `Tutto in un capitolo.`) : tr(`Across ${names.length} chapters.`, `In ${names.length} capitoli.`)
 }
 
 function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, warmT, dark }) {
@@ -690,13 +694,13 @@ function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, wa
         <div style={{ ...MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 800, letterSpacing: "0.15em",
                       textTransform: "uppercase", color: warmT, marginBottom: "0.6rem" }}
              role="status" aria-live="polite">
-          {failed ? "the wording did not arrive"
-            : slow ? "this is taking too long"
-            : "opening the file"}
+          {failed ? tr("the wording did not arrive", "le parole non sono arrivate")
+            : slow ? tr("this is taking too long", "ci sta mettendo troppo")
+            : tr("opening the file", "apro il fascicolo")}
         </div>
         <div style={{ fontFamily: SERIF, fontSize: "1.5rem", fontWeight: 700, color: ink,
                       lineHeight: 1.25, marginBottom: where ? "0.35rem" : "0.6rem" }}>
-          {count === 1 ? "One cause is in here." : `${count} causes are in here.`}
+          {count === 1 ? tr("One cause is in here.", "Qui dentro c'è una causa.") : tr(`${count} causes are in here.`, `Qui dentro ci sono ${count} cause.`)}
         </div>
         {/* The detail at reading size, under the fact, not inside it. */}
         {where ? (
@@ -705,14 +709,14 @@ function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, wa
         ) : null}
         <div style={{ fontSize: "1.06rem", color: ink2, lineHeight: 1.65 }}>
           {failed
-            ? `What did not come down is the sentence that goes with each one, which
+            ? tr(`What did not come down is the sentence that goes with each one, which
                is a separate file. The record itself is here and safe, and reloading
-               the page gets the rest.`
+               the page gets the rest.`, `Quello che non è arrivato è la frase che accompagna ciascuna, che sta in un file a parte. Il registro invece è qui e al sicuro, e ricaricando la pagina arriva il resto.`)
             : slow
-            ? `The sentence that goes with each one is a separate file and it is still
+            ? tr(`The sentence that goes with each one is a separate file and it is still
                not here. The record itself is here and safe, and reloading the page is
-               the quickest way through it.`
-            : "Each one is a sentence, and the sentences are on their way."}
+               the quickest way through it.`, `La frase che accompagna ciascuna sta in un file a parte e non è ancora arrivata. Il registro invece è qui e al sicuro, e ricaricare la pagina è il modo più veloce per sbloccarla.`)
+            : tr("Each one is a sentence, and the sentences are on their way.", "Ognuna è una frase, e le frasi stanno arrivando.")}
         </div>
         {stuck && (
           <button type="button" onClick={() => window.location.reload()}
@@ -720,9 +724,9 @@ function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, wa
                      letterSpacing: "0.04em", padding: "0.7rem 1.15rem", borderRadius: 11,
                      minHeight: 44, cursor: "pointer", border: `2px solid ${warm}`,
                      background: dark ? warm : whiteOn(warm),
-                     color: dark ? "#14110c" : "#ffffff" }}>
+                     color: dark ? "#14110c" : "#ffffff" }}>{tr(<>
             Reload the page
-          </button>
+          </>, <>Ricarica la pagina</>)}</button>
         )}
       </div>
     </div>
@@ -730,7 +734,7 @@ function WordingsOnTheWay({ count, failed, where, card, bdr, ink, ink2, warm, wa
 }
 
 function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark }) {
-  const NEVER = ["being slow", "using a hint", "an ordinary miss"]
+  const NEVER = [tr("being slow", "essere lento"), tr("using a hint", "usare un suggerimento"), tr("an ordinary miss", "un errore qualunque")]
   return (
     <div style={{ borderRadius: 24, border: `1px solid ${bdr}`, overflow: "hidden",
                   background: card,
@@ -742,24 +746,24 @@ function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark
         <KausMark color={sageT} size={2.9} style={{ marginBottom: "1rem" }} />
         <div style={{ fontFamily: SERIF, fontSize: "clamp(1.42rem,4.4vw,1.85rem)",
                       fontWeight: 700, color: ink, lineHeight: 1.3, letterSpacing: "-0.02em",
-                      maxWidth: 620, margin: "0 auto 0.7rem" }}>
+                      maxWidth: 620, margin: "0 auto 0.7rem" }}>{tr(<>
           The file is empty, and that is the honest state{" "}
-          <span style={{ color: sageT, fontStyle: "italic" }}>rather than a compliment.</span>
+          <span style={{ color: sageT, fontStyle: "italic" }}>rather than a compliment.</span></>, <>Il fascicolo è vuoto, e questo è lo stato onesto delle cose <span style={{ color: sageT, fontStyle: "italic" }}>più che un complimento.</span></>)}
         </div>
         <div style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.6, maxWidth: 560,
-                      margin: "0 auto" }}>
+                      margin: "0 auto" }}>{tr(<>
           Nothing has named a step in your reasoning yet, which is not the same as nothing
           having gone wrong.
-        </div>
+        </>, <>Finora niente ha indicato un passo del tuo ragionamento, che non è la stessa cosa del fatto che niente sia andato storto.</>)}</div>
       </div>
 
       <div className="rf-why" style={{ borderTop: `1px solid ${bdr}` }}>
         <div style={{ padding: "1.3rem 1.5rem 1.4rem",
                       background: dark ? `${sage}0e` : `${sage}09` }}>
           <div style={{ ...MONO, fontSize:"max(12.4px, 0.87rem)", fontWeight: 800, letterSpacing: "0.15em",
-                        textTransform: "uppercase", color: sageT, marginBottom: "0.75rem" }}>
+                        textTransform: "uppercase", color: sageT, marginBottom: "0.75rem" }}>{tr(<>
             what never opens one
-          </div>
+          </>, <>cosa non ne apre mai uno</>)}</div>
           {NEVER.map(t => (
             <div key={t} style={{ display: "flex", alignItems: "baseline", gap: "0.6rem",
                                   marginBottom: "0.45rem" }}>
@@ -773,14 +777,14 @@ function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark
         <div style={{ padding: "1.3rem 1.5rem 1.4rem",
                       background: dark ? `${warm}12` : `${warm}0b` }}>
           <div style={{ ...MONO, fontSize:"max(12.4px, 0.87rem)", fontWeight: 800, letterSpacing: "0.15em",
-                        textTransform: "uppercase", color: warmT, marginBottom: "0.75rem" }}>
+                        textTransform: "uppercase", color: warmT, marginBottom: "0.75rem" }}>{tr(<>
             what does
-          </div>
-          <div style={{ fontSize: "1.06rem", color: ink, lineHeight: 1.6 }}>
+          </>, <>cosa invece lo apre</>)}</div>
+          <div style={{ fontSize: "1.06rem", color: ink, lineHeight: 1.6 }}>{tr(<>
             Choosing an option that{" "}
             <b style={{ color: warmT }}>nothing except one particular idea</b> would make you
             choose. That pick names the idea, and the idea gets a file.
-          </div>
+          </>, <>Scegliere un'opzione che <b style={{ color: warmT }}>niente tranne un'idea precisa</b> ti farebbe scegliere. Quella scelta dà un nome all'idea, e l'idea riceve un fascicolo.</>)}</div>
         </div>
       </div>
     </div>
@@ -854,7 +858,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
                     gridTemplateColumns: "repeat(auto-fit,minmax(min(330px, 100%),1fr))",
                     alignItems: "start" }}>
       {rep && rep.chain && (
-        <Block flush label="what it makes you do" col={bad} mark="✕">
+        <Block flush label={tr("what it makes you do", "cosa ti fa fare")} col={bad} mark="✕">
           <div style={{ display: "grid", gap: "0.85rem" }}>
             {rep.chain.map((step, i) => (
               <div key={i} style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start" }}>
@@ -875,7 +879,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
         </Block>
       )}
 
-      <Block flush label="what is actually true" col={sage} mark="✓">
+      <Block flush label={tr("what is actually true", "cosa è vero davvero")} col={sage} mark="✓">
         <div style={{ fontSize: "clamp(1.16rem,3.5vw,1.3rem)", color: ink, lineHeight: 1.68 }}>
           {chipMaths(mis.but, sage, dark)}
         </div>
@@ -883,7 +887,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
           <div style={{ marginTop: "1rem", paddingTop: "0.9rem",
                         borderTop: `1px dashed ${sage}55`, display: "flex", gap: "0.7rem",
                         alignItems: "flex-start" }}>
-            <span style={{ ...MONO, fontSize: "max(12.4px, 0.82rem)", fontWeight: 800, letterSpacing: "0.14em",
+            {tr(<><span style={{ ...MONO, fontSize: "max(12.4px, 0.82rem)", fontWeight: 800, letterSpacing: "0.14em",
                            textTransform: "uppercase", color: sage, flexShrink: 0,
                            paddingTop: "0.2rem" }}>
               carry this
@@ -891,20 +895,23 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
             <span style={{ fontFamily: SERIF, fontSize: "clamp(1.16rem,3.5vw,1.3rem)",
                            fontWeight: 700, color: ink, lineHeight: 1.5, minWidth: 0 }}>
               {rep.watch}
-            </span>
+            </span></>, <><span style={{ ...MONO, fontSize: "max(12.4px, 0.82rem)", fontWeight: 800, letterSpacing: "0.14em",
+                           textTransform: "uppercase", color: sage, flexShrink: 0,
+                           paddingTop: "0.2rem" }}>portati via questo</span><span style={{ fontFamily: SERIF, fontSize: "clamp(1.16rem,3.5vw,1.3rem)",
+                           fontWeight: 700, color: ink, lineHeight: 1.5, minWidth: 0 }}>{rep.watch}</span></>)}
           </div>
         )}
       </Block>
       </div>
 
       {q && (
-        <Block label="what it does to a real question" col={col} mark="?">
+        <Block label={tr("what it does to a real question", "cosa fa a una domanda vera")} col={col} mark="?">
           {/* THE QUESTION BEFORE THE PICTURE. The drawing was on top, so a
               reader met a graph with no idea what was being asked of it and
               had to come back to it after reading the question. */}
           <div style={{ fontFamily: SERIF, fontSize: "clamp(1.2rem,3.8vw,1.38rem)", fontWeight: 700,
                         color: ink, lineHeight: 1.45, marginBottom: "1rem" }}>
-            {q.q}
+            {tQ(q)}
           </div>
           {/* The two answers as two columns rather than two rows with their
               values flung to the right margin: a comparison belongs beside
@@ -912,8 +919,8 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
               not beside anything. */}
           <div style={{ display: "grid", gap: "0.7rem", marginBottom: "1rem",
                         gridTemplateColumns: "repeat(auto-fit,minmax(min(220px, 100%),1fr))" }}>
-            {[[bad, "✕", "what this belief answers", q.trapOption],
-              [sage, "✓", "what is true", q.options[q.correct]]].map(([c, mark, label, val]) => (
+            {[[bad, "✕", tr("what this belief answers", "cosa risponde questa convinzione"), tOpt(q, q.trapOption)],
+              [sage, "✓", tr("what is true", "cosa è vero"), tOpt(q, q.options[q.correct])]].map(([c, mark, label, val]) => (
               <div key={label} style={{ borderRadius: 13, border: `1.5px solid ${c}55`,
                                         background: dark ? `${c}18` : `${c}0d`,
                                         padding: "0.8rem 0.95rem 0.85rem" }}>
@@ -937,13 +944,15 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
               instead of dominating the panel */}
           {(q.visual || q.viz) && (
             <div style={{ maxWidth: 520, margin: "0 auto 0.9rem" }}>
-              <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q} />
+              <PracticeVisual tag={q.visual} viz={tViz(q)} dark={dark} seed={q.skill || q.q} />
             </div>
           )}
           {traps.length > 1 && (
             <div style={{ ...MONO, fontSize: "1rem", color: ink2, marginTop: "0.9rem" }}>
-              the same step is waiting in {traps.length - 1} other{" "}
-              {traps.length - 1 === 1 ? "question" : "questions"} in the bank
+              {tr(<>the same step is waiting in {traps.length - 1} other{" "}
+              {traps.length - 1 === 1 ? "question" : "questions"} in the bank</>,
+                traps.length - 1 === 1 ? "lo stesso passo ti aspetta in un'altra domanda della banca"
+                  : `lo stesso passo ti aspetta in altre ${traps.length - 1} domande della banca`)}
             </div>
           )}
         </Block>
@@ -966,9 +975,9 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
                      border: `1.5px solid ${col}66`, borderRadius: 12,
                      padding: "0.72rem 1.2rem", color: textSafe(col, dark), fontWeight: 700,
                      minHeight: 46, fontSize: "1.04rem", cursor: "pointer",
-                     fontFamily: "inherit" }}>
+                     fontFamily: "inherit" }}>{tr(<>
             Read the slide this comes from{" "}
-            <span aria-hidden="true" style={{ ...MONO }}>&rarr;</span>
+            <span aria-hidden="true" style={{ ...MONO }}>&rarr;</span></>, <>Leggi la slide da cui viene <span aria-hidden="true" style={{ ...MONO }}>→</span></>)}
           </button>
         )}
         {id && entry && entry.status !== "retired" && traps.length > 0 && (
@@ -979,7 +988,7 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
                      borderRadius: 12, padding: "0.72rem 1.2rem",
                      color: textSafe(col, dark), fontWeight: 700, minHeight: 46,
                      fontSize: "1.04rem", cursor: "pointer", fontFamily: "inherit" }}>
-            {arguing ? "Never mind" : "This is not what I think"}
+            {arguing ? tr("Never mind", "Lascia stare") : tr("This is not what I think", "Non è quello che penso")}
           </button>
         )}
       </div>
@@ -1099,16 +1108,16 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
           <div ref={headRef} tabIndex={-1} role="heading" aria-level={3}
                style={{ ...MONO, fontSize: "max(12.4px, 0.86rem)", fontWeight: 800, letterSpacing: "0.15em",
                         textTransform: "uppercase", color: textSafe(col, dark),
-                        marginBottom: "0.5rem", outline: "none" }}>
+                        marginBottom: "0.5rem", outline: "none" }}>{tr(<>
             not in one answer, not for this one
-          </div>
-          <div style={{ fontSize: "1.08rem", color: ink2, lineHeight: 1.65 }}>
+          </>, <>non con una risposta, non per questa</>)}</div>
+          <div style={{ fontSize: "1.08rem", color: ink2, lineHeight: 1.65 }}>{tr(<>
             One question in the bank offers this step, and it is the one above with its
             answer already on it. Settling against that would be settling from the page
             rather than from you, which is the one thing this model does not accept
             anywhere. The ordinary way is still open, and prove it is the room where it
             starts.
-          </div>
+          </>, <>Nella banca c'è una sola domanda che propone questo passo, ed è quella qui sopra, con la risposta già scritta. Decidere su quella vorrebbe dire decidere dalla pagina e non da te, che è l'unica cosa che questo modello non accetta da nessuna parte. La strada normale resta aperta, e dimostralo è la stanza da cui parte.</>)}</div>
         </div>
       </motion.div>
     )
@@ -1143,12 +1152,12 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
 
   // Which question is actually being offered, rather than always claiming it
   // is the hardest, because a second argument steps past the hardest.
-  const hardness = pool.length === 1 ? "the only question I have that offers it"
-    : idx > 0 ? "the next one down, since you have had the hardest"
-    : q.difficulty >= 3 ? "the hardest one I have"
-    : q.difficulty === 2 ? "a real one"
-    : "one that offers it squarely"
-  const chapterName = (CHAPTERS[q.mod] && CHAPTERS[q.mod].name) || `Chapter ${q.mod}`
+  const hardness = pool.length === 1 ? tr("the only question I have that offers it", "l'unica domanda che ho che la propone")
+    : idx > 0 ? tr("the next one down, since you have had the hardest", "la successiva, visto che la più difficile l'hai già avuta")
+    : q.difficulty >= 3 ? tr("the hardest one I have", "la più difficile che ho")
+    : q.difficulty === 2 ? tr("a real one", "una vera")
+    : tr("one that offers it squarely", "una che la propone senza giri di parole")
+  const chapterName = (CHAPTERS[q.mod] && chNameOf(CHAPTERS[q.mod], q.mod)) || tr(`Chapter ${q.mod}`, `Capitolo ${q.mod}`)
 
   return (
     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
@@ -1159,22 +1168,24 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
                     maxWidth: 640 }}>
         <div style={{ background: whiteOn(col), padding: "0.55rem 1.1rem", display: "flex",
                       alignItems: "center", gap: "0.7rem", flexWrap: "wrap" }}>
-          <span ref={headRef} tabIndex={-1} role="heading" aria-level={3}
+          {tr(<><span ref={headRef} tabIndex={-1} role="heading" aria-level={3}
             style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, letterSpacing: "0.16em",
                      textTransform: "uppercase", color: "#fff", outline: "none" }}>
             settle it
           </span>
           <span style={{ ...MONO, fontSize: "0.92rem", color: "#fff", opacity: 0.85 }}>
             one answer · no hint
-          </span>
+          </span></>, <><span ref={headRef} tabIndex={-1} role="heading" aria-level={3}
+            style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, letterSpacing: "0.16em",
+                     textTransform: "uppercase", color: "#fff", outline: "none" }}>chiudiamola</span><span style={{ ...MONO, fontSize: "0.92rem", color: "#fff", opacity: 0.85 }}>una risposta · niente suggerimenti</span></>)}
         </div>
 
         <div style={{ padding: "1rem 1.15rem 1.2rem" }}>
           {!done && (
             <div style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.6,
-                          marginBottom: "0.9rem" }}>
+                          marginBottom: "0.9rem" }}>{tr(<>
               Then take {hardness}. If this is not your belief, it will not catch you.
-            </div>
+            </>, <>Allora prendi {hardness}. Se questa non è la tua convinzione, non ti prenderà.</>)}</div>
           )}
 
           <div style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800, letterSpacing: "0.12em",
@@ -1184,7 +1195,7 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
           </div>
           <div style={{ fontFamily: SERIF, fontSize: "1.32rem", fontWeight: 700, color: ink,
                         lineHeight: 1.45, marginBottom: "0.95rem" }}>
-            {q.q}
+            {tQ(q)}
           </div>
 
           <div style={{ display: "grid", gap: "0.5rem" }}>
@@ -1210,7 +1221,7 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
                                  flexShrink: 0 }}>
                     {show ? (isRight ? "\u2713" : "\u2717") : String.fromCharCode(65 + pos)}
                   </span>
-                  <span style={{ minWidth: 0 }}>{opt}</span>
+                  <span style={{ minWidth: 0 }}>{tOpt(q, opt)}</span>
                 </motion.button>
               )
             })}
@@ -1225,21 +1236,21 @@ function SettleIt({ misId, col, dark, ink, ink2, card, bdr, tried = 0, avoid = [
                   in front of them. */}
               <PiSays dark={dark} mark markCol={col} speakNow
                 text={won
-                  ? "You were right and I was wrong. I will take that off the list, and I will remember you argued for it."
+                  ? tr("You were right and I was wrong. I will take that off the list, and I will remember you argued for it.", "Avevi ragione tu e avevo torto io. La tolgo dalla lista, e mi ricorderò che l'hai difesa.")
                   : trapped
-                  ? "It caught you. I would rather be told I am wrong and be proved right than never be told at all, so do that again whenever you think it."
-                  : "Wrong, but not by the thing we were arguing about. That question got you a different way, so the argument is still open."}>
+                  ? tr("It caught you. I would rather be told I am wrong and be proved right than never be told at all, so do that again whenever you think it.", "Ti ha preso. Preferisco sentirmi dire che sbaglio e avere ragione piuttosto che non sentirmelo dire mai, quindi rifallo ogni volta che lo pensi.")
+                  : tr("Wrong, but not by the thing we were arguing about. That question got you a different way, so the argument is still open.", "Sbagliata, ma non per la cosa su cui stavamo discutendo. Quella domanda ti ha preso in un altro modo, quindi la discussione è ancora aperta.")}>
                 <span style={{ fontSize: "1.1rem", lineHeight: 1.6, color: ink }}>
                   {won
-                    ? <>You were right and I was wrong. I will take that off the list, and
-                      I will remember <b style={{ color: ink }}>you argued for it</b>.</>
+                    ? <>{tr(<>You were right and I was wrong. I will take that off the list, and
+                      I will remember <b style={{ color: ink }}>you argued for it</b>.</>, <>Avevi ragione tu e avevo torto io. La tolgo dalla lista, e mi ricorderò <b style={{ color: ink }}>che l'hai difesa</b>.</>)}</>
                     : trapped
-                    ? <>It caught you. I would rather be told I am wrong and be proved
+                    ? <>{tr(<>It caught you. I would rather be told I am wrong and be proved
                       right than <b style={{ color: ink }}>never be told at all</b>, so do
-                      that again whenever you think it.</>
-                    : <>Wrong, but <b style={{ color: ink }}>not by the thing we were
+                      that again whenever you think it.</>, <>Ti ha preso. Preferisco sentirmi dire che sbaglio e avere ragione piuttosto che <b style={{ color: ink }}>non sentirmelo dire mai</b>, quindi rifallo ogni volta che lo pensi.</>)}</>
+                    : <>{tr(<>Wrong, but <b style={{ color: ink }}>not by the thing we were
                       arguing about</b>. That question got you a different way, so the
-                      argument is still open.</>}
+                      argument is still open.</>, <>Sbagliata, ma <b style={{ color: ink }}>non per la cosa su cui stavamo discutendo</b>. Quella domanda ti ha preso in un altro modo, quindi la discussione è ancora aperta.</>)}</>}
                 </span>
               </PiSays>
             </motion.div>
@@ -1275,14 +1286,14 @@ function ActTwo({ rep, ink, ink2, bdr, card, warm, sage, bad, dark }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ ...MONO, fontSize: "0.92rem", fontWeight: 800, letterSpacing: "0.15em",
                         textTransform: "uppercase", color: textSafe(warm, dark),
-                        marginBottom: "0.4rem" }}>
+                        marginBottom: "0.4rem" }}>{tr(<>
             take it apart yourself
-          </div>
-          <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.22rem)", color: ink2, lineHeight: 1.6 }}>
+          </>, <>smontala tu</>)}</div>
+          <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.22rem)", color: ink2, lineHeight: 1.6 }}>{tr(<>
             Every number below is computed from where you put your hands. There is{" "}
             <b style={{ color: ink }}>one task</b>, and it cannot be finished while the belief
             above is still being used.
-          </div>
+          </>, <>Ogni numero qui sotto è calcolato da dove metti le mani. C'è <b style={{ color: ink }}>un solo compito</b>, e non si può portare a termine finché la convinzione qui sopra è ancora in uso.</>)}</div>
         </div>
       </div>
       {m.kind === "signline" && (
@@ -1403,26 +1414,26 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
                     padding: "1.3rem 1.4rem", fontSize: "1.16rem", color: ink2,
                     lineHeight: 1.7 }}>
         {inTheBank ? (
-          <>
+          <>{tr(<>
             The questions that offer this one as an option are in the bank, and the file
             holding them has not come down. Nothing of yours is lost and nothing is wrong
             with the cause. Reloading the page gets them.
-            <div style={{ marginTop: "1rem" }}>
+            </>, <>Le domande che propongono questa come opzione sono nella banca, e il file che le contiene non è ancora arrivato. Non hai perso niente e la causa non ha nessun problema. Ricaricando la pagina arrivano.</>)}<div style={{ marginTop: "1rem" }}>
               <button type="button" onClick={() => window.location.reload()}
                 style={{ ...MONO, fontSize: "0.95rem", fontWeight: 700, letterSpacing: "0.04em",
                          padding: "0.68rem 1.1rem", borderRadius: 11, minHeight: 44,
                          cursor: "pointer", border: `2px solid ${warm}`,
                          background: dark ? warm : whiteOn(warm),
-                         color: dark ? "#14110c" : "#ffffff" }}>
+                         color: dark ? "#14110c" : "#ffffff" }}>{tr(<>
                 Reload the page
-              </button>
+              </>, <>Ricarica la pagina</>)}</button>
             </div>
           </>
         ) : (
-          <>
+          <>{tr(<>
             No question in the bank offers this one as an option any more, so there is nothing
             honest to retest it with. That is a gap in the bank rather than a verdict on you.
-          </>
+          </>, <>Nella banca nessuna domanda propone più questa come opzione, quindi non c'è niente di onesto con cui rimetterla alla prova. È un buco della banca, non un giudizio su di te.</>)}</>
         )}
       </div>
     )
@@ -1438,22 +1449,22 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
           <div style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.16em",
                         textTransform: "uppercase", color: clean ? sage : warm,
                         marginBottom: "0.5rem" }}>
-            {score.right} of {score.total} clean
-          </div>
+            {tr(<>{score.right} of {score.total} clean
+          </>, <>{score.right} su {score.total} pulite</>)}</div>
           <div style={{ fontFamily: SERIF, fontSize: "clamp(1.3rem,4.2vw,1.6rem)", fontWeight: 700,
                         color: ink, lineHeight: 1.35, marginBottom: "0.7rem" }}>
-            {clean ? "Nothing caught you this time."
-              : "It is still in there, and now there is a date on it."}
+            {clean ? tr("Nothing caught you this time.", "Questa volta non ti ha preso niente.")
+              : tr("It is still in there, and now there is a date on it.", "È ancora lì dentro, e adesso ha una data.")}
           </div>
           <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.22rem)", color: ink2, lineHeight: 1.7 }}>
             {clean
-              ? <>That is real evidence and it has been recorded, but one good run is not a
+              ? <>{tr(<>That is real evidence and it has been recorded, but one good run is not a
                   closure: a cause only goes quiet after enough clean answers, spread over
                   separate days, with one of them well after the last slip. Come back
-                  tomorrow and it will be closer.</>
-              : <>A wrong tagged pick here counts exactly as it would in practice, so the
+                  tomorrow and it will be closer.</>, <>È una prova vera ed è stata registrata, ma un buon giro non basta a chiuderla: una causa si spegne solo dopo abbastanza risposte pulite, distribuite su giorni diversi, con una di queste ben dopo l'ultimo scivolone. Torna domani e sarà più vicina.</>)}</>
+              : <>{tr(<>A wrong tagged pick here counts exactly as it would in practice, so the
                   cause has been raised again rather than quietly forgiven. That is the only
-                  way the record stays worth reading.</>}
+                  way the record stays worth reading.</>, <>Una scelta sbagliata etichettata qui conta esattamente come conterebbe in pratica, quindi la causa è stata rialzata invece che perdonata in silenzio. È l'unico modo perché il registro valga la pena di essere letto.</>)}</>}
           </div>
         </div>
       </div>
@@ -1484,19 +1495,19 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
   )
   return (
     <div ref={boxRef}>
-      <Panel label={`question ${i + 1} of ${pool.length}`} col={warm} mark={i + 1}
+      <Panel label={tr(`question ${i + 1} of ${pool.length}`, `domanda ${i + 1} di ${pool.length}`)} col={warm} mark={i + 1}
         right={dots} card={card} dark={dark}>
-        <div style={{ ...MONO, fontSize: "max(12.4px, 0.88rem)", color: ink2, marginBottom: "0.9rem" }}>
+        <div style={{ ...MONO, fontSize: "max(12.4px, 0.88rem)", color: ink2, marginBottom: "0.9rem" }}>{tr(<>
           This counts, exactly as practice does.
-        </div>
+        </>, <>Questa conta, esattamente come la pratica.</>)}</div>
         {(q.visual || q.viz) && (
           <div style={{ marginBottom: "1rem" }}>
-            <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q} />
+            <PracticeVisual tag={q.visual} viz={tViz(q)} dark={dark} seed={q.skill || q.q} />
           </div>
         )}
         <div style={{ fontFamily: SERIF, fontSize: "clamp(1.26rem,4vw,1.5rem)", fontWeight: 700,
                       color: ink, lineHeight: 1.4, marginBottom: "1.1rem" }}>
-          {chipMaths(q.q, warm, dark)}
+          {chipMaths(tQ(q), warm, dark)}
         </div>
         <div style={{ display: "grid", gap: "0.7rem" }}>
           {shuffled.map((o, n) => {
@@ -1534,7 +1545,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
                 </span>
                 <span style={{ fontSize: "clamp(1.14rem,3.4vw,1.26rem)", color: ink,
                                lineHeight: 1.5, minWidth: 0, fontWeight: 600 }}>
-                  {o.t}
+                  {tOpt(q, o.t)}
                 </span>
               </motion.button>
             )
@@ -1552,12 +1563,12 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
                 <div style={{ ...MONO, fontSize: "0.9rem", fontWeight: 800,
                               letterSpacing: "0.15em", textTransform: "uppercase",
                               color: right ? sage : bad, marginBottom: "0.45rem" }}>
-                  {right ? "clean" : "that was the one"}
+                  {right ? tr("clean", "pulita") : tr("that was the one", "era proprio quella")}
                 </div>
                 <div style={{ fontSize: "clamp(1.12rem,3.3vw,1.24rem)", color: ink,
                               lineHeight: 1.68 }}>
                   {chipMaths(typeof q.explanation === "string"
-                    ? q.explanation.replace(/<[^>]+>/g, "") : "", right ? sage : bad, dark)}
+                    ? tField(q, "explanation").replace(/<[^>]+>/g, "") : "", right ? sage : bad, dark)}
                 </div>
               </div>
               <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} onClick={next}
@@ -1565,7 +1576,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
                          padding: "0.8rem 1.4rem", color: "#fff", fontWeight: 800,
                          minHeight: 50, fontSize: "1.12rem", cursor: "pointer",
                          fontFamily: "inherit" }}>
-                {i + 1 < pool.length ? "Next →" : "See where that leaves it →"}
+                {i + 1 < pool.length ? tr("Next →", "Avanti →") : tr("See where that leaves it →", "Guarda dove la lascia →")}
               </motion.button>
             </motion.div>
           )}

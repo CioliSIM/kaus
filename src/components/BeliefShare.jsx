@@ -22,7 +22,7 @@
 // nothing outside the app. This is drawn as a poster at 1080 by 1350, which
 // is the portrait shape every feed accepts, with the typography of the site
 // and nothing on it that is not the argument.
-import { L } from "./lang"
+import { L, isIt } from "./lang"
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getBeliefs } from "./useMisconceptions"
@@ -42,6 +42,14 @@ const MAX_ITEMS = 4
 const WORDS = ["no", "One", "Two", "Three", "Four", "Five", "Six", "Seven",
   "Eight", "Nine", "Ten", "Eleven", "Twelve"]
 function count(n) { return WORDS[n] || String(n) }
+// The same, in Italian, for the card's headline.
+const WORDS_IT = ["Nessuna", "Una", "Due", "Tre", "Quattro", "Cinque", "Sei", "Sette", "Otto",
+                  "Nove", "Dieci", "Undici", "Dodici"]
+function countIt(n) { return WORDS_IT[n] || String(n) }
+function headIt(n, all) {
+  if (all > n) return `${countIt(n)} delle ${countIt(all).toLowerCase()} idee che Kaus mi ha sorpreso ad avere.`
+  return n === 1 ? "Un'idea che Kaus mi ha sorpreso ad avere." : `${countIt(n)} idee che Kaus mi ha sorpreso ad avere.`
+}
 
 // ── reading the record ───────────────────────────────────────────────────────
 // Live beliefs first, strongest first, because those are the ones still
@@ -166,7 +174,7 @@ export function drawCard(canvas, items, totals, host) {
   // here that makes somebody want to read the rest.
   ctx.font = `400 23px "${MONO}", monospace`
   ctx.fillStyle = PAL.ink3
-  const rightLabel = "THE FILE ON ME"
+  const rightLabel = L("THE FILE ON ME", "IL MIO FASCICOLO")
   const rw = trackedWidth(ctx, rightLabel, 3.2)
   drawTracked(ctx, rightLabel, W - PAD - rw, y - 4, 3.2)
 
@@ -177,14 +185,14 @@ export function drawCard(canvas, items, totals, host) {
   // ── the headline ──
   y += 86
   const n = items.length
-  const word = count(n)
+  const word = isIt() ? (n === 1 && !(totals.live + totals.shut > n) ? "Un'idea" : countIt(n)) : count(n)
   ctx.font = `700 64px "${SERIF}", Georgia, serif`
   const headMax = W - PAD * 2
   // A card that shows four of eight says four OF EIGHT. Printing "four"
   // over a record of eight would be the one dishonest line on the poster,
   // and the true version is the better sentence anyway.
   const all = totals.live + totals.shut
-  const head = all > n
+  const head = isIt() ? headIt(n, all) : all > n
     ? `${word} of the ${count(all).toLowerCase()} ideas Kaus caught me holding.`
     : `${word} ${n === 1 ? "idea" : "ideas"} Kaus caught me holding.`
   const headLines = wrap(ctx, head, headMax)
@@ -207,10 +215,10 @@ export function drawCard(canvas, items, totals, host) {
   y += 4
   ctx.font = `400 23px "${MONO}", monospace`
   ctx.fillStyle = PAL.ink2
-  drawTracked(ctx, "NOT ANSWERS I GOT WRONG.", PAD, y, 3)
+  drawTracked(ctx, L("NOT ANSWERS I GOT WRONG.", "NON RISPOSTE SBAGLIATE."), PAD, y, 3)
   y += 34
   ctx.fillStyle = PAL.clay
-  drawTracked(ctx, "SENTENCES I WAS ACTING ON.", PAD, y, 3)
+  drawTracked(ctx, L("SENTENCES I WAS ACTING ON.", "FRASI SU CUI AGIVO."), PAD, y, 3)
 
   // ── the beliefs ──
   const listTop = y + 56
@@ -297,7 +305,7 @@ export function drawCard(canvas, items, totals, host) {
     if (solo && i === 0) {
       ctx.font = `500 21px "${MONO}", monospace`
       ctx.fillStyle = PAL.clay
-      drawTracked(ctx, "WHAT BREAKS IT", PAD + 34, iy + 4, 3)
+      drawTracked(ctx, L("WHAT BREAKS IT", "COSA LA SMONTA"), PAD + 34, iy + 4, 3)
       ctx.font = `400 ${SOLO_SIZE}px "${SERIF}", Georgia, serif`
       ctx.fillStyle = PAL.ink2
       let sy = iy + 58 + SOLO_SIZE * 0.78
@@ -312,13 +320,13 @@ export function drawCard(canvas, items, totals, host) {
 
   ctx.font = `italic 400 29px "${SERIF}", Georgia, serif`
   ctx.fillStyle = PAL.ink2
-  ctx.fillText("A mistake is what shows. A kaus is what made it show.", PAD, footTop + 50)
+  ctx.fillText(L("A mistake is what shows. A kaus is what made it show.", "Un errore è ciò che si vede. Un kaus è ciò che l'ha fatto vedere."), PAD, footTop + 50)
 
   ctx.font = `400 23px "${MONO}", monospace`
   ctx.fillStyle = PAL.ink3
   const tally = totals.shut > 0
-    ? `${totals.live} open · ${totals.shut} closed · ${host}`
-    : `${totals.live} on file · ${host}`
+    ? L(`${totals.live} open · ${totals.shut} closed · ${host}`, `${totals.live} aperte · ${totals.shut} chiuse · ${host}`)
+    : L(`${totals.live} on file · ${host}`, `${totals.live} nel fascicolo · ${host}`)
   drawTracked(ctx, tally, PAD, footTop + 90, 3)
   // A DATE IS WHAT MAKES IT A RECORD RATHER THAN A SLOGAN.
   // The same four sentences posted in March and in November are two
@@ -327,7 +335,7 @@ export function drawCard(canvas, items, totals, host) {
   // later, worth making.
   const stamp = (() => {
     try {
-      return new Date().toLocaleDateString("en-GB",
+      return new Date().toLocaleDateString(L("en-GB", "it-IT"),
         { day: "numeric", month: "long", year: "numeric" })
     } catch { return "" }
   })()
@@ -342,11 +350,11 @@ export function drawCard(canvas, items, totals, host) {
 export function cardText(items, totals, url) {
   const n = items.length
   const all = totals.live + totals.shut
-  const head = (all > n
+  const head = isIt() ? headIt(n, all) + " Non risposte sbagliate, frasi su cui agivo." : (all > n
     ? `${count(n)} of the ${count(all).toLowerCase()} ideas Kaus caught me holding.`
     : `${count(n)} ${n === 1 ? "idea" : "ideas"} Kaus caught me holding.`)
     + " Not answers I got wrong, sentences I was acting on."
-  const list = items.map((it, i) => `${i + 1}. ${it.you}${it.closed ? " (closed)" : ""}`).join("\n")
+  const list = items.map((it, i) => `${i + 1}. ${it.you}${it.closed ? L(" (closed)", " (chiusa)") : ""}`).join("\n")
   return `${head}\n\n${list}\n\n${url}`
 }
 
@@ -594,15 +602,15 @@ function ShareSheet({ items, totals, onClose }) {
         <div style={{ display: "flex", alignItems: "baseline", gap: ".6rem" }}>
           <span style={{ fontFamily: `'${SERIF}',serif`, fontSize: "1.24rem", fontWeight: 700,
             color: PAL.ink, letterSpacing: "-0.01em" }}>{L("Your card", "La tua scheda")}</span>
-          <button type="button" onClick={onClose} aria-label="Close"
+          <button type="button" onClick={onClose} aria-label={L("Close", "Chiudi")}
             style={{ marginLeft: "auto", cursor: "pointer", border: "none", background: "none",
-              color: PAL.ink3, fontFamily: `'${MONO}',monospace`, fontSize: ".9rem" }}>close</button>
+              color: PAL.ink3, fontFamily: `'${MONO}',monospace`, fontSize: ".9rem" }}>{L("close", "chiudi")}</button>
         </div>
 
         <div style={{ borderRadius: 14, overflow: "hidden", border: `1px solid ${PAL.line}`,
           background: PAL.paper, minHeight: 180, display: "grid", placeItems: "center" }}>
           {url
-            ? <img src={url} alt="A card listing the ideas this app has caught you holding"
+            ? <img src={url} alt={L("A card listing the ideas this app has caught you holding", "Una scheda con le idee che questa app ti ha sorpreso ad avere")}
                 style={{ display: "block", width: "100%", height: "auto" }}/>
             : <span style={{ fontFamily: `'${MONO}',monospace`, fontSize:"max(12.4px, .8rem)",
                 color: PAL.ink3, padding: "3rem 0" }}>{L("drawing it", "la sto disegnando")}</span>}

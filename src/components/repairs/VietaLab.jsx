@@ -1,3 +1,4 @@
+import { L as tr, isIt } from "../lang"
 // VietaLab.jsx: the machine for every mistake about what the roots do to
 // the coefficients.
 //
@@ -41,7 +42,8 @@ function useNarrow(px = 620) {
 function fmt(n, d = 2) {
   const r = Math.round(n * 10 ** d) / 10 ** d
   if (Object.is(r, -0)) return "0"
-  return String(r).replace("-", "\u2212")
+  const t = String(r).replace("-", "\u2212")
+  return isIt() ? t.replace(".", ",") : t
 }
 const signed = n => (n < 0 ? `− ${fmt(Math.abs(n), 1)}` : `+ ${fmt(n, 1)}`)
 const bracket = r => (r < 0 ? `(x + ${fmt(Math.abs(r), 1)})` : `(x − ${fmt(r, 1)})`)
@@ -165,7 +167,7 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
             <div style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.15em",
                           textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
                           marginBottom: "0.3rem" }}>
-              {hit ? "done" : "your move"}
+              {hit ? tr("done", "fatto") : tr("your move", "tocca a te")}
             </div>
             <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.2rem)", color: COL.ink,
                           lineHeight: 1.55 }}>
@@ -178,11 +180,11 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
       <div style={{ borderRadius: 16, border: `1.5px solid ${COL.bdr}`, background: COL.card,
                     padding: "0.9rem 0.9rem 1rem", marginBottom: "1rem" }}>
         <div style={{ ...MONO, fontSize: "0.86rem", fontWeight: 800, letterSpacing: "0.14em",
-                      textTransform: "uppercase", color: COL.ink2, padding: "0 0.3rem 0.5rem" }}>
+                      textTransform: "uppercase", color: COL.ink2, padding: "0 0.3rem 0.5rem" }}>{tr(<>
           drag either root
-        </div>
+        </>, <>trascina una delle radici</>)}</div>
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img"
-          aria-label={`Two roots at ${fmt(r1)} and ${fmt(r2)}.`}
+          aria-label={tr(`Two roots at ${fmt(r1)} and ${fmt(r2)}.`, `Due radici, in ${fmt(r1)} e ${fmt(r2)}.`)}
           style={{ width: "100%", height: "auto", display: "block", touchAction: "none" }}
           onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
           <line x1={padX} x2={W - padX} y1={46 * F} y2={46 * F} stroke={COL.ink2} strokeWidth={2 * F}
@@ -217,17 +219,17 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
           <div style={{ padding: "0.5rem 0.3rem 0" }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem",
                           marginBottom: "0.3rem" }}>
-              <span style={{ ...MONO, fontSize: "1.05rem", fontWeight: 800, color: COL.warm }}>a</span>
+              {tr(<><span style={{ ...MONO, fontSize: "1.05rem", fontWeight: 800, color: COL.warm }}>a</span>
               <span style={{ ...MONO, fontSize: "1.15rem", fontWeight: 800, color: COL.ink }}>
                 {fmt(a, 1)}
               </span>
               <span style={{ ...MONO, fontSize: "0.82rem", color: COL.ink2, marginLeft: "auto" }}>
                 it multiplies both relations, not one
-              </span>
+              </span></>, <><span style={{ ...MONO, fontSize: "1.05rem", fontWeight: 800, color: COL.warm }}>a</span><span style={{ ...MONO, fontSize: "1.15rem", fontWeight: 800, color: COL.ink }}>{fmt(a, 1)}</span><span style={{ ...MONO, fontSize: "0.82rem", color: COL.ink2, marginLeft: "auto" }}>moltiplica entrambe le relazioni, non una sola</span></>)}
             </div>
             <input type="range" min={-3} max={3} step={1}
               value={a} onChange={e => setA(Number(e.target.value) || 1)}
-              aria-label={`leading coefficient a, currently ${a}`}
+              aria-label={tr(`leading coefficient a, currently ${a}`, `coefficiente direttore a, adesso ${a}`)}
               style={{ width: "100%", accentColor: COL.warm, height: 26, cursor: "pointer" }} />
           </div>
         )}
@@ -260,12 +262,12 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
       </div>
 
       <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-        <Chip label="sum of roots" value={`${fmt(r1, 1)} + ${fmt(r2, 1)} = ${fmt(S, 1)}`}
+        <Chip label={tr("sum of roots", "somma delle radici")} value={`${fmt(r1, 1)} + ${fmt(r2, 1)} = ${fmt(S, 1)}`}
           col={SAND} />
-        <Chip label="product of roots" value={`${fmt(r1, 1)} × ${fmt(r2, 1)} = ${fmt(P, 1)}`}
+        <Chip label={tr("product of roots", "prodotto delle radici")} value={`${fmt(r1, 1)} × ${fmt(r2, 1)} = ${fmt(P, 1)}`}
           col={SAND} />
-        <Chip label="b, the x coefficient" value={`−a(sum) = ${fmt(B, 1)}`} col={COL.warm} big />
-        <Chip label="c, the constant" value={`a(product) = ${fmt(C, 1)}`} col={COL.sage} big />
+        <Chip label={tr("b, the x coefficient", "b, il coefficiente della x")} value={`−a(sum) = ${fmt(B, 1)}`} col={COL.warm} big />
+        <Chip label={tr("c, the constant", "c, il termine noto")} value={`a(product) = ${fmt(C, 1)}`} col={COL.sage} big />
       </div>
 
       {task && hit && task.then && (
@@ -275,9 +277,9 @@ export default function VietaLab({ start = { r1: -1, r2: 3 }, withA = false, tas
                    background: dark ? `${COL.sage}14` : `${COL.sage}0b`,
                    padding: "0.85rem 1.05rem 0.9rem 0.95rem" }}>
           <div style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, letterSpacing: "0.15em",
-                        textTransform: "uppercase", color: COL.sage, marginBottom: "0.4rem" }}>
+                        textTransform: "uppercase", color: COL.sage, marginBottom: "0.4rem" }}>{tr(<>
             and that is the rule
-          </div>
+          </>, <>ed è questa la regola</>)}</div>
           <div style={{ fontSize: "1.16rem", color: COL.ink, lineHeight: 1.65 }}>
             {task.then}
           </div>

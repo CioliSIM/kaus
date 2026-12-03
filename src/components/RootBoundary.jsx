@@ -31,6 +31,7 @@
 // the opposite of that one: it writes the record out to a file and changes
 // nothing.
 import { Component } from "react"
+import { L } from "./lang"
 import { requestChunkReload } from "./lazyRetry"
 
 const MONO = "'DM Mono',monospace"
@@ -72,33 +73,35 @@ function Failed({ dark, onReload, onSave, saveState, hasRecord }) {
         <div style={{ fontFamily: MONO, fontSize: "0.9rem", fontWeight: 800,
           letterSpacing: "0.16em", textTransform: "uppercase", color: warm,
           marginBottom: "0.7rem" }}>
-          This page did not load
+          {L("This page did not load", "Questa pagina non si è caricata")}
         </div>
         <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.7rem, 6vw, 2.3rem)",
           fontWeight: 400, letterSpacing: "-0.02em", color: ink,
           lineHeight: 1.15, margin: "0 0 0.9rem" }}>
-          Not your doing, and nothing you have done here is lost.
+          {L("Not your doing, and nothing you have done here is lost.", "Non è colpa tua, e niente di quello che hai fatto qui è andato perso.")}
         </h1>
         <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, margin: "0 0 0.8rem" }}>
-          The most common reason is the dullest one: a new version of the site
+          {L(`The most common reason is the dullest one: a new version of the site
           went up while this tab was open, so the page asked for a piece of the
           old one. If that is what happened, this page has already tried again
-          on its own, so reloading by hand is the next thing worth pressing.
+          on its own, so reloading by hand is the next thing worth pressing.`,
+          "Il motivo più comune è il più noioso: mentre questa scheda era aperta è uscita una nuova versione del sito, e la pagina ha chiesto un pezzo di quella vecchia. Se è andata così, la pagina ha già riprovato da sola, quindi la prossima cosa da premere è ricaricare a mano.")}
         </p>
         <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, margin: "0 0 1.4rem" }}>
-          Your ratings, your season and the mistakes being held for you are
-          saved on this device and are untouched by any of this.
+          {L(`Your ratings, your season and the mistakes being held for you are
+          saved on this device and are untouched by any of this.`,
+          "I tuoi rating, la tua stagione e gli errori che ti teniamo da parte sono salvati su questo dispositivo, e niente di tutto questo li ha toccati.")}
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.7rem" }}>
           <button type="button" onClick={onReload}
             style={{ ...btn, border: "none", background: warm, color: "#fff" }}>
-            Reload the page
+            {L("Reload the page", "Ricarica la pagina")}
           </button>
           {hasRecord ? (
             <button type="button" onClick={onSave} disabled={saved}
               style={{ ...btn, background: "transparent", color: saved ? ink2 : ink,
                 border: `1.5px solid ${bdr}`, opacity: saved ? 0.6 : 1 }}>
-              {saved ? "Saved to your downloads" : "Save a copy of your record"}
+              {saved ? L("Saved to your downloads", "Salvato nei download") : L("Save a copy of your record", "Salva una copia del tuo registro")}
             </button>
           ) : null}
         </div>
@@ -106,8 +109,8 @@ function Failed({ dark, onReload, onSave, saveState, hasRecord }) {
           <p style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", color: ink2,
             lineHeight: 1.6, margin: "1.1rem 0 0" }}>
             {failedToSave
-              ? "The file could not be written, which this browser sometimes refuses to explain. Reloading is unaffected, and nothing was changed."
-              : "The second one copies what is saved here into a file you keep. It takes a copy, it moves nothing, and it deletes nothing."}
+              ? L("The file could not be written, which this browser sometimes refuses to explain. Reloading is unaffected, and nothing was changed.", "Il file non si è potuto scrivere, e a volte questo browser si rifiuta di spiegare perché. Ricaricare funziona lo stesso, e non è cambiato niente.")
+              : L("The second one copies what is saved here into a file you keep. It takes a copy, it moves nothing, and it deletes nothing.", "Il secondo copia quello che è salvato qui in un file che tieni tu. Fa una copia, non sposta niente e non cancella niente.")}
           </p>
         ) : null}
       </div>

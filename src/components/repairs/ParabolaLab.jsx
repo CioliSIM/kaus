@@ -1,3 +1,4 @@
+import { L as tr, isIt } from "../lang"
 // ParabolaLab.jsx: the machine for every mistake about a quadratic's shape.
 //
 // One curve, three handles, and every quantity the chapter argues about
@@ -43,7 +44,8 @@ function useNarrow(px = 620) {
 function fmt(n, d = 2) {
   const r = Math.round(n * 10 ** d) / 10 ** d
   if (Object.is(r, -0)) return "0"
-  return String(r).replace("-", "\u2212")
+  const t = String(r).replace("-", "\u2212")
+  return isIt() ? t.replace(".", ",") : t
 }
 // the expression as somebody would actually write it: no 1x², no + 0x
 function poly(a, b, c) {
@@ -78,7 +80,7 @@ function Slider({ name, value, min, max, step, onChange, col, ink, ink2, dark, n
       </div>
       <input type="range" min={min} max={max} step={step} value={value}
         onChange={e => onChange(Number(e.target.value))}
-        aria-label={`${name}, currently ${fmt(value, 1)}`}
+        aria-label={tr(`${name}, currently ${fmt(value, 1)}`, `${name}, adesso ${fmt(value, 1)}`)}
         style={{ width: "100%", accentColor: col, height: 26, cursor: "pointer" }} />
     </div>
   )
@@ -231,8 +233,8 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
   useEffect(() => { if (hit && !solved) setSolved(true) }, [hit, solved])
 
   const dCol = D < 0 ? COL.bad : Math.abs(D) < 1e-9 ? COL.warm : COL.sage
-  const dWord = D < 0 ? "no real crossings" : Math.abs(D) < 1e-9 ? "one, it just touches"
-    : "two crossings"
+  const dWord = D < 0 ? tr("no real crossings", "nessun attraversamento reale") : Math.abs(D) < 1e-9 ? tr("one, it just touches", "uno, tocca appena")
+    : tr("two crossings", "due attraversamenti")
 
   // These are the whole point of the room: three numbers that move while the
   // reader drags. They were set at the size of a caption on a four per cent
@@ -285,7 +287,7 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
             <div style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.15em",
                           textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
                           marginBottom: "0.3rem" }}>
-              {hit ? "done" : "your move"}
+              {hit ? tr("done", "fatto") : tr("your move", "tocca a te")}
             </div>
             <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.2rem)", color: COL.ink,
                           lineHeight: 1.55 }}>
@@ -302,7 +304,7 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
           y = {poly(a, b, c)}
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} role="img"
-          aria-label={`A parabola. The discriminant is ${fmt(D)}, which means ${dWord}.`}
+          aria-label={tr(`A parabola. The discriminant is ${fmt(D)}, which means ${dWord}.`, `Una parabola. Il discriminante è ${fmt(D)}, quindi ${dWord}.`)}
           style={{ width: "100%", height: "auto", display: "block" }}>
           {/* the solution set, drawn on the axis where it lives */}
           {solution.map((s, i) => (
@@ -353,7 +355,7 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
             <text x={X(vx)} y={vLabelY} textAnchor="middle"
               style={{ ...MONO, fontSize: 12.5 * F, fontWeight: 800, paintOrder: "stroke", stroke: COL.card, strokeWidth: 4 * F, strokeLinejoin: "round" }}
               fill={COL.ink}>
-              ({fmt(vx)}, {fmt(vy)})
+              ({fmt(vx)}{isIt() ? "; " : ", "}{fmt(vy)})
             </text>
           </g>
           {/* the discriminant, where the eye already is */}
@@ -378,15 +380,15 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
           {sliders.includes("a") && (
             <Slider name="a" value={a} min={-3} max={3} step={0.5} onChange={setAsafe}
               col={COL.warm} ink={COL.ink} ink2={COL.ink2} dark={dark}
-              note={a > 0 ? "opens up" : "opens down"} />
+              note={a > 0 ? tr("opens up", "verso l'alto") : tr("opens down", "verso il basso")} />
           )}
           {sliders.includes("b") && (
             <Slider name="b" value={b} min={-8} max={8} step={0.5} onChange={setB}
-              col={COL.warm} ink={COL.ink} ink2={COL.ink2} dark={dark} note="slides it sideways" />
+              col={COL.warm} ink={COL.ink} ink2={COL.ink2} dark={dark} note={tr("slides it sideways", "la sposta di lato")} />
           )}
           {sliders.includes("c") && (
             <Slider name="c" value={c} min={-10} max={10} step={0.5} onChange={setC}
-              col={COL.warm} ink={COL.ink} ink2={COL.ink2} dark={dark} note="lifts it" />
+              col={COL.warm} ink={COL.ink} ink2={COL.ink2} dark={dark} note={tr("lifts it", "la alza")} />
           )}
         </div>
       </div>
@@ -396,18 +398,18 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
           {fmt(b * b)} − {4 * a * c < 0 ? `(${fmt(4 * a * c)})` : fmt(4 * a * c)}{" "}
           = <span style={{ color: dCol }}>{fmt(D)}</span>
         </Readout>
-        <Readout label="vertex at −b/2a" col={SAND}>
+        <Readout label={tr("vertex at −b/2a", "vertice in −b/2a")} col={SAND}>
           −({fmt(b, 1)})/{fmt(2 * a, 1)} = {fmt(vx)}
         </Readout>
-        <Readout label="crossings" col={roots.length ? COL.sage : COL.bad}>
-          {roots.length === 0 ? "none" : roots.length === 2 && Math.abs(roots[0] - roots[1]) < 1e-9
-            ? `${fmt(roots[0])} (twice)` : roots.map(r => fmt(r)).join("  and  ")}
+        <Readout label={tr("crossings", "attraversamenti")} col={roots.length ? COL.sage : COL.bad}>
+          {roots.length === 0 ? tr("none", "nessuno") : roots.length === 2 && Math.abs(roots[0] - roots[1]) < 1e-9
+            ? tr(`${fmt(roots[0])} (twice)`, `${fmt(roots[0])} (doppia)`) : roots.map(r => fmt(r)).join(tr("  and  ", "  e  "))}
         </Readout>
         {region && (
-          <Readout label={`where it is ${region === "<0" ? "below 0" : "above 0"}`} col={COL.sage}>
-            {solution.length === 0 ? "nowhere"
-              : solution.map(s => `${s[0] <= -XD + 0.01 ? "−∞" : fmt(s[0])} to ${s[1] >= XD - 0.01 ? "+∞" : fmt(s[1])}`)
-                  .join("   and   ")}
+          <Readout label={tr(`where it is ${region === "<0" ? "below 0" : "above 0"}`, `dove è ${region === "<0" ? "sotto lo 0" : "sopra lo 0"}`)} col={COL.sage}>
+            {solution.length === 0 ? tr("nowhere", "da nessuna parte")
+              : solution.map(s => { const A = s[0] <= -XD + 0.01 ? "−∞" : fmt(s[0]), B = s[1] >= XD - 0.01 ? "+∞" : fmt(s[1]); return tr(`${A} to ${B}`, `da ${A} a ${B}`) })
+                  .join(tr("   and   ", "   e   "))}
           </Readout>
         )}
       </div>
@@ -419,9 +421,9 @@ export default function ParabolaLab({ start = { a: 1, b: -2, c: -3 }, sliders = 
                    background: dark ? `${COL.sage}14` : `${COL.sage}0b`,
                    padding: "0.85rem 1.05rem 0.9rem 0.95rem" }}>
           <div style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, letterSpacing: "0.15em",
-                        textTransform: "uppercase", color: COL.sage, marginBottom: "0.4rem" }}>
+                        textTransform: "uppercase", color: COL.sage, marginBottom: "0.4rem" }}>{tr(<>
             and that is the rule
-          </div>
+          </>, <>ed è questa la regola</>)}</div>
           <div style={{ fontSize: "1.16rem", color: COL.ink, lineHeight: 1.65 }}>
             {task.then}
           </div>

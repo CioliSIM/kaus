@@ -220,3 +220,16 @@ export const IT = [
     how: { steps: ["100 mod 12 = <strong>4</strong>, quindi gli otto giri completi si buttano via.", "9 + 4 = 13, e 13 mod 12 = <strong>1</strong>."] },
     marks: { "start": "inizio", "after 100h": "dopo 100h" } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Which of 8, 9 and 10 is coprime to 15?": {
+    "filled = shares a factor with 15": "pieno = ha un fattore in comune con 15"
+  },
+  "What is the smallest positive whole numb": {
+    "the six divisors of 12": "i sei divisori di 12"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, Suspense } from "react"
 import LangSwitch from "./LangSwitch"
-import { L, chName, catName, isIt, markItalian } from "./lang"
+import { L, L as tr, chName, catName, isIt, markItalian } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 import { getProgress, getPctForModule, getModuleStats, onboardingInviteDue, dismissOnboardingPrompt} from "./useProgress"
 import { getRecommendation } from "./recommend"
@@ -48,12 +48,19 @@ import PiArrival from "./PiArrival"
 import { ShareCardAction } from "./BeliefShare"
 import VoicesPanel from "./VoicesPanel"
 import { Btn, Dial, rankBandOf, RunTerms } from "./ui"
-import { track, MEASURING, EVENTS, EVENT_COUNT_WORD, measurementOff, setMeasurementOff } from "./measure"
+import { track, MEASURING, EVENTS, EVENTS_IT, EVENT_COUNT_WORD, EVENT_COUNT_WORD_IT, measurementOff, setMeasurementOff } from "./measure"
 import { ModuleMotif } from "./moduleMotif"
 
 // The Formspree endpoint the feedback box at the bottom of the page posts
 // to. Emptied out, the form still works: it tells the visitor it is not
 // connected yet instead of silently losing the message.
+// What record.js says when a file will not go back in, in Italian.
+const WHY_IT = {
+  "That file is not readable as a record.": "Quel file non si può leggere come registro.",
+  "That file was not written by Kaus.": "Quel file non l'ha scritto Kaus.",
+  "That record is empty.": "Quel registro è vuoto.",
+  "There is nothing in that file Kaus can use.": "In quel file non c'è niente che Kaus possa usare.",
+}
 const FEEDBACK_ENDPOINT = "https://formspree.io/f/mkjnwkbo"
 
 // Darkens a hex colour by a fraction (0-1), to lift module-title contrast
@@ -389,8 +396,10 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
   const ideas = list.filter(x => x.kind === "belief").length
   const rusty = n - ideas
   const parts = []
-  if (ideas) parts.push(`${word(ideas).toLowerCase()} idea${ideas === 1 ? "" : "s"} that caught you before`)
-  if (rusty) parts.push(`${word(rusty).toLowerCase()} skill${rusty === 1 ? "" : "s"} going quiet`)
+  if (ideas) parts.push(L(`${word(ideas).toLowerCase()} idea${ideas === 1 ? "" : "s"} that caught you before`,
+    ideas === 1 ? "un'idea che ti ha già preso" : `${ideas} idee che ti hanno già preso`))
+  if (rusty) parts.push(L(`${word(rusty).toLowerCase()} skill${rusty === 1 ? "" : "s"} going quiet`,
+    rusty === 1 ? "un'abilità che si sta facendo silenziosa" : `${rusty} abilità che si stanno facendo silenziose`))
   const what = parts.join(", ")
   const top = list[0]
   const late = (top.overdueDays || 0) >= 1
@@ -422,15 +431,17 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
                       color:warmT, lineHeight:1, letterSpacing:"-0.02em" }}>{n}</div>
         <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.3rem", fontWeight:700,
                       color:ink, lineHeight:1.25, minWidth:0, flex:"1 1 140px" }}>
-          {n === 1 ? "thing worth meeting again" : "things worth meeting again"}
+          {n === 1 ? tr("thing worth meeting again", "cosa che vale la pena rivedere") : tr("things worth meeting again", "cose che vale la pena rivedere")}
         </div>
       </div>
       <div style={{ fontSize:"0.95rem", color:ink2, lineHeight:1.5, marginTop:"0.5rem" }}>
         {what}
-        {late ? `, the oldest waiting ${top.overdueDays} day${top.overdueDays === 1 ? "" : "s"}` : ""}.
+        {late ? L(`, the oldest waiting ${top.overdueDays} day${top.overdueDays === 1 ? "" : "s"}`,
+          top.overdueDays === 1 ? ", la più vecchia aspetta da un giorno" : `, la più vecchia aspetta da ${top.overdueDays} giorni`) : ""}.
       </div>
       <button onClick={onStart} disabled={busy}
-        aria-label={`Answer six questions on the ${n} ${n === 1 ? "thing" : "things"} due today`}
+        aria-label={L(`Answer six questions on the ${n} ${n === 1 ? "thing" : "things"} due today`,
+          n === 1 ? "Rispondi a sei domande sulla cosa da rivedere oggi" : `Rispondi a sei domande sulle ${n} cose da rivedere oggi`)}
         // whiteOn() deepens the FILL until white type clears on it. It is
         // not a text colour: painting the label with it puts the accent on
         // the accent, which is how the first draft of this came out
@@ -438,7 +449,7 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
         style={{ ...ctaStyle(warm, { wide:true }), marginTop:"1rem",
                  background: busy ? `${warm}33` : whiteOn(warm),
                  color: busy ? warmT : "#fff", cursor: busy ? "default" : "pointer" }}>
-        {busy ? "Getting them" : <>Six questions <span aria-hidden="true">→</span></>}
+        {busy ? tr("Getting them", "Le preparo") : <>{tr(<>Six questions <span aria-hidden="true">→</span></>, <>Sei domande <span aria-hidden="true">→</span></>)}</>}
       </button>
     </motion.div>
   )
@@ -607,8 +618,8 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
             <>
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", color:ink2,
                             marginTop:"0.5rem", lineHeight:1.3 }}>
-                <strong style={{ color:ink, fontSize:"1.05rem" }}>{away}</strong> rating points away
-              </div>
+                {tr(<><strong style={{ color:ink, fontSize:"1.05rem" }}>{away}</strong> rating points away
+              </>, <><strong style={{ color:ink, fontSize:"1.05rem" }}>{away}</strong> punti di rating di distanza</>)}</div>
               {/* The card named a unit nobody had been told the meaning of.
                   One line, and it is a chain rather than a rule: answering
                   moves the number, how hard the question was decides how
@@ -650,9 +661,9 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
           // "1 days in a row" is not English, and one is the number this
           // tile shows on the day anybody first sees it.
           { key:"streak", col:warm, val: dayStreak,
-            label: dayStreak === 1 ? "day in a row" : "days in a row",
+            label: dayStreak === 1 ? tr("day in a row", "giorno di fila") : tr("days in a row", "giorni di fila"),
             pulse: dayStreak >= 3 },
-          { key:"skills", col:sand, val: skillCount, label:"skills rated", pulse:false },
+          { key:"skills", col:sand, val: skillCount, label:tr("skills rated", "abilità valutate"), pulse:false },
         ].map(({ key, col, val, label, pulse }) => (
           <div key={key} style={{ position:"relative", flex:1, minWidth:0, borderRadius:14,
                                   textAlign:"center", border:`1.5px solid ${col}45`,
@@ -1791,9 +1802,9 @@ function DidNotCome({ ink2, warm, darkMode }) {
   return (
     <div role="status" style={{ marginTop: "0.7rem", fontSize: "0.98rem", lineHeight: 1.55,
                                 color: ink2, maxWidth: "40ch" }}>
-      <b style={{ color: textSafe(warm, darkMode), fontWeight: 800 }}>Those questions did not
+      {tr(<><b style={{ color: textSafe(warm, darkMode), fontWeight: 800 }}>Those questions did not
       come down.</b>{" "}Nothing of yours is lost. Reloading the page gets them.
-    </div>
+    </>, <><b style={{ color: textSafe(warm, darkMode), fontWeight: 800 }}>Quelle domande non sono arrivate.</b> Non hai perso niente. Ricaricando la pagina arrivano.</>)}</div>
   )
 }
 
@@ -1866,7 +1877,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                    fontSize: "clamp(1.14rem,3.4vw,1.26rem)", cursor: "pointer",
                    fontFamily: "'Fraunces',serif", letterSpacing: "-0.01em",
                    boxShadow: `0 8px 26px ${col}55`, minHeight: 56 }}>
-          {live.length > 0 ? "Take them apart" : "Open the file"}
+          {live.length > 0 ? tr("Take them apart", "Smontale") : tr("Open the file", "Apri il fascicolo")}
           <motion.span aria-hidden="true" animate={{ x: [0, 4, 0] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
             style={{ fontFamily: "'DM Mono',monospace", fontSize: "1.1rem" }}>&rarr;</motion.span>
@@ -1885,10 +1896,10 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                    padding: "0.7rem 1.15rem", color: textSafe(col, darkMode), fontWeight: 700,
                    fontSize: "1.02rem", cursor: poolBusy ? "default" : "pointer", fontFamily: "inherit",
                    minHeight: 46, whiteSpace: "nowrap", opacity: poolBusy ? 0.65 : 1 }}>
-          {poolBusy ? "Dealing the questions\u2026"
-            : live.length > 0 ? "Six questions instead \u2192"
-            : rechecks.length > 0 ? "Six questions, one is a recheck \u2192"
-            : "Six questions, on what has gone quiet \u2192"}
+          {poolBusy ? tr("Dealing the questions\u2026", "Preparo le domande…")
+            : live.length > 0 ? tr("Six questions instead \u2192", "Piuttosto, sei domande →")
+            : rechecks.length > 0 ? tr("Six questions, one is a recheck \u2192", "Sei domande, una è un ricontrollo →")
+            : tr("Six questions, on what has gone quiet \u2192", "Sei domande, su ciò che si è fatto silenzioso →")}
         </button>
       )}
       {poolFailed && <DidNotCome ink2={ink2} warm={warm} darkMode={darkMode} />}
@@ -1903,7 +1914,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                    padding: "0.7rem 1.15rem", color: textSafe(col, darkMode), fontWeight: 700,
                    fontSize: "1.02rem", cursor: "pointer", fontFamily: "inherit",
                    minHeight: 46, whiteSpace: "nowrap" }}>
-          {(rechecks.length || rustyCount) ? "Open the map \u2192" : "See how the map works \u2192"}
+          {(rechecks.length || rustyCount) ? tr("Open the map \u2192", "Apri la mappa →") : tr("See how the map works \u2192", "Guarda come funziona la mappa →")}
         </button>
       )}
     </div>
@@ -1975,7 +1986,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
           <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
                         marginBottom: "0.85rem" }}>
             {/* Edges of paper, thickening with the file. */}
-            <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
+            {tr(<><span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
                                               gap: 3, height: 18 }}>
               {[0, 1, 2, 3].map(k => (
                 <span key={k} style={{ width: 4, borderRadius: 2, background: col,
@@ -1989,15 +2000,23 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
               caught in your own answers
             </span>
             <span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
-              background: `linear-gradient(90deg, ${col}44, ${col}00)` }}/>
+              background: `linear-gradient(90deg, ${col}44, ${col}00)` }}/></>, <><span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
+                                              gap: 3, height: 18 }}>{[0, 1, 2, 3].map(k => (
+                <span key={k} style={{ width: 4, borderRadius: 2, background: col,
+                  height: 7 + k * 3.4,
+                  opacity: k < Math.min(4, live.length) ? 0.95 : 0.22 }} />
+              ))}</span><span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.95rem",
+                           fontWeight: 800, letterSpacing: "0.18em",
+                           textTransform: "uppercase", color: textSafe(col, darkMode) }}>colte nelle tue stesse risposte</span><span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
+              background: `linear-gradient(90deg, ${col}44, ${col}00)` }}/></>)}
           </div>
 
           <h2 style={{ fontFamily: "'Fraunces',serif", fontWeight: 500, color: ink,
                        fontSize: "clamp(2rem,6vw,2.75rem)", lineHeight: 1.05,
                        letterSpacing: "-0.028em", margin: "0 0 0.85rem" }}>
-            {live.length === 1 ? "One thing you believe" : `${countWord(live.length)} things you believe`}<br />
+            {live.length === 1 ? tr("One thing you believe", "Una cosa che credi") : L(`${countWord(live.length)} things you believe`, `${live.length} cose che credi`)}<br />
             <span style={{ color: textSafe(col, darkMode), fontStyle: "italic" }}>
-              that {live.length === 1 ? "is" : "are"} not true.
+              {L(<>that {live.length === 1 ? "is" : "are"} not true.</>, live.length === 1 ? "e che non è vera." : "e che non sono vere.")}
             </span>
           </h2>
 
@@ -2027,24 +2046,24 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                 dropped at the end of a card about a door, and it read as
                 a nag rather than as a reason.
                 What is left is one paragraph that says what the sentences
-                are and what happens if you open one, and then the door. */}
+                are and what happens if you open one, and then the door. */}{tr(<>
             Not a slip and not a bad day. Each one is a wrong option{" "}
             <b style={{ color: ink, fontWeight: 700 }}>you chose on purpose</b>, so it is a
             thought you were having, and Kaus has written it down in the words you were
             having it in.
-          </div>
+          </>, <>Non è una svista e non è una giornata storta. Ognuna è un'opzione sbagliata <b style={{ color: ink, fontWeight: 700 }}>che hai scelto apposta</b>, quindi è un pensiero che stavi facendo, e Kaus l'ha scritto con le stesse parole con cui lo pensavi.</>)}</div>
 
           {/* Prose, as asked, but not fourteen lines of it in one block: a
               paragraph break is not a bullet. The first half says what
               these are, the second says what happens if you open one, and
               the break is exactly where the subject changes. */}
           <div style={{ fontSize: "clamp(1.1rem,3vw,1.24rem)", color: ink2,
-                        lineHeight: 1.6, maxWidth: "56ch", marginBottom: "1.35rem" }}>
+                        lineHeight: 1.6, maxWidth: "56ch", marginBottom: "1.35rem" }}>{tr(<>
             Open one and you get where it came from, the place the rule you were using
             stops holding, with the mathematics in your hands rather than on a page, and
             then a retest that counts: three right answers, on three different days, and{" "}
             <b style={{ color: ink, fontWeight: 700 }}>it is off your file for good</b>.
-          </div>
+          </>, <>Aprine una e scopri da dove viene e il punto in cui la regola che usavi smette di valere, con la matematica in mano invece che su una pagina, e poi una verifica che conta: tre risposte giuste, in tre giorni diversi, e <b style={{ color: ink, fontWeight: 700 }}>esce dal tuo fascicolo per sempre</b>.</>)}</div>
 
           {/* One button, and it is the door this card is about.
 
@@ -2090,8 +2109,8 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                     fault. The arrow belongs to the last word of the label,
                     so it goes inside the label. */}
                 <span style={{ minWidth: 0 }}>
-                  {live.length > 1 ? "Take them apart, then retest"
-                                   : "Take it apart, then retest"}{" "}
+                  {live.length > 1 ? tr("Take them apart, then retest", "Smontale, poi rimettile alla prova")
+                                   : tr("Take it apart, then retest", "Smontala, poi rimettila alla prova")}{" "}
                   <motion.span aria-hidden="true" style={{ display: "inline-block",
                       fontFamily: "'DM Mono',monospace", fontSize: "1.05rem" }}
                     animate={{ x: [0, 4, 0] }}
@@ -2134,7 +2153,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
           <div style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(1.3rem,4.4vw,1.55rem)",
                         fontWeight: 700, color: ink, letterSpacing: "-0.01em",
                         marginBottom: "0.7rem" }}>
-            {rechecks.length > 0 ? "No open causes" : "Nothing has landed here yet"}
+            {rechecks.length > 0 ? tr("No open causes", "Nessuna causa aperta") : tr("Nothing has landed here yet", "Qui non è ancora arrivato niente")}
           </div>
           <div style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7,
                         marginBottom: "1rem" }}>
@@ -2144,20 +2163,28 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                 tell the two apart. */}
             {rechecks.length === 0 && rustyCount > 0 ? (
               <>What has gone quiet is on the other side of the model:{" "}
-                {rustyCount === 1 ? "a skill that" : `${rustyCount} skills that`}{" "}
+                {L(<>{rustyCount === 1 ? "a skill that" : `${rustyCount} skills that`}{" "}
                 nothing has asked in a while, and a rating nobody tests is a rating that
-                slowly stops being about you.</>
+                slowly stops being about you.</>,
+                <>{rustyCount === 1 ? "un'abilità su cui" : `${rustyCount} abilità su cui`} niente
+                fa domande da un po', e un rating che nessuno mette alla prova è un rating che
+                pian piano smette di parlare di te.</>)}</>
             ) : rechecks.length > 0 ? (
-              <>{rechecks.length === 1
+              L(<>{rechecks.length === 1
                 ? "One thing you closed has been closed a while"
                 : `${rechecks.length} things you closed have been closed a while`}, and a map
                 that only ever closes things is the kind that quietly overclaims. Worth
-                putting back on the table to see whether it stayed shut.</>
+                putting back on the table to see whether it stayed shut.</>,
+                <>{rechecks.length === 1
+                ? "Una cosa che hai chiuso è chiusa da un po'"
+                : `${rechecks.length} cose che hai chiuso sono chiuse da un po'`}, e una mappa
+                che chiude soltanto è il tipo di mappa che, in silenzio, promette più di quanto sa.
+                Vale la pena rimetterle sul tavolo e vedere se sono rimaste chiuse.</>)
             ) : (
-              <>Every wrong option in Kaus is a named mistake rather than a plausible-looking
+              <>{tr(<>Every wrong option in Kaus is a named mistake rather than a plausible-looking
                 number, so picking one says what you were thinking and not just that you were
                 wrong. That is the only way a cause lands here, and an empty card is the
-                honest state rather than a compliment.</>
+                honest state rather than a compliment.</>, <>Ogni opzione sbagliata in Kaus è un errore con un nome, non un numero dall'aria plausibile, quindi sceglierne una dice cosa stavi pensando e non solo che hai sbagliato. È l'unico modo in cui una causa arriva qui, e una scheda vuota è lo stato onesto delle cose, non un complimento.</>)}</>
             )}
           </div>
         </>
@@ -2191,7 +2218,7 @@ function readTheShape(skills, ids) {
     .filter(([, e]) => e.answers >= 4)
     .map(([ch, e]) => ({ ch, rating: Math.round(e.sum / e.w), answers: e.answers,
                          icon: (CHAPTERS[ch] && CHAPTERS[ch].icon) || null,
-                         name: (CHAPTERS[ch] && CHAPTERS[ch].short) || `Chapter ${ch}` }))
+                         name: (CHAPTERS[ch] && chName(CHAPTERS[ch], ch, true)) || L(`Chapter ${ch}`, `Capitolo ${ch}`) }))
     .sort((a, b) => b.rating - a.rating)
   return { best: rows[0] || null, worst: rows.length > 1 ? rows[rows.length - 1] : null }
 }
@@ -2274,7 +2301,7 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
             {/* "redrawn on every answer" moved into the sentence under the
                 heading: it is a fact about the line, and the heading below
                 now needs the word "answers" for itself. */}
-            {empty ? "Nothing measured yet" : "Your analysis"}
+            {empty ? tr("Nothing measured yet", "Ancora niente di misurato") : tr("Your analysis", "La tua analisi")}
           </div>
           {/* A real heading. This page ran 12,000 pixels with three of
               them in it, so anybody navigating by heading met the hero,
@@ -2300,21 +2327,27 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                 that needs two lines breaks after "The shape" rather than
                 stranding "make." on a line of its own. */}
             {empty
-              ? <>The shape{" "}
+              ? L(<>The shape{" "}
                   <span style={{ color:warmT, whiteSpace:"nowrap" }}>your answers</span>
-                  {"\u00a0will\u00a0make."}</>
-              : <>The shape{" "}
+                  {"\u00a0will\u00a0make."}</>,
+                  <>La forma che{" "}
+                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>le tue risposte</span>
+                  {"\u00a0disegneranno."}</>)
+              : L(<>The shape{" "}
                   <span style={{ color:warmT, whiteSpace:"nowrap" }}>your answers</span>
-                  {"\u00a0make."}</>}
+                  {"\u00a0make."}</>,
+                  <>La forma che{" "}
+                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>le tue risposte</span>
+                  {"\u00a0disegnano."}</>)}
           </h2>
           {empty ? (
             <div style={{ fontSize:"1.24rem", fontWeight:500, color:ink, lineHeight:1.62,
-                          marginBottom:"1.2rem" }}>
+                          marginBottom:"1.2rem" }}>{tr(<>
               One rating per chapter, and one line across the whole of it that moves every
               time you answer anything. Right now{" "}
               <strong style={{ color:ink, fontWeight:700 }}>there is no line, because a line
               needs two answers</strong>, and that is what nothing looks like.
-            </div>
+            </>, <>Un rating per capitolo, e una linea su tutti insieme che si muove ogni volta che rispondi a qualcosa. Per ora <strong style={{ color:ink, fontWeight:700 }}>non c'è nessuna linea, perché a una linea servono due risposte</strong>, ed è così che appare il niente.</>)}</div>
           ) : (() => {
             const read = readTheShape(skills, ids)
             const untouched = Math.max(0, 22 - chapters)
@@ -2323,13 +2356,15 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
             // under the contrast bar, and the row label is the smallest type
             // on the card.
             const ROWS = [
-              read.best && { c: sage, t: sageT, k: "Strongest", ic: read.best.icon,
+              read.best && { c: sage, t: sageT, k: L("Strongest", "Il più forte"), ic: read.best.icon,
                 v: read.best.name, n: read.best.rating,
-                why: `${read.best.answers} ${read.best.answers === 1 ? "answer" : "answers"} behind it.` },
+                why: L(`${read.best.answers} ${read.best.answers === 1 ? "answer" : "answers"} behind it.`,
+                  read.best.answers === 1 ? "Una risposta alle spalle." : `${read.best.answers} risposte alle spalle.`) },
               read.worst && read.worst.ch !== read.best?.ch && { c: warm, t: warmT,
-                k: "Thinnest of the measured", ic: read.worst.icon,
+                k: tr("Thinnest of the measured", "Il più sottile tra i misurati"), ic: read.worst.icon,
                 v: read.worst.name, n: read.worst.rating,
-                why: `${read.best.rating - read.worst.rating} points below your strongest, on ${read.worst.answers} ${read.worst.answers === 1 ? "answer" : "answers"}.` },
+                why: L(`${read.best.rating - read.worst.rating} points below your strongest, on ${read.worst.answers} ${read.worst.answers === 1 ? "answer" : "answers"}.`,
+                  `${read.best.rating - read.worst.rating} punti sotto il tuo più forte, su ${read.worst.answers} ${read.worst.answers === 1 ? "risposta" : "risposte"}.`) },
               // THE LABEL SAID "NEVER OPENED" AND IT WAS NOT TRUE.
               // `chapters` counts the chapters that have a RATING, which is
               // to say the ones with a practice answer in them. Opening a
@@ -2339,9 +2374,10 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
               // had never been opened, forty pixels under a strip saying
               // twenty-one were. Measured, not opened, and the line
               // underneath now says which of the two it means.
-              untouched > 0 && { c: sand, t: sandT, k: "No rating yet",
-                v: `${untouched} chapter${untouched === 1 ? "" : "s"}`, n: null,
-                why: `Opened or not, no practice answer has landed in ${untouched === 1 ? "it" : "them"} yet, so there is no rating at all rather than a low one.` },
+              untouched > 0 && { c: sand, t: sandT, k: tr("No rating yet", "Ancora senza rating"),
+                v: L(`${untouched} chapter${untouched === 1 ? "" : "s"}`, untouched === 1 ? "1 capitolo" : `${untouched} capitoli`), n: null,
+                why: L(`Opened or not, no practice answer has landed in ${untouched === 1 ? "it" : "them"} yet, so there is no rating at all rather than a low one.`,
+                  `Aperti o no, lì non è ancora arrivata nessuna risposta di pratica, quindi non c'è proprio un rating, non uno basso.`) },
             ].filter(Boolean)
             return (
               <div style={{ marginBottom:"1.25rem" }}>
@@ -2361,9 +2397,9 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                     <div style={{ fontSize:"1.12rem", color:ink, lineHeight:1.5,
                                   marginTop:"0.3rem" }}>
                       {read.best && read.worst && read.worst.ch !== read.best.ch
-                        ? <>{read.best.name} carries the figure, {read.worst.name} is the
+                        ? <>{tr(<>{read.best.name} carries the figure, {read.worst.name} is the
                             short arm, and {read.best.rating - read.worst.rating} points
-                            separate them.</>
+                            separate them.</>, <>{read.best.name} regge la figura, {read.worst.name} è il braccio corto, e li separano {read.best.rating - read.worst.rating} punti.</>)}</>
                         : read.best
                           // ARMS AND A FIGURE, NOT A POINT. The line above
                           // this one, for a reader with two chapters, says
@@ -2372,9 +2408,9 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                           // arm, which is what the mind panel itself says
                           // ("One arm so far"), so this said the wrong thing
                           // about the drawing and in a second metaphor.
-                          ? <>{read.best.name} is the whole figure so far. A second chapter
-                              turns one arm into a shape.</>
-                          : <>Two answers and this starts to have a shape.</>}
+                          ? <>{tr(<>{read.best.name} is the whole figure so far. A second chapter
+                              turns one arm into a shape.</>, <>{read.best.name} è tutta la figura, per ora. Un secondo capitolo trasforma un braccio in una forma.</>)}</>
+                          : <>{tr(<>Two answers and this starts to have a shape.</>, <>Due risposte e questa comincia ad avere una forma.</>)}</>}
                     </div>
                   </div>
                 </div>
@@ -2449,13 +2485,20 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                     says the three bands rather than arguing for them. */}
                 <div style={{ fontSize:"1.18rem", color:ink, lineHeight:1.58,
                               marginTop:"1rem" }}>
-                  A rating is only as honest as the answers under it.{" "}
+                  {L(<>A rating is only as honest as the answers under it.{" "}
                   <b style={{ color:sageT }}>{band.real}</b>{" "}
                   {band.real === 1 ? "skill is" : "skills are"} settled,{" "}
                   <b style={{ color:sandT }}>{band.half}</b>{" "}
                   {band.half === 1 ? "is" : "are"} getting there, and{" "}
                   <b style={{ color:warmT }}>{band.thin}</b>{" "}
-                  {band.thin === 1 ? "still rests" : "still rest"} on fewer than four answers.
+                  {band.thin === 1 ? "still rests" : "still rest"} on fewer than four answers.</>,
+                  <>Un rating è onesto quanto le risposte che ha sotto.{" "}
+                  <b style={{ color:sageT }}>{band.real}</b>{" "}
+                  {band.real === 1 ? "abilità è assestata" : "abilità sono assestate"},{" "}
+                  <b style={{ color:sandT }}>{band.half}</b>{" "}
+                  {band.half === 1 ? "ci sta arrivando" : "ci stanno arrivando"}, e{" "}
+                  <b style={{ color:warmT }}>{band.thin}</b>{" "}
+                  {band.thin === 1 ? "poggia ancora" : "poggiano ancora"} su meno di quattro risposte.</>)}
                 </div>
               </div>
             )
@@ -2469,7 +2512,7 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                      padding:"0.95rem 1.8rem", color:"#fff",
                      fontFamily:"'Fraunces',serif", fontSize:"1.15rem", fontWeight:800,
                      cursor:"pointer", boxShadow:`0 8px 22px ${warm}44` }}>
-            {empty ? "See how it works →" : "Open the map →"}
+            {empty ? tr("See how it works →", "Guarda come funziona →") : tr("Open the map →", "Apri la mappa →")}
           </motion.button>
 
         </div>
@@ -2484,8 +2527,8 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
           transition={{ type:"spring", stiffness:260, damping:22 }}
           role="button" tabIndex={0}
           aria-label={empty
-            ? "Open your skills map. Nothing measured in it yet."
-            : "Open your skills map"}
+            ? tr("Open your skills map. Nothing measured in it yet.", "Apri la mappa delle tue abilità. Non c'è ancora niente di misurato.")
+            : tr("Open your skills map", "Apri la mappa delle tue abilità")}
           onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openSkills()}}}
           onClick={openSkills}
           style={{ padding:"0 1.4rem 1.6rem", cursor:"pointer", outlineOffset:3 }}>
@@ -2495,12 +2538,12 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
               {/* Named even while empty, so the reader knows what the
                   space is being held for rather than meeting a shrug. */}
               <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.14rem", fontWeight:700,
-                            color:ink, marginTop:"0.75rem", lineHeight:1.25 }}>
+                            color:ink, marginTop:"0.75rem", lineHeight:1.25 }}>{tr(<>
                 Your rating,{" "}
-                <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span>
+                <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span></>, <>Il tuo rating, <span style={{ color:warmT, whiteSpace:"nowrap" }}>risposta dopo risposta</span></>)}
               </div>
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", color:ink2,
-                            marginTop:"0.4rem" }}>nothing to draw yet</div>
+                            marginTop:"0.4rem" }}>{tr(<>nothing to draw yet</>, <>ancora niente da disegnare</>)}</div>
             </div>
           ) : (
             <>
@@ -2540,9 +2583,9 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                 <div style={{ padding:"1.05rem 1.15rem 0",
                               fontFamily:"'Fraunces',serif", fontSize:"1.14rem",
                               fontWeight:700, color:ink, lineHeight:1.25,
-                              letterSpacing:"-0.012em" }}>
+                              letterSpacing:"-0.012em" }}>{tr(<>
                   Your rating,{" "}
-                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span>
+                  <span style={{ color:warmT, whiteSpace:"nowrap" }}>answer by answer</span></>, <>Il tuo rating, <span style={{ color:warmT, whiteSpace:"nowrap" }}>risposta dopo risposta</span></>)}
                 </div>
                 <div style={{ padding:"0.7rem 1.15rem 0.9rem" }}>
                   <MindProfile dark={darkMode} compact />
@@ -2829,6 +2872,32 @@ const CLOSERS = [
   "Off you go.",
   "Your move.",
 ]
+// The same, in Italian, line for line.
+const OPENERS_IT = [
+  ["Eccoti. Non avevo niente da fare.", "idle"],
+  ["Eccoti qua.", "correct"],
+  ["Ah bene, sei tu.", "correct"],
+  ["Allora. Dove eravamo rimasti.", "thinking"],
+  ["Ancora tu. Bene.", "correct"],
+  ["Ciao. Ho avuto dei pensieri. Quasi tutti sulle parabole.", "thinking"],
+  ["Bene, sei qui. Diventa silenzioso, altrimenti.", "idle"],
+  ["Non ti stavo aspettando dietro la porta.", "idle"],
+  ["Sei venuto. Farò finta di essere stato impegnato.", "correct"],
+  ["Stavo giusto chiedendomi una cosa. Può aspettare.", "thinking"],
+  ["Ah. Si ricomincia a pensare.", "correct"],
+  ["Mi piace questo momento. Quello prima che tu decida cosa guardare.", "thinking"],
+  ["Hai quella faccia. Quella che vuol dire che sta arrivando una domanda.", "challenge"],
+  ["Eccoci. Qui niente è urgente, ed è la cosa più bella.", "idle"],
+  ["Stavo rimuginando su una cosa. Prima tu, però.", "thinking"],
+  ["Giusto in tempo. Stavo avendo idee da solo, ed è pericoloso.", "challenge"],
+]
+const CLOSERS_IT = [
+  "Forza.",
+  "Scegli qualcosa.",
+  "Io sono qui.",
+  "Vai pure.",
+  "Tocca a te.",
+]
 
 // ── PI IN ITALIAN ────────────────────────────────────────────────────────────
 const PI_HOOKS_IT = {
@@ -2880,21 +2949,7 @@ const WONDER_IT = [
   "La probabilità nasce da due francesi che si scrivevano lettere su un problema di gioco d'azzardo. Tutta l'origine è questa.",
   "Una carta del mondo non può essere piatta e fedele allo stesso tempo. Ogni carta che hai visto mente su qualcosa, e non ha scelta.",
 ]
-function piScriptIt(visits, Ln, pick) {
-  const I = t => markItalian(t)
-  if (visits <= 1) {
-    return [
-      Ln(I("Oh. È arrivato davvero qualcuno.")),
-      Ln(I("Bene. Sono Pi. Vivo qui dentro.")),
-      Ln(I("Il mio lavoro è la domanda scomoda, dieci secondi dopo che pensi di aver capito."), "thinking"),
-      Ln(I("Dai, scegli un capitolo. Io sono qui, segretamente entusiasta delle parabole."), "correct"),
-    ]
-  }
-  const hello = pick("it_hello", ["Ancora tu. Bene.", "Bentornato.", "Eccoti di nuovo.", "Ciao di nuovo.", "Sei tornato. Lo sapevo."])
-  const fact = pick("it_fact", [...WONDER_IT, ...Object.values(PI_HOOKS_IT)])
-  const close = pick("it_close", ["Forza.", "Scegli qualcosa.", "Io sono qui.", "Vai pure.", "Tocca a te."])
-  return [Ln(I(hello)), Ln(I(fact), "thinking"), Ln(I(close), "correct")]
-}
+const PI_HOOKS_OF = () => (isIt() ? PI_HOOKS_IT : PI_HOOKS)
 
 export function buildPiScript() {
   // The visit record. A gap shorter than a minute is the same arrival seen
@@ -2918,18 +2973,13 @@ export function buildPiScript() {
   // expression never changes across four sentences is reading an
   // autocue: the raised eyebrow belongs on the awkward-question line and
   // nowhere else.
-  const Ln = (t, m = "idle") => ({ t, m })
+  // In Italian every line is said by the browser's Italian voice, so each
+  // one is registered as Italian as it is built.
+  const Ln = (t, m = "idle") => ({ t: isIt() ? markItalian(t) : t, m })
   // A body that is about the reader's own record, as against a remark about
   // nothing. Only the first kind is worth spending a one-line visit on.
   const news = (lines) => ({ lines, news: true })
 
-  // IN ITALIAN, A SHORTER PI FOR NOW. His full script below reads the
-  // reader's record (streaks, rusty skills, beliefs) in thirty pools of
-  // English lines, and those are being translated a stage at a time. Until
-  // they are, an Italian reader gets the first meeting whole, and on later
-  // visits a hello, one of his facts, and a closing word, all in Italian:
-  // a short Pi in one language rather than a long one in two.
-  if (isIt()) return piScriptIt(visits, Ln, pick)
 
   // ── the first meeting, once ever ──────────────────────────────────────
   // Four lines rather than three, and each shorter than the three were.
@@ -2938,11 +2988,11 @@ export function buildPiScript() {
   // somebody you let keep talking.
   if (visits <= 1) {
     return [
-      Ln("Oh. Somebody actually came."),
-      Ln("Right. I’m Pi. I live in here."),
-      Ln("My job is the awkward question, ten seconds after you think you have got it.",
+      Ln(L("Oh. Somebody actually came.", "Oh. È arrivato davvero qualcuno.")),
+      Ln(L("Right. I’m Pi. I live in here.", "Bene. Sono Pi. Vivo qui dentro.")),
+      Ln(L("My job is the awkward question, ten seconds after you think you have got it.", "Il mio lavoro è la domanda scomoda, dieci secondi dopo che pensi di aver capito."),
         "thinking"),
-      Ln("Go on, pick a chapter. I will be here, quietly delighted about parabolas.",
+      Ln(L("Go on, pick a chapter. I will be here, quietly delighted about parabolas.", "Dai, scegli un capitolo. Io sono qui, segretamente entusiasta delle parabole."),
         "correct"),
     ]
   }
@@ -2986,21 +3036,21 @@ export function buildPiScript() {
 
   if (visits === 2) {
     say.push(Ln(pick("second", [
-      "You came back. I was not certain you would.",
-      "Twice. That is a pattern, statistically.",
-      "You came back. Most people look once.",
-      "Second time. Something here caught you.",
-      "You are back. Whatever you were wondering about, bring it.",
-      "Twice is the hard one. After this it gets easy.",
+      L("You came back. I was not certain you would.", "Sei tornato. Non ne ero sicuro."),
+      L("Twice. That is a pattern, statistically.", "Due volte. Statisticamente è già uno schema."),
+      L("You came back. Most people look once.", "Sei tornato. Quasi tutti guardano una volta sola."),
+      L("Second time. Something here caught you.", "Seconda volta. Qualcosa qui ti ha preso."),
+      L("You are back. Whatever you were wondering about, bring it.", "Sei tornato. Qualunque cosa ti stessi chiedendo, portala qui."),
+      L("Twice is the hard one. After this it gets easy.", "La seconda volta è la più difficile. Da qui in poi diventa facile."),
     ])))
   } else if (gapH != null && gapH < 3) {
     say.push(Ln(pick("sameday", [
-      "Twice in one day. Something has got into you.",
-      "Back already. I have not moved.",
-      "You again, same day. I approve and I am slightly alarmed.",
-      "Same day. Something is still bothering you, and that is a good sign.",
-      "You did not finish thinking about it, did you.",
-      "Back so soon. A question you cannot put down is the best kind.",
+      L("Twice in one day. Something has got into you.", "Due volte nello stesso giorno. Qualcosa ti è entrato in testa."),
+      L("Back already. I have not moved.", "Già di ritorno. Io non mi sono mosso."),
+      L("You again, same day. I approve and I am slightly alarmed.", "Ancora tu, stesso giorno. Approvo, e sono leggermente preoccupato."),
+      L("Same day. Something is still bothering you, and that is a good sign.", "Stesso giorno. Qualcosa ti sta ancora dando fastidio, ed è un buon segno."),
+      L("You did not finish thinking about it, did you.", "Non avevi finito di pensarci, vero?"),
+      L("Back so soon. A question you cannot put down is the best kind.", "Già qui. Una domanda che non riesci a mollare è la migliore che ci sia."),
     ])))
   } else if (days != null && days >= 14) {
     // HE DOES NOT KEEP THE REGISTER. This branch used to open with the
@@ -3012,48 +3062,48 @@ export function buildPiScript() {
     // reader who has been gone a fortnight needs a reason to stay, and
     // the reason is never the arithmetic of their absence.
     say.push(Ln(pick("long", [
-      "Well. Look who it is.",
-      "There you are. Nothing in here expired.",
-      "You are back. Thinking does not expire, it only goes stiff.",
-      "Hello again. I have been saving the chapters with the best surprises in them.",
-      "Oh good. I had been saving something.",
-      "There you are. Start anywhere, it all comes back faster than you expect.",
+      L("Well. Look who it is.", "Bene. Guarda chi si rivede."),
+      L("There you are. Nothing in here expired.", "Eccoti. Qui dentro non è scaduto niente."),
+      L("You are back. Thinking does not expire, it only goes stiff.", "Sei tornato. Il ragionamento non scade, si irrigidisce soltanto."),
+      L("Hello again. I have been saving the chapters with the best surprises in them.", "Ciao di nuovo. Ti ho tenuto da parte i capitoli con le sorprese migliori."),
+      L("Oh good. I had been saving something.", "Ah, bene. Avevo tenuto da parte una cosa."),
+      L("There you are. Start anywhere, it all comes back faster than you expect.", "Eccoti. Comincia da dove vuoi, torna tutto più in fretta di quanto pensi."),
     ]), "thinking"))
   } else if (days != null && days >= 5) {
     say.push(Ln(pick("gap", [
-      "There you are.",
-      "Hello again. The parabolas held up fine.",
-      "Back. Whatever you were stuck on, it waited.",
-      "You are here. That was the hard part.",
-      "Good timing. I have been turning something over.",
-      "Hello. Pick something small and the rest wakes up on its own.",
+      L("There you are.", "Eccoti."),
+      L("Hello again. The parabolas held up fine.", "Ciao di nuovo. Le parabole hanno retto benissimo."),
+      L("Back. Whatever you were stuck on, it waited.", "Di ritorno. Qualunque cosa ti avesse bloccato, ha aspettato."),
+      L("You are here. That was the hard part.", "Sei qui. Era questa la parte difficile."),
+      L("Good timing. I have been turning something over.", "Giusto in tempo. Stavo rimuginando su una cosa."),
+      L("Hello. Pick something small and the rest wakes up on its own.", "Ciao. Scegli una cosa piccola e il resto si sveglia da solo."),
     ])))
   } else if (hour >= 23 || hour < 5) {
     say.push(Ln(pick("late", [
-      "You are up late. So am I, technically.",
-      "This is a strange hour to want algebra. I like you.",
-      "Late. I will keep my voice down.",
-      "Late thinking is slower and stranger. Sometimes that is the useful kind.",
-      "Everyone else is asleep. Nothing here will rush you.",
+      L("You are up late. So am I, technically.", "Sei sveglio tardi. Anch'io, tecnicamente."),
+      L("This is a strange hour to want algebra. I like you.", "È un'ora strana per avere voglia di algebra. Mi piaci."),
+      L("Late. I will keep my voice down.", "È tardi. Parlo piano."),
+      L("Late thinking is slower and stranger. Sometimes that is the useful kind.", "Il ragionamento di notte è più lento e più strano. A volte è proprio quello che serve."),
+      L("Everyone else is asleep. Nothing here will rush you.", "Tutti gli altri dormono. Qui niente ti mette fretta."),
     ])))
   } else if (hour < 8) {
     say.push(Ln(pick("early", [
-      "Early. I respect it. I am not fully awake either.",
-      "Before eight. Whatever you are doing with your life, it is working.",
-      "This early the head is clear. Use it on something that needs it.",
-      "Morning. Best time to meet something you do not understand yet.",
+      L("Early. I respect it. I am not fully awake either.", "Presto. Lo rispetto. Nemmeno io sono del tutto sveglio."),
+      L("Before eight. Whatever you are doing with your life, it is working.", "Prima delle otto. Qualunque cosa tu stia facendo della tua vita, funziona."),
+      L("This early the head is clear. Use it on something that needs it.", "A quest'ora la testa è lucida. Usala per qualcosa che ne ha bisogno."),
+      L("Morning. Best time to meet something you do not understand yet.", "Mattina. Il momento migliore per incontrare qualcosa che ancora non capisci."),
     ])))
   } else if (streak >= 3) {
     openerTookStreak = true
     say.push(Ln(pick("streakopen", [
-      "Day " + streak + " in a row. I notice these things.",
-      "You keep turning up. I like that in a person.",
-      "Again today. The ones who come back are the ones it works for.",
-      "Day " + streak + ". Turning up is most of it.",
-      "Still here. That is how this actually works.",
+      L("Day " + streak + " in a row. I notice these things.", "Giorno " + streak + " di fila. Queste cose le noto."),
+      L("You keep turning up. I like that in a person.", "Continui a presentarti. È una cosa che apprezzo in una persona."),
+      L("Again today. The ones who come back are the ones it works for.", "Anche oggi. Funziona per chi torna."),
+      L("Day " + streak + ". Turning up is most of it.", "Giorno " + streak + ". Presentarsi è quasi tutto."),
+      L("Still here. That is how this actually works.", "Ancora qui. È così che funziona davvero."),
     ]), "correct"))
   } else {
-    const [line, face] = pick("open", OPENERS.map(o => o.join("\u0000"))).split("\u0000")
+    const [line, face] = pick("open", (isIt() ? OPENERS_IT : OPENERS).map(o => o.join("\u0000"))).split("\u0000")
     say.push(Ln(line, face))
   }
 
@@ -3108,48 +3158,48 @@ export function buildPiScript() {
       // because it is the one that sounds like a person, and then he
       // names one astonishing thing and where it lives.
       const open = Ln(pick("fresh", [
-        "Nothing opened yet. Start with whichever name annoys you most.",
-        "Blank record. Enjoy it, it does not last.",
-        "Clean slate. Open anything and I will start having opinions.",
-        "Nothing opened yet. Pick the one you were told you were bad at. Spite is an excellent teacher.",
-        "Completely empty. Go and be confused about something on purpose.",
-        "Nothing yet. Choose by curiosity, never by order.",
+        L("Nothing opened yet. Start with whichever name annoys you most.", "Ancora niente di aperto. Comincia dal nome che ti irrita di più."),
+        L("Blank record. Enjoy it, it does not last.", "Registro vuoto. Goditelo, non dura."),
+        L("Clean slate. Open anything and I will start having opinions.", "Lavagna pulita. Apri qualsiasi cosa e comincerò ad avere opinioni."),
+        L("Nothing opened yet. Pick the one you were told you were bad at. Spite is an excellent teacher.", "Ancora niente di aperto. Scegli quello in cui ti hanno detto che eri scarso. Il puntiglio è un ottimo insegnante."),
+        L("Completely empty. Go and be confused about something on purpose.", "Tutto vuoto. Vai a confonderti su qualcosa apposta."),
+        L("Nothing yet. Choose by curiosity, never by order.", "Ancora niente. Scegli per curiosità, mai per ordine."),
       ]))
-      const pool = MODULES.filter(m => PI_HOOKS[m.n])
+      const pool = MODULES.filter(m => PI_HOOKS_OF()[m.n])
       if (!pool.length || budget < 2) return news(open)
       // Two lines, not three: the greeting above is already one, and the
       // short remark about the empty record is the line the hook
       // replaces rather than the line it follows. Four sentences on an
       // ordinary visit is the introduction all over again.
       const m = pool[Math.floor(Math.random() * pool.length)]
-      return news([Ln(PI_HOOKS[m.n], "thinking"),
+      return news([Ln(PI_HOOKS_OF()[m.n], "thinking"),
         Ln(pick("freshwhere", [
-          "That one is " + m.name + ".",
-          m.name + ", chapter " + m.n + ".",
-          "It is all in " + m.name + ".",
-          m.name + " has that in it.",
+          L("That one is " + m.name + ".", "Quello è " + chName(m, m.n) + "."),
+          L(m.name + ", chapter " + m.n + ".", chName(m, m.n) + ", capitolo " + m.n + "."),
+          L("It is all in " + m.name + ".", "È tutto in " + chName(m, m.n) + "."),
+          L(m.name + " has that in it.", "Sta tutto in " + chName(m, m.n) + "."),
         ]), "correct")])
     }
     // the two that outrank everything, because they are time-sensitive
     if (nearlyM) {
       return news(Ln(pick("nearly", [
-        "One right answer and an old mistake of yours is gone for good. Go on.",
-        "You are one question away. This is the satisfying bit, do not stop here.",
-        "Something on your map is wobbling. One push.",
-        "So close. One more and it never bothers you again.",
-        "An old mistake of yours is on its last legs. Finish it.",
+        L("One right answer and an old mistake of yours is gone for good. Go on.", "Una risposta giusta e un tuo vecchio errore sparisce per sempre. Dai."),
+        L("You are one question away. This is the satisfying bit, do not stop here.", "Ti manca una domanda. Questa è la parte bella, non fermarti adesso."),
+        L("Something on your map is wobbling. One push.", "Qualcosa sulla tua mappa traballa. Basta una spinta."),
+        L("So close. One more and it never bothers you again.", "Ci sei quasi. Ancora una e non ti darà più fastidio."),
+        L("An old mistake of yours is on its last legs. Finish it.", "Un tuo vecchio errore è agli sgoccioli. Finiscilo."),
       ]), "correct"))
     }
     if (stubbornM) {
       return news([
         Ln(pick("stubborn", [
-          "Same trap, third time. We are going to fix this today.",
-          "One idea keeps catching you, and I keep watching it happen.",
-          "There is a thought you keep reaching for. It is a lovely thought. It is wrong.",
-          "You have a habit. Named habits are much easier to break.",
-          "Watch this one today. I will be insufferable about it if you get it.",
+          L("Same trap, third time. We are going to fix this today.", "Stessa trappola, terza volta. Oggi la sistemiamo."),
+          L("One idea keeps catching you, and I keep watching it happen.", "Un'idea continua a prenderti, e io continuo a guardarla succedere."),
+          L("There is a thought you keep reaching for. It is a lovely thought. It is wrong.", "C'è un pensiero a cui continui a tornare. È un bel pensiero. È sbagliato."),
+          L("You have a habit. Named habits are much easier to break.", "Hai un'abitudine. Le abitudini con un nome si perdono molto più facilmente."),
+          L("Watch this one today. I will be insufferable about it if you get it.", "Oggi tieni d'occhio questa. Se la prendi diventerò insopportabile."),
         ]), "wrong"),
-        Ln("You still think: " + stubbornM.you, "thinking"),
+        Ln(L("You still think: " + stubbornM.you, "Pensi ancora: " + stubbornM.you), "thinking"),
       ])
     }
 
@@ -3164,7 +3214,7 @@ export function buildPiScript() {
     // the one case where the short clause has to carry it alone.
     const hookFor = id => {
       const ch = chapterOf(id)
-      return ch && PI_HOOKS[ch] ? PI_HOOKS[ch] : null
+      return ch && PI_HOOKS_OF()[ch] ? PI_HOOKS_OF()[ch] : null
     }
     const options = []
     // THE FACT LEADS, THE SKILL NAME FOLLOWS. These pools used to open on a
@@ -3182,16 +3232,16 @@ export function buildPiScript() {
       if (h) {
         const out = [Ln(h, "thinking")]
         if (budget >= 2) out.push(Ln(pick("rustywhere", [
-          "That is " + lab + ", and you have not been back in a while.",
-          lab + " holds that one, and it has not changed a line since you left.",
-          "All of that is sitting in " + lab + ", waiting.",
+          L("That is " + lab + ", and you have not been back in a while.", "Quella è " + lab + ", e non ci torni da un po'."),
+          L(lab + " holds that one, and it has not changed a line since you left.", "Sta in " + lab + ", e da quando te ne sei andato non è cambiata una riga."),
+          L("All of that is sitting in " + lab + ", waiting.", "Tutto questo è in " + lab + ", che aspetta."),
         ]), "challenge"))
         return out
       }
       return [Ln(pick("rusty", [
-        lab + " has not changed a line since you last looked. Relearning is far quicker than learning was, which feels like cheating and is not.",
-        "Nothing in " + lab + " has moved. The only thing that went rusty is the route back to it.",
-        lab + ", and the second time through a proof is a different experience from the first.",
+        L(lab + " has not changed a line since you last looked. Relearning is far quicker than learning was, which feels like cheating and is not.", lab + ": non è cambiata una riga dall'ultima volta che l'hai guardata. Reimparare è molto più veloce che imparare, sembra di barare e non è così."),
+        L("Nothing in " + lab + " has moved. The only thing that went rusty is the route back to it.", "In " + lab + " non si è mosso niente. L'unica cosa arrugginita è la strada per tornarci."),
+        L(lab + ", and the second time through a proof is a different experience from the first.", lab + ": la seconda volta che percorri una dimostrazione è un'esperienza diversa dalla prima."),
       ]), "thinking")]
     }])
     if (weak) options.push(["weak", () => {
@@ -3200,16 +3250,16 @@ export function buildPiScript() {
       if (h) {
         const out = [Ln(h, "thinking")]
         if (budget >= 2) out.push(Ln(pick("weakwhere", [
-          "That is " + lab + ", the one that keeps catching you. Which is the reason to go.",
-          lab + ", and the thing you keep missing is the thing it is built around.",
-          "It lives in " + lab + ". You and it have unfinished business.",
+          L("That is " + lab + ", the one that keeps catching you. Which is the reason to go.", "Quella è " + lab + ", quella che continua a fregarti. Ed è proprio il motivo per andarci."),
+          L(lab + ", and the thing you keep missing is the thing it is built around.", lab + ": la cosa che continui a mancare è proprio quella su cui è costruita."),
+          L("It lives in " + lab + ". You and it have unfinished business.", "Sta in " + lab + ". Tu e lei avete un conto in sospeso."),
         ]), "challenge"))
         return out
       }
       return [Ln(pick("weak", [
-        lab + " is the one that trips you, which is exactly why it is worth today.",
-        "The skill you get wrong most is the one with the most left to give. Right now that is " + lab + ".",
-        lab + ", and getting it wrong repeatedly is how everyone who can do it learned.",
+        L(lab + " is the one that trips you, which is exactly why it is worth today.", lab + " è quella che ti fa inciampare, ed è proprio per questo che oggi ne vale la pena."),
+        L("The skill you get wrong most is the one with the most left to give. Right now that is " + lab + ".", "L'abilità che sbagli di più è quella che ha ancora più da darti. In questo momento è " + lab + "."),
+        L(lab + ", and getting it wrong repeatedly is how everyone who can do it learned.", lab + ": sbagliarla tante volte è il modo in cui l'ha imparata chiunque la sappia fare."),
       ]), "thinking")]
     }])
     // THE ONE THAT IS PURE CURIOSITY. A chapter the reader has never
@@ -3217,44 +3267,44 @@ export function buildPiScript() {
     // is unopened. This is the line that makes Pi worth having on a home
     // screen at all: not an account of what has been done, an account of
     // what is waiting.
-    const unopened = MODULES.filter(m => PI_HOOKS[m.n] && !getModuleStats(m.n).visited)
+    const unopened = MODULES.filter(m => PI_HOOKS_OF()[m.n] && !getModuleStats(m.n).visited)
     if (unopened.length) options.push(["hook", () => {
       const m = unopened[Math.floor(Math.random() * unopened.length)]
-      const out = [Ln(PI_HOOKS[m.n], "thinking")]
+      const out = [Ln(PI_HOOKS_OF()[m.n], "thinking")]
       // NOT ONE OF THESE IS AN ATTENDANCE NOTE. Two of them used to end
       // "and you have not opened it" and "still shut", which turns the
       // sentence after a genuinely good fact back into a remark about
       // the reader's record. The fact is the point; this line only says
       // where it lives.
       if (budget >= 2) out.push(Ln(pick("hookwhere", [
-        "That one is " + m.name + ", chapter " + m.n + ".",
-        m.name + ". That is where it lives.",
-        "It is sitting in " + m.name + ", waiting.",
-        "All of that is " + m.name + ".",
-        m.name + " holds that one.",
+        L("That one is " + m.name + ", chapter " + m.n + ".", "Quello è " + chName(m, m.n) + ", capitolo " + m.n + "."),
+        L(m.name + ". That is where it lives.", chName(m, m.n) + ". È lì che vive."),
+        L("It is sitting in " + m.name + ", waiting.", "È in " + chName(m, m.n) + ", che aspetta."),
+        L("All of that is " + m.name + ".", "Tutto questo è " + chName(m, m.n) + "."),
+        L(m.name + " holds that one.", "Sta in " + chName(m, m.n) + "."),
       ]), "correct"))
       return out
     }])
     if (vis > 0 && done === 0) options.push(["unfinished", () =>
       Ln(pick("unfinished", [
-        vis + (vis === 1 ? " chapter open and unfinished. Go and give it an ending." : " chapters open and not one finished. Pick a favourite."),
-        "You are superb at starting things. Finishing, we are working on.",
-        "Plenty opened, nothing closed. One of them deserves an ending today.",
-        "Opening a chapter is the cheap part. Come on.",
-        "Pick the one you liked most and take it all the way.",
+        L(vis + (vis === 1 ? " chapter open and unfinished. Go and give it an ending." : " chapters open and not one finished. Pick a favourite."), vis === 1 ? "Un capitolo aperto e non finito. Vai a dargli un finale." : vis + " capitoli aperti e nemmeno uno finito. Scegli il tuo preferito."),
+        L("You are superb at starting things. Finishing, we are working on.", "Sei bravissimo a cominciare le cose. Sul finirle ci stiamo lavorando."),
+        L("Plenty opened, nothing closed. One of them deserves an ending today.", "Tanti aperti, nessuno chiuso. Uno di loro oggi si merita un finale."),
+        L("Opening a chapter is the cheap part. Come on.", "Aprire un capitolo è la parte facile. Dai."),
+        L("Pick the one you liked most and take it all the way.", "Scegli quello che ti è piaciuto di più e portalo fino in fondo."),
       ]))])
     if (streak >= 3 && !openerTookStreak) options.push(["streak", () =>
       Ln(pick("streak", [
-        "Day " + streak + ". Most people quit at four. Just saying.",
-        streak + " days running. I am keeping count, obviously.",
-        "Day " + streak + " and still here. Do not look down.",
-        "Day " + streak + ". The hard part was day two and you walked straight past it.",
-        streak + " in a row. This is officially a habit now, congratulations.",
+        L("Day " + streak + ". Most people quit at four. Just saying.", "Giorno " + streak + ". Quasi tutti mollano al quarto. Lo dico e basta."),
+        L(streak + " days running. I am keeping count, obviously.", streak + " giorni di fila. Li sto contando, ovviamente."),
+        L("Day " + streak + " and still here. Do not look down.", "Giorno " + streak + " e sei ancora qui. Non guardare giù."),
+        L("Day " + streak + ". The hard part was day two and you walked straight past it.", "Giorno " + streak + ". La parte difficile era il secondo giorno, e ci sei passato sopra senza accorgertene."),
+        L(streak + " in a row. This is officially a habit now, congratulations.", streak + " di fila. Adesso è ufficialmente un'abitudine, congratulazioni."),
       ]), "correct")])
     // A remark about the thinking itself is always an option, so Pi is not
     // forced to comment on the record every single visit.
     if ((skIds.length || vis > 0) && budget >= 2)
-      options.push(["thought", () => Ln(pick("wonder", WONDER), "thinking")])
+      options.push(["thought", () => Ln(pick("wonder", isIt() ? WONDER_IT : WONDER), "thinking")])
 
     // Nothing true to say about the record: he greets you and stops, which
     // is what a person does. He does not invent an observation to fill the
@@ -3294,8 +3344,8 @@ export function buildPiScript() {
   // speaking and four is where it starts reading as a script.
   if (budget >= 2 && !bodyRanLong) {
     const r = Math.random()
-    if (r < 0.34 && !bodyWasThought) say.push(Ln(pick("wonder", WONDER), "thinking"))
-    else if (r < 0.62) say.push(Ln(pick("close", CLOSERS)))
+    if (r < 0.34 && !bodyWasThought) say.push(Ln(pick("wonder", isIt() ? WONDER_IT : WONDER), "thinking"))
+    else if (r < 0.62) say.push(Ln(pick("close", isIt() ? CLOSERS_IT : CLOSERS)))
   }
   return say
 }
@@ -4760,7 +4810,7 @@ function readDevice() {
 function RecordSection({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
   const sandT = textSafe(sand, darkMode)
   return (
-    <section aria-label="Your record" style={{ marginTop:"2.6rem" }}>
+    <section aria-label={tr("Your record", "Il tuo registro")} style={{ marginTop:"2.6rem" }}>
       <div style={{ display:"flex", alignItems:"center", gap:"0.9rem",
                     marginBottom:"1.1rem" }}>
         <span style={{ height:1, flex:"0 0 34px", background:bdr }}/>
@@ -4831,8 +4881,8 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
   function onSave() {
     setPending(null)
     setNote(saveRecord()
-      ? { kind:"good", text:"Saved to your downloads. Open it if you like, it is plain text." }
-      : { kind:"bad", text:"This browser would not write the file. There may be nothing here to save yet." })
+      ? { kind:"good", text:tr("Saved to your downloads. Open it if you like, it is plain text.", "Salvato nei download. Aprilo pure, è testo semplice.") }
+      : { kind:"bad", text:tr("This browser would not write the file. There may be nothing here to save yet.", "Questo browser non ha voluto scrivere il file. Forse qui non c'è ancora niente da salvare.") })
   }
 
   function onPick(e) {
@@ -4840,10 +4890,10 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
     e.target.value = ""
     if (!f) return
     const r = new FileReader()
-    r.onerror = () => setNote({ kind:"bad", text:"That file could not be read." })
+    r.onerror = () => setNote({ kind:"bad", text:tr("That file could not be read.", "Quel file non si è potuto leggere.") })
     r.onload = () => {
       const got = readRecord(r.result)
-      if (!got.ok) { setPending(null); setNote({ kind:"bad", text:got.why }); return }
+      if (!got.ok) { setPending(null); setNote({ kind:"bad", text:L(got.why, WHY_IT[got.why]) }); return }
       setNote(null)
       setPending(got)
     }
@@ -4853,8 +4903,8 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
   function confirmLoad() {
     const ok = writeRecord(pending.keys)
     setPending(null)
-    if (!ok) { setNote({ kind:"bad", text:"This browser would not store the record." }); return }
-    setNote({ kind:"good", text:"Put back. Reloading so the whole site reads it." })
+    if (!ok) { setNote({ kind:"bad", text:tr("This browser would not store the record.", "Questo browser non ha voluto conservare il registro.") }); return }
+    setNote({ kind:"good", text:tr("Put back. Reloading so the whole site reads it.", "Rimesso a posto. Ricarico, così tutto il sito lo legge.") })
     setTimeout(() => { try { window.location.reload() } catch {} }, 900)
   }
 
@@ -5030,7 +5080,7 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
           </div>
           <div style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.7, maxWidth:"62ch",
                         marginBottom:"0.8rem" }}>
-            {EVENT_COUNT_WORD.charAt(0).toUpperCase() + EVENT_COUNT_WORD.slice(1)} things, and
+            {tr(<>{EVENT_COUNT_WORD.charAt(0).toUpperCase() + EVENT_COUNT_WORD.slice(1)} things, and
             this is all of them. A row carries which one happened and when, a chapter number
             where there is one, and at the end of a run one of four words for how it went.
             Nothing else about what you did on a screen. No name, no account, no identifier of
@@ -5038,10 +5088,10 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
             and your beliefs are not among them and never leave this browser. What any site
             with a counter can still see is the request itself, which carries an address and
             a browser name the same way opening any page does.
-          </div>
+          </>, <>{EVENT_COUNT_WORD_IT.charAt(0).toUpperCase() + EVENT_COUNT_WORD_IT.slice(1)} cose, e sono tutte qui. Una riga dice quale è successa e quando, il numero del capitolo se c'è, e alla fine di un giro una di quattro parole su com'è andato. Nient'altro di quello che hai fatto su una schermata. Nessun nome, nessun account, nessun identificativo di alcun tipo, quindi due tue visite sono due righe senza legame e nessuna delle due sei tu. Le tue risposte, i tuoi rating e le tue convinzioni non ci sono e non lasciano mai questo browser. Quello che qualsiasi sito con un contatore può comunque vedere è la richiesta stessa, che porta con sé un indirizzo e il nome di un browser, come quando apri una pagina qualsiasi.</>)}</div>
           <ul style={{ margin:"0 0 0.9rem", paddingLeft:"1.1rem", fontSize:"1.04rem",
                        color:ink2, lineHeight:1.65 }}>
-            {Object.keys(EVENTS).map(k => <li key={k}>{EVENTS[k]}</li>)}
+            {Object.keys(EVENTS).map(k => <li key={k}>{L(EVENTS[k], EVENTS_IT[k])}</li>)}
           </ul>
           <button type="button" style={{ ...btn("plain"), fontSize:"1rem", padding:"0.6rem 1.1rem",
                                          minHeight:44 }}
@@ -5058,7 +5108,7 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
                 with a rating on them and chapters that have been opened.
                 "Three pieces of a record" is a count of storage keys and
                 tells nobody whether their own months are in there. */}
-            That file holds{" "}
+            {L(<>That file holds{" "}
             {pending.rated > 0
               ? <><strong>{pending.rated}</strong> rated {pending.rated === 1 ? "skill" : "skills"}</>
               : <><strong>{pending.count}</strong> {pending.count === 1 ? "piece" : "pieces"} of a record</>}
@@ -5071,7 +5121,21 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
               : mine.seen > 0
                 ? <> Putting it back replaces what is in this browser now, including the chapters
                     you have opened here.</>
-                : <> There is nothing of yours in this browser yet, so nothing is lost.</>}
+                : <> There is nothing of yours in this browser yet, so nothing is lost.</>}</>,
+            <>Quel file contiene{" "}
+            {pending.rated > 0
+              ? <><strong>{pending.rated}</strong> {pending.rated === 1 ? "abilità valutata" : "abilità valutate"}</>
+              : <><strong>{pending.count}</strong> {pending.count === 1 ? "pezzo" : "pezzi"} di un registro</>}
+            {pending.seen > 0 && <> e {pending.seen} {pending.seen === 1 ? "capitolo aperto" : "capitoli aperti"}</>}
+            {pending.savedAt ? <>, salvato il {String(pending.savedAt).slice(0, 10).split("-").reverse().join("/")}</> : null}.
+            {mine.rated > 0
+              ? <> Rimetterlo sostituisce quello che c'è adesso in questo browser, compresi i rating di{" "}
+                  <strong>{mine.rated}</strong> {mine.rated === 1 ? "abilità" : "abilità"}. Se vuoi
+                  tenerli, salvane prima una copia.</>
+              : mine.seen > 0
+                ? <> Rimetterlo sostituisce quello che c'è adesso in questo browser, compresi i
+                    capitoli che hai aperto qui.</>
+                : <> In questo browser non c'è ancora niente di tuo, quindi non perdi niente.</>}</>)}
           </div>
           <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap" }}>
             <button type="button" onClick={confirmLoad} style={btn("warm")}>
@@ -5302,7 +5366,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode,
 
       {/* ── THE INTRODUCTION, IN THE FLOW, ONCE ─────────────────────────── */}
       {doors && (
-      <nav aria-label="The four parts of Kaus" style={{ marginBottom:"3rem" }}>
+      <nav aria-label={tr("The four parts of Kaus", "Le quattro parti di Kaus")} style={{ marginBottom:"3rem" }}>
         {/* THE SENTENCE IS THE MAP, AND THE FOUR NAMES ARE THE POETRY.
             What stood here was "Press one and you go straight to it. From
             there on a slim rail keeps all four within reach", which is a
@@ -5387,7 +5451,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode,
       {/* ── THE SIDE RAIL, FROM THERE ON ───────────────────────────────── */}
       <AnimatePresence>
         {nav && past && rail.show && (
-          <motion.nav key="spine" aria-label="The training ground, side rail"
+          <motion.nav key="spine" aria-label={tr("The training ground, side rail", "Il campo di allenamento, barra laterale")}
             initial={{ opacity:0, x:-14 }} animate={{ opacity:1, x:0 }}
             exit={{ opacity:0, x:-14 }} transition={{ duration:0.22 }}
             style={{ position:"fixed", top:"50%", translateY:"-50%",
@@ -5451,7 +5515,7 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode,
       {/* ── NARROW: THE DOCKED STRIP, WHICH IS STILL RIGHT DOWN THERE ──── */}
       <AnimatePresence>
         {nav && past && !rail.show && (
-          <motion.nav key="strip" aria-label="The training ground" className="kaus-parts-strip"
+          <motion.nav key="strip" aria-label={tr("The training ground", "Il campo di allenamento")} className="kaus-parts-strip"
             initial={{ opacity:0, y:-10 }} animate={{ opacity:1, y:0 }}
             exit={{ opacity:0, y:-10 }} transition={{ duration:0.2 }}
             style={{ position:"fixed", top:0, left:0, right:0, zIndex:60,
@@ -5733,7 +5797,7 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
     // No top margin: the training top above already ends on 2.6rem of its
     // own, and the two together left a 58px hole on a phone between cards
     // that are otherwise 19px apart.
-    <section aria-label="Two ways in" style={{ margin:"0 0 1.8rem" }}>
+    <section aria-label={tr("Two ways in", "Due modi per entrare")} style={{ margin:"0 0 1.8rem" }}>
       <style>{`
         .kaus-ways { display:grid; gap:1rem; grid-template-columns:1fr; }
         @media (min-width:900px) { .kaus-ways { grid-template-columns:1.5fr 1fr; } }
@@ -6427,7 +6491,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
         </BackPill>
         <Suspense fallback={<SessionLoading dark={darkMode}/>}>
         <PracticeSession questions={caseSession} dark={darkMode}
-          onDone={() => setCaseSession(null)} doneLabel="Back to training ground"/>
+          onDone={() => setCaseSession(null)} doneLabel={tr("Back to training ground", "Torna al campo di allenamento")}/>
         </Suspense>
       </div>
     )
@@ -6454,7 +6518,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             than one run. */}
         <PracticeSession key={`ct-${ctRun}`} questions={ctSession} dark={darkMode} kind="cross"
           onDone={endCrossTraining} onRetry={startCrossTraining}
-          doneLabel="Back out of the match"/>
+          doneLabel={tr("Back out of the match", "Esci dalla partita")}/>
         </Suspense>
       </div>
     )
@@ -7860,7 +7924,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                         <span aria-hidden="true" style={{ fontSize:"1.15rem" }}>{m.icon}</span>
                         <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.05rem",
                           fontWeight:700, color:ink,
-                          textDecoration: on ? "none" : "line-through" }}>{m.name}</span>
+                          textDecoration: on ? "none" : "line-through" }}>{chName(m, m.n)}</span>
                       </motion.button>
                       )
                     })}

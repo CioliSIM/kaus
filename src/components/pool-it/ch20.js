@@ -232,3 +232,19 @@ export const IT = [
     how: { facts: [{ read: "è <strong>1</strong> per ogni primo della lista." }, { read: "= 59 × 509, e non è primo." }],
            steps: ["Ogni numero maggiore di 1 ha un fattore primo.", "I fattori di N evitano tutta la lista, quindi la lista non era tutto."] } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Euclid’s argument that the primes never ": {
+    "p₁ … pₙ are ALL the primes": "p₁ … pₙ sono TUTTI i primi",
+    "N+1 has a prime factor": "N+1 ha un fattore primo",
+    "it is on no list": "non è in nessuna lista",
+    "the list was supposed to be all of them": "la lista doveva contenerli tutti"
+  },
+  "Among any six people, three are always e": {
+    "fix one of six": "fissane uno su sei"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

@@ -151,7 +151,7 @@ export function chapterRows(skills, cutoff) {
 // because the foot's layout has to know how long its own labels are
 // before the pads are settled.
 const whenShort = t => {
-  try { return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) }
+  try { return new Date(t).toLocaleDateString(L("en-GB", "it-IT"), { day: "numeric", month: "short" }) }
   catch { return "" }
 }
 
@@ -212,7 +212,7 @@ function TheCurve({ series, overall, ink, ink2, bdr, dark, h = 200 }) {
   // the pads. When they do not, they stack, and the bottom pad grows by
   // one line to make room rather than the plot losing its floor.
   const footL = `${whenShort(series[0].t)} \u00b7 ${series[0].rating}`
-  const footR = `${series.length} ${series.length === 1 ? "answer" : "answers"} later`
+  const footR = L(`${series.length} ${series.length === 1 ? "answer" : "answers"} later`, series.length === 1 ? "una risposta dopo" : `${series.length} risposte dopo`)
   const padL = 10, padR = tight ? 34 : 56, padT = 20
   const stackFoot = (footL.length + footR.length + 3) * 7.5 > W - padL - padR
   const padB = stackFoot ? 46 : 30

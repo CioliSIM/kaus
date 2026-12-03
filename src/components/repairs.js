@@ -21,6 +21,8 @@
 // Keep `chain` to three steps at most. It is a chain of consequence, not a
 // list of rules: every step has to be caused by the one above it.
 
+import { L as tr, markItalian } from "./lang"
+
 export const REPAIRS = {
 
   // ── the sign line ─────────────────────────────────────────────────────────
@@ -493,11 +495,484 @@ export const REPAIRS = {
     },
   },
 }
+// The same, in Italian.
+const REPAIRS_IT = {
+
+  // ── the sign line ─────────────────────────────────────────────────────────
+
+  "root-is-the-constant": {
+    chain: [
+      markItalian("L'equazione finisce con un numero, quindi leggi quel numero come la risposta."),
+      markItalian("x² − 9 = 0 diventa x = 9, e il quadrato non viene mai disfatto."),
+    ],
+    watch: markItalian("La costante è quanto deve valere x². x è il numero che, al quadrato, dà quella costante."),
+    machine: {
+      kind: "signline",
+      expr: "x² − 9 = (x − 3)(x + 3)",
+      factors: [{ text: "x − 3", root: 3 }, { text: "x + 3", root: -3 }],
+      task: {
+        want: "zero",
+        say: markItalian("Trova una x in cui il tutto vale esattamente zero. Sono due, e 9 non è una di queste."),
+        then: markItalian("Lo zero arriva dove una parentesi si annulla, in 3 e in −3. Il 9 sulla retta non compare mai, perché 9 è quanto deve valere x², non quanto deve valere x."),
+      },
+    },
+  },
+
+  "factor-signs-equal-root-signs": {
+    chain: [
+      markItalian("Copi le radici nelle parentesi con il segno che hanno già."),
+      markItalian("Le radici 2 e 3 diventano (x + 2)(x + 3), che è l'equazione di secondo grado con radici −2 e −3."),
+      markItalian("La costante viene ancora 6, quindi niente sembra sbagliato fino al termine di mezzo."),
+    ],
+    watch: markItalian("Una parentesi deve annullarsi nella sua radice, e solo (x − 2) vale zero in x = 2."),
+    machine: {
+      kind: "signline",
+      expr: "(x − 2)(x − 3)",
+      factors: [{ text: "x − 2", root: 2 }, { text: "x − 3", root: 3 }],
+      task: {
+        want: "zero",
+        say: markItalian("Metti x su una radice e guarda quale parentesi si annulla. Poi chiediti quanto avrebbe valso lì (x + 2)."),
+        then: markItalian("In x = 2 la parentesi (x − 2) vale zero, ed è proprio per questo che si scrive con il meno. (x + 2) lì avrebbe valso 4: un fattore che non si annulla nella radice non è un fattore di questa equazione."),
+      },
+    },
+  },
+
+  "root-sign-from-bracket": {
+    chain: [
+      markItalian("Leggi il segno scritto dentro la parentesi come il segno della radice."),
+      markItalian("(x − 2)² viene dichiarato zero in x = −2, dove in realtà vale 16."),
+    ],
+    watch: markItalian("La parentesi vale zero quando vale zero quello che c'è dentro, e x − 2 vale zero in +2."),
+    machine: {
+      kind: "signline",
+      expr: "(x − 2)²",
+      factors: [{ text: "x − 2", root: 2 }, { text: "x − 2", root: 2 }],
+      // THE TASK ASKED FOR A PLACE THE LINE DID NOT HAVE.
+      // The line is drawn from the roots, which here are both 2, so it ran
+      // from −0.4 to 4.4 while the first sentence of the task says to drag
+      // x to −2. The reader could push the dot to the end of the line and
+      // never reach the number they were told to stand on, which is the
+      // worst thing a machine can do: it makes the instruction look wrong
+      // when the instruction is the whole point of the belief.
+      domain: [-3.6, 4.6],
+      task: {
+        want: "zero",
+        say: markItalian("Prima trascina x su −2 e leggi il valore. Poi trova dove vale zero davvero."),
+        then: markItalian("In x = −2 la parentesi vale −4 e il quadrato 16, lontanissimo da zero. L'unico zero è in +2. E guarda cosa dicono le fasce: un fattore ripetuto tocca lo zero e torna subito indietro, quindi lì il segno non cambia mai."),
+      },
+    },
+  },
+
+  "inside-vs-outside": {
+    chain: [
+      markItalian("Ti ricordi che una disequazione di secondo grado si risolve con il tratto tra le radici."),
+      markItalian("Quindi restituisci l'interno, qualunque sia il simbolo e qualunque cosa faccia a."),
+      markItalian("Metà delle domande del capitolo ti danno ragione, ed è per questo che sopravvive."),
+    ],
+    watch: markItalian("Con a > 0 l'espressione è negativa solo tra le radici, e positiva sui due bracci."),
+    machine: {
+      kind: "signline",
+      expr: "(x + 1)(x − 4)",
+      factors: [{ text: "x + 1", root: -1 }, { text: "x − 4", root: 4 }],
+      task: {
+        want: "negative",
+        say: markItalian("Trova una x in cui il prodotto è negativo. Poi provane a trovare una fuori dalle due radici."),
+        then: markItalian("Il negativo c'è solo tra −1 e 4, perché è l'unico posto in cui esattamente una parentesi è negativa. Fuori, le due parentesi hanno lo stesso segno e il prodotto è positivo. Interno ed esterno non sono una convenzione, sono un conteggio di segni meno."),
+      },
+    },
+  },
+
+  "forgets-the-other-arm": {
+    chain: [
+      markItalian("Trovi dove l'espressione è positiva, vedi un tratto e ti fermi."),
+      markItalian("La risposta che dai è vera, ed è metà della soluzione."),
+    ],
+    watch: markItalian("Fuori dalle radici sono due pezzi uniti da ‘oppure’, non uno solo."),
+    machine: {
+      kind: "signline",
+      expr: "(x + 1)(x − 4)",
+      factors: [{ text: "x + 1", root: -1 }, { text: "x − 4", root: 4 }],
+      task: {
+        want: "positive",
+        say: markItalian("Trova un valore positivo. Poi trovane un secondo lontano dal primo."),
+        then: markItalian("Le regioni sono due, separate, x < −1 e x > 4, e nessun intervallo le contiene entrambe senza contenere anche l'avvallamento in mezzo. Per questo la risposta ha bisogno di un ‘oppure’."),
+      },
+    },
+  },
+
+  "strict-inequality-keeps-its-endpoint": {
+    chain: [
+      markItalian("La radice è dove l'espressione cambia, quindi la tieni nella risposta."),
+      markItalian("Per te > e ≥ finiscono per voler dire la stessa cosa, e le due risposte differiscono esattamente di un numero."),
+    ],
+    watch: markItalian("In una radice l'espressione vale 0, e > 0 chiede più di zero."),
+    machine: {
+      kind: "signline",
+      expr: "(x + 2)(x − 3)",
+      factors: [{ text: "x + 2", root: -2 }, { text: "x − 3", root: 3 }],
+      task: {
+        want: "zero",
+        say: markItalian("Mettiti esattamente su una radice e leggi il prodotto."),
+        then: markItalian("Vale 0. Non ‘quasi 0', non ‘il bordo del positivo’. Quindi > 0 non può averla e ≥ 0 sì. La radice segna il bordo della regione, non sta al suo interno."),
+      },
+    },
+  },
+
+  "nonneg-confused-with-nonpos": {
+    chain: [
+      markItalian("Un quadrato non è mai negativo, quindi tratti ‘quadrato ≤ 0' come una condizione che niente può violare."),
+      markItalian("La risposta viene data come tutti i numeri reali, quando è un solo punto."),
+    ],
+    watch: markItalian("Mai negativo vuol dire sempre maggiore o uguale a zero, quindi ‘minore o uguale a zero’ si può avere solo dove le due cose si incontrano."),
+    machine: {
+      kind: "signline",
+      expr: "(x − 2)²",
+      factors: [{ text: "x − 2", root: 2 }, { text: "x − 2", root: 2 }],
+      task: {
+        want: "zero",
+        say: markItalian("Trova ogni x in cui questa espressione è minore o uguale a zero. Prima prova qualche valore."),
+        then: markItalian("Ovunque tranne in x = 2 è strettamente positiva, quindi ‘minore o uguale a zero’ vale in un solo punto. ‘Mai negativa’ e ‘sempre ≤ 0' sono affermazioni opposte, e solo una delle due riguarda questa espressione."),
+      },
+    },
+  },
+
+  "larger-root-by-digits": {
+    chain: [
+      markItalian("Confronti le due radici guardando le cifre e ignori i segni."),
+      markItalian("−3 viene dato come il più grande perché 3 è più di 2."),
+    ],
+    watch: markItalian("La cifra è la grandezza, il segno è il lato, e solo il lato decide chi è più grande."),
+    machine: {
+      kind: "signline",
+      expr: "(x + 3)(x − 2)",
+      factors: [{ text: "x + 3", root: -3 }, { text: "x − 2", root: 2 }],
+      task: {
+        want: "negative",
+        say: markItalian("Metti x tra le due radici, poi guarda quale radice hai dovuto superare per arrivarci."),
+        then: markItalian("Tutto ciò che sta tra le due è a destra di −3 e a sinistra di 2, il che è possibile solo se −3 è il più piccolo dei due. Sulla retta non c'è niente da discutere: ogni negativo sta a sinistra di ogni positivo."),
+      },
+    },
+  },
+
+  // ── the parabola ──────────────────────────────────────────────────────────
+
+  "disc-never-negative": {
+    chain: [
+      markItalian("Un discriminante negativo sembra un errore di conto, quindi lo correggi."),
+      markItalian("Il segno viene girato in quello che fa funzionare la radice."),
+      markItalian("Da un'equazione che non ne ha escono due radici."),
+    ],
+    watch: markItalian("b² − 4ac è una sottrazione normale, e 4ac ha tutto il diritto di essere il più grande."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 2, c: -3 },
+      sliders: ["c"],
+      task: {
+        kind: "delta", want: "<0",
+        say: markItalian("Alza la curva con c finché non tocca più l'asse, poi leggi Δ."),
+        then: markItalian("Nei conti non è andato storto niente. La curva non raggiunge davvero mai l'asse, e un Δ negativo è questa app che te lo dice, non un segno da correggere."),
+      },
+    },
+  },
+
+  "disc-forgets-4ac": {
+    chain: [
+      markItalian("Il discriminante viene ricordato come b², e il resto della formula sparisce."),
+      markItalian("a e c smettono di contare, quindi due equazioni completamente diverse ricevono lo stesso verdetto."),
+    ],
+    watch: markItalian("È una gara tra b² e 4ac. Buttare via 4ac vuol dire buttare via gli altri due coefficienti."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 4, c: 1 },
+      sliders: ["a", "c"],
+      task: {
+        kind: "delta", want: "<0",
+        say: markItalian("Lascia b esattamente dov'è. Usando solo a e c, fai in modo che la curva non tocchi l'asse."),
+        then: markItalian("b² non si è mai mosso, e il verdetto è passato da due attraversamenti a nessuno. Qualunque cosa l'abbia deciso, non è stato b²."),
+      },
+    },
+  },
+
+  "always-two-crossings": {
+    chain: [
+      markItalian("Una parabola viene immaginata come una U che taglia sempre l'asse due volte."),
+      markItalian("Così a ogni equazione di secondo grado si danno due radici, anche a quelle che ne hanno una o nessuna."),
+    ],
+    watch: markItalian("Due volte, una volta o mai, e Δ dice quale prima ancora di disegnare."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: -4, c: 3 },
+      sliders: ["c"],
+      task: {
+        kind: "delta", want: "=0",
+        say: markItalian("Fai scorrere c finché i due attraversamenti diventano esattamente uno."),
+        then: markItalian("In quel punto Δ vale 0 e la curva tocca l'asse e torna indietro senza attraversarlo. Continua e non ce ne sono più. Due è una delle tre possibilità, non la regola."),
+      },
+    },
+  },
+
+  "delta-zero-vs-negative": {
+    chain: [
+      markItalian("Δ = 0 e Δ < 0 si leggono entrambi come ‘nessuna radice utile’, quindi diventano un caso solo."),
+      markItalian("La risposta allora perde, o tiene, esattamente un valore in più di quanto dovrebbe."),
+    ],
+    watch: markItalian("Con Δ = 0 si arriva a zero in un punto. Con Δ < 0 non ci si arriva mai."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: -2, c: -2 },
+      sliders: ["c"],
+      task: {
+        kind: "delta", want: "=0",
+        say: markItalian("Trova la c esatta in cui la curva sfiora appena l'asse, e tienila lì."),
+        then: markItalian("Qui l'espressione vale 0 in una sola x, quindi ‘mai positiva’ e ‘mai zero’ smettono di coincidere. Basta un'altra spinta a c e quel punto sparisce. I due casi differiscono di un numero, e un numero basta a cambiare la risposta."),
+      },
+    },
+  },
+
+  "4ac-sign-ignored": {
+    chain: [
+      markItalian("4ac viene trattato come qualcosa da sottrarre, qualunque segno abbiano a e c."),
+      markItalian("Con a negativo la sottrazione è in realtà un'addizione, e il verdetto esce al contrario."),
+    ],
+    watch: markItalian("−4ac aggiunge quando ac è negativo. Il segno del prodotto fa parte della sottrazione."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 2, c: 3 },
+      sliders: ["a"],
+      task: {
+        kind: "delta", want: ">0",
+        say: markItalian("Senza toccare b o c, fai in modo che la curva attraversi l'asse."),
+        then: markItalian("Con a negativo, 4ac è diventato negativo, e sottrarre un negativo ha aggiunto a b². Gli stessi tre numeri, il verdetto opposto, deciso tutto da un segno che stavi buttando via."),
+      },
+    },
+  },
+
+  "delta-condition-reversed": {
+    chain: [
+      markItalian("‘Sempre positiva’ suona come una condizione forte, quindi riceve il Δ > 0 dall'aria forte."),
+      markItalian("Ma Δ > 0 è proprio il caso in cui la curva attraversa l'asse, e tutto ciò che lo attraversa da qualche parte diventa negativo."),
+    ],
+    watch: markItalian("Non toccare mai l'asse è Δ < 0, ed è quello che chiede ‘sempre positiva’."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 2, c: -2 },
+      sliders: ["c"],
+      region: ">0",
+      task: {
+        kind: "region", want: "everything",
+        say: markItalian("Fai in modo che la fascia colorata copra tutto l'asse: positiva per ogni singola x."),
+        then: markItalian("Controlla Δ adesso. È negativo, e doveva esserlo: appena Δ è positivo la curva attraversa l'asse, e da un lato di quell'attraversamento l'espressione è negativa. ‘Sempre positiva’ e ‘nessuna radice reale’ sono la stessa frase."),
+      },
+    },
+  },
+
+  "boundary-instead-of-interval": {
+    chain: [
+      markItalian("Metti la condizione come uguaglianza, la risolvi e restituisci il risultato."),
+      markItalian("Quello che hai risolto è il momento in cui il comportamento cambia, non dove la condizione vale."),
+    ],
+    watch: markItalian("Δ = 0 è il confine. La domanda chiedeva da che parte stare."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: -2, c: -3 },
+      sliders: ["c"],
+      task: {
+        kind: "delta", want: "<0",
+        say: markItalian("Prima trova la c in cui Δ vale esattamente 0. Poi vai oltre."),
+        then: markItalian("Quella singola c è il confine, e da un lato la condizione vale per un intero intervallo di valori. Risolvendo l'uguaglianza hai trovato la porta. La domanda riguardava la stanza."),
+      },
+    },
+  },
+
+  "ignores-sign-of-a": {
+    chain: [
+      markItalian("La regione viene scelta solo in base al simbolo della disequazione."),
+      markItalian("Un coefficiente direttore negativo capovolge la curva e tu restituisci la stessa regione di prima."),
+      markItalian("A quel punto ogni singolo intervallo della risposta è quello sbagliato."),
+    ],
+    watch: markItalian("Cambia segno ad a e ogni segno sulla retta cambia con lui."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 0, c: -4 },
+      sliders: ["a", "c"],
+      region: ">0",
+      task: {
+        kind: "region", want: "inside",
+        say: markItalian("Adesso la risposta sono i due bracci esterni. Falla diventare l'avvallamento tra gli attraversamenti. Un cursore solo non basterà."),
+        then: markItalian("Cambiare segno solo ad a ha fatto sparire del tutto gli attraversamenti, che è la prima cosa da sapere: a non scambia soltanto la regione, decide se una regione c'è. Riporta gli attraversamenti e la fascia colorata adesso è l'interno. Stesso simbolo nella domanda, risposta opposta, decisa da a."),
+      },
+    },
+  },
+
+  "square-plus-positive-can-be-negative": {
+    chain: [
+      markItalian("x² + 1 < 0 viene trattata come una disequazione normale, con un intervallo che aspetta alla fine."),
+      markItalian("Un intervallo viene inventato, perché la domanda sembrava averne uno."),
+    ],
+    watch: markItalian("Un quadrato non scende mai sotto zero, quindi x² + 1 non scende mai sotto uno. ‘Nessuna soluzione’ è una risposta vera."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 0, c: -4 },
+      sliders: ["c"],
+      region: "<0",
+      task: {
+        kind: "region", want: "nothing",
+        say: markItalian("Alza la curva con c finché non c'è più nessuna x in cui scende sotto zero."),
+        then: markItalian("La fascia colorata è sparita, e non perché la domanda fosse scritta male. Il punto più basso della curva è il vertice, e una volta che quello sta sopra l'asse, sotto zero è un posto dove l'espressione non va mai."),
+      },
+    },
+  },
+
+  "minimum-counts-as-below": {
+    chain: [
+      markItalian("Il valore più piccolo dell'espressione viene trovato correttamente."),
+      markItalian("‘Il più piccolo’ viene letto come ‘abbastanza piccolo’, e il punto in cui si raggiunge viene dato come soluzione."),
+    ],
+    watch: markItalian("Il più piccolo non vuol dire abbastanza piccolo. Il minimo di x² + 4 è 4."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 0, c: -4 },
+      sliders: ["c"],
+      region: "<0",
+      task: {
+        kind: "region", want: "nothing",
+        say: markItalian("Alza c finché non c'è più niente di colorato, poi guarda il vertice, che è ancora il punto più basso."),
+        then: markItalian("Il vertice è ancora il minimo, e adesso è un numero positivo. Essere il valore più piccolo che un'espressione assume non dice niente su da che parte dello zero si trova."),
+      },
+    },
+  },
+
+  "confuses-x-with-y": {
+    chain: [
+      markItalian("‘L'espressione è positiva’ viene letto come un'affermazione su x."),
+      markItalian("Gli input negativi vengono esclusi da una risposta a cui appartengono."),
+    ],
+    watch: markItalian("x è l'input e l'espressione è l'output. Possono benissimo non essere d'accordo."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 0, c: 10 },
+      sliders: ["b"],
+      region: ">0",
+      task: {
+        kind: "vertex", at: -3,
+        say: markItalian("Fai scorrere la curva di lato finché il suo punto più basso è in x = −3, e guarda la fascia colorata."),
+        then: markItalian("Adesso tutta la curva sta su valori di x negativi, e ogni suo output è ancora positivo. Il segno di x e il segno dell'espressione sono due domande diverse, e ne è stata fatta solo una."),
+      },
+    },
+  },
+
+  "vertex-drops-the-minus": {
+    chain: [
+      markItalian("Il vertice viene ricordato come b/2a e il meno non arriva mai sul foglio."),
+      markItalian("Il vertice viene messo dal lato sbagliato dell'asse, e con a negativo è sbagliato due volte."),
+    ],
+    watch: markItalian("È −b/2a. È il meno a mandare il vertice a sinistra quando b cresce."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: 0, c: -2 },
+      sliders: ["b"],
+      task: {
+        kind: "vertex", at: -1.5,
+        say: markItalian("Porta il vertice in x = −1,5 usando solo b, poi leggi b."),
+        then: markItalian("b è venuto +3, e il vertice è andato a sinistra. Un b positivo che sposta il vertice a sinistra è esattamente quello che fa il meno in −b/2a, e senza quel meno saresti finito in +1,5, un punto che la domanda non ha mai nominato."),
+      },
+    },
+  },
+
+  "forgets-to-divide-by-2a": {
+    chain: [
+      markItalian("La formula viene portata fino a −b ± √Δ e la divisione resta fuori."),
+      markItalian("Entrambe le radici escono moltiplicate per 2a, quindi non stanno più a cavallo del vertice."),
+    ],
+    watch: markItalian("Tutto −b ± √Δ sta sopra 2a, e le due radici devono stare a cavallo di −b/2a."),
+    machine: {
+      kind: "parabola",
+      start: { a: 1, b: -4, c: 0 },
+      sliders: ["a"],
+      task: {
+        kind: "vertex", at: 1,
+        say: markItalian("Senza toccare b, sposta il vertice da x = 2 a x = 1."),
+        then: markItalian("Raddoppiare a ha dimezzato la distanza, perché 2a sta sotto. Lo stesso denominatore sta sotto tutto −b ± √Δ, ed è per questo che dimenticarlo non sposta la risposta di poco: la moltiplica."),
+      },
+    },
+  },
+
+  // ── the two relations ─────────────────────────────────────────────────────
+
+  "vieta-sum-sign": {
+    chain: [
+      markItalian("La somma delle radici viene letta direttamente da b."),
+      markItalian("Ogni equazione con b negativo restituisce la somma con il segno sbagliato."),
+    ],
+    watch: markItalian("È −b/a. x² − 8x + 7 ha radici che sommano +8."),
+    machine: {
+      kind: "vieta",
+      start: { r1: -1, r2: 1 },
+      task: {
+        want: { b: -8 },
+        say: markItalian("Sposta le radici finché il coefficiente della x non vale −8."),
+        then: markItalian("Le radici dovevano sommare +8 perché b venisse −8. Il meno non è una convenzione da imparare a memoria: viene fuori moltiplicando due parentesi che ne hanno già uno ciascuna."),
+      },
+    },
+  },
+
+  "vieta-swaps-sum-and-product": {
+    chain: [
+      markItalian("Somma e prodotto vengono ricordati entrambi come ‘qualcosa che ha a che fare con i coefficienti’."),
+      markItalian("Quello che serve viene preso dal coefficiente più vicino."),
+    ],
+    watch: markItalian("La somma viene da b, il prodotto da c. Stanno in posti diversi perché fanno lavori diversi."),
+    machine: {
+      kind: "vieta",
+      start: { r1: 0, r2: 1 },
+      task: {
+        want: { sum: 5, product: 6 },
+        say: markItalian("Fai in modo che la somma sia 5 e il prodotto 6 nello stesso momento."),
+        then: markItalian("b è venuto −5 e c è venuto 6. Non si possono scambiare, perché b nasce da un'addizione e c da una moltiplicazione, e lo sviluppo qui sopra mostra esattamente dove nasce ciascuno."),
+      },
+    },
+  },
+
+  "vieta-forgets-leading-coeff": {
+    chain: [
+      markItalian("Il prodotto delle radici viene preso come c."),
+      markItalian("Quando a non è 1 tutta l'equazione è stata moltiplicata, e la risposta sbaglia di quel fattore."),
+    ],
+    watch: markItalian("È c/a. a moltiplica entrambe le relazioni, non una sola."),
+    machine: {
+      kind: "vieta",
+      start: { r1: 1, r2: 1, a: 1 },
+      withA: true,
+      task: {
+        want: { product: 3, c: 6 },
+        say: markItalian("Fai in modo che la costante venga 6 mentre le radici continuano a moltiplicarsi a 3."),
+        then: markItalian("Serviva a = 2. La costante è a × prodotto, quindi leggere il prodotto direttamente da c funziona solo quando a vale 1. Nota che si è mosso anche b: a moltiplica entrambe le relazioni."),
+      },
+    },
+  },
+
+  "factor-ignores-sum": {
+    chain: [
+      markItalian("Si trova una coppia di numeri che si moltiplica alla costante, e la ricerca si ferma lì."),
+      markItalian("Le parentesi, moltiplicate, ridanno la costante giusta e il termine di mezzo sbagliato."),
+    ],
+    watch: markItalian("Due condizioni, non una: moltiplicarsi alla costante E sommarsi al coefficiente di mezzo."),
+    machine: {
+      kind: "vieta",
+      start: { r1: 1, r2: 12 },
+      task: {
+        want: { product: 12, sum: 7 },
+        say: markItalian("Trova una coppia che si moltiplica a 12. Poi continua finché non somma anche a 7."),
+        then: markItalian("1 e 12 si moltiplicano a 12. Anche 2 e 6. Solo 3 e 4 sommano anche a 7, ed è il coefficiente di mezzo a distinguere le tre coppie."),
+      },
+    },
+  },
+}
 
 export function getRepair(id) {
-  return REPAIRS[id] || null
+  return tr(REPAIRS, REPAIRS_IT)[id] || null
 }
 export function hasMachine(id) {
-  return !!(REPAIRS[id] && REPAIRS[id].machine)
+  return !!(tr(REPAIRS, REPAIRS_IT)[id] && tr(REPAIRS, REPAIRS_IT)[id].machine)
 }
 export const REPAIR_IDS = Object.keys(REPAIRS)

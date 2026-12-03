@@ -1536,7 +1536,7 @@ function PROB_S1({next,dark}){
         <div style={{background:dark?"linear-gradient(135deg,#2a1408,#3a1c0c)":"linear-gradient(135deg,#7a2808,#c8602a)",
           padding:"0.8rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.72)"}}>
-            {trials===0?tr("run both bets simultaneously", "gioca entrambe le scommesse insieme"):tr(`after ${trials.toLocaleString("en-GB")} rounds each`, `dopo ${trials.toLocaleString("en-GB")} giri ciascuna`)}
+            {trials===0?tr("run both bets simultaneously", "gioca entrambe le scommesse insieme"):tr(`after ${trials.toLocaleString(tr("en-GB", "it-IT"))} rounds each`, `dopo ${trials.toLocaleString(tr("en-GB", "it-IT"))} giri ciascuna`)}
           </div>
           {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:"rgba(255,255,255,0.9)",fontWeight:700}}>
@@ -1584,7 +1584,7 @@ function PROB_S1({next,dark}){
                 </div>
                 {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                   color:pal.ink2,marginTop:"0.2rem"}}>
-                  {wins.toLocaleString("en-GB")}{tr(<> wins
+                  {wins.toLocaleString(tr("en-GB", "it-IT"))}{tr(<> wins
                 </>, <> vittorie</>)}</div>}
               </div>
             ))}
@@ -1624,7 +1624,7 @@ function PROB_S1({next,dark}){
                       evening, ruinous across a thousand", so the horizon and
                       what it costs both sit above fine-print size. */}
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
-                    {rounds.toLocaleString("en-GB")}{tr(<> bets
+                    {rounds.toLocaleString(tr("en-GB", "it-IT"))}{tr(<> bets
                   </>, <> scommesse</>)}</div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
                     color:TXT(i===2?pal.warmT:pal.ink, dark),lineHeight:1.2}}>
@@ -1702,7 +1702,7 @@ function PROB_S1({next,dark}){
                       rather than a slogan about certain financial ruin, which
                       overstates it and is easier to shrug off. */}
                   {tr("The ", "Lo scarto del ")}{((pA-pB)*100).toFixed(2)}{tr(<>% gap is barely visible in 400 rounds,
-                  yet across a million rounds it is </>, <>% si vede appena in 400 giri, eppure su un milione di giri sono </>)}{Math.round((pA-pB)*1e6).toLocaleString("en-GB")}{tr(<> wins
+                  yet across a million rounds it is </>, <>% si vede appena in 400 giri, eppure su un milione di giri sono </>)}{Math.round((pA-pB)*1e6).toLocaleString(tr("en-GB", "it-IT"))}{tr(<> wins
                   handed to the other side.
                 </>, <> vittorie regalate all'altra parte.</>)}</>}
                 {trials>=900&&<>{tr(<>
@@ -4042,7 +4042,7 @@ function PROB_S5({next,dark}){
           fontWeight:700,color:pal.warmT}}>
           {trials===0?tr("run all 3 bets simultaneously", "gioca tutte e 3 le scommesse insieme"):
            trials>=10000?tr("10,000 plays, converged ✓", "10.000 giocate, convergenza raggiunta ✓"):
-           tr(`${trials.toLocaleString("en-GB")} plays running…`, `${trials.toLocaleString("en-GB")} giocate in corso…`)}
+           tr(`${trials.toLocaleString(tr("en-GB", "it-IT"))} plays running…`, `${trials.toLocaleString(tr("en-GB", "it-IT"))} giocate in corso…`)}
         </div>
         {trials>0&&trials<10000&&<div style={{display:"flex",gap:4}}>
           {[0,1,2].map(i=>(
@@ -4097,13 +4097,13 @@ function PROB_S5({next,dark}){
               <div style={{flex:1}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   color:pal.ink2,marginBottom:"0.15rem",textTransform:"uppercase",
-                  letterSpacing:"0.06em"}}>{tr(<>total after </>, <>totale dopo </>)}{trials>0?trials.toLocaleString("en-GB"):"0"}{tr(<> plays</>, <> giocate</>)}</div>
+                  letterSpacing:"0.06em"}}>{tr(<>total after </>, <>totale dopo </>)}{trials>0?trials.toLocaleString(tr("en-GB", "it-IT")):"0"}{tr(<> plays</>, <> giocate</>)}</div>
                 <motion.div key={gain===null?-1:Math.floor((gain||0)/100)}
                   initial={{scale:1.08}} animate={{scale:1}}
                   style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
                     fontWeight:800,lineHeight:1.1,
                     color:TXT(gain===null?pal.bdr:(gain||0)>5?pal.sageT:(gain||0)<-5?pal.rustT:pal.ink2, dark)}}>
-                  {gain===null?"·":`${(gain||0)>=0?"+€":"-€"}${Math.abs(gain||0).toLocaleString("en-GB")}`}
+                  {gain===null?"·":`${(gain||0)>=0?"+€":"-€"}${Math.abs(gain||0).toLocaleString(tr("en-GB", "it-IT"))}`}
                 </motion.div>
               </div>
 

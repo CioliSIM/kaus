@@ -3423,7 +3423,7 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
           setVoiceOn(true)
           try { sfxTap() } catch {} 
         }}
-        title={on ? "Stop this line." : "Pi is muted. Click to let him speak."}
+        title={on ? tr("Stop this line.", "Ferma questa frase.") : tr("Pi is muted. Click to let him speak.", "Pi è muto. Clicca per farlo parlare.")}
         aria-label={on ? tr("Stop this line", "Ferma questa frase") : tr("Let Pi speak", "Fai parlare Pi")}
         style={{ background: "none", border: "none", cursor: "pointer",
           width: 44, height: 44, padding: 0, lineHeight: 0, borderRadius: 999,
@@ -3485,7 +3485,7 @@ export function SpeakThis({ text, mood = "idle", dark = false, col, size = 16, s
         if (speaking) { stopSpeaking(); return }
         piSpeak(String(text), mood, null, true).catch(() => {})
       }}
-      title={speaking ? "Stop" : "Hear this line"}
+      title={speaking ? tr("Stop", "Ferma") : tr("Hear this line", "Ascolta questa frase")}
       aria-label={speaking ? tr("Stop this line", "Ferma questa frase") : tr("Hear this line", "Ascolta questa frase")}
       // 34x34 WAS UNDER THE 44px FLOOR, on every slide of every chapter:
       // this speaker sits in the bar line that each slide opens with, so
@@ -3667,8 +3667,8 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
                            offerTimer.current = setTimeout(() => setOffer(false), 6000)
                          } else say(true)
                        } else { setVoiceOn(true); setTimeout(() => say(true), 40) } }}
-      title={on ? (busy ? "Stop this line." : "Play this line again.")
-                : "Pi is muted. Click to let him speak."}
+      title={on ? (busy ? tr("Stop this line.", "Ferma questa frase.") : tr("Play this line again.", "Riascolta questa frase."))
+                : tr("Pi is muted. Click to let him speak.", "Pi è muto. Clicca per farlo parlare.")}
       aria-label={on ? (busy ? tr("Stop this line", "Ferma questa frase") : tr("Play this line again", "Riascolta questa frase")) : tr("Unmute Pi", "Riattiva la voce di Pi")}
       // A 19px glyph with 3px of padding is a 25px target, and the floor is
       // 44. The glyph stays the size it was; the box around it grows, and a

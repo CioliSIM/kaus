@@ -1,4 +1,5 @@
 import { motion } from "framer-motion"
+import { L } from "./lang"
 
 // ── PracticeVisual ───────────────────────────────────────────────────────────
 // A small library of generic, topic-flavored, gently animated diagrams shown
@@ -1503,7 +1504,7 @@ function VizImplication({ spec, pal }) {
 // spec: { kind:"contradiction", assume:"√2 = a/b in lowest terms",
 //         left:"a is even", right:"b is even", note:"..." }
 function VizContradiction({ spec, pal }) {
-  const { assume = "assume the opposite", left = "R", right = "not R", note = null } = spec
+  const { assume = L("assume the opposite", "supponi il contrario"), left = "R", right = L("not R", "non R"), note = null } = spec
   const cx = W / 2
   const boxW = 88, boxH = 22
   const lx = cx - boxW - 6, rx = cx + 6
@@ -1540,7 +1541,7 @@ function VizContradiction({ spec, pal }) {
         transition={{ delay: 0.85, type: "spring", stiffness: 300, damping: 16 }}>⊥</motion.text>
       <text x={cx} y={midY + 62} textAnchor="middle" fontSize={9.1}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-        {fitText(note || "both cannot hold, so the assumption goes", 9.1)}
+        {fitText(note || L("both cannot hold, so the assumption goes", "non possono valere entrambe, quindi l'ipotesi cade"), 9.1)}
       </text>
     </Frame>
   )
@@ -1581,12 +1582,12 @@ function VizDominoes({ spec, pal }) {
         )
       })}
       <text x={PAD.l + 5} y={y - 8} fontSize={9.6} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={pal.warm}>base case</text>
+        fontFamily="'DM Mono',monospace" fill={pal.warm}>{L("base case", "caso base")}</text>
       <text x={W - PAD.r} y={y - 8} textAnchor="end" fontSize={9.6} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={pal.ink2}>never checked by hand</text>
+        fontFamily="'DM Mono',monospace" fill={pal.ink2}>{L("never checked by hand", "mai verificate a mano")}</text>
       <text x={W / 2} y={y + h + 24} textAnchor="middle" fontSize={9.4}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-        {fitText(note || "one push, plus each one tipping the next", 9.4)}
+        {fitText(note || L("one push, plus each one tipping the next", "una spinta, e ognuna fa cadere la successiva"), 9.4)}
       </text>
     </Frame>
   )

@@ -172,7 +172,7 @@ function ScreenLoading({ dark }) {
                   style={{ animation:`kausDot 1.3s ease-in-out ${i * 0.17}s infinite` }} />
         ))}
       </svg>
-      <div>Opening</div>
+      <div>{L("Opening", "Apertura")}</div>
     </div>
   )
 }
@@ -431,7 +431,7 @@ export default function App() {
     if (screen === "loading" || screen === "onboarding" || screen === "claim" || screen === "repair") return
     const want = titleFor(screen, { module: currentModule, skillsView })
     if (document.title !== want) document.title = want
-  }, [screen, currentModule, skillsView])
+  }, [screen, currentModule, skillsView, lang])
 
   // ── where the reader is, when the screen changes under them ───────────────
   // The title above says what the new screen IS. This says where the reader
@@ -741,7 +741,7 @@ export default function App() {
           rest is arriving a stage at a time; a reader who reaches a screen
           that is still English is told so, once, at its top, with the
           switch beside it, instead of wondering whether the button broke. */}
-      {lang === "it" && ["module", "claim", "repair"].includes(screen) && (
+      {lang === "it" && screen === "module" && (
         <NotYetItalian dark={darkMode} n={screen === "module" ? currentModule : null} />
       )}
       <Suspense key={lang} fallback={<ScreenLoading dark={darkMode}/>}>

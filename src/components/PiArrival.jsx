@@ -835,7 +835,7 @@ export default function PiArrival({ lines = [], dark = false }) {
                    transformOrigin: "bottom right",
                    transition: "transform 0.5s cubic-bezier(0.22,0.61,0.36,1), opacity 0.45s ease" }}
           onClick={poke}
-          title={voice ? "Pi" : "Press Pi to hear him"}>
+          title={voice ? "Pi" : tr("Press Pi to hear him", "Premi Pi per sentirlo")}>
           <Coach mood={cur ? cur.m : (fidget === "peek" ? "thinking" : "idle")}
             look={look} dark={dark} size={size} message={said}
             // THE LINE IS STILL HANDED OVER, EVEN PAST THE CAP. Holding it

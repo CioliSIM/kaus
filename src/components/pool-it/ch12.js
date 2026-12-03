@@ -238,3 +238,25 @@ export const IT = [
            steps: ["0,2 + 0,4 = <strong>0,6</strong>.", "Se il sacchetto B avesse 40 rosse e 10 blu, le probabilità dei percorsi non cambierebbero mentre la frazione complessiva sì."] },
     marks: { "Red": "Rosse", "Blue": "Blu" } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Probability of rolling a 4 on a fair six": {
+    "one face in six is a 4": "una faccia su sei è un 4"
+  },
+  "Two fair coin flips, P(both heads):": {
+    "HH is 1 of 4 equal pairs": "TT è 1 di 4 coppie equiprobabili"
+  },
+  "A bag has 4 red and 6 blue balls. Two ba": {
+    "4 red of 10 in the bag": "4 rosse su 10 nel sacchetto"
+  },
+  "A fair coin is flipped 3 times. P(at lea": {
+    "7 of 8 triples have a head": "7 terne su 8 hanno una testa"
+  },
+  "A fair coin is flipped and a fair six-si": {
+    "6 pairings under heads, 6 under tails": "6 abbinamenti sotto testa, 6 sotto croce"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

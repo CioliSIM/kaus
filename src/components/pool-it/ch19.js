@@ -246,3 +246,69 @@ export const IT = [
     how: { steps: ["Premessa: divisibile per 4 <strong>⟹</strong> pari. Quella freccia punta in un solo verso.", "Il ragionamento prende <strong>non divisibile per 4</strong> e conclude <strong>non pari</strong>, il che nega entrambi i capi sul posto.", "Questa è la contraria, il cui nome è <strong>negazione dell'antecedente</strong>, e la contraria non segue: 6 non è divisibile per 4 ed è pari, quindi il ragionamento è confutato del tutto."],
            note: { label: "Quale riscrittura sarebbe stata sicura", text: "¬Q ⟹ ¬P, la contronominale: non pari ⟹ non divisibile per 4. Quella è vera e dice esattamente ciò che dice la premessa." } } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Proof by induction requires showing:": {
+    "tip the first, and make each one tip the next": "fai cadere il primo, e fai in modo che ognuno faccia cadere il successivo"
+  },
+  "‘If P then Q’ is logically equivalent to": {
+    "outside Q is outside P, same picture": "fuori da Q è fuori da P, stessa figura"
+  },
+  "For the statement ‘If it is raining, the": {
+    "raining": "piove",
+    "ground wet": "terreno bagnato",
+    "the dot: wet ground, no rain": "il punto: terreno bagnato, niente pioggia"
+  },
+  "‘If it rains, the game is cancelled. The": {
+    "rains": "piove",
+    "cancelled": "annullata",
+    "cancelled, and it never rained": "annullata, e non è mai piovuto"
+  },
+  "Proving √2 irrational, you set √2 = a/b ": {
+    "√2 = a/b, in lowest terms": "√2 = a/b, ridotta ai minimi termini",
+    "a is even": "a è pari",
+    "b is even": "b è pari",
+    "lowest terms said they could not both be": "i minimi termini dicevano che non potevano esserlo entrambi"
+  },
+  "To prove ‘n is even if and only if n² is": {
+    "n even": "n pari",
+    "n² even": "n² pari",
+    "iff means the two regions coincide": "se e solo se vuol dire che le due regioni coincidono"
+  },
+  "You want to prove ‘if n² is odd then n i": {
+    "n even": "n pari",
+    "n² even": "n² pari",
+    "prove this and the odd version follows": "dimostra questa e la versione con i dispari segue"
+  },
+  "Being a multiple of 4 is a ______ condit": {
+    "multiple of 4": "multiplo di 4",
+    "even": "pari",
+    "one way only": "in un verso solo"
+  },
+  "Having four sides is a ______ condition ": {
+    "square": "quadrato",
+    "four sides": "quattro lati",
+    "necessary, not enough": "necessaria, non sufficiente"
+  },
+  "The inductive step of a claim is proved,": {
+    "spaced to fall, with nobody to push": "distanziate per cadere, ma nessuno le spinge"
+  },
+  "The contrapositive of “if a number is di": {
+    "not even": "non pari",
+    "not divisible by 6": "non divisibile per 6",
+    "the contrapositive": "la contronominale"
+  },
+  "To prove directly that the sum of two od": {
+    "m, n both odd": "m, n entrambi dispari",
+    "m + n even": "m + n pari",
+    "two letters, not one": "due lettere, non una"
+  },
+  "You assume P is false and derive 2=3. Wh": {
+    "P is false": "P è falsa",
+    "so the assumption falls": "quindi l'ipotesi cade"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

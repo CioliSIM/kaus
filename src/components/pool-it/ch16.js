@@ -232,3 +232,13 @@ export const IT = [
     how: { facts: [{ term: "attualizzando", read: "11000/1,06² = <strong>9.790 €</strong>." }, { term: "capitalizzando", read: "10000 × 1,06² = <strong>11.236 €</strong>." }],
            steps: ["I due confronti sono d'accordo, come devono.", "Due anni al 6% fanno il 12,36% in totale, che batte il 10% offerto."] } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Two shares each swing 20% a year and mov": {
+    "20% at ρ=1": "20% con ρ=1"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

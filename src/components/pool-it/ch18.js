@@ -224,3 +224,14 @@ export const IT = [
     how: { facts: [{ read: "= √9 = <strong>3</strong>." }, { term: "versore", read: "= (1/3, 2/3, 2/3)." }],
            steps: ["12 × (1/3, 2/3, 2/3) = <strong>(4, 8, 8)</strong>.", "Verifica: √(16 + 64 + 64) = 12."] } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Length of the shadow u=(5,2,4) casts alo": {
+    "the part left over": "la parte che avanza",
+    "the shadow": "l'ombra"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

@@ -34,6 +34,8 @@ function decimalsOf(step) {
   return (s.split(".")[1] || "").length
 }
 
+import { L, isIt } from "./lang"
+
 export function clampToStep(raw, min, max, step) {
   const d = decimalsOf(step)
   const stepped = Math.round((raw - min) / step) * step + min
@@ -97,8 +99,10 @@ export function sliderAria({ value, min, max, label, valueText, disabled, orient
 // `digits` is the number of decimals to speak, and trailing zeros go: a
 // reader does not want to hear "two point five zero zero zero".
 export function say(n, digits = 2) {
-  if (n === null || n === undefined || Number.isNaN(n)) return "nothing"
+  if (n === null || n === undefined || Number.isNaN(n)) return L("nothing", "niente")
   const r = Number(n).toFixed(digits)
-  const trimmed = r.includes(".") ? r.replace(/\.?0+$/, "") : r
-  return trimmed.startsWith("-") ? "minus " + trimmed.slice(1) : trimmed
+  const t = r.includes(".") ? r.replace(/\.?0+$/, "") : r
+  // In Italian the decimal point is spoken as a comma, the way it is written.
+  const trimmed = isIt() ? t.replace(".", ",") : t
+  return trimmed.startsWith("-") ? L("minus ", "meno ") + trimmed.slice(1) : trimmed
 }

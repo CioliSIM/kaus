@@ -27,6 +27,8 @@
 // belief whose error is about WHERE something is true. Nothing branches on
 // `kind` yet, because shading is so far the only machine.
 
+import { L as tr } from "./lang"
+
 export const CLAIMS = {
   "inside-vs-outside": {
     kind: "shade",
@@ -38,7 +40,7 @@ export const CLAIMS = {
     roots: [-2, 2],
     // What the belief itself would paint, so the page can name the prediction
     // before the reader makes it and cannot be accused of inventing it after.
-    predicts: "the stretch between the two roots",
+    get predicts() { return tr("the stretch between the two roots", "il tratto tra le due radici") },
     // The one value that settles it fastest, used for the sentence after.
     witness: 0,
   },
@@ -50,7 +52,7 @@ export const CLAIMS = {
     holds: v => v > 0,
     xmin: -6, xmax: 6,
     roots: [-2, 2],
-    predicts: "one stretch of the line",
+    get predicts() { return tr("one stretch of the line", "un solo tratto della retta") },
     witness: -4,
   },
   "ignores-sign-of-a": {
@@ -61,7 +63,7 @@ export const CLAIMS = {
     holds: v => v > 0,
     xmin: -5, xmax: 6,
     roots: [-2, 3],
-    predicts: "the same two outer arms a positive leading term would give",
+    get predicts() { return tr("the same two outer arms a positive leading term would give", "gli stessi due bracci esterni che darebbe un coefficiente direttore positivo") },
     witness: 0,
   },
   "strict-inequality-keeps-its-endpoint": {
@@ -72,7 +74,7 @@ export const CLAIMS = {
     holds: v => v < 0,
     xmin: -1, xmax: 6,
     roots: [2, 3],
-    predicts: "the roots themselves included",
+    get predicts() { return tr("the roots themselves included", "le radici stesse comprese") },
     witness: 2,
   },
   "confuses-x-with-y": {
@@ -83,7 +85,7 @@ export const CLAIMS = {
     holds: v => v > 0,
     xmin: -6, xmax: 6,
     roots: [],
-    predicts: "only the x that are themselves positive",
+    get predicts() { return tr("only the x that are themselves positive", "solo le x che sono positive") },
     witness: -3,
   },
   "every-zero-of-the-bottom-is-an-asymptote": {
@@ -94,7 +96,7 @@ export const CLAIMS = {
     holds: v => Number.isFinite(v) && v > 0,
     xmin: -6, xmax: 6,
     roots: [-3, 3],
-    predicts: "a wall at both of the places that make the bottom zero",
+    get predicts() { return tr("a wall at both of the places that make the bottom zero", "un muro in tutti e due i punti che annullano il denominatore") },
     witness: -4,
   },
 }

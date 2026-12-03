@@ -21,6 +21,7 @@
 // places, and a URL for them would be a URL that cannot be returned to.
 
 import { CHAPTERS } from "./skillChapters"
+import { L, chName } from "./lang"
 
 // The slug is what a person reads in a shared link, so it is written out
 // rather than generated: "analytic-geometry-2d" is better than a machine's
@@ -184,6 +185,10 @@ export function hashFor(screen, { module: n, skillsView } = {}) {
 const SKILLS_TITLE = {
   map: "The map", mind: "Your mind", evidence: "The evidence", beliefs: "What you believe",
 }
+// The same four, in Italian, the words the skills page itself uses.
+const SKILLS_TITLE_IT = {
+  map: "La mappa", mind: "La tua mente", evidence: "Le prove", beliefs: "Quello che credi",
+}
 // THE FRONT DOOR'S TITLE IS SET IN TWO PLACES AND THEY HAVE TO AGREE.
 // index.html carries it for the first paint and for anything that reads the
 // page without running it; this function carries it from the moment the app
@@ -194,15 +199,16 @@ const HOME_TITLE = "Kaus \u00b7 Learn maths by doing, and see why you were wrong
 export function titleFor(screen, { module: n, skillsView } = {}) {
   const site = "Kaus"
   if (screen === "module") {
-    const name = CHAPTERS[n] && CHAPTERS[n].name
+    const name = CHAPTERS[n] && chName(CHAPTERS[n], n)
     return name ? `${name} \u00b7 ${site}` : site
   }
   if (screen === "skills") {
-    const v = SKILLS_TITLE[skillsView] || SKILLS_TITLE.map
+    const T = L(SKILLS_TITLE, SKILLS_TITLE_IT)
+    const v = T[skillsView] || T.map
     return `${v} \u00b7 ${site}`
   }
-  if (screen === "train") return `Training \u00b7 ${site}`
-  return HOME_TITLE
+  if (screen === "train") return `${L("Training", "Allenamento")} \u00b7 ${site}`
+  return L(HOME_TITLE, "Kaus \u00b7 Impara la matematica facendola, e scopri perché hai sbagliato")
 }
 
 // The address of the site itself, with no hash on it: what goes at the foot

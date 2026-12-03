@@ -224,3 +224,22 @@ export const IT = [
     how: { steps: ["Il rapporto tra le aree è 100 : 9, e l'area porta il fattore <strong>due volte</strong>.", "Quindi il rapporto tra i lati è √(100/9) = 10/3, cioè <strong>10 : 3</strong>.", "In avanti: (10/3)² = 100/9, il rapporto che la domanda ti ha dato."],
            note: { label: "Perché 100 : 9 è quasi giusto", text: "È il rapporto tra le aree ripetuto. È un fatto vero della domanda e la risposta a un'altra, perché un lato non porta mai il fattore al quadrato." } } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "A triangle has a base of 12 cm and a hei": {
+    "base 12 · height 5": "base 12 · altezza 5"
+  },
+  "A circle’s radius is doubled. What happe": {
+    "at r=4": "con r=4"
+  },
+  "Two different points on a circle both lo": {
+    "the chord": "la corda"
+  },
+  "An exterior angle of a triangle measures": {
+    "exterior 120°": "esterno 120°"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

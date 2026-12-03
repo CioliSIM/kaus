@@ -1,3 +1,4 @@
+import { L as tr, isIt } from "../lang"
 // SignLine.jsx: the machine for every mistake about WHERE a factor changes
 // sign.
 //
@@ -48,7 +49,8 @@ function valueOf(f, x) { return (f.slope === undefined ? 1 : f.slope) * (x - f.r
 function fmt(n) {
   const r = Math.round(n * 100) / 100
   if (Object.is(r, -0)) return "0"
-  return String(r).replace("-", "\u2212")
+  const t = String(r).replace("-", "\u2212")
+  return isIt() ? t.replace(".", ",") : t
 }
 
 // ── the bar that makes the number a thing you can watch ────────────────────
@@ -173,7 +175,7 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
   }
 
   const signCol = s => s === 0 ? COL.ink2 : s > 0 ? COL.sage : COL.bad
-  const signWord = s => s === 0 ? "zero" : s > 0 ? "positive" : "negative"
+  const signWord = s => s === 0 ? "zero" : s > 0 ? tr("positive", "positiva") : tr("negative", "negativa")
 
   return (
     <div>
@@ -202,7 +204,7 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
             <div style={{ ...MONO, fontSize: "0.82rem", fontWeight: 800, letterSpacing: "0.15em",
                           textTransform: "uppercase", color: hit ? COL.sage : COL.warm,
                           marginBottom: "0.3rem" }}>
-              {hit ? "done" : "your move"}
+              {hit ? tr("done", "fatto") : tr("your move", "tocca a te")}
             </div>
             <div style={{ fontSize: "clamp(1.1rem,3.3vw,1.2rem)", color: COL.ink,
                           lineHeight: 1.55 }}>
@@ -230,12 +232,12 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
                      border: `1.5px solid ${bands ? COL.sage : COL.warm}66`, borderRadius: 999,
                      padding: "0.38rem 0.9rem", color: bands ? COL.sage : COL.warm,
                      minHeight: 36 }}>
-            {bands ? "hide the bands" : "show the bands"}
+            {bands ? tr("hide the bands", "nascondi le fasce") : tr("show the bands", "mostra le fasce")}
           </motion.button>
         </div>
 
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img"
-          aria-label={`A number line. x is at ${fmt(x)}, where ${expr} is ${signWord(sign)}.`}
+          aria-label={tr(`A number line. x is at ${fmt(x)}, where ${expr} is ${signWord(sign)}.`, `Una retta dei numeri. x è in ${fmt(x)}, dove ${expr} è ${signWord(sign)}.`)}
           style={{ width: "100%", height: "auto", display: "block", touchAction: "none",
                    cursor: "ew-resize" }}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
@@ -322,17 +324,18 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
         {/* The invitation was a line of grey mono under a figure nobody had
             been told was alive. Same two facts, said as an invitation. */}
         <div tabIndex={0} onKeyDown={onKey} role="slider" aria-valuenow={x}
-          aria-valuemin={lo} aria-valuemax={hi} aria-label="position of x"
+          aria-valuemin={lo} aria-valuemax={hi} aria-label={tr("position of x", "posizione di x")}
           style={{ display: "flex", alignItems: "center", justifyContent: "center",
                    gap: "0.5rem", flexWrap: "wrap", padding: "0.55rem 0 0",
                    outlineOffset: 3, borderRadius: 10 }}>
-          <span style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, color: COL.warm,
+          {tr(<><span style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, color: COL.warm,
                          display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
             <span aria-hidden="true">↔</span> drag the dot
           </span>
           <span style={{ ...MONO, fontSize: "0.82rem", color: COL.ink2 }}>
             or press ← →
-          </span>
+          </span></>, <><span style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, color: COL.warm,
+                         display: "inline-flex", alignItems: "center", gap: "0.35rem" }}><span aria-hidden="true">↔</span> trascina il punto</span><span style={{ ...MONO, fontSize: "0.82rem", color: COL.ink2 }}>o premi ← →</span></>)}
         </div>
       </div>
 
@@ -391,7 +394,7 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
                       boxShadow: dark ? "none" : `0 6px 18px ${signCol(sign)}24`,
                       padding: "0.8rem 0.9rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.7rem", flexWrap: "wrap" }}>
-          <span style={{ ...MONO, fontSize: "1.1rem", fontWeight: 800, color: COL.ink,
+          {tr(<><span style={{ ...MONO, fontSize: "1.1rem", fontWeight: 800, color: COL.ink,
                          minWidth: 92 }}>
             the product
           </span>
@@ -402,7 +405,9 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
           <span style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.1em",
                          textTransform: "uppercase", color: signCol(sign), marginLeft: "auto" }}>
             {signWord(sign)}
-          </span>
+          </span></>, <><span style={{ ...MONO, fontSize: "1.1rem", fontWeight: 800, color: COL.ink,
+                         minWidth: 92 }}>il prodotto</span><span style={{ ...MONO, fontSize: "1.1rem", color: COL.ink2 }}>=</span><span style={{ ...MONO, fontSize: "1.35rem", fontWeight: 800, color: signCol(sign) }}>{fmt(product)}</span><span style={{ ...MONO, fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.1em",
+                         textTransform: "uppercase", color: signCol(sign), marginLeft: "auto" }}>{signWord(sign)}</span></>)}
           </div>
           {/* The product's bar is drawn on a square-root scale and the
               brackets' are not, on purpose: a bracket is linear in x, so a
@@ -427,9 +432,9 @@ export default function SignLine({ factors = [], expr = "", task = null, domain 
                    background: dark ? `${COL.sage}14` : `${COL.sage}0b`,
                    padding: "0.85rem 1.05rem 0.9rem 0.95rem" }}>
           <div style={{ ...MONO, fontSize: "0.88rem", fontWeight: 800, letterSpacing: "0.15em",
-                        textTransform: "uppercase", color: COL.sage, marginBottom: "0.4rem" }}>
+                        textTransform: "uppercase", color: COL.sage, marginBottom: "0.4rem" }}>{tr(<>
             and that is the rule
-          </div>
+          </>, <>ed è questa la regola</>)}</div>
           <div style={{ fontSize: "1.16rem", color: COL.ink, lineHeight: 1.65 }}>
             {task.then}
           </div>

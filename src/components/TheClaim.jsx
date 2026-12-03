@@ -24,6 +24,7 @@
 // That last line is the whole thing. A verdict is an opinion about the
 // reader. An evaluation is a fact about a number, and a fact about a number
 // is the only thing that can honestly contradict a belief.
+import { L as tr, markItalian, isIt } from "./lang"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getMisconception, ensureBeliefs, onBeliefsLoaded } from "./misconceptions"
@@ -240,14 +241,14 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   if (!id) {
     return (
       <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
-        <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.6rem,5vw,2.2rem)", fontWeight: 700, lineHeight: 1.2 }}>
+        <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.6rem,5vw,2.2rem)", fontWeight: 700, lineHeight: 1.2 }}>{tr(<>
           Nothing of yours is on trial yet.
-        </h1>
-        <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, maxWidth: "60ch" }}>
+        </>, <>Per ora niente di tuo è sotto processo.</>)}</h1>
+        <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, maxWidth: "60ch" }}>{tr(<>
           This page takes a belief the model has actually caught you holding and lets you put it to
           work, so that arithmetic can disagree with it rather than Kaus. It needs one first.
           Answer a few practice questions and come back.
-        </p>
+        </>, <>Questa pagina prende una convinzione che il modello ti ha davvero sorpreso ad avere e te la fa mettere alla prova, così a contraddirla è l'aritmetica e non Kaus. Prima però gliene serve una. Rispondi a qualche domanda di pratica e poi torna qui.</>)}</p>
       </Shell>
     )
   }
@@ -264,14 +265,14 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   if (!belief || !belief.you) {
     return (
       <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
-        <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.6rem,5vw,2.2rem)", fontWeight: 700, lineHeight: 1.2 }}>
+        <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.6rem,5vw,2.2rem)", fontWeight: 700, lineHeight: 1.2 }}>{tr(<>
           The sentence is not here yet.
-        </h1>
-        <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, maxWidth: "60ch" }}>
+        </>, <>La frase non è ancora arrivata.</>)}</h1>
+        <p style={{ fontSize: "1.12rem", color: ink2, lineHeight: 1.7, maxWidth: "60ch" }}>{tr(<>
           This page states a belief in your own words before anything else happens, and the
           wording lives in a separate file that has not come down. Your record is untouched.
           Reloading the page gets it.
-        </p>
+        </>, <>Questa pagina, prima di tutto, scrive una convinzione con parole tue, e quelle parole stanno in un file a parte che non è ancora arrivato. Il tuo registro è intatto. Ricaricando la pagina arriva.</>)}</p>
       </Shell>
     )
   }
@@ -279,9 +280,9 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
   return (
     <Shell bg={bg} ink={ink} goHome={goHome} wash={wash}>
       <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.78rem)", fontWeight: 800, letterSpacing: "0.16em",
-                    textTransform: "uppercase", color: warm, marginBottom: "0.6rem" }}>
+                    textTransform: "uppercase", color: warm, marginBottom: "0.6rem" }}>{tr(<>
         Kaus thinks you believe this
-      </div>
+      </>, <>Kaus pensa che tu creda questo</>)}</div>
       <h1 style={{ fontFamily: SERIF, fontSize: "clamp(1.45rem,4.6vw,2.05rem)", fontWeight: 700,
                    lineHeight: 1.26, margin: "0 0 0.9rem", letterSpacing: "-0.01em" }}>
         “{belief.you}”
@@ -291,15 +292,15 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
         {stage === "claim" && (
           <motion.div key="c" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
-            <p style={{ fontSize: "1.14rem", color: ink2, lineHeight: 1.72, maxWidth: "62ch" }}>
-              If that is true then here, on <Mono c={ink}>{claim.expr}</Mono>, the answer is{" "}
+            <p style={{ fontSize: "1.14rem", color: ink2, lineHeight: 1.72, maxWidth: "62ch" }}>{tr(<>
+              If that is true then here, on </>, <>Se è vero, allora qui, su </>)}<Mono c={ink}>{claim.expr}</Mono>{tr(<>, the answer is{" "}
               <strong style={{ color: ink }}>{claim.predicts}</strong>. That is a claim about which
               numbers work, and a claim about numbers can be checked one number at a time.
-            </p>
-            <p style={{ fontSize: "1.14rem", color: ink2, lineHeight: 1.72, maxWidth: "62ch" }}>
+            </>, <>, la risposta è questa: <strong style={{ color: ink }}>{claim.predicts}</strong>. È un'affermazione su quali numeri funzionano, e un'affermazione sui numeri si può controllare un numero alla volta.</>)}</p>
+            <p style={{ fontSize: "1.14rem", color: ink2, lineHeight: 1.72, maxWidth: "62ch" }}>{tr(<>
               So put it on the line yourself. Nothing is being marked.
-            </p>
-            <Button bg={sage} onClick={() => setStage("shade")}>Show me the line →</Button>
+            </>, <>Allora mettila tu sulla retta. Nessuno ti sta dando un voto.</>)}</p>
+            <Button bg={sage} onClick={() => setStage("shade")}>{tr(<>Show me the line →</>, <>Fammi vedere la retta →</>)}</Button>
           </motion.div>
         )}
 
@@ -308,10 +309,10 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
             <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.65, maxWidth: "62ch",
                         margin: "0 0 0.8rem" }}>
               {stage === "shade"
-                ? <>Drag along the line to shade every <Mono c={ink}>x</Mono> that makes{" "}
-                    <Mono c={ink}>{claim.expr}</Mono> true. Drag again to add another stretch.</>
+                ? <>{tr(<>Drag along the line to shade every </>, <>Trascina lungo la retta per colorare ogni </>)}<Mono c={ink}>x</Mono>{tr(<> that makes{" "}</>, <> che rende{" "}</>)}
+                    <Mono c={ink}>{claim.expr}</Mono>{tr(<> true. Drag again to add another stretch.</>, <> vera. Trascina di nuovo per aggiungere un altro tratto.</>)}</>
                 : stage === "run"
-                  ? <>Walking the line, working out <Mono c={ink}>{claim.fText}</Mono> at every step.</>
+                  ? <>{tr(<>Walking the line, working out </>, <>Percorro la retta, calcolando </>)}<Mono c={ink}>{claim.fText}</Mono>{tr(<> at every step.</>, <> a ogni passo.</>)}</>
                   : null}
             </p>
 
@@ -326,10 +327,10 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
               <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img"
                 aria-label={
                   stage === "shade"
-                    ? "A curve over a number line, with the stretch the claim is about shaded. Drag across it to move the shading."
+                    ? tr("A curve over a number line, with the stretch the claim is about shaded. Drag across it to move the shading.", "Una curva sopra una retta dei numeri, con colorato il tratto di cui parla l'affermazione. Trascina sopra per spostare la parte colorata.")
                     : shownProbe == null
-                      ? "A number line with a curve waiting to be uncovered. Drag across it to run the probe along."
-                      : "A curve over a number line, uncovered from the left as far as the probe has been dragged."}
+                      ? tr("A number line with a curve waiting to be uncovered. Drag across it to run the probe along.", "Una retta dei numeri con una curva ancora da scoprire. Trascina sopra per far avanzare la sonda.")
+                      : tr("A curve over a number line, uncovered from the left as far as the probe has been dragged.", "Una curva sopra una retta dei numeri, scoperta da sinistra fin dove è stata trascinata la sonda.")}
                 style={{ width: "100%", height: "auto", display: "block", touchAction: "none",
                          // dragging across the picture selects the tick
                          // labels, which then sit on the line as blue blocks
@@ -396,7 +397,7 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
                     <g transform={`translate(${Math.max(PAD, Math.min(W - PAD - 190, X(shownProbe) - 95))} ${H - 42})`}>
                       <rect width="190" height="30" rx="9" fill={paper} stroke={bdr}/>
                       <text x="95" y="20" textAnchor="middle" style={{ fontFamily: MONO, fontSize: 14, fill: ink }}>
-                        {`x = ${shownProbe.toFixed(2)}   →   ${fmt(probeVal)}`}
+                        {`x = ${dec(shownProbe.toFixed(2))}   →   ${fmt(probeVal)}`}
                       </text>
                     </g>
                   </g>
@@ -405,27 +406,27 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
               {stage !== "shade" && (
                 <div style={{ display: "flex", gap: "1.1rem", flexWrap: "wrap", justifyContent: "center",
                               padding: "0 0.6rem 0.5rem", fontSize: "0.92rem", color: ink3 }}>
-                  <span><Swatch c={sage}/> where it is true</span>
-                  <span><Swatch c={sand}/> where you said</span>
+                  <span><Swatch c={sage}/>{tr(<> where it is true</>, <> dove è vera</>)}</span>
+                  <span><Swatch c={sand}/>{tr(<> where you said</>, <> dove l'hai detto tu</>)}</span>
                 </div>
               )}
             </div>
 
             {stage === "shade" && (
               <div style={{ display: "flex", gap: "0.7rem", flexWrap: "wrap", alignItems: "center" }}>
-                <Button bg={sage} onClick={run} disabled={bands.length === 0}>
+                <Button bg={sage} onClick={run} disabled={bands.length === 0}>{tr(<>
                   Let it run →
-                </Button>
+                </>, <>Fallo partire →</>)}</Button>
                 {bands.length > 0 && (
                   <button onClick={() => setBands([])}
                     style={{ background: "none", border: `1.5px solid ${bdr}`, borderRadius: 11,
                              padding: "0.6rem 1rem", color: ink2, cursor: "pointer",
-                             fontFamily: "inherit", fontSize: "1rem", fontWeight: 600 }}>
+                             fontFamily: "inherit", fontSize: "1rem", fontWeight: 600 }}>{tr(<>
                     Start again
-                  </button>
+                  </>, <>Ricomincia</>)}</button>
                 )}
                 {bands.length === 0 && (
-                  <span style={{ fontSize: "1rem", color: ink3 }}>Shade something first.</span>
+                  <span style={{ fontSize: "1rem", color: ink3 }}>{tr(<>Shade something first.</>, <>Prima colora qualcosa.</>)}</span>
                 )}
               </div>
             )}
@@ -444,40 +445,43 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
               <>
                 <div style={{ fontFamily: SERIF, fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.45,
                               marginBottom: "0.5rem" }}>
-                  At <Mono c={ink}>x = {verdict.worst.toFixed(2)}</Mono> you shaded, and{" "}
+                  {tr(<>At <Mono c={ink}>x = {verdict.worst.toFixed(2)}</Mono> you shaded, and{" "}
                   <Mono c={ink}>{claim.fText}</Mono> is{" "}
-                  <Mono c={warm}>{fmt(claim.f(verdict.worst))}</Mono>.
+                  <Mono c={warm}>{fmt(claim.f(verdict.worst))}</Mono>.</>,
+                  <>Hai colorato <Mono c={ink}>x = {dec(verdict.worst.toFixed(2))}</Mono>, e lì{" "}
+                  <Mono c={ink}>{claim.fText}</Mono> vale{" "}
+                  <Mono c={warm}>{fmt(claim.f(verdict.worst))}</Mono>.</>)}
                 </div>
-                <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.7, margin: 0 }}>
+                <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.7, margin: 0 }}>{tr(<>
                   Not an opinion about you, and nobody has marked anything. It is one number, and
                   it is on the side of the line you said it would not be. Every red tick is another
                   one, and all of them are in the stretch that{" "}
                   <strong style={{ color: ink }}>{claim.predicts}</strong> picked out.
-                </p>
+                </>, <>Non è un'opinione su di te, e nessuno ha dato voti. È un numero, e sta dal lato della retta dove tu avevi detto che non sarebbe stato. Ogni tacca rossa è un altro numero così, e stanno tutte proprio dove diceva la convinzione: <strong style={{ color: ink }}>{claim.predicts}</strong>.</>)}</p>
               </>
             ) : verdict.under.length > verdict.over.length && verdict.underLen > 0.4 ? (
               <>
                 <div style={{ fontFamily: SERIF, fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.45,
-                              marginBottom: "0.5rem" }}>
+                              marginBottom: "0.5rem" }}>{tr(<>
                   Nothing you shaded failed. What you left out did.
-                </div>
-                <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.7, margin: 0 }}>
-                  Every green dot under the line is an <Mono c={ink}>x</Mono> where{" "}
-                  <Mono c={ink}>{claim.expr}</Mono> is true and you did not claim it. The belief did
+                </>, <>Niente di quello che hai colorato è sbagliato. Il problema è quello che hai lasciato fuori.</>)}</div>
+                <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.7, margin: 0 }}>{tr(<>
+                  Every green dot under the line is an </>, <>Ogni pallino verde sotto la retta è una </>)}<Mono c={ink}>x</Mono>{tr(<> where{" "}</>, <> dove{" "}</>)}
+                  <Mono c={ink}>{claim.expr}</Mono>{tr(<> is true and you did not claim it. The belief did
                   not put a wrong number in, it kept right ones out, which is the harder half to
                   notice.
-                </p>
+                </>, <> è vera e tu non l'hai presa. La convinzione non ha messo dentro un numero sbagliato, ha tenuto fuori quelli giusti, che è la metà più difficile da notare.</>)}</p>
               </>
             ) : (
               <>
                 <div style={{ fontFamily: SERIF, fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.45,
-                              marginBottom: "0.5rem" }}>
+                              marginBottom: "0.5rem" }}>{tr(<>
                   Nothing disagreed.
-                </div>
-                <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.7, margin: 0 }}>
+                </>, <>Nessuna contraddizione.</>)}</div>
+                <p style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.7, margin: 0 }}>{tr(<>
                   The line you drew and the arithmetic agree everywhere. Whatever the model caught
                   you doing, you are not doing it here.
-                </p>
+                </>, <>La retta che hai disegnato e l'aritmetica sono d'accordo ovunque. Qualunque cosa il modello ti abbia visto fare, qui non la stai facendo.</>)}</p>
               </>
             )}
 
@@ -485,13 +489,13 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
               <button onClick={() => { setBands([]); setProbe(null); setStage("shade") }}
                 style={{ background: "none", border: `1.5px solid ${bdr}`, borderRadius: 11,
                          padding: "0.6rem 1rem", color: ink2, cursor: "pointer",
-                         fontFamily: "inherit", fontSize: "1rem", fontWeight: 600 }}>
+                         fontFamily: "inherit", fontSize: "1rem", fontWeight: 600 }}>{tr(<>
                 Draw it again
-              </button>
+              </>, <>Disegnala di nuovo</>)}</button>
               {belief.fix && onOpenFix && (
-                <Button bg={sage} onClick={() => onOpenFix({ mod: belief.fix.mod, slide: belief.fix.slide })}>
+                <Button bg={sage} onClick={() => onOpenFix({ mod: belief.fix.mod, slide: belief.fix.slide })}>{tr(<>
                   Where this gets taken apart →
-                </Button>
+                </>, <>Dove viene smontata →</>)}</Button>
               )}
             </div>
             <p style={{ fontSize: "1.02rem", color: ink3, lineHeight: 1.65, marginTop: "0.9rem", marginBottom: 0 }}>
@@ -512,11 +516,13 @@ export default function TheClaim({ darkMode, goHome, onOpenFix, beliefId }) {
                     so the last thing a reader sees here was also the hardest
                     thing to read. It is the payoff of the whole page, so it
                     is a step above the body rather than a step below it. */}
-                <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800,
+                {tr(<><span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800,
                                letterSpacing: "0.14em", textTransform: "uppercase",
                                color: sage, display: "block", marginBottom: "0.4rem" }}>
                   where it costs you
-                </span>
+                </span></>, <><span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)", fontWeight: 800,
+                               letterSpacing: "0.14em", textTransform: "uppercase",
+                               color: sage, display: "block", marginBottom: "0.4rem" }}>quanto ti costa</span></>)}
                 {worldFor(id)}
               </p>
             )}
@@ -540,9 +546,9 @@ function Shell({ bg, ink, goHome, wash, children }) {
         <button onClick={goHome}
           style={{ background: "none", border: "1.5px solid rgba(128,120,108,0.4)", borderRadius: 11,
                    padding: "0.45rem 0.85rem", cursor: "pointer", color: "inherit", opacity: 0.8,
-                   fontFamily: "inherit", fontSize: "0.95rem", fontWeight: 600, marginBottom: "1.6rem" }}>
+                   fontFamily: "inherit", fontSize: "0.95rem", fontWeight: 600, marginBottom: "1.6rem" }}>{tr(<>
           ← Back
-        </button>
+        </>, <>← Indietro</>)}</button>
         {children}
       </div>
     </div>
@@ -571,10 +577,12 @@ const Mono = ({ c, children }) => (
 )
 
 function fmt(v) {
-  if (v == null || !Number.isFinite(v)) return "no value"
+  if (v == null || !Number.isFinite(v)) return tr("no value", "nessun valore")
   const r = Math.round(v * 100) / 100
-  return (r < 0 ? "−" : "") + Math.abs(r).toFixed(2).replace(/\.00$/, "")
+  return (r < 0 ? "−" : "") + dec(Math.abs(r).toFixed(2).replace(/\.00$/, ""))
 }
+// A decimal written the Italian way when the page is in Italian.
+function dec(t) { return isIt() ? String(t).replace(".", ",") : t }
 
 function ticks(c) {
   const out = []

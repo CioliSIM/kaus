@@ -5641,7 +5641,7 @@ function S7Divider({dark,n,root,accent,budgetMs,stepper,showRem,label,onFound,on
             <b style={{color:pal.ink}}>{(n%v.k).toString()}</b>, not 0</>, <> = <b style={{color:pal.ink}}>{(n%v.k).toString()}</b>, non 0</>)}</>}
       </div>}
       <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
-        <S7Stat dark={dark} label={tr("divisions done", "divisioni fatte")} accent={accent}>{v.done.toLocaleString("en-GB")}</S7Stat>
+        <S7Stat dark={dark} label={tr("divisions done", "divisioni fatte")} accent={accent}>{v.done.toLocaleString(tr("en-GB", "it-IT"))}</S7Stat>
         <S7Stat dark={dark} label={tr("still to try", "ancora da provare")} accent={found!==null?pal.ink2:pal.ink}>
           {found!==null?"·":remS.plain!==undefined?remS.plain:<>{remS.mant} × 10<sup>{remS.exp}</sup></>}
         </S7Stat>
@@ -5861,12 +5861,12 @@ function S7FactorLab({dark}){
     {verdict&&<div style={{padding:"0.75rem 1rem",borderRadius:12,
       border:`2px solid ${RED}`,background:dark?"rgba(192,64,48,0.12)":"rgba(192,64,48,0.11)",
       fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>{tr(<>
-      Your device did <strong>{Math.round(verdict.rate).toLocaleString("en-GB")} divisions a second</strong>,
+      Your device did <strong>{Math.round(verdict.rate).toLocaleString(tr("en-GB", "it-IT"))} divisions a second</strong>,
       and it got nowhere. Of the {verdict.total} digits in the count still to try,
       the first <strong>{verdict.same}</strong> have not changed since you started.
       At that rate the rest takes {verdict.yMant} × 10<sup>{verdict.yExp}</sup> years,
       about 10<sup>{verdict.uni}</sup> times as long as the universe has existed.
-    </>, <>Il tuo dispositivo ha fatto <strong>{Math.round(verdict.rate).toLocaleString("en-GB")} divisioni al secondo</strong>, e non è arrivato da nessuna parte. Delle {verdict.total} cifre del conteggio ancora da provare, le prime <strong>{verdict.same}</strong> non sono cambiate da quando hai cominciato. A quel ritmo il resto richiede {verdict.yMant} × 10<sup>{verdict.yExp}</sup> anni, circa 10<sup>{verdict.uni}</sup> volte quanto esiste l'universo.</>)}</div>}
+    </>, <>Il tuo dispositivo ha fatto <strong>{Math.round(verdict.rate).toLocaleString(tr("en-GB", "it-IT"))} divisioni al secondo</strong>, e non è arrivato da nessuna parte. Delle {verdict.total} cifre del conteggio ancora da provare, le prime <strong>{verdict.same}</strong> non sono cambiate da quando hai cominciato. A quel ritmo il resto richiede {verdict.yMant} × 10<sup>{verdict.yExp}</sup> anni, circa 10<sup>{verdict.uni}</sup> volte quanto esiste l'universo.</>)}</div>}
 
     {verdict&&<div style={{padding:"0.55rem 0.85rem",borderRadius:9,
       background:dark?`${pal.warm}12`:`${pal.warm}08`,borderLeft:`4px solid ${pal.warm}`,

@@ -216,3 +216,15 @@ export const IT = [
     championMove: "<strong>Abbina il logaritmo alla base: e vuole ln, 10 vuole log, 2 vuole log₂.</strong> Uno qualsiasi risolve l'equazione se si porta dietro il cambiamento di base, ma abbinarli rende esatto il disfare e tiene i conti in una riga.",
     how: { steps: ["ln di entrambi i membri: <strong>−0,5t = ln 0,25 = −1,386</strong>.", "Dividi per −0,5: t = <strong>2,77</strong>.", "Controllo: e^(−1,386) = 0,25, e dimezzando due volte da 1 si arriva a un quarto, come deve essere."] } },
 ]
+
+// The words inside the pictures that are not in a list of marks (a note
+// under a figure, the two regions of an implication, a side label), added
+// by the English text and merged into each question's marks.
+const MORE_MARKS = {
+  "Population doubles every 5 years. After ": {
+    "5 yr → 2×": "5 anni → 2×",
+    "10 yr → 4×": "10 anni → 4×",
+    "15 yr → 8×": "15 anni → 8×"
+  }
+}
+for (const e of IT) if (MORE_MARKS[e.k]) e.marks = { ...(e.marks || {}), ...MORE_MARKS[e.k] }

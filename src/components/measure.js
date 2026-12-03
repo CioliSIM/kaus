@@ -62,6 +62,22 @@ const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six",
                       "seven", "eight", "nine", "ten", "eleven", "twelve"]
 export const EVENT_COUNT = Object.keys(EVENTS).length
 export const EVENT_COUNT_WORD = NUMBER_WORDS[EVENT_COUNT] || String(EVENT_COUNT)
+// The same table and the same count, in Italian, for the record card.
+export const EVENTS_IT = {
+  landing_seen: "è stata mostrata la schermata d'apertura",
+  landing_played: "è stato toccato il rompicapo d'apertura",
+  home_seen: "è stata mostrata la home",
+  chapter_opened: "è stato aperto un capitolo",
+  chapter_finished: "un capitolo è stato letto fino in fondo",
+  practice_started: "è cominciato un giro di domande",
+  practice_finished: "è finito un giro di domande",
+  due_started: "è cominciata una sessione costruita su ciò che è da rivedere",
+  fixture_played: "una partita è stata giocata fino alla fine",
+  record_saved: "è stata salvata una copia del registro",
+}
+const NUMBER_WORDS_IT = ["nessuna", "una", "due", "tre", "quattro", "cinque", "sei",
+                         "sette", "otto", "nove", "dieci", "undici", "dodici"]
+export const EVENT_COUNT_WORD_IT = NUMBER_WORDS_IT[EVENT_COUNT] || String(EVENT_COUNT)
 
 function refused() {
   try {

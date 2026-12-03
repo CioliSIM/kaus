@@ -2702,7 +2702,7 @@ function COMB_S2({next,dark}){
           style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
             color:"#fff",fontWeight:800,letterSpacing:"-0.02em",
             textShadow:"0 0 20px rgba(200,160,255,0.5)"}}>
-          {fval.toLocaleString("en-GB")}
+          {fval.toLocaleString(tr("en-GB", "it-IT"))}
         </motion.div>
       </div>
 
@@ -2800,7 +2800,7 @@ function COMB_S2({next,dark}){
                 padding:"0.25rem 0.6rem",borderRadius:6,
                 border:`2px solid ${pal.viol}50`,
                 boxShadow:`0 0 12px ${pal.viol}30`}}>
-              {fval.toLocaleString("en-GB")}
+              {fval.toLocaleString(tr("en-GB", "it-IT"))}
             </motion.div>
           </div>
         </div>
@@ -2826,7 +2826,7 @@ function COMB_S2({next,dark}){
           <div style={{display:"flex",justifyContent:"space-between",
             fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             color:pal.ink2,marginBottom:"0.3rem"}}>
-            <span>{n}! = {fval.toLocaleString("en-GB")}</span>
+            <span>{n}! = {fval.toLocaleString(tr("en-GB", "it-IT"))}</span>
             <span style={{color:TXT(n>=7?pal.viol:pal.ink2, dark)}}>
               {n<=2?tr("just getting started", "si comincia appena"):n<=4?tr("growing fast", "cresce in fretta"):n<=6?tr("already enormous", "già enorme"):tr("feel the explosion", "senti l'esplosione")}
             </span>
@@ -4717,7 +4717,7 @@ function COMB_S5({next,dark}){
                 {String.fromCharCode(65+i)}
               </span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                color:pal.ink}}>{v.toLocaleString("en-GB")}</span>
+                color:pal.ink}}>{v.toLocaleString(tr("en-GB", "it-IT"))}</span>
             </motion.button>
           })}
         </div>
@@ -4830,7 +4830,7 @@ function COMB_S5({next,dark}){
                 {chain} =
               </div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
-                color:TXT(col, dark),lineHeight:1.15}}>{tot.toLocaleString("en-GB")}</div>
+                color:TXT(col, dark),lineHeight:1.15}}>{tot.toLocaleString(tr("en-GB", "it-IT"))}</div>
               {/* This caption says what the live total above it counts.
                   Without it the 2.1rem number has no unit, so it sits at
                   the body floor. */}
@@ -4847,11 +4847,11 @@ function COMB_S5({next,dark}){
               told back "You said 10000", which reads as a different
               number badly typed. */}{tr(<>
           You said <span style={{fontFamily:"'DM Mono',monospace",color:pal.violT,
-            fontWeight:800}}>{Number.isFinite(Number(guess))?Number(guess).toLocaleString("en-GB"):guess}</span>, then{" "}
+            fontWeight:800}}>{Number.isFinite(Number(guess))?Number(guess).toLocaleString(tr("en-GB", "it-IT")):guess}</span>, then{" "}
           <span style={{fontFamily:"'DM Mono',monospace",color:pal.goldT,
             fontWeight:800}}>{RATIOS[ratioPick].label}</span>.
         </>, <>Hai detto <span style={{fontFamily:"'DM Mono',monospace",color:pal.violT,
-            fontWeight:800}}>{Number.isFinite(Number(guess))?Number(guess).toLocaleString("en-GB"):guess}</span>, poi <span style={{fontFamily:"'DM Mono',monospace",color:pal.goldT,
+            fontWeight:800}}>{Number.isFinite(Number(guess))?Number(guess).toLocaleString(tr("en-GB", "it-IT")):guess}</span>, poi <span style={{fontFamily:"'DM Mono',monospace",color:pal.goldT,
             fontWeight:800}}>{RATIOS[ratioPick].label}</span>.</>)}</div>
         {/* The guess is read as a NUMBER, not as the raw string, so a
             learner who types 010 is not told they are wrong about 10. */}
@@ -4995,7 +4995,7 @@ function COMB_S5({next,dark}){
           transition={{type:"spring",stiffness:420,damping:17}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",color:"#fff",fontWeight:800}}>
           <span style={{whiteSpace:"nowrap"}}>{(committed||digits.every(d=>d!==null&&d!==undefined))
-            ? `${currentTotal.toLocaleString("en-GB")} passwords`
+            ? `${currentTotal.toLocaleString(tr("en-GB", "it-IT"))} passwords`
             : "? passwords"}</span>
         </motion.div>
       </div>
@@ -5122,7 +5122,7 @@ function COMB_S5({next,dark}){
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
             color:TXT(allowRepeat?pal.viol:pal.gold, dark)}}>
             {(committed||digits.every(d=>d!==null&&d!==undefined))
-              ? currentTotal.toLocaleString("en-GB") : "?"}
+              ? currentTotal.toLocaleString(tr("en-GB", "it-IT")) : "?"}
           </span>
         </div>
       </div>
@@ -6543,7 +6543,7 @@ function COMB_S7({next,dark}){
           transition={{type:"spring",stiffness:280,damping:20}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",color:"#fff",fontWeight:700,
             letterSpacing:"-0.02em"}}>
-          {k<=n?dispVal.toLocaleString("en-GB"):"·"}
+          {k<=n?dispVal.toLocaleString(tr("en-GB", "it-IT")):"·"}
         </motion.div>
       </div>
 
@@ -6587,7 +6587,7 @@ function COMB_S7({next,dark}){
               <motion.div key={val} initial={{scale:1.3}} animate={{scale:1}}
                 transition={{type:"spring",stiffness:420,damping:17}}
                 style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
-                  fontWeight:800,color:TXT(col, dark),lineHeight:1.1}}>{val.toLocaleString("en-GB")}</motion.div>
+                  fontWeight:800,color:TXT(col, dark),lineHeight:1.1}}>{val.toLocaleString(tr("en-GB", "it-IT"))}</motion.div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
                 color:pal.ink2,marginTop:"0.2rem",fontStyle:"italic"}}>{sub}</div>
             </div>
@@ -6601,7 +6601,7 @@ function COMB_S7({next,dark}){
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",color:pal.violT,fontWeight:800}}>
             D({n},{k}) = <span style={{color:pal.sageT}}>C({n},{k})</span> × <span style={{color:pal.warmT}}>{k}!</span>
             {" = "}<span style={{color:pal.sageT}}>{combVal}</span> × <span style={{color:pal.warmT}}>{fact(k)}</span>
-            {" = "}{dispVal.toLocaleString("en-GB")}
+            {" = "}{dispVal.toLocaleString(tr("en-GB", "it-IT"))}
           </div>
         </div>
 
@@ -7790,7 +7790,7 @@ function COMB_S8({next,dark}){
                 worth printing once. It read "Σ = 10,000 = (5+5)⁴ =
                 10,000", which puts the same figure at both ends of the
                 line and makes a verification look like a typo. */}
-            Σ = {isRowComplete?total.toLocaleString("en-GB"):"?"}{"  "}
+            Σ = {isRowComplete?total.toLocaleString(tr("en-GB", "it-IT")):"?"}{"  "}
             <span style={{color:pal.ink2,fontWeight:400}}>=</span>{"  "}
             ({a}+{b}){sup(n)}{"  "}
             {isRowComplete&&<span style={{color:pal.sageT}}>✓</span>}
@@ -8510,7 +8510,7 @@ function COMB_S9({next,dark}){
                   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(175px, 100%), 1fr))",
                     gap:"0.55rem",marginBottom:"0.55rem"}}>
                     {[
-                      {col:pal.viol, val:(bDayPeople*(bDayPeople-1)/2).toLocaleString("en-GB"),
+                      {col:pal.viol, val:(bDayPeople*(bDayPeople-1)/2).toLocaleString(tr("en-GB", "it-IT")),
                        lbl:tr(`C(${bDayPeople},2) pairs to check`, `C(${bDayPeople},2) coppie da controllare`)},
                       {col:pal.gold, val:`${bdayPct}%`,
                        lbl:tr("chance at least two share a birthday", "probabilità che almeno due compiano gli anni lo stesso giorno")},

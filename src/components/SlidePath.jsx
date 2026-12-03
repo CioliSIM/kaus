@@ -49,7 +49,7 @@ function Rail({ dark, col, beats, at, maxAt, onJump }) {
         return (
           <button key={i} disabled={!seen}
             onClick={() => seen && onJump(i)}
-            aria-label={`Step ${i + 1} of ${beats.length}${here ? ", showing now" : seen ? "" : ", not reached yet"}`}
+            aria-label={L(`Step ${i + 1} of ${beats.length}${here ? ", showing now" : seen ? "" : ", not reached yet"}`, `Passo ${i + 1} di ${beats.length}${here ? ", visibile adesso" : seen ? "" : ", non ancora raggiunto"}`)}
             aria-current={here ? "step" : undefined}
             style={{
               display: "block", padding: "11px 6px", border: "none",
